@@ -669,6 +669,43 @@ void main() {
     await expectOpens(tester, _exampleCase(page, 'in Thai'));
   });
 
+  testWidgets('the Thai pass checks each scene of the shared page', (
+    tester,
+  ) async {
+    final page = Component(
+      name: 'Examples',
+      path: 'Foundation',
+      stories: [
+        _StubStory(
+          StoryNames.example,
+          (_) => const SizedBox(),
+          setup: exampleSetup,
+          scenarios: exampleScenarios<Widget, _NoArgs>([
+            ExampleScenario(
+              name: 'A - thai',
+              scene: (_) => const Text('สวัสดี'),
+            ),
+            ExampleScenario(
+              name: 'B - english',
+              scene: (_) => const Text('Hello'),
+            ),
+          ]),
+        ),
+      ],
+    );
+
+    await expectLater(
+      expectOpens(tester, _exampleCase(page, 'in Thai')),
+      throwsA(
+        isA<TestFailure>().having(
+          (e) => e.message,
+          'message',
+          contains('the Thai scene shows no Thai text'),
+        ),
+      ),
+    );
+  });
+
   testWidgets('the English pass fails when the page draws no Example scene', (
     tester,
   ) async {

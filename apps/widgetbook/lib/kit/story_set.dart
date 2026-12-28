@@ -5,6 +5,7 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../shell/catalog_section.dart';
 import 'example_gallery.dart';
+import 'example_scenario.dart';
 
 /// The story names every component page uses, in display order.
 abstract final class StoryNames {
@@ -12,8 +13,8 @@ abstract final class StoryNames {
   static const variants = 'Variants';
   static const accessibility = 'Accessibility';
 
-  /// The one story of examples; each real use or Figma gallery is a `Scenario`
-  /// under it.
+  /// The one story of examples; its real uses share one `Scenario`, apart from
+  /// those that need the whole stage, and a Figma gallery is one.
   static const example = 'Example';
 
   static const contrastAndLabels = 'Contrast and labels';
@@ -71,9 +72,10 @@ const _exampleScenarioMinimum = (count: 3, word: 'three');
 /// One message per breach of the story-set order, empty when [component]
 /// reads Playground, Variants, Accessibility (holding the nine
 /// [StoryNames.accessibilityScenarios] in that order), then one Example story
-/// that holds at least three scenarios of its own (a gallery page, whose
-/// Example is one gallery scenario, is exempt from that minimum), and empty
-/// for a tile-grid page, which keeps no story set.
+/// that holds at least three examples of its own, each example of a
+/// [RealUsesScenario] counted (a gallery page, whose Example is one gallery
+/// scenario, is exempt from that minimum), and empty for a tile-grid page,
+/// which keeps no story set.
 ///
 /// A Layout primitives page's Example ends with the five
 /// [StoryNames.recipeScenarios], and no other page holds one.
@@ -106,7 +108,13 @@ List<String> storySetProblems(Component component) {
   }
   for (final story in component.stories) {
     if (story.name != StoryNames.example) continue;
-    final scenarios = [for (final scenario in story.scenarios) scenario.name];
+    final scenarios = [
+      for (final scenario in story.scenarios)
+        if (scenario is RealUsesScenario)
+          for (final example in scenario.examples) example.name
+        else
+          scenario.name,
+    ];
     final own = [
       for (final name in scenarios)
         if (!StoryNames.recipeScenarios.contains(name)) name,

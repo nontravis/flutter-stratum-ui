@@ -1,4 +1,6 @@
+import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/kit/callback_report.dart';
 import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
@@ -46,6 +48,65 @@ class _ExampleStory extends Story<Widget, _NoArgs> {
                 ExampleScenario(name: n, scene: (_) => _Scene(n)),
             ],
       );
+}
+
+typedef _Example = ExampleScenario<Widget, _NoArgs>;
+
+_Example _use(
+  String name, {
+  WidgetBuilder? scene,
+  bool needsWholeStage = false,
+}) => ExampleScenario(
+  name: name,
+  scene: scene ?? (_) => _Scene(name),
+  needsWholeStage: needsWholeStage,
+);
+
+/// Opens the one page of [examples] and returns its story.
+Future<_ExampleStory> _openRealUses(
+  WidgetTester tester,
+  List<_Example> examples, {
+  Map<String, Map<String, String>> toolbar = const {},
+}) async {
+  final story = _ExampleStory(scenarios: exampleScenarios(examples));
+  await openScenario<SizedBox>(
+    tester,
+    _story,
+    realUsesScenarioName,
+    toolbar: toolbar,
+    catalog: _catalog(story),
+  );
+  return story;
+}
+
+Widget _box(String key, {double height = 40}) =>
+    SizedBox(key: Key(key), width: 40, height: height);
+
+/// A scene that holds a count of its own taps.
+class _Counter extends StatefulWidget {
+  const _Counter(this.name);
+
+  final String name;
+
+  @override
+  State<_Counter> createState() => _CounterState();
+}
+
+class _CounterState extends State<_Counter> {
+  int _count = 0;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 40,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        reportCallback(context, widget.name)();
+        setState(() => _count++);
+      },
+      child: Text('${widget.name} $_count'),
+    ),
+  );
 }
 
 List<Component> _catalog([_ExampleStory? story]) => [
@@ -167,5 +228,172 @@ void main() {
     await tester.pump();
 
     expect(find.text('onTap called'), findsOneWidget);
+  });
+
+  test('the examples of a page make one scenario, and each one that needs the '
+      'whole stage follows it under its own name', () {
+    final scenarios = exampleScenarios([
+      _use('A - one'),
+      _use('B - stage', needsWholeStage: true),
+      _use('C - two'),
+      _use('D - stage', needsWholeStage: true),
+    ]);
+
+    expect(
+      [for (final scenario in scenarios) scenario.name],
+      [realUsesScenarioName, 'B - stage', 'D - stage'],
+    );
+    expect(
+      [
+        for (final example in (scenarios.first as RealUsesScenario).examples)
+          example.name,
+      ],
+      ['A - one', 'C - two'],
+    );
+  });
+
+  test('examples that all need the whole stage make no shared scenario', () {
+    final scenarios = exampleScenarios([
+      _use('A - stage', needsWholeStage: true),
+    ]);
+
+    expect([for (final scenario in scenarios) scenario.name], ['A - stage']);
+  });
+
+  test('a page refuses no examples or a repeated name', () {
+    expect(() => exampleScenarios(<_Example>[]), throwsAssertionError);
+    expect(
+      () => exampleScenarios([_use('A - one'), _use('A: one')]),
+      throwsAssertionError,
+    );
+  });
+
+  test('the shared scenario name is a single web path segment', () {
+    expect(realUsesScenarioName, matches(RegExp(r'^[^:/]+$')));
+  });
+
+  testWidgets('the shared page draws every example in list order, each name '
+      'under its scene', (tester) async {
+    await _openRealUses(tester, [
+      _use('A - one', scene: (_) => _box('one')),
+      _use('B - two', scene: (_) => _box('two')),
+    ]);
+
+    final one = tester.getRect(find.byKey(const Key('one')));
+    final two = tester.getRect(find.byKey(const Key('two')));
+    final caption = tester.getRect(find.text('A - one'));
+    expect(caption.top, greaterThanOrEqualTo(one.bottom));
+    expect(two.top, greaterThanOrEqualTo(caption.bottom));
+    expect(find.text('B - two'), findsOneWidget);
+  });
+
+  testWidgets('a scene on the shared page takes the stage width, keeps its own '
+      'height, and one that expands stops at the stage height', (tester) async {
+    await _openRealUses(tester, [
+      _use('A - own height', scene: (_) => _box('own')),
+      _use(
+        'B - expands',
+        scene: (_) => const SizedBox.expand(key: Key('full')),
+      ),
+    ]);
+
+    final scenes = find.byKey(exampleSceneKey);
+    final stage = tester.getSize(
+      find
+          .ancestor(
+            of: find.byType(ExampleGallery),
+            matching: find.byType(LayoutBuilder),
+          )
+          .first,
+    );
+    expect(tester.getSize(scenes.first), Size(stage.width, 40));
+    expect(tester.getSize(scenes.last), stage);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the shared page scrolls vertically to its last '
+      'example', (tester) async {
+    await _openRealUses(tester, [
+      for (var i = 0; i < 4; i++)
+        _use('App $i - tall', scene: (_) => _box('tall $i', height: 500)),
+    ]);
+    final last = find.byKey(const Key('tall 3'));
+    final top = tester.getTopLeft(last).dy;
+
+    await tester.ensureVisible(last);
+    await tester.pump();
+
+    expect(tester.getTopLeft(last).dy, lessThan(top));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a scene on the shared page keeps its state and its callback '
+      'report to itself', (tester) async {
+    await _openRealUses(tester, [
+      _use('A - one', scene: (_) => const _Counter('one')),
+      _use('B - two', scene: (_) => const _Counter('two')),
+    ]);
+
+    await tester.tap(find.text('two 0'));
+    await tester.pump();
+
+    expect(find.text('one 0'), findsOneWidget);
+    expect(find.text('two 1'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(exampleSceneKey),
+        matching: find.text('two called'),
+      ),
+      findsNothing,
+    );
+    final report = tester.getRect(find.text('two called'));
+    expect(
+      report.top,
+      greaterThanOrEqualTo(tester.getRect(find.text('two 1')).bottom),
+    );
+    expect(report.bottom, lessThan(tester.getRect(find.text('B - two')).top));
+  });
+
+  testWidgets('the shared page does not overflow a 390 px window at 200% '
+      'text', (tester) async {
+    await _openRealUses(
+      tester,
+      [
+        _use(
+          'Banking - a transfer that failed and asks the reader to retry it',
+          scene: (_) => const Text(
+            'A long line of sample text that has to wrap at this width',
+          ),
+        ),
+        _use('B - two', scene: (_) => _box('two')),
+      ],
+      toolbar: const {
+        'viewport': {'name': 'mobile'},
+        'text-scale': {'factor': '2.00'},
+      },
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getSize(find.byKey(exampleSceneKey).first).width,
+      lessThanOrEqualTo(390),
+    );
+  });
+
+  testWidgets('openScenario opens an example of the shared page by its name, '
+      'alone', (tester) async {
+    final story = _ExampleStory(
+      scenarios: exampleScenarios([_use('A - one'), _use('B - two')]),
+    );
+
+    await openScenario<_Scene>(
+      tester,
+      _story,
+      'B - two',
+      catalog: _catalog(story),
+    );
+
+    expect(tester.widget<_Scene>(find.byType(_Scene)).name, 'B - two');
+    expect(find.byKey(exampleSceneKey), findsOneWidget);
   });
 }

@@ -3,6 +3,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
+import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
@@ -182,6 +183,41 @@ void main() {
       ]);
     });
   }
+
+  test('each example on the shared page counts toward the Example minimum', () {
+    Component page(int count) => Component(
+      name: 'Stub',
+      path: 'Display',
+      stories: [
+        for (final name in [
+          StoryNames.playground,
+          StoryNames.variants,
+          ..._tail,
+        ])
+          _Story(
+            name: name,
+            scenarios: [
+              if (name == StoryNames.example)
+                ...exampleScenarios<SizedBox, _StoryArgs>([
+                  for (var i = 0; i < count; i++)
+                    ExampleScenario(
+                      name: 'App $i - use',
+                      scene: (_) => const SizedBox(),
+                    ),
+                ])
+              else if (name == StoryNames.accessibility)
+                for (final scenario in StoryNames.accessibilityScenarios)
+                  Scenario(name: scenario),
+            ],
+          ),
+      ],
+    );
+
+    expect(storySetProblems(page(3)), isEmpty);
+    expect(storySetProblems(page(2)), [
+      contains('"Example" needs at least three scenarios'),
+    ]);
+  });
 
   test('an Example of one gallery scenario passes', () {
     final page = _page(

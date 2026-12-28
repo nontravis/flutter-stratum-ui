@@ -261,33 +261,62 @@ Rect _globalRect(SemanticsNode node) {
   return rect;
 }
 
-/// Fails when the Example scene draws or labels no Thai letter, vowel, mark,
-/// or digit.
-Future<void> _expectThai(WidgetTester tester, RenderCase c) async {
-  final scene = find.byKey(exampleSceneKey);
-  expect(scene, findsOneWidget, reason: '${c.label} draws no Example scene');
-  final hasThai = (await _sceneCopy(tester, scene)).any(_thaiScript.hasMatch);
+/// The copy of each Example scene of [c] by its label, a scene of the shared
+/// page scrolled into view first; a recipe scene, which holds no Thai text, is
+/// left out of the Thai pass by [skipsRecipes].
+Future<Map<String, List<String>>> _sceneCopies(
+  WidgetTester tester,
+  RenderCase c, {
+  bool skipsRecipes = false,
+}) async {
+  final scenario = c.scenario;
+  final names = scenario is RealUsesScenario
+      ? [for (final example in scenario.examples) example.name]
+      : [null];
+  final scenes = find.byKey(exampleSceneKey);
   expect(
-    hasThai,
-    isTrue,
-    reason: '${c.label}: the Thai scene shows no Thai text',
+    scenes,
+    findsNWidgets(names.length),
+    reason: '${c.label} draws no Example scene',
   );
+  final copies = <String, List<String>>{};
+  for (final (index, name) in names.indexed) {
+    if (skipsRecipes && StoryNames.recipeScenarios.contains(name)) continue;
+    final scene = scenes.at(index);
+    if (name != null) await tester.ensureVisible(scene);
+    final label = name == null ? c.label : '${c.label}, "$name"';
+    copies[label] = await _sceneCopy(tester, scene);
+  }
+  return copies;
 }
 
-/// Fails when the Example scene draws or labels a Thai letter, vowel, mark,
+/// Fails when an Example scene draws or labels no Thai letter, vowel, mark,
+/// or digit.
+Future<void> _expectThai(WidgetTester tester, RenderCase c) async {
+  final copies = await _sceneCopies(tester, c, skipsRecipes: true);
+  for (final MapEntry(key: label, value: copy) in copies.entries) {
+    expect(
+      copy.any(_thaiScript.hasMatch),
+      isTrue,
+      reason: '$label: the Thai scene shows no Thai text',
+    );
+  }
+}
+
+/// Fails when an Example scene draws or labels a Thai letter, vowel, mark,
 /// or digit.
 Future<void> _expectNoThai(WidgetTester tester, RenderCase c) async {
-  final scene = find.byKey(exampleSceneKey);
-  expect(scene, findsOneWidget, reason: '${c.label} draws no Example scene');
-  final thaiTexts = [
-    for (final text in await _sceneCopy(tester, scene))
-      if (_thaiScript.hasMatch(text)) text,
-  ];
-  expect(
-    thaiTexts,
-    isEmpty,
-    reason: '${c.label}: the English scene shows Thai text',
-  );
+  final copies = await _sceneCopies(tester, c);
+  for (final MapEntry(key: label, value: copy) in copies.entries) {
+    expect(
+      [
+        for (final text in copy)
+          if (_thaiScript.hasMatch(text)) text,
+      ],
+      isEmpty,
+      reason: '$label: the English scene shows Thai text',
+    );
+  }
 }
 
 /// The name of the one story of a tile-grid page.
