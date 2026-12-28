@@ -634,6 +634,26 @@ void main() {
         expect(await _tabOrder(tester, 2), [_Role.secondary, _Role.primary]);
       });
 
+      testWidgets('keyboard and focus: focus stays on the same action when '
+          'the position changes', (tester) async {
+        await _pump(tester, _fourWidget(position: _horizontal), width: 800);
+        expect(await _tabOrder(tester, 3), [
+          _Role.negative,
+          _Role.tertiary,
+          _Role.secondary,
+        ]);
+        final focused = FocusManager.instance.primaryFocus;
+        for (final position in StratumBottomActionsPosition.values) {
+          await _pump(tester, _fourWidget(position: position), width: 800);
+          await tester.pump();
+          expect(
+            FocusManager.instance.primaryFocus,
+            same(focused),
+            reason: position.name,
+          );
+        }
+      });
+
       for (final position in _hugging) {
         testWidgets('keyboard and focus: Tab moves through a wrapped '
             '${position.name} bar in on-screen order', (tester) async {
@@ -680,6 +700,20 @@ void main() {
           );
         });
       }
+    });
+
+    testWidgets('a horizontal row under an unbounded width gives every action '
+        "the widest one's width", (tester) async {
+      await _pump(
+        tester,
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: _boxBar([310, 65], position: _horizontal),
+        ),
+      );
+
+      expect(tester.getSize(_action(_Role.negative)).width, 310);
+      expect(tester.getSize(_action(_Role.tertiary)).width, 310);
     });
 
     group('vertical', () {
@@ -1144,6 +1178,57 @@ void main() {
             );
           }
         });
+      }
+    });
+
+    group('text scale:', () {
+      for (final (name, width, height) in [
+        ('customWidth', 200.0, null),
+        ('customHeight', null, 36.0),
+      ]) {
+        for (final position in StratumBottomActionsPosition.values) {
+          testWidgets('text scale: a ${position.name} bar with a $name at '
+              'twice the text size cuts off no label', (tester) async {
+            const labels = ['Not now', 'Save all'];
+            StratumButton button(String label) =>
+                StratumButton(label: label, onPressed: () {});
+            await _pump(
+              tester,
+              Align(
+                alignment: Alignment.topLeft,
+                child: StratumBottomActions(
+                  secondaryButton: button(labels[0]),
+                  primaryButton: button(labels[1]),
+                  position: position,
+                  customWidth: width,
+                  customHeight: height,
+                ),
+              ),
+              textScaler: const TextScaler.linear(2),
+            );
+            expect(tester.takeException(), isNull);
+            for (final label in labels) {
+              final paragraph = tester.renderObject<RenderParagraph>(
+                find.text(label),
+              );
+              expect(paragraph.didExceedMaxLines, isFalse, reason: label);
+              expect(
+                paragraph.size.width,
+                greaterThanOrEqualTo(
+                  paragraph.getMinIntrinsicWidth(double.infinity),
+                ),
+                reason: label,
+              );
+              expect(
+                paragraph.size.height,
+                greaterThanOrEqualTo(
+                  paragraph.getMinIntrinsicHeight(paragraph.size.width),
+                ),
+                reason: label,
+              );
+            }
+          });
+        }
       }
     });
 

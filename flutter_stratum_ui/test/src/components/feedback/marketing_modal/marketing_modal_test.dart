@@ -2448,6 +2448,67 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('puts the primary button on top of a stack or column', (
+    tester,
+  ) async {
+    for (final (position, width) in [
+      (StratumBottomActionsPosition.horizontal, 300.0),
+      (StratumBottomActionsPosition.vertical, 800.0),
+    ]) {
+      await tester.pumpWidget(
+        themedHost(
+          SizedBox(
+            width: width,
+            child: _actionModal(buttons: _buttons(), position: position),
+          ),
+        ),
+      );
+
+      final tops = [
+        for (final label in _buttonLabels)
+          tester.getRect(find.widgetWithText(StratumButton, label)).top,
+      ];
+      expect(tops[1], greaterThan(tops[0]), reason: position.name);
+      expect(tops[2], greaterThan(tops[1]), reason: position.name);
+    }
+  });
+
+  testWidgets('screen reader: wrapped buttons beside side media read row by '
+      'row', (tester) async {
+    _useView(tester, const Size(1200, 900));
+    final handle = tester.ensureSemantics();
+    final (primary, secondary, tertiary) = _buttons();
+
+    await tester.pumpWidget(
+      keyboardHost(
+        StratumMarketingModal(
+          title: _title,
+          description: _description,
+          media: Semantics(
+            label: 'The new editor',
+            child: const SizedBox.expand(),
+          ),
+          content: const Text('Offer ends Friday.'),
+          primaryButton: primary,
+          secondaryButton: secondary,
+          tertiaryButton: tertiary,
+        ),
+      ),
+    );
+
+    Rect rect(String label) =>
+        tester.getRect(find.widgetWithText(StratumButton, label));
+    expect(rect(_buttonLabels[1]).top, rect(_buttonLabels[0]).top);
+    expect(rect(_buttonLabels[2]).top, greaterThan(rect(_buttonLabels[0]).top));
+    expect(_readingOrder(tester).where((label) => label != 'The new editor'), [
+      _title,
+      _description,
+      'Offer ends Friday.',
+      ..._buttonLabels,
+    ]);
+    handle.dispose();
+  });
+
   testWidgets('screen reader: the close button reads last with media at each '
       'position', (tester) async {
     _useView(tester, const Size(1200, 900));

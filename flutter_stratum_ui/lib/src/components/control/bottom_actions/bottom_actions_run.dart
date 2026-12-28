@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart'
     show listEquals, precisionErrorTolerance;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_style.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -13,14 +14,6 @@ import 'package:meta/meta.dart';
 /// The greatest width in px of a vertical column that sets none.
 @internal
 const double bottomActionsColumnWidth = 400;
-
-/// The least width in px of an action of a horizontal responsive row.
-double _leastWidthOf(WidgetSize size) => switch (size) {
-  <= WidgetSize.small => 80,
-  WidgetSize.medium => 100,
-  WidgetSize.large => 120,
-  _ => 136,
-};
 
 /// Where a row whose children do not fill it sits.
 @internal
@@ -80,7 +73,9 @@ class BottomActionsRun extends MultiChildRenderObjectWidget {
       spacing: style?.spacing ?? (compact ? space.sm : space.md),
       runSpacing: style?.runSpacing ?? (compact ? space.xs2 : space.sm),
       stackSpacing: style?.verticalSpacing ?? space.sm,
-      leastWidth: responsive ? _leastWidthOf(step) : 0,
+      leastWidth: responsive
+          ? StratumBottomActionsMetrics.of(step).minActionWidth
+          : 0,
       stacks: equal,
       lastOnTop: lastOnTop,
       alignment: switch (position) {
@@ -300,6 +295,9 @@ class RenderBottomActionsRun extends RenderBox
   }
 
   /// The width of each child in [row], written into [widths].
+  ///
+  /// Under an unbounded width the filling children of a row that stacks take
+  /// the widest one's width, since there is no leftover to share.
   void _widthsOf(
     List<int> row,
     List<double> least,
@@ -308,8 +306,11 @@ class RenderBottomActionsRun extends RenderBox
   ) {
     final fills = row.where((i) => _fills[i]).toList();
     if (fills.isEmpty || !maxWidth.isFinite) {
+      final part = _stacks
+          ? fills.fold<double>(0, (widest, i) => math.max(widest, least[i]))
+          : 0.0;
       for (final i in row) {
-        widths[i] = least[i];
+        widths[i] = _fills[i] ? math.max(part, least[i]) : least[i];
       }
       return;
     }

@@ -1183,6 +1183,68 @@ void main() {
             expect(FocusManager.instance.primaryFocus, same(focused));
           });
 
+          testWidgets('keyboard and focus: focus stays on the same action when '
+              'the position or a neighbor changes', (tester) async {
+            Widget host(
+              StratumBottomActionsPosition position, {
+              bool tertiary = false,
+            }) => keyboardHost(
+              build(
+                actions: _buttons(position: position, tertiary: tertiary),
+              ),
+            );
+            await tester.pumpWidget(host(StratumBottomActionsPosition.start));
+            expect(await tabStops(tester, 2), [_retry, _dismiss]);
+            final focused = FocusManager.instance.primaryFocus;
+            bool isOnDismiss() =>
+                FocusManager.instance.primaryFocus?.context
+                    ?.findAncestorWidgetOfExactType<StratumButton>()
+                    ?.label ==
+                _dismiss;
+            expect(isOnDismiss(), isTrue);
+
+            for (final (position, tertiary) in [
+              (StratumBottomActionsPosition.end, false),
+              (StratumBottomActionsPosition.vertical, false),
+              (StratumBottomActionsPosition.vertical, true),
+              (StratumBottomActionsPosition.start, false),
+            ]) {
+              await tester.pumpWidget(host(position, tertiary: tertiary));
+              await tester.pump();
+              final reason = '${position.name} tertiary: $tertiary';
+              expect(
+                FocusManager.instance.primaryFocus,
+                same(focused),
+                reason: reason,
+              );
+              expect(isOnDismiss(), isTrue, reason: reason);
+            }
+          });
+
+          testWidgets('keyboard and focus: Tab follows the screen down a '
+              'stacked row', (tester) async {
+            await tester.pumpWidget(
+              keyboardHost(
+                SizedBox(
+                  width: 260,
+                  child: build(
+                    actions: _buttons(
+                      position: StratumBottomActionsPosition.horizontal,
+                    ),
+                  ),
+                ),
+              ),
+            );
+            final tops = [
+              for (final label in [_retry, _dismiss, _back])
+                tester.getRect(_button(label)).top,
+            ];
+            expect(tops[1], greaterThan(tops[0]));
+            expect(tops[2], greaterThan(tops[1]));
+
+            expect(await tabStops(tester, 3), [_retry, _dismiss, _back]);
+          });
+
           testWidgets('mirrors under right-to-left text: the start sits at the '
               'right edge', (tester) async {
             await tester.pumpWidget(

@@ -98,6 +98,7 @@ class StateActionRow extends StatelessWidget {
       if (actions.primary case final action?)
         (
           _button(
+            'primary',
             action,
             isStrong
                 ? StratumButtonStyle.filledBrand
@@ -108,13 +109,14 @@ class StateActionRow extends StatelessWidget {
       if (actions.secondary case final action?)
         (
           _button(
+            'secondary',
             action,
             isStrong ? StratumButtonStyle.outline : StratumButtonStyle.ghost,
           ),
           true,
         ),
       if (actions.tertiary case final action?)
-        (_button(action, StratumButtonStyle.ghost), false),
+        (_button('tertiary', action, StratumButtonStyle.ghost), false),
     ];
     final drawn = primaryFirst ? buttons : buttons.reversed.toList();
     return BottomActionsRun.positioned(
@@ -127,12 +129,18 @@ class StateActionRow extends StatelessWidget {
     );
   }
 
-  Widget _button(StratumFeedbackAction action, StratumButtonStyle style) =>
-      StratumButton(
-        label: action.label,
-        onPressed: action.onPressed,
-        style: style,
-        size: size,
-        themeMode: themeMode,
-      );
+  /// The button of [role], keyed so it keeps its focus and press state when
+  /// the drawn order flips or a neighbor comes or goes.
+  Widget _button(
+    String role,
+    StratumFeedbackAction action,
+    StratumButtonStyle style,
+  ) => StratumButton(
+    key: ValueKey(role),
+    label: action.label,
+    onPressed: action.onPressed,
+    style: style,
+    size: size,
+    themeMode: themeMode,
+  );
 }

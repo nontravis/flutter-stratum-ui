@@ -10,6 +10,10 @@
 - Look change: the least action width of a `horizontalResponsive` bar follows its size: 80, 100, 120, or 136 px from
   `small` to `huge`, and 120 with no size. It was 100.
 - Changing a bar's `position` now keeps each action's state.
+- The buttons of a `StratumStateSection` or `StratumEmptyStateSection` keep their focus on the same action when the
+  position changes or a neighboring action comes or goes. Focus could move to another action.
+- A `horizontal` row under an unbounded width, as in a horizontal scroll view, gives every action the widest one's
+  width.
 - Breaking: `StratumAlertModalActionsPosition`, `StratumStateActionsPosition`, and
   `StratumMarketingModalActionsPosition` are gone. `actionsPosition` of `StratumAlertModal` and `StratumMarketingModal`,
   and `position` of `StratumStateActions.buttons`, take `StratumBottomActionsPosition`: `start`, `end`, and `center`

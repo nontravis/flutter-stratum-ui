@@ -786,19 +786,28 @@ void main() {
     }
   });
 
-  testWidgets('shares the row between the buttons by default', (tester) async {
+  testWidgets('draws the buttons in equal parts of one row by default', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       themedHost(
-        const StratumAlertModal(title: _title, description: _description),
+        _actionAlert(
+          buttons: (
+            StratumButton(label: 'Remove', onPressed: () {}),
+            StratumButton(label: 'No', onPressed: () {}),
+            null,
+          ),
+        ),
       ),
     );
 
-    expect(
-      tester
-          .widget<StratumAlertModal>(find.byType(StratumAlertModal))
-          .actionsPosition,
-      StratumBottomActionsPosition.horizontal,
-    );
+    final remove = tester.getRect(find.widgetWithText(StratumButton, 'Remove'));
+    final keep = tester.getRect(find.widgetWithText(StratumButton, 'No'));
+    final row = tester.getRect(find.byType(ModalActionRow));
+    expect(keep.top, remove.top);
+    expect(keep.width, remove.width);
+    expect(keep.left, row.left);
+    expect(remove.right, row.right);
   });
 
   testWidgets('spaces the button row by the drawn look', (tester) async {
