@@ -110,7 +110,8 @@ static void my_application_startup(GApplication* application) {
 
 // Implements GApplication::shutdown.
 static void my_application_shutdown(GApplication* application) {
-  // Destroy the windows, so the engine stops its threads before exit() runs.
+  // WORKAROUND: Flutter still draws while exit() runs, which can crash the app
+  // (flutter/flutter#132404); remove when that issue is fixed.
   GList* windows = gtk_window_list_toplevels();
   g_list_foreach(windows, reinterpret_cast<GFunc>(g_object_ref), nullptr);
   g_list_foreach(windows, reinterpret_cast<GFunc>(gtk_widget_destroy), nullptr);
