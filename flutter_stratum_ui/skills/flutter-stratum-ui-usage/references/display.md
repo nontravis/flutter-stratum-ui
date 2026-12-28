@@ -1201,7 +1201,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   `red`). **`seriesLabel`** and **`downSeriesLabel`** name the two amounts to a screen reader, as "May 2026, Income
   7,000, Expense 4,000"; with null it reads the amounts alone, the up one first, and an empty text asserts.
 - **`StratumPieChart.slices`** — `StratumPieSlice`s (`label`, `value`, `color`) drawn as a donut, clockwise from three
-  o'clock; a slice of zero, negative, or non-finite value draws nothing. **`customSize`** sets the side of the round
+  o'clock; a slice of zero, negative, or non-finite value draws nothing. `parts` (`StratumChartPart`s) is not drawn
+  yet, so do not build on it. **`customSize`** sets the side of the round
   ring.
 - **Line and bar grid** — **`layout`** a `StratumChartLayout` (`full`, or `compact` with fewer rows and no numbers);
   **`showNumbers`**, **`showGridRows`**, **`showBaseRow`**, **`showTopDates`** and **`showBottomDates`** (the first and

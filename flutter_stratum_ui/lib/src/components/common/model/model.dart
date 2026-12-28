@@ -47,6 +47,7 @@ export 'chart/stratum_chart_hit.dart';
 export 'chart/stratum_chart_hit_value.dart';
 export 'chart/stratum_chart_layout.dart';
 export 'chart/stratum_chart_metrics.dart';
+export 'chart/stratum_chart_part.dart';
 export 'chart/stratum_chart_place.dart';
 export 'chart/stratum_chart_point_label.dart';
 export 'chart/stratum_chart_threshold.dart';
