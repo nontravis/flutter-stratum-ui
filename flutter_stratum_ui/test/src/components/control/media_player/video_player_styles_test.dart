@@ -629,6 +629,25 @@ void main() {
     semantics.dispose();
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
+  testWidgets('the floating bar cuts no button’s target', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      playerHost(
+        video(
+          readyVideo(),
+          style: StratumVideoPlayerStyle.float,
+          size: WidgetSize.small,
+        ),
+      ),
+    );
+
+    for (final name in ['Play', 'Full screen']) {
+      final node = tester.getSemantics(find.bySemanticsLabel(name));
+      expect(node.rect.height, 48, reason: name);
+    }
+    semantics.dispose();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
   testWidgets('the gradient of the faded style lets a press through above the '
       'controls', (tester) async {
     final controller = readyVideo();

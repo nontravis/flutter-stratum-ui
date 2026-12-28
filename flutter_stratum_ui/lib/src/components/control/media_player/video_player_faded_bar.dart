@@ -13,7 +13,8 @@ import 'package:meta/meta.dart';
 
 /// The controls of the faded style: the scrubber above the buttons, on a
 /// gradient that is [color] from the scrubber's row down and fades out above
-/// it. A press above the parts goes through to the picture.
+/// it. A press above the parts goes through to the picture; one between them
+/// does not.
 ///
 /// Internal: no barrel exports this file.
 @internal
@@ -66,8 +67,19 @@ class VideoFadedBar extends StatelessWidget {
         ),
       ),
       ContainerLayout(
-        style: WidgetStyle(padding: metrics.fadedBarPadding),
-        child: child,
+        style: WidgetStyle(
+          padding: EdgeInsets.only(top: metrics.fadedBarPadding.top),
+        ),
+        // A press between the parts is the bar's, not the picture's.
+        child: Listener(
+          behavior: HitTestBehavior.opaque,
+          child: ContainerLayout(
+            style: WidgetStyle(
+              padding: metrics.fadedBarPadding.copyWith(top: 0),
+            ),
+            child: child,
+          ),
+        ),
       ),
     ],
   );
