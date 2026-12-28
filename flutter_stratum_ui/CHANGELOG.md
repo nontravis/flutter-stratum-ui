@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Look change: a `StratumLinkText` and an inline link draw one underline per line, in one shade from the first word
+  through the outside-link icon. It was darker under the last word and the icon of an external link. The line sits
+  lower, 0.42 em under the baseline and never past the bottom of the line box: the bottom row of a 24 px or 16 px line.
+  The link's `Text` carries no `TextDecoration.underline`, so a test that read it there must read the painted line.
 - Look change: a `StratumImage`, `StratumVideo`, or `StratumMediaPreview` in `StratumMarketingModal.media` draws square
   corners, so it fills its side and only the modal's own corners are round. A `borderRadius` in its `customStyle` still
   applies.

@@ -36,6 +36,7 @@ import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_surface.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_underline.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/linkified_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
@@ -459,6 +460,35 @@ Widget _links({
 TextStyle _drawnStyle(WidgetTester tester, String text) =>
     tester.renderObject<RenderParagraph>(find.text(text)).text.style!;
 
+/// The rectangles the underline boxes under [links] paint, in global
+/// coordinates, each with its color.
+List<(Rect, Color)> _underlines(WidgetTester tester, Finder links) {
+  final found = <(Rect, Color)>[];
+  final boxes = find.descendant(
+    of: links,
+    matching: find.byKey(linkUnderlineKey),
+  );
+  for (var index = 0; index < boxes.evaluate().length; index++) {
+    final box = tester.renderObject<RenderBox>(boxes.at(index));
+    final canvas = TestRecordingCanvas();
+    box.paint(TestRecordingPaintingContext(canvas), Offset.zero);
+    final origin = box.localToGlobal(Offset.zero);
+    for (final call in canvas.invocations) {
+      if (call.invocation.memberName != #drawRect) continue;
+      final [rect as Rect, paint as Paint] =
+          call.invocation.positionalArguments;
+      found.add((rect.shift(origin), paint.color));
+    }
+  }
+  return found;
+}
+
+/// The underline of the link that draws [word].
+(Rect, Color) _underlineOf(WidgetTester tester, String word) => _underlines(
+  tester,
+  find.ancestor(of: find.text(word), matching: find.byType(LinkSurface)),
+).single;
+
 /// The color of the running text around the inline link.
 Color _runningColor(WidgetTester tester) => tester
     .renderObject<RenderParagraph>(
@@ -471,15 +501,20 @@ Color _runningColor(WidgetTester tester) => tester
 /// How much of the gap before the external icon the underline covers, as the
 /// brightness it adds to a plate on black, per column.
 Future<double> _gapUnderline(WidgetTester tester) async {
-  final bar = tester.getRect(find.byKey(linkIconUnderlineKey).first);
-  final gap = Rect.fromLTRB(
-    bar.left.ceilToDouble(),
-    bar.top,
-    bar.left.ceilToDouble() + 1,
-    bar.bottom,
+  final top = _underlineOf(tester, _linkWord).$1.top;
+  final icon = tester.getRect(
+    find.byIcon(PhosphorIconsRegular.arrowSquareOut).first,
   );
-  final column = await _colorsIn(tester, gap);
-  final plate = column.first.r;
+  final left = icon.left.floorToDouble() - 1;
+  final column = await _colorsIn(
+    tester,
+    Rect.fromLTRB(left, top, left + 1, top + 2),
+  );
+  final above = await _colorsIn(
+    tester,
+    Rect.fromLTRB(left, top - 2, left + 1, top - 1),
+  );
+  final plate = above.first.r;
   return column.fold<double>(0, (sum, pixel) => sum + (pixel.r - plate));
 }
 
@@ -1936,8 +1971,11 @@ void main() {
         for (final word in [_linkWord, _inlineWord]) {
           final style = _drawnStyle(tester, word);
           expect(style.color, content, reason: word);
-          expect(style.decoration, TextDecoration.underline, reason: word);
-          expect(style.decorationColor, content, reason: word);
+          expect(
+            _underlineOf(tester, word).$2,
+            isSameColorAs(content),
+            reason: word,
+          );
           expect(
             await _colorsIn(tester, tester.getRect(find.text(word))),
             contains(content),
@@ -1967,23 +2005,23 @@ void main() {
       for (final word in [_linkWord, _inlineWord]) {
         await mouse.moveTo(tester.getCenter(find.text(word)));
         await tester.pumpAndSettle();
-        expect(_drawnStyle(tester, word).decorationThickness, 2, reason: word);
+        expect(_underlineOf(tester, word).$1.height, 2, reason: word);
         if (word == _linkWord) {
           expect(await _gapUnderline(tester), closeTo(rest * 2, rest * 0.25));
         }
 
         await mouse.down(tester.getCenter(find.text(word)));
         await tester.pumpAndSettle();
-        expect(_drawnStyle(tester, word).decorationThickness, 2, reason: word);
-        expect(_drawnStyle(tester, word).decorationColor, _white, reason: word);
+        expect(_underlineOf(tester, word).$1.height, 2, reason: word);
+        expect(
+          _underlineOf(tester, word).$2,
+          isSameColorAs(_white),
+          reason: word,
+        );
         await mouse.up();
         await mouse.moveTo(Offset.zero);
         await tester.pumpAndSettle();
-        expect(
-          _drawnStyle(tester, word).decorationThickness,
-          isNull,
-          reason: word,
-        );
+        expect(_underlineOf(tester, word).$1.height, 1, reason: word);
       }
     });
 
@@ -2003,8 +2041,7 @@ void main() {
         await mouse.addPointer(location: Offset.zero);
         addTearDown(mouse.removePointer);
 
-        double thickness() =>
-            _drawnStyle(tester, _linkWord).decorationThickness ?? 1;
+        double thickness() => _underlineOf(tester, _linkWord).$1.height;
 
         await mouse.moveTo(tester.getCenter(find.text(_linkWord)));
         await tester.pump();
@@ -2015,7 +2052,7 @@ void main() {
           await _gapUnderline(tester),
           allOf(greaterThan(rest * 1.1), lessThan(rest * 1.9)),
         );
-        expect(_drawnStyle(tester, _linkWord).decorationColor, _white);
+        expect(_underlineOf(tester, _linkWord).$2, isSameColorAs(_white));
         await tester.pump(_fast);
         expect(thickness(), 2);
 
@@ -2040,8 +2077,10 @@ void main() {
 
       final blue = _light.color.text.color.blue;
       final style = _drawnStyle(tester, _linkWord);
-      expect(style.decorationThickness, isNull);
-      expect(style.decorationColor, blue.withValues(alpha: 0.6));
+      final (line, color) = _underlineOf(tester, _linkWord);
+      expect(style.color, blue);
+      expect(line.height, 1);
+      expect(color, isSameColorAs(blue.withValues(alpha: 0.6)));
       expect(_runningColor(tester), _light.color.text.defaults.primary);
     });
 
@@ -2053,7 +2092,11 @@ void main() {
         for (final word in [_linkWord, _inlineWord]) {
           final style = _drawnStyle(tester, word);
           expect(style.color, plain, reason: word);
-          expect(style.decorationColor, plain, reason: word);
+          expect(
+            _underlineOf(tester, word).$2,
+            isSameColorAs(plain),
+            reason: word,
+          );
         }
         expect(_iconColor(tester, PhosphorIconsRegular.arrowSquareOut), plain);
       }
@@ -2099,7 +2142,7 @@ void main() {
 
       final style = _drawnStyle(tester, _linkWord);
       expect(style.color, _red);
-      expect(style.decorationColor, _red);
+      expect(_underlineOf(tester, _linkWord).$2, isSameColorAs(_red));
       expect(_iconColor(tester, PhosphorIconsRegular.arrowSquareOut), _red);
     });
 
@@ -2118,7 +2161,7 @@ void main() {
 
       final style = _drawnStyle(tester, _linkWord);
       expect(style.color, _white);
-      expect(style.decorationColor, _red);
+      expect(_underlineOf(tester, _linkWord).$2, isSameColorAs(_red));
     });
 
     testWidgets('draws no underline with underlined false', (tester) async {
@@ -2130,8 +2173,8 @@ void main() {
         ),
       );
 
-      expect(_drawnStyle(tester, _linkWord).decoration, TextDecoration.none);
-      expect(find.byKey(linkIconUnderlineKey), findsOneWidget);
+      expect(_underlines(tester, find.byType(StratumLinkText)), isEmpty);
+      expect(_underlines(tester, find.byType(LinkifiedText)), hasLength(1));
     });
 
     testWidgets('keeps the plate color and a whole underline while disabled', (
@@ -2150,8 +2193,9 @@ void main() {
       for (final word in [_linkWord, _inlineWord]) {
         final style = _drawnStyle(tester, word);
         expect(style.color, _white, reason: word);
-        expect(style.decorationColor, _white, reason: word);
-        expect(style.decorationThickness, isNull, reason: word);
+        final (line, color) = _underlineOf(tester, word);
+        expect(color, isSameColorAs(_white), reason: word);
+        expect(line.height, 1, reason: word);
       }
     });
 
@@ -2183,8 +2227,8 @@ void main() {
         final style = _drawnStyle(tester, word);
         expect(style.color, blue, reason: word);
         expect(
-          style.decorationColor,
-          blue.withValues(alpha: 0.2),
+          _underlineOf(tester, word).$2,
+          isSameColorAs(blue.withValues(alpha: 0.2)),
           reason: word,
         );
       }
@@ -2215,8 +2259,8 @@ void main() {
         final style = _drawnStyle(tester, word);
         expect(style.color, _black, reason: word);
         expect(
-          style.decorationColor,
-          _black.withValues(alpha: 0.2),
+          _underlineOf(tester, word).$2,
+          isSameColorAs(_black.withValues(alpha: 0.2)),
           reason: word,
         );
       }
@@ -2362,7 +2406,7 @@ void main() {
         final colors = [
           for (final word in [_linkWord, _inlineWord]) ...[
             _drawnStyle(tester, word).color!,
-            _drawnStyle(tester, word).decorationColor!,
+            _underlineOf(tester, word).$2,
           ],
           _iconColor(tester, PhosphorIconsRegular.arrowSquareOut),
         ];
