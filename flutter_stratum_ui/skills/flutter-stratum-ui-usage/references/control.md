@@ -3285,6 +3285,10 @@ built-in words needs no `MediaPlayerLabels`.
   the screen on while it plays, and on Android and iOS pauses as the audio controller does, with nothing resuming by
   itself. Linux has no video engine, so it is failed with no retry and the player shows "Video unavailable", unless the
   app registers a `video_player` engine first.
+- **`MediaFilePlaybackFactory`** — from `package:flutter_stratum_ui_media/flutter_stratum_ui_media.dart`,
+  `const MediaFilePlaybackFactory()`: the ready `MediaPlaybackFactory`, which makes a `VideoFileController` or an
+  `AudioFileController` for a source and opens no engine until a play. Pass it as `playbackFactory` of
+  `showMediaViewer`.
 - **`VideoPlaybackController`** — a `MediaPlaybackController` with a picture: `pictureSize`, null until it is known, and
   `buildView(context)`, the moving picture.
 - **`MediaSource`** — what to play: `MediaSource.network(uri, headers: {...})`, `.file(path)`, `.asset(name, package:

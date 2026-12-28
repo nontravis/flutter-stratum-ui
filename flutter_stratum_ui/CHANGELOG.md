@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New `MediaFilePlaybackFactory` in `flutter_stratum_ui_media`: the ready `MediaPlaybackFactory`, so
+  `showMediaViewer(context, items: items, playbackFactory: const MediaFilePlaybackFactory())` plays the video and audio
+  items.
 - `showMediaViewer` and `MediaViewer` take `playbackFactory`, a new `MediaPlaybackFactory` that makes a clip's
   controller; `startFirstClip`; and `playerLabels`. `MediaViewerItem.video` and `MediaViewerItem.file` take `source`,
   `captionTracks`, and `initialCaptionTrack`.

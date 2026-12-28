@@ -80,6 +80,17 @@ and `onCaptionChanged`.
   `video_player` before it makes the controller.
 - A debug build reports why a load or a playback failed, with a web address cut to its origin.
 
+## Play clips in the media viewer
+
+`MediaFilePlaybackFactory` makes the two controllers above for a widget that asks for them, such as the media viewer of
+`flutter_stratum_ui`. Pass it and the viewer's video and audio items play in place:
+
+```dart
+await showMediaViewer(context, items: items, playbackFactory: const MediaFilePlaybackFactory());
+```
+
+The viewer makes a controller at the first play of a clip and disposes of it.
+
 ## Read caption files
 
 `readCaptionTrack` turns the text of an SRT or a WebVTT file into the `MediaCaptionTrack` that a video controller takes.

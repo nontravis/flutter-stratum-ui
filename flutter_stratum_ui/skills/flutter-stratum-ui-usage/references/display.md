@@ -1348,7 +1348,10 @@ when it closes.
   in place; a video item with neither shows its poster. A clip starts on a press of play; `startFirstClip: true` starts the clip the viewer opens on. A `MediaPlaybackFactory` is
   `createVideo(source)`, which returns a `VideoPlaybackController`, and `createAudio(source)`, which returns a
   `MediaPlaybackController`; the viewer disposes of each controller it asks for. `playerLabels`, one
-  `MediaPlayerLabels` with a field per word, replaces words of the players. With no factory, a video shows its poster and
+  `MediaPlayerLabels` with a field per word, replaces words of the players. The package `flutter_stratum_ui_media` has
+  the factory ready: `playbackFactory: const MediaFilePlaybackFactory()`, from
+  `package:flutter_stratum_ui_media/flutter_stratum_ui_media.dart`; write your own `MediaPlaybackFactory` to bring
+  another engine. With no factory, a video shows its poster and
   an audio file its cover or its file mark.
   A video shows its poster and one play button in its middle, which spins until the clip moves; the control bar of
   `StratumVideoPlayer`, in its faded style and large, then comes over the caption and the thumbnails. The bar offers

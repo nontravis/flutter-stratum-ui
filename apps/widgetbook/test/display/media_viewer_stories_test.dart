@@ -1,3 +1,6 @@
+// The flight, the badge, and what an item plays and draws are internal, and are what the tests look at.
+// ignore_for_file: invalid_use_of_internal_member
+
 import 'dart:async';
 import 'dart:convert' show utf8;
 import 'dart:typed_data' show Uint8List;
@@ -6,6 +9,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart' show LogicalKeyboardKey, rootBundle;
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_flight.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_clip_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -15,6 +19,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_play_badge.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/control/toggle/right_toggle.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
@@ -28,10 +33,14 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_file.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
+import 'package:flutter_stratum_ui_media/flutter_stratum_ui_media.dart';
 import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart'
     show MediaViewerPdfPreviewer;
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_pdf_page.dart'
+    show MediaViewerPdfPage;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:stratum_ui_widgetbook/control/media_player_presets.dart';
 import 'package:stratum_ui_widgetbook/display/image_knobs.dart'
     show thumbHashPresets;
 import 'package:stratum_ui_widgetbook/display/media_viewer.stories.dart'
@@ -57,7 +66,6 @@ List<Rect> _thumbnails(WidgetTester tester) => [
 /// The rect of the picture the open or close flight draws.
 Rect? _flyingRect(WidgetTester tester) {
   final picture = find.descendant(
-    // ignore: invalid_use_of_internal_member, the flight is the widget under test.
     of: find.byType(SharedElementFlightView),
     matching: find.byType(RawImage),
   );
@@ -167,6 +175,50 @@ MediaViewerDeleteAction _deleteOf(MediaViewer viewer) => [
       action,
 ].single;
 
+/// Each of [viewers] takes its clips' controllers from the sample factory,
+/// which opens no engine.
+void _expectSampleFactory(Iterable<MediaViewer> viewers) {
+  expect(viewers, isNotEmpty);
+  for (final viewer in viewers) {
+    final video = viewer.playbackFactory!.createVideo(sampleVideoSource);
+    final audio = viewer.playbackFactory!.createAudio(sampleAudioSource);
+    expect(video, isA<SampleVideoController>());
+    expect(audio, isA<SamplePlaybackController>());
+    video.dispose();
+    audio.dispose();
+  }
+}
+
+/// Opens the Accessibility scenario, and finishes its PDF in real time: the
+/// PDF engine outlives a test, and a load left in a test's fake time would
+/// hold up each later open.
+Future<void> _openViewersOfAccessibility(WidgetTester tester) async {
+  await openAccessibilityScenario<MediaViewer>(
+    tester,
+    _page,
+    StoryNames.highContrast,
+  );
+  final pages = find.byType(MediaViewerPdfPage, skipOffstage: false);
+  final pictures = find.descendant(
+    of: pages,
+    matching: find.byType(RawImage, skipOffstage: false),
+    skipOffstage: false,
+  );
+  bool hasDrawn() =>
+      pages.evaluate().isNotEmpty &&
+      pictures.evaluate().length >= pages.evaluate().length;
+  // Some rounds past the first pictures, for a page that draws again at rest.
+  var after = 0;
+  for (var i = 0; i < 500 && after < 25; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump(_frame);
+    if (hasDrawn()) after++;
+  }
+  expect(hasDrawn(), isTrue, reason: 'the PDF never drew');
+}
+
 Uint8List _bytesOf(MediaViewerFile file) =>
     (file as MediaViewerBytesFile).bytes;
 
@@ -225,7 +277,147 @@ void main() {
 
     final viewer = tester.widget<MediaViewer>(find.byType(MediaViewer));
     expect(viewer.startFirstClip, isTrue);
+    expect(viewer.playbackFactory, isNull);
     expect(viewer.playerLabels?.play, 'Play the clip');
+  });
+
+  testWidgets('the Playground passes the ready factory when the knob picks '
+      'it', (tester) async {
+    await openStory<StratumImage>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      catalog: [_page],
+      knobs: const {'playbackFactory': 'Ready factory'},
+    );
+    await tester.tapAt(_thumbnails(tester).first.center);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<MediaViewer>(find.byType(MediaViewer)).playbackFactory,
+      isA<MediaFilePlaybackFactory>(),
+    );
+  });
+
+  testWidgets('a clip of the files example plays on a sample controller', (
+    tester,
+  ) async {
+    _expectSampleFactory([await _openFiles(tester)]);
+  });
+
+  for (final scenario in [
+    'Chat - tap a photo in a message',
+    'Photo library - open a gallery grid',
+    'Shop - one product photo with app actions',
+  ]) {
+    testWidgets('a clip of the example "$scenario" plays on a sample '
+        'controller', (tester) async {
+      await openScenario<StratumImage>(
+        tester,
+        '${_page.fullPath}/${StoryNames.example}',
+        scenario,
+        catalog: [_page],
+      );
+      final button = find.widgetWithText(StratumButton, 'Open the viewer');
+      await tester.tap(
+        button.evaluate().isEmpty ? find.byType(StratumImage).first : button,
+      );
+      await tester.pumpAndSettle();
+      // The gallery's slow picture waits on a timer.
+      await tester.pump(SampleLoad.slowDelay);
+
+      _expectSampleFactory(tester.widgetList(find.byType(MediaViewer)));
+    });
+  }
+
+  testWidgets('a sample video of the files example brings its bar once it '
+      'plays', (tester) async {
+    final viewer = await _openFiles(tester);
+    tester
+        .state<MediaViewerState>(find.byType(MediaViewer))
+        .showItem(
+          viewer.items.indexWhere((item) => item.file!.name == 'boat-trip.mp4'),
+        );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(_frame);
+    }
+    await tester.tap(find.bySemanticsLabel(RegExp('^Play, ')));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(_frame);
+    }
+
+    expect(find.bySemanticsLabel('Pause'), findsOneWidget);
+    expect(find.byType(VideoPlayBadge), findsNothing);
+  });
+
+  testWidgets('a clip of the Accessibility story plays on a sample '
+      'controller', (tester) async {
+    await _openViewersOfAccessibility(tester);
+
+    _expectSampleFactory(tester.widgetList(find.byType(MediaViewer)));
+  });
+
+  testWidgets('a clip of the Variants story plays on a sample controller', (
+    tester,
+  ) async {
+    await openStory<StratumImage>(
+      tester,
+      '${_page.fullPath}/${StoryNames.variants}',
+      catalog: [_page],
+    );
+    await tester.tap(find.byType(StratumImage).first);
+    await tester.pumpAndSettle();
+
+    _expectSampleFactory(tester.widgetList(find.byType(MediaViewer)));
+  });
+
+  testWidgets('the Clips set holds a video from an asset, one from a loader, '
+      'one that fails, a sound with a cover, one without, and a captioned '
+      'video, each picture with its preview', (tester) async {
+    await openStory<StratumImage>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      catalog: [_page],
+      knobs: const {'items': 'Clips'},
+    );
+    await tester.tapAt(_thumbnails(tester).first.center);
+    await tester.pumpAndSettle();
+    final items = tester.widget<MediaViewer>(find.byType(MediaViewer)).items;
+
+    // What the viewer draws and plays each item as.
+    expect(
+      [for (final item in items) item.clipKind],
+      [
+        MediaClipKind.video,
+        MediaClipKind.video,
+        MediaClipKind.video,
+        MediaClipKind.audio,
+        MediaClipKind.audio,
+        MediaClipKind.video,
+      ],
+    );
+    expect(
+      [for (final item in items) item.picture != null],
+      [true, true, true, true, false, true],
+    );
+    expect(
+      [for (final item in items) item.preview != null],
+      [true, true, true, true, false, true],
+    );
+
+    final [asset, loaded, failing, ...] = items;
+    final captioned = items.last;
+    expect(asset.source, sampleVideoSource);
+    expect(loaded.source, isNull);
+    final bytes = await tester.runAsync(
+      () => (loaded.file! as MediaViewerLoadedFile).load((_) {}),
+    );
+    expect(bytes!.length, greaterThan(1000));
+    await expectLater(
+      (failing.file! as MediaViewerLoadedFile).load((_) {}),
+      throwsStateError,
+    );
+    expect(captioned.captionTracks, sampleCaptionTracks);
+    expect(captioned.initialCaptionTrack, sampleCaptionTracks.first);
   });
 
   testWidgets('Download and Share are the two buttons on the bar for each item '
@@ -421,9 +613,14 @@ void main() {
       expect(on(page, retry), findsNothing, reason: name);
     }
 
-    for (final name in ['voice-memo.mp3', 'boat-trip.mp4']) {
-      page = await show(name, find.byType(FileMark));
-      expect(on(page, find.byType(FileMark)), findsOneWidget, reason: name);
+    // A clip plays in place: a sound under its file mark, a video under its
+    // play button.
+    for (final (name, look) in [
+      ('voice-memo.mp3', find.byType(FileMark)),
+      ('boat-trip.mp4', find.byType(VideoPlayBadge)),
+    ]) {
+      page = await show(name, look);
+      expect(on(page, look), findsOneWidget, reason: name);
       expect(on(page, card), findsNothing, reason: name);
     }
     expect(tester.takeException(), isNull);
@@ -475,14 +672,7 @@ void main() {
 
   testWidgets('the Accessibility story shows a file page, a card, a text page, '
       'a PDF page, and the delete prompt', (tester) async {
-    await openAccessibilityScenario<MediaViewer>(
-      tester,
-      _page,
-      StoryNames.highContrast,
-    );
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(_frame);
-    }
+    await _openViewersOfAccessibility(tester);
 
     final shown = [
       for (final viewer in tester.widgetList<MediaViewer>(
@@ -546,11 +736,15 @@ void main() {
   testWidgets('each preview hash of the viewer samples fits its own picture', (
     tester,
   ) async {
+    await tester.pumpWidget(const SizedBox());
     final samples = {
       for (final sample in [
         ...mediaGallerySamples,
         mediaSlowSample,
         mediaFailedSample,
+        ...mediaSetPresets
+            .singleWhere((preset) => preset.name == 'Clips')
+            .build(tester.element(find.byType(SizedBox)))!,
       ])
         if (sample.previewHash != null) sample.id: sample,
     };

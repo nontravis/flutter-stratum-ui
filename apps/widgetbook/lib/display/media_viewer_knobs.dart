@@ -3,7 +3,12 @@ import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_factory.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_playback/video_playback_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_caption_track.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_value.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_source.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -11,10 +16,13 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui_media/flutter_stratum_ui_media.dart'
+    show MediaFilePlaybackFactory;
 import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart'
     show MediaViewerActions, MediaViewerPdfPreviewer;
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../control/media_player_presets.dart';
 import '../kit/callback_report.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
@@ -100,6 +108,10 @@ class MediaSample {
     this.picture,
     this.file,
     this.isVideo = false,
+    this.isFileItem = false,
+    this.source,
+    this.captionTracks = const [],
+    this.initialCaptionTrack,
     this.previewHash,
     this.caption,
     this.title,
@@ -115,12 +127,22 @@ class MediaSample {
   /// [isLabelled].
   final SampleText name;
 
-  /// The item's picture; null for a file item, which has no cover.
+  /// The item's picture, or a file item's cover.
   final ImageProvider? picture;
 
-  /// The file the ready actions take. With no [picture] it makes the sample a
-  /// file item.
+  /// The file the ready actions take. With no [picture], or with
+  /// [isFileItem], it makes the sample a file item.
   final MediaViewerFile? file;
+
+  /// Whether a sample with a [picture] is a file item with that cover.
+  final bool isFileItem;
+
+  /// Where a clip plays from; null plays [file].
+  final MediaSource? source;
+
+  /// The caption tracks of a video, and the one it starts with.
+  final List<MediaCaptionTrack> captionTracks;
+  final MediaCaptionTrack? initialCaptionTrack;
 
   /// Whether the item is a video, shown by its poster.
   final bool isVideo;
@@ -155,6 +177,10 @@ class MediaSample {
     picture: picture,
     file: file,
     isVideo: isVideo,
+    isFileItem: isFileItem,
+    source: source,
+    captionTracks: captionTracks,
+    initialCaptionTrack: initialCaptionTrack,
     previewHash: previewHash,
     caption: caption,
     isLabelled: isLabelled,
@@ -168,9 +194,14 @@ class MediaSample {
     final text = caption?.of(context);
     final titleText = title?.of(context);
     final subtitleText = subtitle?.of(context);
-    if (this case MediaSample(picture: null, :final file?)) {
+    if (file case final file? when picture == null || isFileItem) {
       return MediaViewerItem.file(
         file,
+        cover: picture,
+        preview: ThumbHashImage.tryParse(previewHash),
+        source: source,
+        captionTracks: captionTracks,
+        initialCaptionTrack: initialCaptionTrack,
         caption: text,
         title: titleText ?? file.name,
         subtitle: subtitleText,
@@ -187,6 +218,9 @@ class MediaSample {
         ? MediaViewerItem.video(
             itemPicture,
             file: file,
+            source: source,
+            captionTracks: captionTracks,
+            initialCaptionTrack: initialCaptionTrack,
             preview: preview,
             caption: text,
             title: titleText,
@@ -219,16 +253,22 @@ const _oceanPath = 'assets/sample_ocean.png';
 /// The ThumbHash of the sunset picture.
 const _sunsetHash = 'F2gOPYp3iHeJeIeAeId3eoh2gIgH';
 
-/// The file of the asset picture at [path], under [name].
-MediaViewerFile _pictureFile(String path, String name) =>
+/// The ThumbHash of the ocean picture.
+const _oceanHash = 'nnUNBYKHh3iPiHh4eIiIeHiPeAh3';
+
+/// The ThumbHash of the checkerboard.
+const _checkerHash = 'pccJVxRwd3ePiIiHiIiIiIiISAh4cHgI';
+
+/// The file of the asset at [path], under [name].
+MediaViewerFile _assetFile(String path, String name) =>
     MediaViewerFile.load((_) async {
       final data = await rootBundle.load(path);
       return Uint8List.sublistView(data);
     }, name: name);
 
-final _sunsetFile = _pictureFile(_sunsetPath, 'sunset.png');
+final _sunsetFile = _assetFile(_sunsetPath, 'sunset.png');
 
-final _oceanFile = _pictureFile(_oceanPath, 'ocean.png');
+final _oceanFile = _assetFile(_oceanPath, 'ocean.png');
 
 final _sunset = MediaSample(
   id: 'sunset',
@@ -256,7 +296,7 @@ final _checker = MediaSample(
   id: 'checker',
   name: const SampleText(th: 'ลายตารางหมากรุก', en: 'Checkerboard'),
   picture: const AssetImage(_checkerPath),
-  file: _pictureFile(_checkerPath, 'checkerboard.png'),
+  file: _assetFile(_checkerPath, 'checkerboard.png'),
 );
 
 final _clip = MediaSample(
@@ -269,6 +309,82 @@ final _clip = MediaSample(
   title: const SampleText(th: 'ชาติ', en: 'Chart'),
   subtitle: const SampleText(th: 'เมื่อวาน 20:30', en: 'Yesterday, 20:30'),
 );
+
+/// The asset of [source], one of the catalog's sample clips.
+String _assetOf(MediaSource source) => (source as MediaAssetSource).name;
+
+/// The clips of the Playground's `Clips` set: each way a clip arrives, a
+/// failing one, and a sound with and without a cover.
+final _clipSamples = <MediaSample>[
+  MediaSample(
+    id: 'clip-asset',
+    name: const SampleText(th: 'วิดีโอจากแอสเซต', en: 'Video from an asset'),
+    picture: const AssetImage(_oceanPath),
+    previewHash: _oceanHash,
+    file: _clipFile,
+    source: sampleVideoSource,
+    isVideo: true,
+    caption: const SampleText(th: 'วิดีโอจากแอสเซต', en: 'Video from an asset'),
+  ),
+  MediaSample(
+    id: 'clip-loader',
+    name: const SampleText(th: 'วิดีโอจากตัวโหลด', en: 'Video from a loader'),
+    picture: const AssetImage(_sunsetPath),
+    previewHash: _sunsetHash,
+    file: _assetFile(_assetOf(sampleVideoSource), 'lake.mp4'),
+    isVideo: true,
+    caption: const SampleText(
+      th: 'โหลดไฟล์ก่อนเมื่อกดเล่น',
+      en: 'The file loads at the first play',
+    ),
+  ),
+  MediaSample(
+    id: 'clip-fails',
+    name: const SampleText(th: 'วิดีโอที่เล่นไม่ได้', en: 'A video that fails'),
+    picture: const AssetImage(_checkerPath),
+    previewHash: _checkerHash,
+    file: MediaViewerFile.load(
+      (_) async => throw StateError('The sample clip is unreachable.'),
+      name: 'lost-clip.mp4',
+    ),
+    isVideo: true,
+    caption: const SampleText(
+      th: 'โหลดไม่สำเร็จ มีปุ่มลองใหม่',
+      en: 'A load that fails, with Retry',
+    ),
+  ),
+  MediaSample(
+    id: 'audio-cover',
+    name: const SampleText(th: 'เสียงมีปก', en: 'Audio with a cover'),
+    picture: const AssetImage(_sunsetPath),
+    previewHash: _sunsetHash,
+    file: _assetFile(_assetOf(sampleAudioSource), 'soft-tones.mp3'),
+    source: sampleAudioSource,
+    isFileItem: true,
+    caption: const SampleText(th: 'เสียงมีปก', en: 'Audio with a cover'),
+  ),
+  MediaSample(
+    id: 'audio-plain',
+    name: const SampleText(th: 'เสียงไม่มีปก', en: 'Audio with no cover'),
+    file: _assetFile(_assetOf(sampleAudioSource), 'voice-note.mp3'),
+    caption: const SampleText(th: 'เสียงไม่มีปก', en: 'Audio with no cover'),
+  ),
+  MediaSample(
+    id: 'clip-captions',
+    name: const SampleText(th: 'วิดีโอมีคำบรรยาย', en: 'Video with captions'),
+    picture: const AssetImage(_oceanPath),
+    previewHash: _oceanHash,
+    file: _clipFile,
+    source: sampleVideoSource,
+    captionTracks: sampleCaptionTracks,
+    initialCaptionTrack: sampleCaptionTracks.first,
+    isVideo: true,
+    caption: const SampleText(
+      th: 'คำบรรยายภาษาอังกฤษและไทย',
+      en: 'English and Thai captions',
+    ),
+  ),
+];
 
 final _slowSunset = MediaSample(
   id: 'slow-sunset',
@@ -312,6 +428,7 @@ final mediaFailingGallerySamples = <MediaSample>[_sunset, _broken, _clip];
 /// The sets the Playground's `items` knob picks from.
 final mediaSetPresets = <RequiredPreset<List<MediaSample>>>[
   RequiredPreset('Gallery', (context) => mediaGallerySamples),
+  RequiredPreset('Clips', (context) => _clipSamples),
   RequiredPreset('One image', (context) => [_sunset]),
   RequiredPreset('Gallery without titles', (context) => mediaUntitledSamples),
   RequiredPreset('Slow to load', (context) => [_slowSunset, _ocean]),
@@ -379,10 +496,30 @@ List<MediaViewerAction> mediaActions(BuildContext context) {
   ];
 }
 
-/// Only `None`: the catalog has no engine that plays a clip.
+/// `None`, then the ready factory of the opt-in package, which plays the
+/// sample clips on their engine.
 final mediaPlaybackFactoryPresets = <Preset<MediaPlaybackFactory>>[
   const Preset.none(),
+  Preset('Ready factory', (context) => const MediaFilePlaybackFactory()),
 ];
+
+/// Plays a clip of every scene but the Playground on a sample controller, which
+/// opens no engine.
+const MediaPlaybackFactory mediaSampleFactory = _SampleFactory();
+
+class _SampleFactory implements MediaPlaybackFactory {
+  const _SampleFactory();
+
+  @override
+  VideoPlaybackController createVideo(MediaSource source) =>
+      // Past its start, or the viewer holds the bar back as for a clip that
+      // has not moved.
+      SampleVideoController(const MediaPlaybackValue(position: samplePosition));
+
+  @override
+  MediaPlaybackController createAudio(MediaSource source) =>
+      SamplePlaybackController(const MediaPlaybackValue());
+}
 
 /// `None`, which reads the built-in words, then words of the app's own.
 final mediaPlayerLabelsPresets = <Preset<MediaPlayerLabels>>[
@@ -595,7 +732,7 @@ final _notesFile = MediaViewerFile.bytes(
 
 final _pdfFile = MediaViewerFile.bytes(_pdf, name: 'itinerary.pdf');
 
-final _clipFile = MediaViewerFile.bytes(Uint8List(2048), name: 'boat-trip.mp4');
+final _clipFile = _assetFile(_assetOf(sampleVideoSource), 'boat-trip.mp4');
 
 final _zipFile = MediaViewerFile.bytes(Uint8List(4096), name: 'backup.zip');
 

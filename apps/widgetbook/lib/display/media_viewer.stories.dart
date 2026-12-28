@@ -95,14 +95,17 @@ final _docs = CatalogDocs(
         'should run it and report the outcome.',
     'List MediaViewerPdfPreviewer in previewers to show a PDF; without it a '
         'PDF shows the cannot-preview card.',
+    'Pass playbackFactory: MediaFilePlaybackFactory() of '
+        'flutter_stratum_ui_media to play a video or a sound in place.',
   ],
   donts: [
     'Pass an empty list; a debug build fails an assertion and a release '
         'build opens nothing.',
     'Expect it to save, share, forward, or delete on its own; it does so '
         'only through an action you list.',
-    'Expect it to play a video or a sound; a video item shows its poster, '
-        'and a video or audio file its file mark.',
+    'Expect it to play a video or a sound without a playbackFactory; a '
+        'video item then shows its poster, and a video or audio file its file '
+        'mark.',
   ],
   accessibility: [
     'A screen reader reads a modal route, then one node per item, which '
@@ -398,6 +401,7 @@ Widget _kindCell(MediaSample sample) => _MediaLauncher(
     context,
     items: items,
     initialIndex: index,
+    playbackFactory: mediaSampleFactory,
     useRootNavigator: false,
   ),
 );
@@ -433,6 +437,7 @@ Widget _inlineViewer(List<MediaSample> samples) => Builder(
     height: _viewerHeight,
     child: MediaViewer(
       items: [for (final sample in samples) sample.toItem(context, null)],
+      playbackFactory: mediaSampleFactory,
       actions: [
         MediaViewerAction(
           icon: PhosphorIconsRegular.shareNetwork,
@@ -491,8 +496,8 @@ final _contrastStates = [
   AccessibilityState(
     name: const SampleText(th: 'รายการวิดีโอ', en: 'Video item'),
     cue: const SampleText(
-      th: 'ป้ายข้อความ "วิดีโอ" บนโปสเตอร์',
-      en: 'The Video badge text over the poster',
+      th: 'ปุ่มเล่นบนโปสเตอร์',
+      en: 'The play button over the poster',
     ),
     build: (context) => _inlineViewer([mediaVideoSample]),
   ),
@@ -629,6 +634,7 @@ Widget _chatScene(BuildContext context) {
               initialIndex: samples.indexWhere(
                 (sample) => sample.id == picture.id,
               ),
+              playbackFactory: mediaSampleFactory,
               useRootNavigator: false,
             ),
           ),
@@ -650,6 +656,7 @@ Widget _galleryScene(BuildContext context) => Padding(
       initialIndex: index,
       positionLabelBuilder: (position, count, item) =>
           '${_photoWord.of(context)} $position/$count',
+      playbackFactory: mediaSampleFactory,
       useRootNavigator: false,
     ),
   ),
@@ -669,6 +676,7 @@ Widget _shopScene(BuildContext context) => Padding(
       items: items,
       initialIndex: index,
       actions: mediaActions(context),
+      playbackFactory: mediaSampleFactory,
       useRootNavigator: false,
     ),
   ),
@@ -746,6 +754,7 @@ void _showFiles(
       items: mediaFileItems(context),
       previewers: [if (isPdfShown) const MediaViewerPdfPreviewer()],
       actions: mediaReadyActions(context, isConfirmed: isConfirmed),
+      playbackFactory: mediaSampleFactory,
       useRootNavigator: false,
     ),
   );
