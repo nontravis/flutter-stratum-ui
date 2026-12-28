@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
+import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_flight.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
@@ -299,6 +301,49 @@ void main() {
         expect(isPainted(tester, cover), isFalse);
         expect(at.center.dx, width / 2);
         expect(at.center.dy, roomOf(tester, window).center.dy);
+      });
+    }
+
+    for (final (what, window, flies) in const [
+      ('a cover with no place never flies in from the opener', 320.0, false),
+      ('a cover with a place flies in', 844.0, true),
+    ]) {
+      testWidgets(what, (tester) async {
+        final picture = await readyPicture(tester);
+        await openClips(
+          tester,
+          [
+            MediaViewerItem.file(
+              _sound,
+              cover: picture,
+              caption: 'Waves at dawn',
+              tag: 'song',
+            ),
+            const MediaViewerItem.file(_sound),
+          ],
+          factory: factory,
+          openerTag: 'song',
+          openerPicture: picture,
+          window: Size(320, window),
+          settle: false,
+        );
+        final opener = tester.getRect(find.byType(SharedElement).first);
+        final flight = find.byType(SharedElementFlightView);
+        final flown = <Rect>[];
+        for (var i = 0; i < 12; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          if (flight.evaluate().isEmpty) continue;
+          flown.add(
+            tester.getRect(
+              find.descendant(of: flight, matching: find.byType(ClipRRect)),
+            ),
+          );
+        }
+
+        expect(flown.any((at) => at != opener), flies, reason: '$flown');
+        await settleClips(tester);
+        expect(isPainted(tester, cover), flies);
+        expect(player.hitTestable(), findsOneWidget);
       });
     }
 

@@ -106,6 +106,7 @@ class SharedElementFlightHandle {
     } else {
       _steer();
     }
+    if (!isReverse) _endWithNoPlace();
   }
 
   final OverlayState _overlay;
@@ -194,6 +195,12 @@ class SharedElementFlightHandle {
     _clock.dispose();
     _giveUpPicture();
   }
+
+  /// Ends the flight before it moves when the page, which knows the room it
+  /// has only once it was laid out, then leaves the destination no place.
+  void _endWithNoPlace() => SchedulerBinding.instance.addPostFrameCallback((_) {
+    if (!_isEnded && !_destination.hasPlace) end();
+  });
 
   /// Runs the clock the way the route runs: forward from a push, back from a
   /// pop, from where the clock is.
