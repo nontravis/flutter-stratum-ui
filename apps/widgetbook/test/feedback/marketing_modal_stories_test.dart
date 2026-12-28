@@ -120,6 +120,21 @@ void main() {
     });
   }
 
+  testWidgets('the close button of a modal opened from the Playground closes '
+      'it', (tester) async {
+    await _open(tester, _story(StoryNames.playground).path);
+    final before = _modals(tester).length;
+    await tester.tap(find.widgetWithText(StratumButton, 'showCenterModal'));
+    await tester.pumpAndSettle();
+    expect(_modals(tester), hasLength(before + 1));
+
+    await tester.tap(find.bySemanticsLabel('Close').last);
+    await tester.pumpAndSettle();
+
+    expect(_modals(tester), hasLength(before));
+    expect(find.textContaining('onClose'), findsWidgets);
+  });
+
   testWidgets('the upgrade offer opens with a photo on top and one button', (
     tester,
   ) async {

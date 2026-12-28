@@ -699,21 +699,25 @@ void main() {
   testWidgets('casts the shadow of a centered modal', (tester) async {
     await tester.pumpWidget(themedHost(_modal()));
     final theme = StratumTheme.of(tester.element(find.text(_title)));
-    final painted = <int>[];
+    final painted = <(int, Offset)>[];
 
     expect(
       tester.renderObject(_card),
       paints..everything((method, arguments) {
         if (method == #drawRRect) {
-          painted.add((arguments.last as Paint).color.toARGB32());
+          final shape = arguments.first as RRect;
+          final color = (arguments.last as Paint).color;
+          painted.add((color.toARGB32(), shape.center));
         }
         return true;
       }),
     );
+    final surface = tester.getSize(_card).center(Offset.zero);
     expect(
       painted,
       containsAll([
-        for (final shadow in theme.shadow.level4) shadow.color.toARGB32(),
+        for (final shadow in theme.shadow.level4)
+          (shadow.color.toARGB32(), surface + shadow.offset),
       ]),
     );
   });
@@ -1794,6 +1798,37 @@ void main() {
       onPicture: true,
       parentWidth: 500,
     );
+  });
+
+  testWidgets('in a parent too short for it, its close button leaves the look '
+      'as the media scrolls away', (tester) async {
+    await tester.pumpWidget(
+      themedHost(
+        SizedBox(
+          width: 400,
+          height: 260,
+          child: _modal(
+            description: _longText * 2,
+            graphic: _Graphic.media,
+            position: StratumMarketingModalPosition.top,
+            media: solidPicture(_white),
+            onClose: () {},
+          ),
+        ),
+      ),
+    );
+    await _settleLook(tester);
+    _expectCloseTone(tester, MediaTone.faint);
+
+    final scroll = tester
+        .state<ScrollableState>(
+          find.descendant(of: _card, matching: find.byType(Scrollable)).first,
+        )
+        .position;
+    scroll.jumpTo(scroll.maxScrollExtent);
+    await tester.pumpAndSettle();
+
+    _expectCloseOffPicture(tester);
   });
 
   testWidgets('over dark media, and over media that never settles, the close '

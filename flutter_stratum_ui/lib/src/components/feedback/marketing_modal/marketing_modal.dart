@@ -160,11 +160,12 @@ class StratumMarketingModal extends StratumStatefulWidget {
   /// needs [onClose]. A sheet has none.
   final bool showClose;
 
-  /// Runs when the close button is pressed.
+  /// Runs alone when the close button is pressed: the app then closes the modal
+  /// or removes the card.
   ///
-  /// Over the page the modal then closes with null, unless this closed it. In a
-  /// page, focus first moves to the next control outside the card, else to the
-  /// previous one, and the card never hides itself: the app removes it.
+  /// Null closes a modal over the page with null, and a card in a page then
+  /// shows no close button. Before it runs in a page, focus moves to the next
+  /// control outside the card, else to the previous one.
   final VoidCallback? onClose;
 
   /// The width of the modal layout; null takes medium with the graphic on top,
@@ -276,7 +277,6 @@ class _StratumMarketingModalState extends State<StratumMarketingModal> {
     Widget body,
   ) {
     final isCentered = route.style == ModalLayoutStyle.modal;
-    final onClose = widget.onClose;
     final room =
         context.deviceWindow.width - 2 * StratumTheme.of(context).space.lg;
     return _layout(
@@ -284,12 +284,8 @@ class _StratumMarketingModalState extends State<StratumMarketingModal> {
           ? _sizeIn(context, math.min(maxWidth, room))
           : widget.layoutSize ?? ModalLayoutSize.medium,
       customStyle: widget.customStyle,
-      onClose: isCentered && onClose != null
-          ? () {
-              onClose();
-              route.onDismiss();
-            }
-          : null,
+      // A sheet has no close button, and its handle dismisses the route.
+      onClose: isCentered ? widget.onClose : null,
       body: body,
     );
   }

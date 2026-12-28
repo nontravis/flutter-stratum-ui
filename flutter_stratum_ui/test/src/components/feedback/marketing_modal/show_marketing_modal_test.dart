@@ -30,6 +30,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 import '../../common/fakes/announce_recorder.dart';
+import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/media_ground_pictures.dart';
@@ -48,6 +49,7 @@ const _open = 'Open';
 const _mediaKey = Key('media');
 const _illustrationKey = Key('illustration');
 const _contentKey = Key('content');
+const _survey = Text('How did we do?');
 
 const _white = Color(0xFFFFFFFF);
 const _black = Color(0xFF000000);
@@ -216,8 +218,19 @@ Rect _graphicRect(WidgetTester tester, _Graphic graphic) => switch (graphic) {
   _Graphic.media => tester.getRect(find.byKey(_mediaKey)),
 };
 
-ModalLayoutStyle _shownLook(WidgetTester tester) =>
-    ModalLayoutScope.maybeOf(tester.element(find.text(_title)))!.style;
+/// The look on screen: a sheet has a handle, and lies on the window's bottom
+/// edge or floats 8 px above it.
+ModalLayoutStyle _drawnLook(WidgetTester tester) {
+  if (find.byType(ModalHandlePill).evaluate().isEmpty) {
+    return ModalLayoutStyle.modal;
+  }
+  final gap = tester.view.physicalSize.height - _surface(tester).bottom;
+  return switch (gap) {
+    0 => ModalLayoutStyle.bottomSheet,
+    8 => ModalLayoutStyle.float,
+    _ => fail('a sheet $gap px above the bottom edge'),
+  };
+}
 
 SemanticsData _routeNode() => find.semantics
     .byPredicate((node) {
@@ -265,7 +278,7 @@ void main() {
         await _pumpApp(tester, size, screenRadius: radius);
         await _show(tester, _modal());
 
-        expect(_shownLook(tester), look);
+        expect(_drawnLook(tester), look);
         expect(tester.widget<Scrim>(find.byType(Scrim)).showBackground, isTrue);
       });
     }
@@ -283,11 +296,26 @@ void main() {
           unawaited(call(_pageContext(tester), builder: (_) => _modal()));
           await tester.pumpAndSettle();
 
-          expect(_shownLook(tester), look, reason: '$size');
+          expect(_drawnLook(tester), look, reason: '$size');
           await tester.sendKeyEvent(LogicalKeyboardKey.escape);
           await tester.pumpAndSettle();
         }
       }
+    });
+
+    testWidgets('an empty label asserts with the name of this call', (
+      tester,
+    ) async {
+      await _pumpApp(tester, _wide);
+
+      expect(
+        () => showMarketingModal<void>(
+          _pageContext(tester),
+          semanticsLabel: '',
+          builder: (_) => _modal(),
+        ),
+        throwsAssertionNaming('showMarketingModal semanticsLabel'),
+      );
     });
 
     testWidgets('opens on the root navigator unless told otherwise', (
@@ -405,31 +433,75 @@ void main() {
       }
     });
 
-    testWidgets('runs the close handler, then closes', (tester) async {
-      var closes = 0;
-      await _pumpApp(tester, _wide);
-      final result = await _show(tester, _modal(onClose: () => closes++));
-
-      await tester.tap(_close);
-      await tester.pumpAndSettle();
-
-      expect(closes, 1);
-      expect(_marketing, findsNothing);
-      expect(await result, isNull);
-    });
-
-    testWidgets('a close handler that closes it closes nothing else', (
+    testWidgets('a close handler that opens a route closes nothing', (
       tester,
     ) async {
       await _pumpApp(tester, _wide);
-      final navigator = Navigator.of(_pageContext(tester));
-      await _show(tester, _modal(onClose: () => navigator.pop('x')));
+      final page = _pageContext(tester);
+      var isDone = false;
+      final result = await _show(
+        tester,
+        _modal(
+          onClose: () => showCenterModal<void>(
+            page,
+            builder: (_) =>
+                const ModalLayout(body: SizedBox(height: 90, child: _survey)),
+          ),
+        ),
+      );
+      unawaited(result.then((_) => isDone = true));
 
       await tester.tap(_close);
       await tester.pumpAndSettle();
+      expect(find.byWidget(_survey), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byWidget(_survey), findsNothing);
+      expect(_marketing, findsOneWidget);
+      expect(isDone, isFalse);
 
+      // The other ways out never ask the handler.
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
       expect(_marketing, findsNothing);
-      expect(find.text(_open), findsOneWidget);
+      expect(isDone, isTrue);
+    });
+
+    testWidgets('a close handler that pops, at once or after a wait, closes it '
+        'alone with its own value', (tester) async {
+      await _pumpApp(tester, _wide);
+      final navigator = Navigator.of(_pageContext(tester))
+        ..push(
+          PageRouteBuilder<void>(
+            pageBuilder: (_, _, _) => const Text('Second page'),
+          ),
+        );
+      await tester.pumpAndSettle();
+
+      for (final wait in [Duration.zero, const Duration(seconds: 1)]) {
+        final result = await _show(
+          tester,
+          _modal(
+            onClose: () async {
+              if (wait > Duration.zero) await Future<void>.delayed(wait);
+              navigator.pop('x');
+            },
+          ),
+        );
+
+        await tester.tap(_close);
+        await tester.pumpAndSettle();
+        expect(
+          _marketing,
+          wait > Duration.zero ? findsOneWidget : findsNothing,
+        );
+        await tester.pump(wait);
+        await tester.pumpAndSettle();
+
+        expect(_marketing, findsNothing, reason: '$wait');
+        expect(await result, 'x', reason: '$wait');
+        expect(find.text('Second page'), findsOneWidget, reason: '$wait');
+      }
     });
 
     testWidgets('gives its close button the passed style', (tester) async {
@@ -682,22 +754,76 @@ void main() {
       expect(_isFocusInRoute(tester), isTrue);
     });
 
-    testWidgets('goes back to the opener at the close', (tester) async {
-      await _pumpApp(tester, _wide);
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pump();
-      expect(_focusedLabel, _open);
+    for (final (size, radius, look) in _looks) {
+      testWidgets('goes back to the opener as a ${look.name} closes', (
+        tester,
+      ) async {
+        await _pumpApp(tester, size, screenRadius: radius);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(_focusedLabel, _open);
 
-      await _show(tester, _modal());
-      expect(_focusedLabel, _primary);
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pumpAndSettle();
+        await _show(tester, _modal());
+        expect(_focusedLabel, _primary);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
 
-      expect(_focusedLabel, _open);
-    });
+        expect(_focusedLabel, _open);
+      });
+    }
   });
 
   group('inside another modal layout', () {
+    testWidgets(
+      'opened on a nearest navigator inside a modal layout, draws its '
+      'own surface, width, and close button',
+      (tester) async {
+        final nearest = GlobalKey<NavigatorState>();
+        await _pumpApp(tester, _wide);
+        unawaited(
+          showCenterModal<void>(
+            _pageContext(tester),
+            builder: (_) => ModalLayout(
+              size: ModalLayoutSize.huge,
+              scrollBody: false,
+              body: SizedBox(
+                height: 600,
+                child: Navigator(
+                  key: nearest,
+                  onGenerateRoute: (_) => PageRouteBuilder<void>(
+                    pageBuilder: (_, _, _) => const SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        unawaited(
+          showMarketingModal<void>(
+            nearest.currentContext!,
+            useRootNavigator: false,
+            builder: (_) => _modal(layoutSize: ModalLayoutSize.medium),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final own = find.descendant(
+          of: _marketing,
+          matching: find.byType(ModalLayout),
+        );
+        expect(own, findsOneWidget);
+        expect(tester.getSize(own).width, 400);
+        expect(
+          find.descendant(
+            of: own,
+            matching: find.byType(ModalLayoutCloseButton),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
     testWidgets('draws its content alone', (tester) async {
       await _pumpApp(tester, _wide);
       unawaited(
@@ -959,30 +1085,51 @@ void main() {
       _primary,
       _secondary,
     ]);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    // With the focus on the modal itself, the first Tab shows where the round
+    // starts.
+    await _show(
+      tester,
+      _modal(
+        hasButtons: false,
+        textInput: const StratumTextInput(label: 'Email'),
+      ),
+    );
+    expect(_isFieldFocused, isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(_isFieldFocused, isTrue);
+    expect(await tabStops(tester, 1), ['close']);
   });
 
   for (final (size, radius, look) in _looks) {
-    testWidgets('reduced motion: a ${look.name} opens in its place', (
-      tester,
-    ) async {
-      await _pumpApp(
-        tester,
-        size,
-        screenRadius: radius,
-        media: (data) => data.copyWith(disableAnimations: true),
-      );
-      unawaited(
-        showMarketingModal<void>(
-          _pageContext(tester),
-          builder: (_) => _modal(graphic: _Graphic.media),
-        ),
-      );
-      await tester.pump();
-      await tester.pump();
-      final first = _surface(tester);
-      await tester.pumpAndSettle();
+    testWidgets("reduced motion: with the platform's disableAnimations or "
+        'reduceMotion set, a ${look.name} opens in its place', (tester) async {
+      final platform = tester.platformDispatcher;
+      addTearDown(platform.clearAccessibilityFeaturesTestValue);
+      for (final features in const [
+        FakeAccessibilityFeatures(disableAnimations: true),
+        FakeAccessibilityFeatures(reduceMotion: true),
+      ]) {
+        platform.accessibilityFeaturesTestValue = features;
+        await _pumpApp(tester, size, screenRadius: radius);
+        unawaited(
+          showMarketingModal<void>(
+            _pageContext(tester),
+            builder: (_) => _modal(graphic: _Graphic.media),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+        final first = _surface(tester);
+        await tester.pumpAndSettle();
 
-      expect(_surface(tester), first);
+        expect(_surface(tester), first, reason: '$features');
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+      }
     });
   }
 

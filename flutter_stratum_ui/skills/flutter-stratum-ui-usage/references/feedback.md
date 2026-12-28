@@ -1456,11 +1456,13 @@ always has a backdrop. A promotion that can wait goes in the page as a card, whi
   wrap or stack.
 - **Close** — over the page, a centered modal shows a close button unless `showClose: false`; a sheet has none. A tap on
   the backdrop, Esc, back, the close button, a drag down on a sheet, or a dismiss button closes it, and each way but
-  your own button gives null. `onClose:` runs at the close button, before the modal closes. A card in a page shows the
-  button only with `onClose`: a press moves focus to the next control outside the card, else the previous one, then
-  calls it, and the app removes the card. `closeButtonStyle:` (`StratumModalCloseButtonCustomStyle`) styles the button.
+  your own button gives null. Leave `onClose:` out for that. Set it to take the close button over: it alone runs at a
+  press, and nothing closes until the app does, with `Navigator.of(modalContext).pop()` over the page, at once or after
+  an `await`. A card in a page shows the button only with `onClose`: a press moves focus to the next control outside the
+  card, else the previous one, then calls it, and the app removes the card. `closeButtonStyle:`
+  (`StratumModalCloseButtonCustomStyle`) styles the button.
 - **Over media** — the close button and the handle take the look of the picture under them, with no `MediaGround` from
-  the app.
+  the app, and their plain look once it scrolls away. Automatic status bar icons follow media under the bar too.
 - **Keyboard and screen reader** — over the page, focus starts on the first button that can take it (primary,
   secondary, tertiary, destructive ones last), never on the text input, and returns to the opener at the close. A screen
   reader reads a dialog named by the title and then the description. Give `media:` a label that says what it shows.

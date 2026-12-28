@@ -89,6 +89,8 @@ final _docs = CatalogDocs(
         'upgrade, or collect a subscription at a natural pause.',
     'Put it in the page as a card for a promotion that can wait, and remove '
         'it in onClose.',
+    'Leave onClose out of an opened one, and its close button closes it; set '
+        'it to close the modal yourself.',
     'Label the primary button with a verb and a noun, and the secondary one as '
         'a low-commitment exit such as "Maybe later".',
   ],
@@ -264,11 +266,13 @@ MarketingModalKnobsArgs _fixedKnobs() => MarketingModalKnobsArgs.fixed(
   customStyle: _customStyles.first,
 );
 
-/// The modal the Playground builds from [args], drawn inline or in a route.
+/// The modal the Playground builds from [args], drawn inline or in a route,
+/// which [onClose] closes.
 StratumMarketingModal _playgroundModal(
   BuildContext context,
-  MarketingModalKnobsArgs args,
-) {
+  MarketingModalKnobsArgs args, {
+  VoidCallback? onClose,
+}) {
   final media = args.media.build(context);
   final illustration = media == null
       ? slotFor(context, args.illustration, name: 'illustration')
@@ -293,7 +297,10 @@ StratumMarketingModal _playgroundModal(
     closeButtonStyle: args.closeButtonStyle.build(context),
     layoutSize: args.layoutSize,
     themeMode: args.themeMode,
-    onClose: reportCallback(context, 'onClose'),
+    onClose: () {
+      reportCallback(context, 'onClose')();
+      onClose?.call();
+    },
     customStyle: args.customStyle.build(context),
   );
 }
@@ -454,7 +461,11 @@ final $Playground = _Story(
   setup: (context, child, args) => CallbackReport(
     pinned: true,
     child: _RouteStage(
-      modal: (route) => _playgroundModal(route, args),
+      modal: (route) => _playgroundModal(
+        route,
+        args,
+        onClose: () => Navigator.of(route).pop(),
+      ),
       screen: (stage, open) => CustomScrollViewLayout(
         slivers: [
           SliverToBoxAdapter(

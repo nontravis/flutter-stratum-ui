@@ -21,9 +21,10 @@ Future<T?> showAlertModal<T>(
   required WidgetBuilder builder,
   String? semanticsLabel,
   bool useRootNavigator = true,
-}) => showAutoModal<T>(
+}) => pushModalLayoutRoute<T>(
   context,
   builder: builder,
   semanticsLabel: semanticsLabel,
   useRootNavigator: useRootNavigator,
+  caller: 'showAlertModal',
 );

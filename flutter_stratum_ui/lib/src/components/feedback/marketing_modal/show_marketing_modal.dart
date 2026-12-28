@@ -8,8 +8,8 @@ import 'package:material_ui/material_ui.dart';
 /// [showAutoModal] picks, always over a backdrop; completes with the value it
 /// pops with, else null when the EndUser dismisses it.
 ///
-/// A tap on the backdrop, Esc, back, the close button of a centered modal, and
-/// a drag down on a sheet each dismiss it.
+/// A tap on the backdrop, Esc, back, a drag down on a sheet, and the close
+/// button of a centered modal with no `onClose` each dismiss it.
 ///
 /// [semanticsLabel] replaces the modal's title as the name a screen reader
 /// reads; it must not be empty. [useRootNavigator] false pushes the route on
@@ -19,9 +19,10 @@ Future<T?> showMarketingModal<T>(
   required WidgetBuilder builder,
   String? semanticsLabel,
   bool useRootNavigator = true,
-}) => showAutoModal<T>(
+}) => pushModalLayoutRoute<T>(
   context,
   builder: builder,
   semanticsLabel: semanticsLabel,
   useRootNavigator: useRootNavigator,
+  caller: 'showMarketingModal',
 );
