@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart' show FocusNode;
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
@@ -57,6 +58,9 @@ class ChartReader extends ChangeNotifier
     _controller.addListener(_handleController);
   }
 
+  /// The chart's one focus stop, for keys and for a screen reader.
+  final FocusNode focusNode = FocusNode(debugLabel: 'Chart');
+
   final StratumChartController _ownController = StratumChartController();
   late StratumChartController _controller = _ownController;
 
@@ -70,6 +74,9 @@ class ChartReader extends ChangeNotifier
   /// The place this chart's own input made the controller hold.
   StratumChartPlace? _ownPlace;
   ChartReadSource _source = ChartReadSource.app;
+
+  /// The item under a mouse that rests on this chart, read or not.
+  StratumChartPlace? _restedPlace;
   ChartReadView _view = const ChartReadView();
   bool _isDisposed = false;
 
@@ -125,6 +132,7 @@ class ChartReader extends ChangeNotifier
     _isLoading = isLoading;
     _isReadable = isReadable;
     _onHighlightChanged = onHighlightChanged;
+    if (!canRead || isGone || isEnded) _restedPlace = null;
     if (place != null && (isGone || isEnded)) {
       _afterFrame(() => _clear(before, place, isTold: wasReadable));
     }
@@ -138,6 +146,57 @@ class ChartReader extends ChangeNotifier
   /// over.
   void read(int? index, ChartReadSource source) =>
       _outsideBuild(() => _read(index, source));
+
+  /// Reads the item at [index] once a mouse comes to it; null for a mouse on
+  /// none.
+  ///
+  /// A move inside the same item reads nothing, so an item that Escape cleared
+  /// stays clear, and one the keys read since stays read.
+  void readUnderMouse(int? index) {
+    final place = index == null ? null : _map?.placeAt(index);
+    if (place != null && place == _restedPlace) return;
+    _restedPlace = place;
+    read(index, ChartReadSource.mouse);
+  }
+
+  /// Reads the item [step] leads to from the one read, for a key; false when
+  /// this chart has no use for the step. At an end the item stays as it is.
+  bool readStep(ChartReadStep step) {
+    if (!canRead) return false;
+    final from = _view.read;
+    final index = _map?.step(from, step);
+    if (index == null) return false;
+    if (index != from) read(index, ChartReadSource.key);
+    return true;
+  }
+
+  /// Clears what this chart's keys read; an item its mouse still rests on goes
+  /// over to the mouse.
+  void endKeyReading() {
+    if (!isOwnReading || _source != ChartReadSource.key) return;
+    if (_restedPlace == _ownPlace) {
+      read(_view.read, ChartReadSource.mouse);
+    } else {
+      read(null, ChartReadSource.key);
+    }
+  }
+
+  /// Clears the item read, whatever set it, else the selected one; false when
+  /// the chart shows neither.
+  bool clearOnEscape() {
+    final StratumChartController(:highlighted, :selected) = _controller;
+    if (highlighted != null && _shows(highlighted)) {
+      _clear(_controller, highlighted, isTold: isOwnReading);
+      return true;
+    }
+    if (selected != null && _shows(selected)) {
+      _controller.selected = null;
+      return true;
+    }
+    return false;
+  }
+
+  bool _shows(StratumChartPlace place) => !_isLoading && _holds(_map, place);
 
   void _read(int? index, ChartReadSource source) {
     final map = _map;
@@ -252,6 +311,7 @@ class ChartReader extends ChangeNotifier
     _isDisposed = true;
     _onHighlightChanged = null;
     _ownController.dispose();
+    focusNode.dispose();
     super.dispose();
   }
 }

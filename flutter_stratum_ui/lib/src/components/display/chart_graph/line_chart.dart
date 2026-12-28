@@ -24,6 +24,7 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_fram
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_loading_plot.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_marks.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_period.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_read_layer.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_reader.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_semantics.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_step_line.dart';
@@ -79,7 +80,18 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// date; a vertical drag scrolls the page. What it read stays until a press
 /// elsewhere, a scroll of the page, or data without that date. A tap reaches
 /// the app's own parent too. [showHover] turns all of this off, and
-/// [controller] sets the date from the app. It takes no focus.
+/// [controller] sets the date from the app.
+///
+/// ## Keyboard
+///
+/// - Tab stops once at a chart that has a date to read, with the focus ring
+///   around it
+/// - Left and Right read the date on that side of the screen; with none read,
+///   Right takes the first date and Left the last, and in right-to-left text
+///   the other way around
+/// - Home and End read the first and the last date
+/// - Escape clears the date read, then the selected one, then goes on to the
+///   page, as every other key does
 ///
 /// ## Use when
 ///
@@ -308,7 +320,7 @@ class StratumLineChart extends StratumStatefulWidget {
   /// calls no [onHighlightChanged]. One the data does not have shows nothing.
   final StratumChartController? controller;
 
-  /// Whether a mouse, a finger, or a pen reads the chart.
+  /// Whether a mouse, a finger, a pen, or a key reads the chart.
   ///
   /// With reading off no card shows but for an item the app sets as
   /// `highlighted` on [controller].
@@ -320,17 +332,19 @@ class StratumLineChart extends StratumStatefulWidget {
   /// one line the change from [compareValue], else from the first point. The
   /// words pinned to a point come last when the chart hides them or the card
   /// covers them.
-  /// It stands beside the item for a mouse, and above the plot for a finger and
-  /// on a compact chart. It needs an [Overlay] above the chart, which an app
-  /// with a navigator has.
+  /// It stands beside the item for a mouse or a key, and above the plot for a
+  /// finger and on a compact chart. It needs an [Overlay] above the chart,
+  /// which an app with a navigator has.
   final StratumChartTooltip? tooltip;
 
-  /// Called with the item a pointer reads, and with null when it clears.
+  /// Called with the item a pointer or a key reads, and with null when it
+  /// clears.
   ///
   /// The item clears when the mouse leaves, when the finger that read it has
-  /// lifted and the reader presses elsewhere or scrolls the page, when Escape
-  /// or another tooltip closes its card, and when new data has no such item.
-  /// New values of an item call nothing.
+  /// lifted and the reader presses elsewhere or scrolls the page, when the
+  /// focus leaves or the reader presses elsewhere after a key read it, when
+  /// Escape or another tooltip closes its card, and when new data has no such
+  /// item. New values of an item call nothing.
   final ValueChanged<StratumChartHit?>? onHighlightChanged;
 
   /// The chart's own style over the theme's, field by field.
@@ -435,72 +449,78 @@ class _StratumLineChartState extends State<StratumLineChart> {
     final format = ChartReadFormat.of(context, formatValue: widget.formatValue);
     final wordDate = format.dateWordingOf(_map.dates);
     final dates = ChartDates(from: widget.from, to: widget.to);
+    final style = widget.resolveStyle(
+      context,
+      const WidgetStyle(),
+      widget.customStyle,
+    );
     return ChartReading(
       label: _label(context, format, dated, percent, today, threshold),
-      child: ContainerLayout(
-        style: widget.resolveStyle(
-          context,
-          const WidgetStyle(),
-          widget.customStyle,
-        ),
-        child: ChartFrame(
-          customHeight: widget.customHeight,
-          loading: widget.loading,
-          motion: motion,
-          reader: _reader,
-          marksFor: (shown) => ChartPointMarks(
+      child: ChartFocus(
+        reader: _reader,
+        borderRadius: style.borderRadius,
+        child: ContainerLayout(
+          style: style,
+          child: ChartFrame(
+            customHeight: widget.customHeight,
+            loading: widget.loading,
+            motion: motion,
             reader: _reader,
-            map: _map,
-            series: series,
-            grid: shown,
-            duration: motion.duration,
-            curve: motion.curve,
+            marksFor: (shown) => ChartPointMarks(
+              reader: _reader,
+              map: _map,
+              series: series,
+              grid: shown,
+              duration: motion.duration,
+              curve: motion.curve,
+            ),
+            cardFor: (surroundings, plot) => ChartCardHost(
+              reader: _reader,
+              tooltip: widget.tooltip,
+              headOf: (hit) => switch (hit.date) {
+                final date? => wordDate(date),
+                null => null,
+              },
+              wordValue: format.value,
+              placeOf: (source) => chartCardPlaceOf(source, widget.layout),
+              anchorOf: _map.anchorOf,
+              gap: theme.space.sm,
+              surroundings: surroundings,
+              themeMode: widget.themeMode,
+              child: plot,
+            ),
+            grid: grid,
+            overlay: _overlay(format, dated, span),
+            topDates: widget.showTopDates ? dates : null,
+            bottomDates: widget.showBottomDates ? dates : null,
+            today: today,
+            threshold: threshold,
+            pins: _pins(dated, series, grid),
+            compare: percent == null
+                ? null
+                : _compare(
+                    grid,
+                    start: start!,
+                    percent: percent,
+                    tip: Offset(ends.first, placed.first.last.dy),
+                    lines: [
+                      for (final (index, points) in placed.indexed)
+                        if (_isStep)
+                          stepLineCorners(points, ends[index])
+                        else
+                          points,
+                      // The marker keeps off a line of one point as off a dot.
+                      for (final (index, points) in placed.indexed)
+                        for (final (place, point) in points.indexed)
+                          if (dots[index].contains(place) ||
+                              dated[index][place].pinnedLabel != null)
+                            [point],
+                    ],
+                  ),
+            plot: _directed(context, _plot(motion, series, grid)),
+            plotFor: (shown) =>
+                _directed(context, _plot(motion, series, shown)),
           ),
-          cardFor: (surroundings, plot) => ChartCardHost(
-            reader: _reader,
-            tooltip: widget.tooltip,
-            headOf: (hit) => switch (hit.date) {
-              final date? => wordDate(date),
-              null => null,
-            },
-            wordValue: format.value,
-            placeOf: (source) => chartCardPlaceOf(source, widget.layout),
-            anchorOf: _map.anchorOf,
-            gap: theme.space.sm,
-            surroundings: surroundings,
-            themeMode: widget.themeMode,
-            child: plot,
-          ),
-          grid: grid,
-          overlay: _overlay(format, dated, span),
-          topDates: widget.showTopDates ? dates : null,
-          bottomDates: widget.showBottomDates ? dates : null,
-          today: today,
-          threshold: threshold,
-          pins: _pins(dated, series, grid),
-          compare: percent == null
-              ? null
-              : _compare(
-                  grid,
-                  start: start!,
-                  percent: percent,
-                  tip: Offset(ends.first, placed.first.last.dy),
-                  lines: [
-                    for (final (index, points) in placed.indexed)
-                      if (_isStep)
-                        stepLineCorners(points, ends[index])
-                      else
-                        points,
-                    // The marker keeps off a line of one point as off a dot.
-                    for (final (index, points) in placed.indexed)
-                      for (final (place, point) in points.indexed)
-                        if (dots[index].contains(place) ||
-                            dated[index][place].pinnedLabel != null)
-                          [point],
-                  ],
-                ),
-          plot: _directed(context, _plot(motion, series, grid)),
-          plotFor: (shown) => _directed(context, _plot(motion, series, shown)),
         ),
       ),
     );

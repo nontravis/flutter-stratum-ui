@@ -2464,7 +2464,9 @@ void main() {
       final root = find
           .descendant(
             of: find.byType(StratumLineChart),
-            matching: find.byType(DecoratedBox),
+            matching: find.byWidgetPredicate(
+              (box) => box is DecoratedBox && box.decoration is StyleDecoration,
+            ),
           )
           .first;
       expect(

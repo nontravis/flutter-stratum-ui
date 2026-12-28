@@ -23,6 +23,7 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_frame.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_loading_plot.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_marks.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_read_layer.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_reader.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_semantics.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_today_marker.dart';
@@ -66,7 +67,18 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// new bar; a vertical drag scrolls the page. What it read stays until a press
 /// elsewhere, a scroll of the page, or data without that bar. A tap reaches the
 /// app's own parent too. [showHover] turns all of this off, and [controller]
-/// sets the bar from the app. It takes no focus.
+/// sets the bar from the app.
+///
+/// ## Keyboard
+///
+/// - Tab stops once at a chart that has a bar to read, with the focus ring
+///   around it
+/// - Left and Right read the bar on that side of the screen; with none read,
+///   Right takes the first bar and Left the last, and in right-to-left text
+///   the other way around
+/// - Home and End read the first and the last bar
+/// - Escape clears the bar read, then the selected one, then goes on to the
+///   page, as every other key does
 ///
 /// ## Use when
 ///
@@ -278,7 +290,7 @@ class StratumBarChart extends StratumStatefulWidget {
   /// calls no [onHighlightChanged]. One the data does not have shows nothing.
   final StratumChartController? controller;
 
-  /// Whether a mouse, a finger, or a pen reads the chart.
+  /// Whether a mouse, a finger, a pen, or a key reads the chart.
   ///
   /// With reading off no card shows but for an item the app sets as
   /// `highlighted` on [controller].
@@ -288,17 +300,19 @@ class StratumBarChart extends StratumStatefulWidget {
   ///
   /// The card shows the bar's label and its value, or both amounts of a bar
   /// with a `downValue`, each after its [seriesLabel] or [downSeriesLabel].
-  /// It stands beside the item for a mouse, and above the plot for a finger and
-  /// on a compact chart. It needs an [Overlay] above the chart, which an app
-  /// with a navigator has.
+  /// It stands beside the item for a mouse or a key, and above the plot for a
+  /// finger and on a compact chart. It needs an [Overlay] above the chart,
+  /// which an app with a navigator has.
   final StratumChartTooltip? tooltip;
 
-  /// Called with the item a pointer reads, and with null when it clears.
+  /// Called with the item a pointer or a key reads, and with null when it
+  /// clears.
   ///
   /// The item clears when the mouse leaves, when the finger that read it has
-  /// lifted and the reader presses elsewhere or scrolls the page, when Escape
-  /// or another tooltip closes its card, and when new data has no such item.
-  /// New values of an item call nothing.
+  /// lifted and the reader presses elsewhere or scrolls the page, when the
+  /// focus leaves or the reader presses elsewhere after a key read it, when
+  /// Escape or another tooltip closes its card, and when new data has no such
+  /// item. New values of an item call nothing.
   final ValueChanged<StratumChartHit?>? onHighlightChanged;
 
   /// The chart's own style over the theme's, field by field.
@@ -399,61 +413,66 @@ class _StratumBarChartState extends State<StratumBarChart> {
     final format = ChartReadFormat.of(context, formatValue: widget.formatValue);
     final dates = ChartDates(from: widget.from, to: widget.to);
     final today = _today();
+    final style = widget.resolveStyle(
+      context,
+      const WidgetStyle(),
+      widget.customStyle,
+    );
     return ChartReading(
       label: _label(context, format, values, downValues, today, threshold),
-      child: ContainerLayout(
-        style: widget.resolveStyle(
-          context,
-          const WidgetStyle(),
-          widget.customStyle,
-        ),
-        child: ChartFrame(
-          customHeight: widget.customHeight,
-          loading: widget.loading,
-          motion: motion,
-          reader: _reader,
-          band: ChartHoverBand(
+      child: ChartFocus(
+        reader: _reader,
+        borderRadius: style.borderRadius,
+        child: ContainerLayout(
+          style: style,
+          child: ChartFrame(
+            customHeight: widget.customHeight,
+            loading: widget.loading,
+            motion: motion,
             reader: _reader,
-            map: _map,
-            maxBarWidth: widget.maxBarWidth,
-            themeMode: widget.themeMode,
-          ),
-          cardFor: (surroundings, plot) => ChartCardHost(
-            reader: _reader,
-            tooltip: widget.tooltip,
-            headOf: (hit) => hit.label,
-            wordValue: format.value,
-            placeOf: (source) => chartCardPlaceOf(source, widget.layout),
-            anchorOf: (index, plot) => chartBandRect(
-              _map,
-              index,
-              plot,
+            band: ChartHoverBand(
+              reader: _reader,
+              map: _map,
               maxBarWidth: widget.maxBarWidth,
+              themeMode: widget.themeMode,
             ),
-            gap: theme.space.xs4,
-            surroundings: surroundings,
-            themeMode: widget.themeMode,
-            child: plot,
-          ),
-          grid: grid,
-          overlay: _overlay(format, values, downValues),
-          topDates: widget.showTopDates ? dates : null,
-          bottomDates: widget.showBottomDates ? dates : null,
-          today: today,
-          threshold: threshold,
-          plot: LayoutBuilder(
-            builder: (context, constraints) {
-              final drawn = widget.loading
-                  ? ChartLoadingBars(
-                      radius: theme.radius.xs,
-                      maxBarWidth: widget.maxBarWidth,
-                      themeMode: widget.themeMode,
-                    )
-                  : plot(_rodWidthFor(constraints.maxWidth));
-              return Directionality.of(context) == TextDirection.rtl
-                  ? Transform.flip(flipX: true, child: drawn)
-                  : drawn;
-            },
+            cardFor: (surroundings, plot) => ChartCardHost(
+              reader: _reader,
+              tooltip: widget.tooltip,
+              headOf: (hit) => hit.label,
+              wordValue: format.value,
+              placeOf: (source) => chartCardPlaceOf(source, widget.layout),
+              anchorOf: (index, plot) => chartBandRect(
+                _map,
+                index,
+                plot,
+                maxBarWidth: widget.maxBarWidth,
+              ),
+              gap: theme.space.xs4,
+              surroundings: surroundings,
+              themeMode: widget.themeMode,
+              child: plot,
+            ),
+            grid: grid,
+            overlay: _overlay(format, values, downValues),
+            topDates: widget.showTopDates ? dates : null,
+            bottomDates: widget.showBottomDates ? dates : null,
+            today: today,
+            threshold: threshold,
+            plot: LayoutBuilder(
+              builder: (context, constraints) {
+                final drawn = widget.loading
+                    ? ChartLoadingBars(
+                        radius: theme.radius.xs,
+                        maxBarWidth: widget.maxBarWidth,
+                        themeMode: widget.themeMode,
+                      )
+                    : plot(_rodWidthFor(constraints.maxWidth));
+                return Directionality.of(context) == TextDirection.rtl
+                    ? Transform.flip(flipX: true, child: drawn)
+                    : drawn;
+              },
+            ),
           ),
         ),
       ),

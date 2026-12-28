@@ -4,13 +4,121 @@ import 'package:flutter/foundation.dart' show ValueListenable, internal;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_falmodel/flutter_falmodel.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_read_map.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_reader.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
+
+/// Makes [child], a whole chart, one Tab stop with the theme's focus ring, and
+/// turns keys into items of [reader].
+///
+/// Left and Right go by the screen, so right-to-left text turns them around.
+/// A key the chart has no use for, or one held with Alt, Control, or Meta, goes
+/// on to the page. What the keys read clears when the focus leaves.
+@internal
+class ChartFocus extends StatefulWidget {
+  const new({
+    super.key,
+    required this.reader,
+    required this.child,
+    this.borderRadius,
+  });
+
+  final ChartReader reader;
+  final Widget child;
+
+  /// The corners of [child], which the ring follows.
+  final BorderRadiusGeometry? borderRadius;
+
+  @override
+  State<ChartFocus> createState() => _ChartFocusState();
+}
+
+class _ChartFocusState extends State<ChartFocus>
+    with AutomaticKeepAliveClientMixin {
+  /// Whether the Escape held down cleared something, so its repeats must not
+  /// close what lies around the chart.
+  bool _isEscapeSpent = false;
+
+  /// Keeps the focus of a chart that its own page scrolls out of sight.
+  @override
+  bool get wantKeepAlive => widget.reader.focusNode.hasFocus;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final node = widget.reader.focusNode;
+    return Focus(
+      focusNode: node,
+      canRequestFocus: widget.reader.canRead,
+      includeSemantics: false,
+      onKeyEvent: _handleKey,
+      onFocusChange: _handleFocus,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([node, FocusVisibility.instance]),
+        builder: (context, child) => StratumFocusBorder(
+          state:
+              node.hasFocus &&
+                  FocusVisibility.instance.showsRing(FocusType.focusedVisible)
+              ? FullWidgetState.focused
+              : FullWidgetState.normal,
+          borderRadius: widget.borderRadius,
+          child: child!,
+        ),
+        child: widget.child,
+      ),
+    );
+  }
+
+  void _handleFocus(bool hasFocus) {
+    updateKeepAlive();
+    if (!hasFocus) widget.reader.endKeyReading();
+  }
+
+  KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
+    final keyboard = HardwareKeyboard.instance;
+    if (event is KeyUpEvent ||
+        keyboard.isAltPressed ||
+        keyboard.isControlPressed ||
+        keyboard.isMetaPressed) {
+      return KeyEventResult.ignored;
+    }
+    final isUsed = event.logicalKey == LogicalKeyboardKey.escape
+        ? _handleEscape(event)
+        : _handleStep(event.logicalKey);
+    return isUsed ? KeyEventResult.handled : KeyEventResult.ignored;
+  }
+
+  bool _handleEscape(KeyEvent event) {
+    if (event is KeyDownEvent) _isEscapeSpent = widget.reader.clearOnEscape();
+    return _isEscapeSpent;
+  }
+
+  bool _handleStep(LogicalKeyboardKey key) {
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final step = switch (key) {
+      LogicalKeyboardKey.arrowLeft =>
+        isRtl ? ChartReadStep.right : ChartReadStep.left,
+      LogicalKeyboardKey.arrowRight =>
+        isRtl ? ChartReadStep.left : ChartReadStep.right,
+      LogicalKeyboardKey.arrowUp => ChartReadStep.up,
+      LogicalKeyboardKey.arrowDown => ChartReadStep.down,
+      LogicalKeyboardKey.home => ChartReadStep.first,
+      LogicalKeyboardKey.end => ChartReadStep.last,
+      _ => null,
+    };
+    return step != null && widget.reader.readStep(step);
+  }
+}
 
 /// Turns pointers over [child], a plot, into items of [reader].
 ///
 /// A mouse reads the item it rests on until it leaves. A finger or a pen reads
 /// by a tap, which its parents hear too, and by a sideways drag; what it read
-/// stays until a press elsewhere or a scroll of the page.
+/// stays until a press elsewhere or a scroll of the page. A press elsewhere
+/// ends what the keys read too.
 ///
 /// Right-to-left text draws the plot from its other side, [isMirrored].
 @internal
@@ -44,7 +152,8 @@ class _ChartReadLayerState extends State<ChartReadLayer> {
   /// after it left, too.
   bool _isMouseInside = false;
 
-  /// The scroll views above, while an item a finger read stays; else null.
+  /// The scroll views above, while an item a finger or a key read stays; else
+  /// null.
   List<ValueListenable<bool>>? _watchedScrolls;
 
   @override
@@ -108,19 +217,22 @@ class _ChartReadLayerState extends State<ChartReadLayer> {
     );
   }
 
-  /// Reads the item at [local], and ticks when a finger reaches a new one.
-  void _read(Offset local, ChartReadSource source) {
+  int? _indexAt(Offset local) {
     final size = context.size!;
-    final reader = widget.reader;
-    final index = reader.indexAt(
+    return widget.reader.indexAt(
       widget.isMirrored ? Offset(size.width - local.dx, local.dy) : local,
       size,
     );
-    final isNew = index != null && index != reader.value.read;
-    if (isNew && source == ChartReadSource.touch) {
+  }
+
+  /// Reads the item under a finger at [local], and ticks at a new one.
+  void _readByTouch(Offset local) {
+    final reader = widget.reader;
+    final index = _indexAt(local);
+    if (index != null && index != reader.value.read) {
       unawaited(HapticFeedback.selectionClick());
     }
-    reader.read(index, source);
+    reader.read(index, ChartReadSource.touch);
   }
 
   void _handleEnter(PointerEnterEvent event) {
@@ -130,13 +242,13 @@ class _ChartReadLayerState extends State<ChartReadLayer> {
 
   void _handleExit(PointerExitEvent event) {
     _isMouseInside = false;
-    widget.reader.read(null, ChartReadSource.mouse);
+    widget.reader.readUnderMouse(null);
   }
 
   // A pen that hovers is told here too; it reads as a finger does.
   void _handleHover(PointerEvent event) {
     if (event.kind == PointerDeviceKind.mouse) {
-      _read(event.localPosition, ChartReadSource.mouse);
+      widget.reader.readUnderMouse(_indexAt(event.localPosition));
     }
   }
 
@@ -162,30 +274,33 @@ class _ChartReadLayerState extends State<ChartReadLayer> {
     final press = _press;
     if (press == null || press.pointer != event.pointer) return;
     _press = null;
-    if (!press.hasMoved) _read(event.localPosition, ChartReadSource.touch);
+    if (!press.hasMoved) _readByTouch(event.localPosition);
   }
 
   void _handleDragStart(DragStartDetails details) {
     _isDragging = true;
     _syncWatch();
-    _read(details.localPosition, ChartReadSource.touch);
+    _readByTouch(details.localPosition);
   }
 
   void _handleDragUpdate(DragUpdateDetails details) =>
-      _read(details.localPosition, ChartReadSource.touch);
+      _readByTouch(details.localPosition);
 
   void _handleDragEnd(DragEndDetails details) {
     _isDragging = false;
     _syncWatch();
   }
 
-  /// Watches for what ends the item a finger read, once the finger is up.
+  /// Watches for what ends the item a key read, or a finger that is up.
   void _syncWatch() {
     final reader = widget.reader;
     final isKept =
-        !_isDragging &&
         reader.isOwnReading &&
-        reader.value.source == ChartReadSource.touch;
+        switch (reader.value.source) {
+          ChartReadSource.touch => !_isDragging,
+          ChartReadSource.key => true,
+          _ => false,
+        };
     if (isKept == (_watchedScrolls != null)) return;
     if (!isKept) return _stopWatching();
     final scrolls = _scrollsAbove();
@@ -225,7 +340,9 @@ class _ChartReadLayerState extends State<ChartReadLayer> {
   /// known by now.
   void _handleAnyPointer(PointerEvent event) {
     if (event is PointerDownEvent && event.pointer != _lastPressed) {
-      widget.reader.read(null, ChartReadSource.touch);
+      widget.reader
+        ..read(null, ChartReadSource.touch)
+        ..endKeyReading();
     }
   }
 }

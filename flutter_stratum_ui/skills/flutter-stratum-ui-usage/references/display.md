@@ -1252,14 +1252,15 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   over. A finger or a pen reads by a tap or a sideways drag, with a light haptic tick at each new item, and what it read
   stays until a press elsewhere, a scroll of the page, or data without it. A date gets a dashed line and a dot on each
   line with a value there; a bar gets a gray band behind it; `tooltip` adds a small card. A tap still reaches a parent's own `onTap` and a vertical
-  drag scrolls the page, while a sideways drag stays with the chart, not with a swipe page around it. `false` turns all
+  drag scrolls the page, while a sideways drag stays with the chart, not with a swipe page around it. The keys read too,
+  as under Accessibility. `false` turns all
   of this off. While `loading` and with no data nothing is read.
 - **`tooltip`** (line and bar, default `StratumChartTooltip()`) — the small card by the item read, which the chart fills
   and places. A line chart shows the date as its axis does (with the time when two points share a day), a row for each
   line with a value there, and with one line the change from `compareValue`, else from the first point; a bar chart shows
   the bar's label and its value, or both amounts. Name the one line or the bars too (`StratumLineSeries.label`,
   `seriesLabel`), or the row shows its dot and value alone. The words of a `pinnedLabel` come last when the chart hides
-  them or the card covers them. The card stands beside the item for a mouse and for an item the app sets, and above the
+  them or the card covers them. The card stands beside the item for a mouse, a key, and an item the app sets, and above the
   plot for a finger and on a `compact` chart; it lies over the page in the nearest `Overlay`, so no scroll view cuts it,
   and with no `Overlay` none shows. Null shows no card, while the marks and `onHighlightChanged` work as before.
   - **`showDate`**, **`showChange`** (default `true`) — leave out the first line or the change.
@@ -1269,11 +1270,11 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
     `tooltip: StratumChartTooltip(slotBuilder: (context, hit) => DayDetail(day: hit.date))`. It is to look at only: no
     pointer, no focus, and a screen reader skips it, so keep an action or a fact found nowhere else out of it. It gets
     the card's width; wrap one that sizes itself by a `LayoutBuilder` in a `SizedBox` with a width.
-- **`onHighlightChanged`** (line and bar) — called with the `StratumChartHit` a pointer reads and with null when it clears:
+- **`onHighlightChanged`** (line and bar) — called with the `StratumChartHit` a pointer or a key reads and with null when it clears:
   `onHighlightChanged: (hit) => setState(() => _read = hit)`. New values of the same item call nothing.
 - **`controller`** (line and bar) — a `StratumChartController`, for an app that sets the item itself
   (`controller.highlighted = StratumChartPlace.date(day)`) or gives one to two charts, which then mark the same item. A
-  place the app sets shows with `showHover: false` too and calls no `onHighlightChanged` until a pointer takes it over;
+  place the app sets shows with `showHover: false` too and calls no `onHighlightChanged` until a pointer or a key takes it over;
   a place the data lacks shows nothing. Each of the two charts shows its own card.
 - **`StratumChartController`** — holds the `highlighted` and the `selected` item of a chart, each a `StratumChartPlace`
   or null, and tells its listeners when one changes; make it in a `State` and dispose of it there. A `selected` item
@@ -1307,8 +1308,12 @@ neighboring points share a node read as first and last date, low, high, and last
 after its value, and a shared node reads all of its points' words; points on one day read their time of day, and each
 series of two or more reads its own summary node. With no data it reads the no-data word, then today when marked. A pie reads its type word over one node per drawn slice, such as "Direct, 28%", and a slice under 1%
 reads "<1%"; with more than 32 drawn slices, neighboring slices share a node that reads each one in order.
-Color never carries the meaning alone: pair each series with a `StratumChartLegend` or a label beside the chart. The
-charts take no focus, a pie chart no touch or hover either, and all hold still under reduced motion. What a pointer reads
+Color never carries the meaning alone: pair each series with a `StratumChartLegend` or a label beside the chart. A line
+or bar chart with something to read is one Tab stop with the focus ring. Left and Right read the item on that side of the
+screen (with none read, Right takes the first item and Left the last; right-to-left text turns both around), Home and End
+the first and the last, and Escape clears the item read, then the selected one. Every other key, and Escape after that,
+goes on to the page. What the keys read clears when the focus leaves or the reader presses elsewhere. A pie chart takes
+no focus, touch, or hover, and all charts hold still under reduced motion. What a pointer or a key reads
 is marked and named in a card on screen and handed to the app; Escape closes that card. A screen reader skips the card
 and reads the values from the nodes above. At a large text size the names in the card wrap and it grows.
 

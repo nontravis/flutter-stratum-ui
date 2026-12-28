@@ -39,6 +39,11 @@
   row for each value, and on a chart of one line the change from the start. `tooltip` takes a `StratumChartTooltip`, which
   words or hides the date and the change and fills a slot with a widget of your own; pass `tooltip: null` for no card.
   The card needs an `Overlay` above the chart.
+- `StratumLineChart` and `StratumBarChart` are a new Tab stop on the page, with the theme's focus ring, whenever they
+  have something to read. Left and Right read the item on that side of the screen, Home and End the first and the last.
+  Escape clears the item read, then the selected one, before it closes a dialog around the chart; all other keys go on to
+  the page. What the keys read clears when the focus leaves or the reader presses elsewhere. `showHover: false` takes the
+  Tab stop away.
 - `StratumChartBarItem` takes `customWidth`, from 12 to 40 px; a debug build stops outside that range.
 - `StratumChartLegend` takes `size`: `WidgetSize.medium` draws a 12 px dot and 14 px text. Without it the entry
   looks as before. It also takes `customWidth` and `customHeight`.
