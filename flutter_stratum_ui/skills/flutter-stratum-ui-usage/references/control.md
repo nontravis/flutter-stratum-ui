@@ -1997,7 +1997,8 @@ takes a button; a move between top-level sections takes the navigation.
 
 - **`StratumLinkText`** — add `StratumLinkText(text: 'Terms and conditions', onPressed: <open the terms page>)`. It
   draws the Figma LinkText: the words in the theme's link color with an underline at 20% opacity that rises to 60% on
-  hover and full on press, and, when `isExternal` is true, the outside-link icon after them. A tap, a click, or Enter
+  hover and full on press (on a `MediaPlate`, the plate's color with a whole underline, twice as thick on hover and
+  press), and, when `isExternal` is true, the outside-link icon after them. A tap, a click, or Enter
   runs `onPressed` once; the package never opens an address, so the app does. A null `onPressed` disables the link.
   The mouse shows the hand cursor over an enabled link on every platform, desktop apps included, and never over a
   disabled one: the arrow when `onPressed` is null, the forbidden cursor when `disabled` or a disabled ancestor turns
@@ -2040,9 +2041,11 @@ takes a button; a move between top-level sections takes the navigation.
   links add no second fade, and under a disabled ancestor that does not fade they keep their normal look while still
   refusing input. A link that does not fit the rest of a line moves whole to the next one; a link wider than a line
   wraps inside its own box, and its icon stays with the last word, never alone on a line, with the underline running
-  under the icon too. Under right to left text the icon mirrors.
+  under the icon too. Under right to left text the icon mirrors. On a `MediaPlate`, the links and the running text
+  take the plate's color.
 - **`StratumLinkTextStyle`** — `StratumLinkTextStyle(color: brand)` sets this link's own `color` (text, underline, and
-  icon), and `underlineColor` draws the underline in that color as given in every state; a field left null keeps the themed value, and the same type registered under `StratumLinkText` in
+  icon), and `underlineColor` draws the underline in that color as given in every state; a field left null keeps the themed value (on a `MediaPlate`,
+  the plate's color and a whole underline), and the same type registered under `StratumLinkText` in
   `componentPartDefaults` recolors every link.
 
 **Short example:** `StratumLinkText(text: 'Terms and conditions', onPressed: <open the terms page>)`

@@ -302,9 +302,9 @@ class _LinkSurfaceState extends State<LinkSurface> {
     required bool disabled,
   }) {
     final custom = widget.style?.color;
-    final text = custom == null
-        ? ink ?? colors.text.color.blue
-        : MediaPlateInk.named(custom);
+    // Named, so the color tween holds no instance of the plate's own, which
+    // turns into the color around the plate once the plate's color ends.
+    final text = MediaPlateInk.named(custom ?? ink ?? colors.text.color.blue);
     final isPressed = !disabled && states.contains(WidgetState.pressed);
     final isHovered = !disabled && states.contains(WidgetState.hovered);
     final double opacity;

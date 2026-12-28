@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/animations/page_transition.dart';
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_flight.dart';
@@ -437,6 +438,7 @@ Widget _links({
   StratumLinkTextStyle? customStyle,
   bool underlined = true,
   bool disabled = false,
+  FullWidgetState state = FullWidgetState.normal,
 }) => Column(
   mainAxisSize: MainAxisSize.min,
   children: [
@@ -445,6 +447,7 @@ Widget _links({
       isExternal: true,
       underlined: underlined,
       disabled: disabled,
+      state: state,
       customStyle: customStyle,
       onPressed: () {},
     ),
@@ -2137,7 +2140,9 @@ void main() {
       await _show(
         tester,
         _scene(
-          MediaPlate(child: _links(disabled: true)),
+          MediaPlate(
+            child: _links(disabled: true, state: FullWidgetState.hovered),
+          ),
           picture: solidPicture(_black),
         ),
       );
@@ -2185,6 +2190,37 @@ void main() {
       }
       expect(_runningColor(tester), _light.color.text.defaults.primary);
     }
+
+    testWidgets('draws its own color, equal to the plate color, on a card '
+        'that turns opaque around it', (tester) async {
+      final theme = _themeWith(
+        'color:\n  light:\n    text:\n      color:\n        blue: "#000000"',
+      );
+      Widget on({required bool isOpaque}) => _scene(
+        MediaPlate(
+          child: ContainerLayout(
+            style: WidgetStyle(backgroundColor: isOpaque ? _white : null),
+            child: _links(),
+          ),
+        ),
+        picture: solidPicture(_white),
+        theme: theme,
+      );
+      await _show(tester, on(isOpaque: false));
+      expect(_drawnStyle(tester, _linkWord).color, _black);
+
+      await _show(tester, on(isOpaque: true));
+
+      for (final word in [_linkWord, _inlineWord]) {
+        final style = _drawnStyle(tester, word);
+        expect(style.color, _black, reason: word);
+        expect(
+          style.decorationColor,
+          _black.withValues(alpha: 0.2),
+          reason: word,
+        );
+      }
+    });
 
     testWidgets('keeps the blue on an opaque card in the plate', (
       tester,

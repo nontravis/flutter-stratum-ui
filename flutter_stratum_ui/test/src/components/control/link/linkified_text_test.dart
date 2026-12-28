@@ -344,12 +344,20 @@ void main() {
     for (final mode in [null, ThemeMode.dark]) {
       testWidgets('off a plate the running text draws the primary color of '
           '${mode?.name ?? 'the app'} theme', (tester) async {
+        // Both themes, so the dark mode differs from the app's light one.
         await tester.pumpWidget(
-          themedHost(
-            LinkifiedText(
-              text: 'Read [guide](https://example.com)',
-              themeMode: mode,
-              onLinkPressed: (_) {},
+          StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: ThemeMode.light,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Center(
+                child: LinkifiedText(
+                  text: 'Read [guide](https://example.com)',
+                  themeMode: mode,
+                  onLinkPressed: (_) {},
+                ),
+              ),
             ),
           ),
         );
