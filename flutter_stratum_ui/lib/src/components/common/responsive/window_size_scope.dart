@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/base/widget_props.dart';
 import 'package:flutter_stratum_ui/src/components/common/button_size_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_end.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/given_theme_mode.dart';
@@ -159,7 +160,9 @@ class FallbackWindowSizeScope extends StatelessWidget {
 /// With no given component between the opener and the overlay, or none in
 /// the opener's nearest `StratumThemeApplication`, it adds no window size.
 /// It always stops the button size a bar around the opener sets, so the
-/// overlay's buttons keep the theme's size. Place it directly in what the
+/// overlay's buttons keep the theme's size. It always ends the media ground
+/// around the opener too, inside the themes it restores, since those hold the
+/// color of a plate around the given component. Place it directly in what the
 /// portal's overlay builder returns.
 @internal
 class OverlayWindowSizeScope extends StatelessWidget {
@@ -172,11 +175,12 @@ class OverlayWindowSizeScope extends StatelessWidget {
       ButtonSizeScope(size: null, child: _withWindowSize(context));
 
   Widget _withWindowSize(BuildContext context) {
+    final content = MediaGroundEnd(child: child);
     final overlay = Overlay.of(context).context;
     final here = _markerOf(context);
     final above = overlay
         .getElementForInheritedWidgetOfExactType<_OuterThemes>();
-    if (here == null || identical(here, above)) return child;
+    if (here == null || identical(here, above)) return content;
     final outer = context.dependOnInheritedElement(here) as _OuterThemes;
     final scope =
         overlay
@@ -197,10 +201,10 @@ class OverlayWindowSizeScope extends StatelessWidget {
     return _WindowSizeInherited(
       windowSize: windowSize,
       child: modeTheme == null
-          ? outer.restore(child)
+          ? outer.restore(content)
           : Theme(
               data: modeTheme,
-              child: StratumComponentDefaultsLayer(child: child),
+              child: StratumComponentDefaultsLayer(child: content),
             ),
     );
   }

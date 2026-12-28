@@ -999,9 +999,13 @@ final class _Read {
     }
   }
 
-  /// The `opacity` set [name]: each key the merged set holds, the package
-  /// default's `disabled` and `scrim`, as a number from 0 to 1, the range
-  /// Flutter's `Opacity` asserts.
+  /// The least `media-plate`: a fainter fill leaves what lies on a picture
+  /// too hard to read.
+  static const double _minMediaPlate = 0.54;
+
+  /// The `opacity` set [name]: each key the merged set holds as a number up
+  /// to 1, the most Flutter's `Opacity` asserts, from 0 for `disabled` and
+  /// `scrim` and from [_minMediaPlate] for `media-plate`.
   Map<String, double> _opacitySet(Object? value, String name) {
     final opacity = <String, double>{};
     final node = value is Map<String, Object?>
@@ -1010,7 +1014,8 @@ final class _Read {
     for (final MapEntry(:key, value: entry) in node.entries) {
       final path = 'opacity.$name.$key';
       final reader = _readerFor(path, entry);
-      if (entry is num && entry >= 0 && entry <= 1) {
+      final min = key == 'media-plate' ? _minMediaPlate : 0;
+      if (entry is num && entry >= min && entry <= 1) {
         opacity[key] = entry.toDouble();
         continue;
       }
@@ -1029,7 +1034,7 @@ final class _Read {
         StratumThemeErrorCode.expectedOpacity,
         path,
         key,
-        'expected a number from 0 to 1, got ${ThemeReader.show(entry)}',
+        'expected a number from $min to 1, got ${ThemeReader.show(entry)}',
       );
     }
     return frozenMap(opacity);

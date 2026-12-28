@@ -140,7 +140,7 @@ class BreadcrumbSection extends StatelessWidget {
 
   /// The label style of [step], as the link paints it.
   static TextStyle labelStyleOf(BuildContext context, WidgetSize step) =>
-      _textOf(step).build(context);
+      _textOf(step).colorPrimary.build(context);
 
   /// The width of a link at [step] outside its label: the inset at both sides
   /// and, with an icon, the icon and, while a label draws, its gap.

@@ -2031,6 +2031,67 @@ typography:
         expect(problems(errors), ['layer1 opacity.$key: $tail']);
       });
     }
+
+    /// Stages 1 to 5 for one `v2.11` layer of [body] over a base that holds
+    /// `media-plate`.
+    (StratumThemeConfig, ThemeErrors) readMediaPlate(String body) =>
+        _read([layerV211(body)], base: mediaPlateBaseYaml);
+
+    test('media-plate reads 0.54 and 1, the ends of its range', () {
+      final (config, errors) = readMediaPlate(
+        'opacity:\n'
+        '  light: { media-plate: 0.54 }\n'
+        '  dark: { media-plate: 1 }',
+      );
+
+      expect(problems(errors), isEmpty);
+      expect(config.opacity['light']!['media-plate'], 0.54);
+      expect(config.opacity['dark']!['media-plate'], 1.0);
+    });
+
+    test('media-plate outside its range, or no number, is expected_opacity '
+        'at its path', () {
+      for (final (value, shown) in [
+        ('0.53', '0.53'),
+        ('1.01', '1.01'),
+        ('.nan', 'NaN'),
+        ('"0.6"', '"0.6"'),
+      ]) {
+        final (_, errors) = readMediaPlate(
+          'opacity:\n  light:\n    media-plate: $value',
+        );
+
+        final expected =
+            'layer1 opacity.light.media-plate: expected a number from 0.54 to '
+            '1, got $shown [expected_opacity]';
+
+        expect(problems(errors), [expected], reason: value);
+      }
+    });
+
+    test('a bad media-plate in a high-contrast overlay reports once, at the '
+        'overlay path', () {
+      const expected =
+          'layer1 opacity.highContrastLight.media-plate: expected a number '
+          'from 0.54 to 1, got 0.5 [expected_opacity]';
+      final (_, errors) = readMediaPlate(
+        'opacity:\n  highContrastLight:\n    media-plate: 0.5',
+      );
+
+      expect(problems(errors), [expected]);
+    });
+
+    test('a bad media-plate in the light set reports once, not again for the '
+        'high-contrast set that takes it', () {
+      const expected =
+          'layer1 opacity.light.media-plate: expected a number from 0.54 to 1, '
+          'got 0.5 [expected_opacity]';
+      final (_, errors) = readMediaPlate(
+        'opacity:\n  light:\n    media-plate: 0.5',
+      );
+
+      expect(problems(errors), [expected]);
+    });
   });
 
   group('readThemeValues border, shadow, and blur', () {
@@ -3267,6 +3328,22 @@ shadow:
       }
     });
 
+    test('component.disabled-grayscale refuses a map with '
+        'expected_boolean', () {
+      final (_, errors) = _read([
+        layerV26('component:\n  disabled-grayscale: { on: true }'),
+      ], base: componentBaseYaml);
+
+      expect(problems(errors), [
+        allOf(
+          startsWith(
+            'layer1 component.disabled-grayscale: expected true or false',
+          ),
+          endsWith('[expected_boolean]'),
+        ),
+      ]);
+    });
+
     test('a theme without a component group still loads', () {
       final (config, errors) = _read([]);
 
@@ -3288,5 +3365,28 @@ shadow:
         expect(widgetSizeOfName('giant'), isNull);
       },
     );
+  });
+
+  group('readThemeValues the media-plate opacity', () {
+    test('a v2.11 layer sets media-plate per set, and a file without it keeps '
+        'the base value', () {
+      final (config, errors) = _read([
+        layerV211(
+          'opacity:\n'
+          '  light: { media-plate: 0.7 }\n'
+          '  highContrastDark: { media-plate: 0.9 }',
+        ),
+      ], base: mediaPlateBaseYaml);
+      final (defaults, _) = _read([], base: mediaPlateBaseYaml);
+
+      expect(problems(errors), isEmpty);
+      expect(config.opacity['light']!['media-plate'], 0.7);
+      expect(config.opacity['dark']!['media-plate'], 0.6);
+      expect(config.opacity['highContrastLight']!['media-plate'], 0.7);
+      expect(config.opacity['highContrastDark']!['media-plate'], 0.9);
+      for (final set in defaults.opacity.values) {
+        expect(set['media-plate'], 0.6);
+      }
+    });
   });
 }

@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ring_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
@@ -21,6 +22,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_s
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_pointer_states.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_button_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/bar_frame.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip_container.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -32,7 +34,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// built on it share: the box, its look, hover and press tracking, forced
 /// states, busy mark, bevel, and motion, around a `content` the caller draws.
 /// A look with no fill and no border, the ghost one, draws its backdrop blur
-/// while it paints a fill.
+/// while it paints a fill. On a media ground, a button with no opaque fill, its
+/// `customStyle.background` included, takes the ground's look.
 ///
 /// Package-internal: the host widget owns the disabled wrapper, so the frame
 /// reads `size`, `state`, `disabled`, `loading`, and `themeMode` from [host].
@@ -47,6 +50,7 @@ class IconButtonFrame extends StatefulWidget {
     this.semanticValue,
     this.tooltip,
     required this.look,
+    required this.isShaded,
     this.activeLook,
     this.restForeground,
     this.activeForeground,
@@ -95,6 +99,10 @@ class IconButtonFrame extends StatefulWidget {
 
   /// The look drawn at rest.
   final StratumButtonLook look;
+
+  /// Whether [look] is the shaded style's, which takes a media ground's look
+  /// whatever its own fill.
+  final bool isShaded;
 
   /// The look drawn while hovered or pressed; null keeps [look].
   final StratumButtonLook? activeLook;
@@ -275,8 +283,16 @@ class _IconButtonFrameState extends State<IconButtonFrame>
         !pressed &&
         (this.hovered || host.state == FullWidgetState.hovered);
     final isActive = pressed || hovered;
-    final tiers = widget.activeLook ?? widget.look;
-    final shown = isActive ? tiers : widget.look;
+    final media = mediaButtonLookOf(
+      context,
+      widget.look,
+      theme,
+      isShaded: widget.isShaded,
+      ownFill: custom?.background,
+    );
+    final rest = onMedia(widget.look, media);
+    final tiers = onMedia(widget.activeLook ?? widget.look, media);
+    final shown = isActive ? tiers : rest;
     final borderColor = custom?.borderColor ?? shown.border;
     final glyphSide = custom?.glyphSide ?? metrics.glyphSide;
     final box = fit.height;
@@ -287,14 +303,21 @@ class _IconButtonFrameState extends State<IconButtonFrame>
             metrics.padding ?? stepMetrics.padding ?? _spaceOf(tokens, drawn),
           );
     final ownFill = tiers.hoverFill != null && custom?.background == null;
-    final idleFill = loading ? shown.busyFill : shown.fill;
-    final tierFill = pressed
-        ? tiers.pressFill
-        : (hovered ? tiers.hoverFill : null);
-    final background =
-        custom?.background ?? (ownFill ? tierFill : null) ?? idleFill;
+    Color? fillOf(StratumButtonLook drawn) => buttonFillOf(
+      drawn,
+      custom: custom?.background,
+      loading: loading,
+      hovered: hovered,
+      pressed: pressed,
+    );
+    final background = fillOf(shown);
+    // The blur follows the style's own fill, so a ground adds none.
+    final styleFill = fillOf(
+      isActive ? (widget.activeLook ?? widget.look) : widget.look,
+    );
     final foreground =
         custom?.foreground ??
+        media?.content ??
         ButtonBarScope.iconForegroundOf(context) ??
         (isActive
             ? (widget.activeForeground ?? shown.foreground)
@@ -313,7 +336,7 @@ class _IconButtonFrameState extends State<IconButtonFrame>
         backgroundBlur:
             widget.look.fill == null &&
                 widget.look.border == null &&
-                ghostBlursBehind(background) &&
+                ghostBlursBehind(styleFill) &&
                 ButtonBarScope.ghostBlursOf(context)
             ? ghostBlur(theme.blur)
             : null,
@@ -355,8 +378,17 @@ class _IconButtonFrameState extends State<IconButtonFrame>
       ),
       child: _withBadge(
         loading
-            ? _busy(context, glyphSide)
-            : widget.content(context, foreground, glyphSide),
+            ? fadedOnMedia(
+                media == null ? null : custom?.foreground ?? media.content,
+                (context, color) => _busy(context, glyphSide, color),
+              )
+            : media == null
+            ? widget.content(context, foreground, glyphSide)
+            : MediaInkFade(
+                color: foreground,
+                builder: (context, color) =>
+                    widget.content(context, color, glyphSide),
+              ),
         glyphSide,
       ),
     );
@@ -364,7 +396,7 @@ class _IconButtonFrameState extends State<IconButtonFrame>
       triggerLabel: widget.semanticLabel,
       text: widget.tooltip ?? widget.semanticLabel,
       themeMode: host.themeMode,
-      child: _withBlockedNode(surface),
+      child: MediaRingScope(child: _withBlockedNode(surface)),
     );
   }
 
@@ -453,7 +485,7 @@ class _IconButtonFrameState extends State<IconButtonFrame>
   /// The busy mark, `glyphSide` square: the bar at [_drawnProgress], else
   /// the spinner, under one busy node that reads the percent, or
   /// [IconButtonFrame.loadingLabel] else the built-in loading label.
-  Widget _busy(BuildContext context, double glyphSide) {
+  Widget _busy(BuildContext context, double glyphSide, Color? mediaColor) {
     final fraction = _drawnProgress;
     return Semantics(
       container: true,
@@ -466,39 +498,44 @@ class _IconButtonFrameState extends State<IconButtonFrame>
         dimension: glyphSide,
         child: Center(
           child: fraction == null
-              ? _spinner(glyphSide)
-              : _bar(context, fraction),
+              ? _spinner(glyphSide, mediaColor ?? widget.busyForeground)
+              : _bar(context, fraction, mediaColor),
         ),
       ),
     );
   }
 
   /// The arc at [glyphSide]; none while that side is not positive, since the
-  /// spinner takes only a positive side, in [IconButtonFrame.busyForeground]
-  /// when set.
-  Widget _spinner(double glyphSide) => glyphSide > 0
+  /// spinner takes only a positive side, in [color] when set.
+  Widget _spinner(double glyphSide, Color? color) => glyphSide > 0
       ? StratumSpinnerIndeterminate(
           customSize: glyphSide,
           metrics: widget.spinnerMetrics,
-          customStyle: widget.busyForeground == null
+          customStyle: color == null
               ? null
-              : WidgetStyle(foregroundColor: widget.busyForeground),
+              : WidgetStyle(foregroundColor: color),
           themeMode: widget.host.themeMode,
         )
       : const SizedBox.shrink();
 
   /// The bar at [fraction], the small bar step high unless
   /// [IconButtonFrame.progressBarMetrics] names another, on the default
-  /// border track, filled in [IconButtonFrame.busyForeground] when set.
-  Widget _bar(BuildContext context, double fraction) {
+  /// border track, filled in [IconButtonFrame.busyForeground] when set; on a
+  /// ground, both take [mediaColor].
+  Widget _bar(BuildContext context, double fraction, Color? mediaColor) {
     final theme = StratumTheme.of(context, themeMode: widget.host.themeMode);
     return linearBarFill(
       context: context,
       theme: theme,
       size: WidgetSize.small,
       metrics: widget.progressBarMetrics,
-      color: widget.busyForeground ?? barFillColor(theme, null, colored: false),
-      trackColor: theme.color.border.defaults.normal,
+      color:
+          mediaColor ??
+          widget.busyForeground ??
+          barFillColor(theme, null, colored: false),
+      trackColor: mediaColor == null
+          ? theme.color.border.defaults.normal
+          : mediaLineColorOf(mediaColor, theme.data),
       value: fraction,
     );
   }

@@ -30,6 +30,15 @@ List<String> _problems2(String body) => problems(_check([_layerV29(body)]).$2);
   return (checkThemeKeys(roots, errors), errors);
 }
 
+/// Runs stages 1 and 2 on the media-plate base and [layers].
+(CheckedThemes, ThemeErrors) _checkMediaPlate(List<String> layers) {
+  final all = sources(layers, base: mediaPlateBaseYaml);
+  final errors = errorsFor(all);
+  final roots = loadThemes(all, errors);
+  expect(problems(errors), isEmpty, reason: 'stage 1');
+  return (checkThemeKeys(roots, errors), errors);
+}
+
 /// [baseYaml] with the default `illustrations` group: no files, three roles.
 final String _illustrationBase = baseYaml.replaceFirst(
   'extensions: {}',
@@ -515,6 +524,56 @@ void main() {
       final spring =
           (checked.files.last.tree['animation']! as Map)['spring']! as Map;
       expect(spring, contains('pageSnap'));
+    });
+  });
+
+  group('checkThemeKeys the v2.11 media-plate opacity', () {
+    test('a v2.11 file takes media-plate in each of the four opacity sets', () {
+      final (checked, errors) = _checkMediaPlate([
+        layerV211(
+          'opacity:\n'
+          '  light: { media-plate: 0.6 }\n'
+          '  dark: { media-plate: 0.7 }\n'
+          '  highContrastLight: { media-plate: 0.8 }\n'
+          '  highContrastDark: { media-plate: 0.9 }',
+        ),
+      ]);
+
+      expect(problems(errors), isEmpty);
+      expect(checked.files.last.tree['opacity'], {
+        'light': {'media-plate': 0.6},
+        'dark': {'media-plate': 0.7},
+        'highContrastLight': {'media-plate': 0.8},
+        'highContrastDark': {'media-plate': 0.9},
+      });
+    });
+
+    for (final colorSet in ['light', 'highContrastDark']) {
+      test('a v2.10 file that sets media-plate in an opacity set is '
+          'unknown_key at its path: $colorSet', () {
+        final (_, errors) = _checkMediaPlate([
+          _layerV210('opacity:\n  $colorSet:\n    media-plate: 0.7'),
+        ]);
+
+        final path = 'opacity.$colorSet.media-plate';
+        expect(problems(errors), [
+          'layer1 $path: unknown key "media-plate" [unknown_key]',
+        ]);
+      });
+    }
+
+    test('a flat media-plate is unknown_key at its path in a v2.8 and in a '
+        'v2.11 file', () {
+      for (final file in [_layerV28, layerV211]) {
+        final (_, errors) = _checkMediaPlate([
+          file('opacity:\n  media-plate: 0.7'),
+        ]);
+
+        const path = 'opacity.media-plate';
+        expect(problems(errors), [
+          'layer1 $path: unknown key "media-plate" [unknown_key]',
+        ]);
+      }
     });
   });
 

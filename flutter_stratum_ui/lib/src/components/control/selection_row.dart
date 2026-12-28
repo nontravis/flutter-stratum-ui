@@ -356,7 +356,7 @@ class _SelectionRowState extends State<SelectionRow> {
     final weighted = _labelRecipe(size)
         .weight(isRow ? FontWeight.w500 : FontWeight.w600);
     final labelStyle = _recipe(
-      _mutesLabel(dims) ? weighted.colorSecondary : weighted,
+      _mutesLabel(dims) ? weighted.colorSecondary : weighted.colorPrimary,
     ).build(context);
     final face = _faceOf(dims);
     final animation = context.reducesMotion

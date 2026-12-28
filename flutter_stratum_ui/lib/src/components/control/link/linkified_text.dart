@@ -93,8 +93,8 @@ class LinkifiedText extends StratumStatelessWidget {
   Widget build(BuildContext context) {
     final mode = themeMode;
     final body = mode == null
-        ? StratumTextStyle.body
-        : StratumTextStyle.body.themeMode(mode);
+        ? StratumTextStyle.body.colorPrimary
+        : StratumTextStyle.body.colorPrimary.themeMode(mode);
     final base = body.build(context).merge(style);
     final external = isExternal ?? _isWebUri;
     final linkStyle = StratumComponentDefaults.partsOf<StratumLinkTextStyle>(

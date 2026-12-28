@@ -54,7 +54,8 @@ final class PlainThemeConfig {
   final PlainTypography typography;
   final StratumAnimationConfig animation;
 
-  /// The four `opacity` sets by set name, each key to a number from 0 to 1.
+  /// The four `opacity` sets by set name, each key to a number from 0 to 1,
+  /// `media-plate` from 0.54.
   final Map<String, Map<String, double>> opacity;
 
   /// The `border` group, key to a width of 0 or more.

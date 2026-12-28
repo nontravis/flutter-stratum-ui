@@ -283,6 +283,23 @@ color:
       });
     });
 
+    test('media-plate: a high-contrast set that leaves it out takes the '
+        'merged base value', () {
+      final all = sources([
+        layerV211('opacity:\n  light: { media-plate: 0.7 }'),
+      ], base: mediaPlateBaseYaml);
+      final errors = errorsFor(all);
+      final roots = loadThemes(all, errors);
+      final merged = mergeThemes(checkThemeKeys(roots, errors), errors);
+
+      expect(problems(errors), isEmpty);
+      expect(_at(merged.tree, 'opacity.highContrastLight.media-plate'), 0.7);
+      expect(
+        merged.inherited,
+        contains('opacity.highContrastLight.media-plate'),
+      );
+    });
+
     test('keep the overlay value an app wrote and inherit the one it did '
         'not', () {
       final (merged, _) = _merge([

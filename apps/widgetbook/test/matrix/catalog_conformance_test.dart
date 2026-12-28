@@ -27,6 +27,7 @@ final _noFigmaPages = <String>{
   '${CatalogSection.feedback.label}/Placeholder page',
   '${CatalogFolder.loading}/Skeleton',
   '${CatalogSection.feedback.label}/Update gate',
+  '${CatalogSection.feedback.label}/Unsaved changes guard',
   '${CatalogSection.utility.label}/Web view',
   '${CatalogSection.utility.label}/Web zoom',
 };

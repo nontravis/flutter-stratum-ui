@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_end.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/backdrop_root.dart';
@@ -8,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/inner_shadow_spli
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
+import 'package:flutter_stratum_ui/src/themes/media_plate_ink.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 
 /// Wraps the styled box of an [AnimatedStyledBox] with the style of the
@@ -35,6 +38,9 @@ typedef StyledScrollBuilder = Widget Function(Widget content);
 /// shadows, blur, and opacity still fade over the full duration. The fade
 /// keeps its duration on every platform, because the controller uses
 /// [AnimationBehavior.preserve].
+///
+/// A box whose target style has an opaque fill ends the media ground around
+/// it for its [child].
 ///
 /// Inside a modal layout, a box with no [transform] bends the corners of
 /// its fill, border, shadows, blur clip, and own clip near a modal corner
@@ -242,6 +248,7 @@ class _AnimatedStyledBoxState extends State<AnimatedStyledBox>
       key: _childKey,
       child: child ?? const SizedBox.shrink(),
     );
+    if (_endsGround()) current = MediaGroundEnd(child: current);
 
     final ratio = widget.ratio;
     final scrollBuilder = widget.scrollBuilder;
@@ -366,6 +373,13 @@ class _AnimatedStyledBoxState extends State<AnimatedStyledBox>
     }
     return current;
   }
+
+  /// Asked of the target style, never of a frame between two styles.
+  bool _endsGround() =>
+      endsMediaGround(_style.end!) &&
+      // A flight carries a plate's color, and no ground.
+      (mediaGroundOf(context) != null ||
+          MediaPlateInk.maybeOf(context) != null);
 
   static bool _hasBackground(WidgetStyle style) =>
       style.backgroundColor != null ||

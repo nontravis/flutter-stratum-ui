@@ -257,7 +257,7 @@ class _Percent {
   const new _(this.size, this.leadingAbove, this.leadingBelow);
 
   factory of(BuildContext context, String text) {
-    final style = StratumTextStyle.number.s10.build(context);
+    final style = StratumTextStyle.number.s10.colorPrimary.build(context);
     final layout = chartTextLayout(
       context,
       text: text,

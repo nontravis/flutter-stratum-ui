@@ -180,7 +180,7 @@ class _ReleaseCustomSize implements StratumTextStyle {
   List<Shadow>? get textShadows => _recipe.textShadows;
 
   @override
-  FontColor get colorRole => _recipe.colorRole;
+  FontColor? get colorRole => _recipe.colorRole;
 
   @override
   Color? get customColor => _recipe.customColor;
@@ -972,6 +972,13 @@ typography:
           reason: '$role',
         );
       }
+    });
+
+    test('a recipe that names no color resolves as primary', () {
+      final bare = StratumTextStyle.body;
+
+      expect(bare.colorRole, isNull);
+      expect(resolve(bare).color, resolve(bare.colorPrimary).color);
     });
 
     test('a custom color wins over the FontColor', () {

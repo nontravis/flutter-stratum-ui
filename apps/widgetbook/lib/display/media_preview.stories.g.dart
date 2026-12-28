@@ -56,7 +56,7 @@ both a press opens nothing.
 - While loading or failed, the button reads as disabled and its name ends in
   the loading word, with the percent, or in the cannot-preview word
 - The remove button follows the preview for Tab and a screen reader, and
-  reads "Remove `name`"
+  reads "Remove `name`"; over a picture it takes the look that reads there
 - An item with no `tag` still enlarges from the preview; an app that opens
   the viewer from [onPressed] sets the item's `tag` for the enlarge, and
   two previews on one screen must not share a tag''',

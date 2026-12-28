@@ -32,10 +32,12 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
+import 'package:flutter_stratum_ui/src/components/display/icon_logo/stratum_icon.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
     show FieldTarget, FieldTargetHost, RenderFieldTarget, fieldTargetExtent;
@@ -45,6 +47,7 @@ import 'package:flutter_stratum_ui/src/components/form/text_input/tag_rows.dart'
     show ClipBelow;
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input_item.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -755,6 +758,33 @@ void main() {
         await tester.tap(_tag('Code'));
         await tester.pumpAndSettle();
         expect(find.byType(MenuItemRow), findsNWidgets(_skills.length));
+      });
+
+      testWidgets('an option in the open list draws its control, then its '
+          'icon, then its label', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            const _Holder(
+              options: [
+                StratumDropdownOption(
+                  value: 0,
+                  label: 'Design',
+                  icon: PhosphorIconsRegular.gear,
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        Rect inRow(Finder part) =>
+            tester.getRect(find.descendant(of: _row('Design'), matching: part));
+        final control = inRow(find.byType(StratumCheckbox));
+        final icon = inRow(find.byType(StratumIcon));
+        final label = inRow(find.text('Design'));
+        expect(control.right, lessThanOrEqualTo(icon.left));
+        expect(icon.right, lessThanOrEqualTo(label.left));
       });
 
       testWidgets('width: the list is as wide as its field', (tester) async {

@@ -157,7 +157,8 @@ a status message. A list the user filters by typing takes Combobox, and a list o
   onChanged: (next) => setState(() => country = next))`. It wraps itself in `StratumFieldFrame`, so `label`,
   `helperText`, `errorText`, `warningText`, `successText`, and `style` work as that frame states.
 - **Options** — `options` is a list of `StratumDropdownOption<T>(value:, label:, description:, icon:, disabled:)`; the
-  list draws one radio row per option, in order, with the row of `value` marked. A `value` no option holds, or null,
+  list draws one radio row per option, in order, with the row of `value` marked. A row draws its radio, or its checkbox
+  in a `StratumTagDropdown` list, then the option's `icon`, then its text. A `value` no option holds, or null,
   shows `placeholder` in the box in place of a label; write it as a prompt, never as a real option.
 - **The list** — a tap, Enter, Space, or Down Arrow opens it, as wide as the field and no taller than the window, and
   scrolls inside past that. It opens on the picked row, else on the first row that is not disabled, with focus on that

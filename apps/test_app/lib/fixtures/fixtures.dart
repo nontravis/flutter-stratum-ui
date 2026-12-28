@@ -30,6 +30,7 @@ import 'feedback/loading_bar.dart';
 import 'feedback/loading_more.dart';
 import 'feedback/loading_spinner.dart';
 import 'feedback/toast_shortcut.dart';
+import 'feedback/unsaved_changes_guard.dart';
 import 'feedback/update_gate.dart';
 import 'form/combobox.dart';
 import 'form/drop_zone.dart';
@@ -184,6 +185,9 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
   ),
   'feedback/toast_shortcut': FixtureEntry(
     builder: (context) => const ToastShortcutFixture(),
+  ),
+  'feedback/unsaved_changes_guard': FixtureEntry(
+    builder: (context) => const UnsavedChangesGuardFixture(),
   ),
   'feedback/update_gate': FixtureEntry(
     builder: (context) => const UpdateGateFixture(),

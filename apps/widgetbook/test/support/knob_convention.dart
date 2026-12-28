@@ -86,12 +86,14 @@ const Set<String> _nonWidgetBases = <String>{
   'ValueNotifier',
   'FocusNode',
   'ScrollController',
+  'ScrollPositionWithSingleContext',
   'PageController',
   'TransformationController',
   'Intent',
   'Action',
   'ContextAction',
   'Drag',
+  'OneSequenceGestureRecognizer',
   'ScaleGestureRecognizer',
   'CustomPainter',
   'CustomClipper',
@@ -540,6 +542,7 @@ const Map<String, String> cannotOffer = <String, String>{
   'StratumTextInput.focusNode': 'a focus node object the story owns',
   'StratumCommentForm.controller': 'a controller object the story owns',
   'StratumChatMessageInput.controller': 'a controller object the story owns',
+  'UnsavedChangesGuard.controller': 'a controller object the story owns',
   'StratumChatMessageInput.focusNode': 'a focus node object the story owns',
 };
 
