@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_color.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_levels.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
@@ -6,28 +8,47 @@ import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
 
-/// The color of [shade] steps lighter than [color]; it starts again after the
-/// last.
+/// The color of a category, a part, or a part of a part, each [shade] and
+/// [step] nearer the page; it starts again after the last.
 ///
-/// A category, on [level] 0, takes the chart color itself. Its parts take
-/// three shades, and the parts of those one more. A shade the theme gives the
-/// same color as an earlier one is skipped, so two steps never look alike.
+/// - [shade]: the shade of the part on [level] 1, which its own parts share
+/// - [step]: the order among the parts of a part, on [level] 2 alone
 @internal
 Color chartShadeOf(
   BuildContext context,
   ColorEnum color,
   int shade, {
   required int level,
+  int step = 0,
 }) {
   if (level == 0) return chartColorOf(context, color);
-  final distinct = _shadesOf(StratumTheme.of(context).color, color).toSet();
-  final shades = level == 1 ? distinct.take(chartPartShades) : distinct;
-  return shades.elementAt(shade % shades.length);
+  final shades = _shadesOf(StratumTheme.of(context).color, color);
+  final own = shade % math.min<int>(shades.length, chartPartShades);
+  if (level == 1 || step == 0) return shades[own];
+  // The next part starts one shade on, so skip that one while another is left.
+  final skipped = own + 2 < shades.length ? 1 : 0;
+  return shades[(own + skipped + step) % shades.length];
+}
+
+/// The tokens of [color] that step toward the page, each nearer than the one
+/// before; one that is not, or that is the page's own color, is left out.
+List<Color> _shadesOf(StratumColorTokens tokens, ColorEnum color) {
+  final page = tokens.background.defaults.normal.computeLuminance();
+  final shades = <Color>[];
+  var nearest = double.infinity;
+  for (final token in _tokensOf(tokens, color)) {
+    final distance = (token.computeLuminance() - page).abs();
+    final isNearer = distance > 0 && distance < nearest;
+    if (shades.isNotEmpty && !isNearer) continue;
+    shades.add(token);
+    nearest = distance;
+  }
+  return shades;
 }
 
 /// The tokens the design draws the parts of a [color] category in, from the
 /// strongest.
-List<Color> _shadesOf(StratumColorTokens tokens, ColorEnum color) {
+List<Color> _tokensOf(StratumColorTokens tokens, ColorEnum color) {
   final full = tokens.background.color;
   final muted = tokens.border.muted;
   final subtle = tokens.border.subtle;

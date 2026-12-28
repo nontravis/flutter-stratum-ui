@@ -60,8 +60,20 @@ List<Color> _row(BuildContext context, ChartLevels levels, int level) => [
       levels.items[index].color,
       levels.items[index].shade,
       level: level,
+      step: levels.items[index].step,
     ),
 ];
+
+final Map<String, StratumThemeData> _themes = {
+  'light': defaultThemeSet.light,
+  'dark': defaultThemeSet.dark!,
+  'high-contrast light': defaultThemeSet.highContrastLight!,
+  'high-contrast dark': defaultThemeSet.highContrastDark!,
+};
+
+/// How far the luminance of [color] is from that of [page].
+double _distance(Color color, Color page) =>
+    (color.computeLuminance() - page.computeLuminance()).abs();
 
 void main() {
   final light = defaultThemeSet.light;
@@ -129,27 +141,43 @@ void main() {
   });
 
   testWidgets("on the third level the first part keeps its item's shade and "
-      'the next goes lighter', (tester) async {
-    for (final color in ColorEnum.values) {
-      final levels = _levels({
-        color: [3, 3, 3, 3],
-      });
-      final (items, parts) = await _under(
-        tester,
-        light,
-        (context) => (_row(context, levels, 1), _row(context, levels, 2)),
-      );
+      'the next goes on toward the page', (tester) async {
+    for (final MapEntry(key: name, value: theme) in _themes.entries) {
+      final page = theme.color.background.defaults.normal;
+      for (final color in ColorEnum.values) {
+        final levels = _levels({
+          color: [2, 2, 2],
+        });
+        final (items, parts) = await _under(
+          tester,
+          theme,
+          (context) => (_row(context, levels, 1), _row(context, levels, 2)),
+        );
 
-      for (final (index, item) in items.indexed) {
-        expect(parts[index * 3], item, reason: '${color.name} $index');
-        expect(parts[index * 3 + 1], isNot(item), reason: color.name);
+        final reason = '$name ${color.name}';
+        expect([parts[0], parts[2], parts[4]], items, reason: reason);
+        expect(_distance(items[1], page), lessThan(_distance(items[0], page)));
+        expect(_distance(items[2], page), lessThan(_distance(items[1], page)));
+        for (final item in [0, 1]) {
+          expect(
+            _distance(parts[item * 2 + 1], page),
+            lessThan(_distance(items[item], page)),
+            reason: '$reason, item $item',
+          );
+        }
       }
     }
+  });
 
-    final blue = _levels({
+  testWidgets('the parts of a part start again after the last shade', (
+    tester,
+  ) async {
+    final levels = _levels({
       ColorEnum.blue: [4, 1, 2],
+      ColorEnum.teal: [2, 2],
     });
-    expect(await _under(tester, light, (context) => _row(context, blue, 2)), [
+
+    expect(await _under(tester, light, (context) => _row(context, levels, 2)), [
       full.blue,
       subtle.blue,
       pale.blue,
@@ -157,54 +185,56 @@ void main() {
       muted.blue,
       subtle.blue,
       pale.blue,
+      full.teal,
+      pale.teal,
+      subtle.teal,
+      pale.teal,
     ]);
   });
 
-  testWidgets('every color takes its own tokens in every theme', (
-    tester,
-  ) async {
-    final themes = [
-      defaultThemeSet.light,
-      defaultThemeSet.dark!,
-      defaultThemeSet.highContrastLight!,
-      defaultThemeSet.highContrastDark!,
-    ];
-    final configs = [
-      defaultThemeConfig.color.light,
-      defaultThemeConfig.color.dark,
-      defaultThemeConfig.color.highContrastLight,
-      defaultThemeConfig.color.highContrastDark,
-    ];
-    for (final (index, theme) in themes.indexed) {
-      final colors = configs[index];
-      final shades = await _under(
-        tester,
-        theme,
-        (context) => {
-          for (final color in ColorEnum.values)
-            color: {
-              for (var shade = 0; shade < 4; shade++)
-                chartShadeOf(context, color, shade, level: 2),
-            },
-        },
-      );
-
+  testWidgets('every color takes its own tokens in every theme, but one that '
+      'is the page or steps back from it', (tester) async {
+    const leftOut = {
+      'light': {'border.muted.warning'},
+      'dark': {'border.subtle.gray'},
+      'high-contrast light': {'border.muted.warning', 'border.subtle.blue'},
+      'high-contrast dark': {'border.subtle.gray', 'border.subtle.blue'},
+    };
+    final configs = {
+      'light': defaultThemeConfig.color.light,
+      'dark': defaultThemeConfig.color.dark,
+      'high-contrast light': defaultThemeConfig.color.highContrastLight,
+      'high-contrast dark': defaultThemeConfig.color.highContrastDark,
+    };
+    for (final MapEntry(key: name, value: theme) in _themes.entries) {
       for (final color in ColorEnum.values) {
-        final name = switch (color) {
+        final levels = _levels({
+          color: [4, 1, 1],
+        });
+        final drawn = await _under(
+          tester,
+          theme,
+          (context) => _row(context, levels, 2),
+        );
+
+        final hue = switch (color) {
           ColorEnum.red => 'negative',
           ColorEnum.green => 'positive',
           ColorEnum.amber => 'warning',
           _ => color.name,
         };
-        expect(shades[color], {
-          for (final group in [
-            if (color == ColorEnum.gray) 'icon.color' else 'background.color',
-            'border.muted',
-            'border.subtle',
-            'background.muted',
-          ])
-            colors['$group.$name'],
-        }, reason: '${color.name}, theme $index');
+        final tokens = {
+          if (color == ColorEnum.gray)
+            'icon.color.$hue'
+          else
+            'background.color.$hue',
+          'border.muted.$hue',
+          'border.subtle.$hue',
+          'background.muted.$hue',
+        }.difference(leftOut[name]!);
+        expect(drawn.toSet(), {
+          for (final token in tokens) configs[name]![token],
+        }, reason: '$name $hue');
       }
     }
   });

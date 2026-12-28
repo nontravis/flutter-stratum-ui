@@ -262,6 +262,17 @@ void main() {
       );
     });
 
+    test('parts whose sum overflows stop a debug build, and a release build '
+        'drops them', () {
+      final categories = _madeOf(const [
+        StratumChartPart(label: 'A', value: 1e308),
+        StratumChartPart(label: 'B', value: 1e308),
+      ], value: 1e308);
+
+      expect(() => ChartLevels.of(categories), throwsAssertionError);
+      expect(ChartLevels.unchecked(categories).labels, ['Food']);
+    });
+
     test('a miss of up to a millionth passes', () {
       List<ChartCategory> missingBy(double miss) => _madeOf([
         StratumChartPart(label: 'Groceries', value: 1000000 - miss),

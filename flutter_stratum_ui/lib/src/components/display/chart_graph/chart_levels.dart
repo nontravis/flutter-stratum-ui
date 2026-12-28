@@ -48,6 +48,7 @@ class ChartLevelItem {
     required this.drawn,
     required this.color,
     required this.shade,
+    required this.step,
   });
 
   /// Its indexes as the app gave them, dropped parts counted.
@@ -77,8 +78,12 @@ class ChartLevelItem {
   /// The color of its category.
   final ColorEnum color;
 
-  /// How many steps lighter than the first part it draws.
+  /// Which shade of [color] its part of the category takes, from 0; 0 for the
+  /// category itself.
   final int shade;
+
+  /// Its order among the drawn parts of a part, from 0; 0 on the levels above.
+  final int step;
 }
 
 /// The drawn items, in outline order: a category, its first part and what
@@ -219,7 +224,12 @@ class _LevelsBuilder {
         share: part.value / _total,
         drawn: drawn,
         color: _categories[place.index].color,
-        shade: _shadeOf(order, above),
+        shade: switch (level) {
+          0 => 0,
+          1 => order % chartPartShades,
+          _ => above!.shade,
+        },
+        step: level < 2 ? 0 : order,
       ),
     );
     if (level + 1 < _maxDepth) {
@@ -236,16 +246,6 @@ class _LevelsBuilder {
         StratumChartSlicePlace(index: final category, :final part) =>
           StratumChartSlicePlace(category, part: part, subpart: index),
       };
-
-  int _shadeOf(int order, ChartLevelItem? above) {
-    if (above == null) return 0;
-    if (above.level == 0) return order % chartPartShades;
-    if (order == 0) return above.shade;
-    // The item beside the parent starts one shade lighter, so its first part
-    // would meet the same shade here.
-    final isLastShade = above.shade == chartPartShades - 1;
-    return above.shade + order + (isLastShade ? 0 : 1);
-  }
 }
 
 StratumChartPart _wholeOf(ChartCategory category) => StratumChartPart(
@@ -257,12 +257,14 @@ StratumChartPart _wholeOf(ChartCategory category) => StratumChartPart(
 /// The indexes of the [parts] with a finite value above zero; none when their
 /// sum overflows, which no split can hold.
 List<int> _drawnIn(List<StratumChartPart> parts) {
-  final drawn = [
-    for (final (index, part) in parts.indexed)
-      if (part.value.isFinite && part.value > 0) index,
-  ];
-  return _sumOf(parts, drawn).isFinite ? drawn : const [];
+  final counted = _countedIn(parts);
+  return _sumOf(parts, counted).isFinite ? counted : const [];
 }
+
+List<int> _countedIn(List<StratumChartPart> parts) => [
+  for (final (index, part) in parts.indexed)
+    if (part.value.isFinite && part.value > 0) index,
+];
 
 double _sumOf(List<StratumChartPart> parts, List<int> indexes) =>
     indexes.fold(0, (sum, index) => sum + parts[index].value);
@@ -280,13 +282,13 @@ String? _faultAmong(List<StratumChartPart> items, int level) {
 }
 
 String? _faultOf(StratumChartPart item, int level) {
-  final drawn = _drawnIn(item.parts);
-  if (drawn.isEmpty) return null;
+  final counted = _countedIn(item.parts);
+  if (counted.isEmpty) return null;
   if (level + 1 == _maxDepth) {
     return 'A chart draws $_maxDepth levels at most, but "${item.label}" on '
         'the last one has parts of its own.';
   }
-  final sum = _sumOf(item.parts, drawn);
+  final sum = _sumOf(item.parts, counted);
   if ((sum - item.value).abs() > item.value * _tolerance) {
     return 'The parts of "${item.label}" add up to $sum, not to its value '
         '${item.value}.';
