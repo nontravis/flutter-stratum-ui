@@ -2,6 +2,7 @@ export 'accordion/stratum_accordion_caret_side.dart';
 export 'accordion/stratum_accordion_custom_style.dart';
 export 'accordion/stratum_accordion_metrics.dart';
 export 'accordion/stratum_accordion_style.dart';
+export 'address_text/stratum_address_text_layout.dart';
 export 'alert/stratum_alert_custom_style.dart';
 export 'alert/stratum_alert_metrics.dart';
 export 'alert/stratum_inline_alert_custom_style.dart';

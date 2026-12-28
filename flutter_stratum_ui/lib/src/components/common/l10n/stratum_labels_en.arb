@@ -861,6 +861,21 @@
   "@copyLabel": {
     "description": "Copy label: the name of an assistant message's copy button and of a code block's copy button."
   },
+  "copyItemLabel": "Copy {name}",
+  "@copyItemLabel": {
+    "description": "Copy item label: the action a screen reader reads on a code that a press copies, naming the code.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "copiedLabel": "Copied",
+  "@copiedLabel": {
+    "description": "Copied label: the notice after a copy, shown and announced by a code and by the media viewer."
+  },
+  "copyFailedLabel": "Copy failed",
+  "@copyFailedLabel": {
+    "description": "Copy failed label: the notice when the clipboard refuses a code, shown and announced."
+  },
   "cutLabel": "Cut",
   "@cutLabel": {
     "description": "Cut label: the name of the text toolbar's Cut action."
@@ -1071,10 +1086,6 @@
   "mediaViewerSaved": "Saved",
   "@mediaViewerSaved": {
     "description": "Saved text: the media viewer's notice after a file is downloaded."
-  },
-  "mediaViewerCopied": "Copied",
-  "@mediaViewerCopied": {
-    "description": "Copied text: the media viewer's notice after a file is copied."
   },
   "mediaViewerNoApp": "No app opens this file",
   "@mediaViewerNoApp": {

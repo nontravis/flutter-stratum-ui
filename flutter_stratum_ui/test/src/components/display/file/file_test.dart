@@ -1569,7 +1569,8 @@ void _pressTests() {
       ),
     );
 
-    await tester.tap(find.byType(StratumFile));
+    await tester.tapAt(tester.getCenter(find.byType(StratumFile)));
+    expect(presses, 0);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
 

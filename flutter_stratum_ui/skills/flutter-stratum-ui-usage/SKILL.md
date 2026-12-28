@@ -144,6 +144,7 @@ Open only the reference your task needs.
 
 | Class                                 | Figma name                  | Status                                    |
 |---------------------------------------|-----------------------------|-------------------------------------------|
+| `StratumAddressText`, `StratumAddressTextLayout` | AddressText                 | planned                                   |
 | `StratumCircleAvatar`                 | Avatar                      | built                                     |
 | `StratumSquaredAvatar`                | Avatar                      | built                                     |
 | `StratumAvatarGroup`                  | Avatar group                | built                                     |

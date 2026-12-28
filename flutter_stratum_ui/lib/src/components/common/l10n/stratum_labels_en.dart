@@ -704,6 +704,17 @@ class StratumLabelsEn extends StratumLabels {
   String get copyLabel => 'Copy';
 
   @override
+  String copyItemLabel(String name) {
+    return 'Copy $name';
+  }
+
+  @override
+  String get copiedLabel => 'Copied';
+
+  @override
+  String get copyFailedLabel => 'Copy failed';
+
+  @override
   String get cutLabel => 'Cut';
 
   @override
@@ -877,9 +888,6 @@ class StratumLabelsEn extends StratumLabels {
 
   @override
   String get mediaViewerSaved => 'Saved';
-
-  @override
-  String get mediaViewerCopied => 'Copied';
 
   @override
   String get mediaViewerNoApp => 'No app opens this file';
