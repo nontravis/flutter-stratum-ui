@@ -21,6 +21,7 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/knob_probe.dart';
 import 'web_view_theme_yaml.g.dart';
+import '../support/story_examples.dart';
 
 /// Each Example scenario with the Thai text its scene draws once.
 const _exampleScenes = {
@@ -163,14 +164,14 @@ void main() {
       in _exampleScenes.entries.indexed) {
     testWidgets('each Example scenario draws its own scene in '
         'Thai: $name', (tester) async {
-      final scenario = $Example.scenarios[index];
-      expect(scenario.name, name);
+      final example = storyExamples($Example)[index];
+      expect(example.name, name);
 
       await tester.pumpWidget(
         Builder(
-          builder: (context) => scenario.buildWithConfig(
+          builder: (context) => _themedThaiApp(
             context,
-            Config(appBuilder: _themedThaiApp),
+            CallbackReport(child: Builder(builder: example.scene)),
           ),
         ),
       );

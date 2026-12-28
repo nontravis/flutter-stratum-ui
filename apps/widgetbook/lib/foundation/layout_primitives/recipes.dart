@@ -29,9 +29,12 @@ Widget recipeFrame(Widget recipe) => Align(
 );
 
 /// The five recipe scenarios every Layout primitives page ends its Example
-/// story with, named by [StoryNames.recipeScenarios].
-List<ExampleScenario<W, A>>
-recipeScenarios<W extends Widget, A extends StoryArgs<W>>() => [
+/// story with, named by [StoryNames.recipeScenarios]; those named in
+/// [wholeStage] set [ExampleScenario.needsWholeStage].
+List<ExampleScenario<W, A>> recipeScenarios<
+  W extends Widget,
+  A extends StoryArgs<W>
+>({Set<String> wholeStage = const {}}) => [
   for (final (index, recipe) in const <Widget>[
     FormRowRecipe(),
     CardRecipe(),
@@ -42,6 +45,7 @@ recipeScenarios<W extends Widget, A extends StoryArgs<W>>() => [
     ExampleScenario<W, A>(
       name: StoryNames.recipeScenarios[index],
       scene: (context) => recipeFrame(recipe),
+      needsWholeStage: wholeStage.contains(StoryNames.recipeScenarios[index]),
     ),
 ];
 

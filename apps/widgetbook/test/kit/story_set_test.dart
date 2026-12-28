@@ -219,6 +219,86 @@ void main() {
     ]);
   });
 
+  /// A primitives page whose Example holds one real use, one whole-stage use,
+  /// and [recipes], then [after] outside the shared page.
+  Component movedPrimitive(
+    List<String> recipes, {
+    Set<String> wholeStage = const {},
+    List<String> after = const [],
+  }) {
+    ExampleScenario<SizedBox, _StoryArgs> example(
+      String name, {
+      bool needsWholeStage = false,
+    }) => ExampleScenario(
+      name: name,
+      scene: (_) => const SizedBox(),
+      needsWholeStage: needsWholeStage,
+    );
+    return Component(
+      name: 'CustomScrollViewLayout',
+      path: CatalogFolder.layoutPrimitives,
+      stories: [
+        for (final name in [
+          StoryNames.playground,
+          StoryNames.variants,
+          ..._tail,
+        ])
+          _Story(
+            name: name,
+            scenarios: [
+              if (name == StoryNames.example) ...[
+                ...exampleScenarios<SizedBox, _StoryArgs>([
+                  example('A - one'),
+                  example('B - two'),
+                  example('C - album', needsWholeStage: true),
+                  for (final recipe in recipes)
+                    example(
+                      recipe,
+                      needsWholeStage: wholeStage.contains(recipe),
+                    ),
+                ]),
+                for (final name in after) example(name, needsWholeStage: true),
+              ] else if (name == StoryNames.accessibility)
+                for (final scenario in StoryNames.accessibilityScenarios)
+                  Scenario(name: scenario),
+            ],
+          ),
+      ],
+    );
+  }
+
+  test('recipes end the shared page, and a whole-stage example, a recipe too, '
+      'stands after it', () {
+    expect(
+      storySetProblems(movedPrimitive(StoryNames.recipeScenarios)),
+      isEmpty,
+    );
+    expect(
+      storySetProblems(
+        movedPrimitive(
+          StoryNames.recipeScenarios,
+          wholeStage: {StoryNames.recipeScenarios.last},
+        ),
+      ),
+      isEmpty,
+    );
+  });
+
+  test('a moved primitives page still needs each recipe once, in order, at the '
+      'end of the shared page', () {
+    const recipes = StoryNames.recipeScenarios;
+    final swapped = [recipes[1], recipes[0], ...recipes.skip(2)];
+    final use = [recipes[0], 'D - late use', ...recipes.skip(1)];
+    for (final names in [swapped, use, recipes.sublist(1)]) {
+      expect(storySetProblems(movedPrimitive(names)), [
+        contains('must end with the scenarios'),
+      ], reason: '$names');
+    }
+    expect(storySetProblems(movedPrimitive(recipes, after: [recipes.first])), [
+      contains('must end with the scenarios'),
+    ]);
+  });
+
   test('an Example of one gallery scenario passes', () {
     final page = _page(
       [StoryNames.playground, StoryNames.variants, ..._tail],

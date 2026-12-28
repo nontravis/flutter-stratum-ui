@@ -1,4 +1,5 @@
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
@@ -256,6 +257,39 @@ void main() {
     );
   });
 
+  test('a page with "Real uses" lists no other example that fits on it', () {
+    ExampleScenario<SizedBox, StoryArgs<SizedBox>> example(
+      String name, {
+      bool needsWholeStage = false,
+    }) => ExampleScenario(
+      name: name,
+      scene: (_) => const SizedBox(),
+      needsWholeStage: needsWholeStage,
+    );
+    Component page(Scenario<SizedBox, StoryArgs<SizedBox>> last) => Component(
+      name: 'Stub',
+      path: 'Display',
+      stories: [
+        _ExampleStub([
+          ...exampleScenarios([example('A - one'), example('B - two')]),
+          last,
+        ]),
+      ],
+    );
+
+    expect(_listsExamplesApart(page(example('C - three'))), isTrue);
+    expect(
+      _listsExamplesApart(
+        page(SceneScenario(name: 'Plain', scene: (_) => const SizedBox())),
+      ),
+      isTrue,
+    );
+    expect(
+      _listsExamplesApart(page(example('C - stage', needsWholeStage: true))),
+      isFalse,
+    );
+  });
+
   test(
     'no scenario name holds a colon, so every page opens in the browser',
     () {
@@ -395,22 +429,40 @@ void main() {
   });
 }
 
-/// Whether an Example story of [component] lists, one scenario each, more
-/// than one example that does not need the whole stage.
-bool _listsExamplesApart(Component component) => component.stories.any(
-  (story) =>
-      story.name == StoryNames.example &&
-      story.scenarios
-              .whereType<ExampleScenario>()
-              .where(
-                (scenario) =>
-                    scenario is! RealUsesScenario &&
-                    scenario is! ExampleGalleryScenario &&
-                    !scenario.needsWholeStage,
-              )
-              .length >
-          1,
-);
+/// An Example story that only holds its scenarios.
+class _ExampleStub extends Story<SizedBox, StoryArgs<SizedBox>> {
+  _ExampleStub(List<Scenario<SizedBox, StoryArgs<SizedBox>>> scenarios)
+    : super(
+        name: StoryNames.example,
+        args: const _NoArgs(),
+        builder: (_, _) => const SizedBox(),
+        scenarios: scenarios,
+      );
+}
+
+class _NoArgs extends StoryArgs<SizedBox> {
+  const _NoArgs();
+
+  @override
+  List<Arg?> get list => const [];
+}
+
+/// Whether an Example story of [component] lists apart an example that fits
+/// on the "Real uses" page: any one beside that page, or a second one without
+/// it.
+bool _listsExamplesApart(Component component) => component.stories.any((story) {
+  if (story.name != StoryNames.example) return false;
+  final apart = story.scenarios
+      .whereType<SceneScenario>()
+      .where(
+        (scenario) =>
+            scenario is! RealUsesScenario &&
+            scenario is! ExampleGalleryScenario &&
+            !(scenario is ExampleScenario && scenario.needsWholeStage),
+      )
+      .length;
+  return apart > (story.scenarios.any((s) => s is RealUsesScenario) ? 0 : 1);
+});
 
 bool _sameTypes(List<Type> actual, List<Type> expected) =>
     actual.length == expected.length &&

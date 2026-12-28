@@ -78,7 +78,9 @@ const _exampleScenarioMinimum = (count: 3, word: 'three');
 /// which keeps no story set.
 ///
 /// A Layout primitives page's Example ends with the five
-/// [StoryNames.recipeScenarios], and no other page holds one.
+/// [StoryNames.recipeScenarios], and no other page holds one; on a page with a
+/// [RealUsesScenario] they end that page, and one that needs the whole stage
+/// stands after it.
 ///
 /// Any other story name is a breach: a further use is a scenario of Example.
 List<String> storySetProblems(Component component) {
@@ -108,13 +110,16 @@ List<String> storySetProblems(Component component) {
   }
   for (final story in component.stories) {
     if (story.name != StoryNames.example) continue;
-    final scenarios = [
+    final shared = [
       for (final scenario in story.scenarios)
         if (scenario is RealUsesScenario)
-          for (final example in scenario.examples) example.name
-        else
-          scenario.name,
+          for (final example in scenario.examples) example.name,
     ];
+    final apart = [
+      for (final scenario in story.scenarios)
+        if (scenario is! RealUsesScenario) scenario.name,
+    ];
+    final scenarios = [...shared, ...apart];
     final own = [
       for (final name in scenarios)
         if (!StoryNames.recipeScenarios.contains(name)) name,
@@ -128,18 +133,8 @@ List<String> storySetProblems(Component component) {
       );
     }
     final isPrimitive = component.path == CatalogFolder.layoutPrimitives;
-    final recipes = scenarios.length >= StoryNames.recipeScenarios.length
-        ? scenarios.sublist(
-            scenarios.length - StoryNames.recipeScenarios.length,
-          )
-        : scenarios;
     if (isPrimitive) {
-      final named = [
-        for (final name in scenarios)
-          if (StoryNames.recipeScenarios.contains(name)) name,
-      ];
-      if (!_sameList(recipes, StoryNames.recipeScenarios) ||
-          named.length != StoryNames.recipeScenarios.length) {
+      if (!_holdsRecipes(shared: shared, apart: apart)) {
         problems.add(
           '$path: "${StoryNames.example}" must end with the scenarios '
           '${StoryNames.recipeScenarios.join(', ')}',
@@ -167,6 +162,27 @@ List<String> storySetProblems(Component component) {
     }
   }
   return problems;
+}
+
+/// Whether a Layout primitives page's Example holds each recipe once, in
+/// order: at the end of the [shared] page, or, for one that needs the whole
+/// stage, among the scenarios [apart] after it. With no shared page, [apart]
+/// ends with all of them.
+bool _holdsRecipes({
+  required List<String> shared,
+  required List<String> apart,
+}) {
+  const recipes = StoryNames.recipeScenarios;
+  if ([...shared, ...apart].where(recipes.contains).length != recipes.length) {
+    return false;
+  }
+  for (final names in [shared, apart]) {
+    final held = recipes.where(names.contains).toList();
+    if (!_sameList(names.where(recipes.contains).toList(), held)) return false;
+  }
+  final ending = shared.isEmpty ? apart : shared;
+  final tail = ending.where(recipes.contains).length;
+  return ending.skip(ending.length - tail).every(recipes.contains);
 }
 
 bool _sameList(List<String> a, List<String> b) =>

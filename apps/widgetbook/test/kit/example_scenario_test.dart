@@ -6,6 +6,7 @@ import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
+import '../support/story_examples.dart';
 
 const _names = [
   'Food delivery - rider is arriving',
@@ -395,5 +396,21 @@ void main() {
 
     expect(tester.widget<_Scene>(find.byType(_Scene)).name, 'B - two');
     expect(find.byKey(exampleSceneKey), findsOneWidget);
+  });
+
+  test('the examples of a story are those of the shared page, then those that '
+      'stand alone', () {
+    final story = _ExampleStory(
+      scenarios: exampleScenarios([
+        _use('A - stage', needsWholeStage: true),
+        _use('B - one'),
+        _use('C - two'),
+      ]),
+    );
+
+    expect(
+      [for (final example in storyExamples(story)) example.name],
+      ['B - one', 'C - two', 'A - stage'],
+    );
   });
 }

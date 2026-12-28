@@ -1,8 +1,10 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/recipes.dart';
+import 'package:stratum_ui_widgetbook/foundation/layout_primitives/row_layout.stories.dart';
+import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 
-import 'render_cases.dart';
-import 'render_harness.dart';
+import '../support/open_story.dart';
 
 const _toolbar = {
   'viewport': {'name': 'mobile'},
@@ -11,21 +13,23 @@ const _toolbar = {
 };
 
 void main() {
-  final cases = renderCases(renderedSections['foundation']!);
+  _fits<ListItemRecipe>('list item');
+  _fits<ToolbarRecipe>('toolbar');
+}
 
-  for (final recipe in ['list item', 'toolbar']) {
-    testWidgets('the $recipe recipe fits at 390 px and text scale 2.0', (
+/// Opens the recipe alone, wherever the RowLayout page lists it.
+void _fits<T extends Widget>(String recipe) {
+  testWidgets('the $recipe recipe fits at 390 px and text scale 2.0', (
+    tester,
+  ) async {
+    await openScenario<T>(
       tester,
-    ) async {
-      final c = cases.firstWhere(
-        (c) =>
-            c.kind == RenderKind.scenario &&
-            c.label ==
-                '${CatalogFolder.layoutPrimitives}/RowLayout/Example/'
-                    'Recipe - $recipe',
-      );
+      '${RowLayoutComponent.fullPath}/${StoryNames.example}',
+      'Recipe - $recipe',
+      toolbar: _toolbar,
+      catalog: [RowLayoutComponent],
+    );
 
-      await expectOpens(tester, c, toolbar: _toolbar);
-    });
-  }
+    expect(tester.takeException(), isNull);
+  });
 }
