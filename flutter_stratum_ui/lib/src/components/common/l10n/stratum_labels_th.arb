@@ -117,6 +117,7 @@
   "numberAboutLabel": "ประมาณ",
   "numberRangeLabel": "ถึง",
   "numberPercentLabel": "เปอร์เซ็นต์",
+  "amountHiddenLabel": "ซ่อนจำนวนเงินไว้",
   "partlyOnLabel": "เปิดบางส่วน",
   "savingLabel": "กำลังบันทึก",
   "themeToggleLabel": "ธีม",

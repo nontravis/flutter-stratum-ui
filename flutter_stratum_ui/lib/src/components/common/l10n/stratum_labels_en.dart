@@ -458,6 +458,9 @@ class StratumLabelsEn extends StratumLabels {
   String get numberPercentLabel => 'percent';
 
   @override
+  String get amountHiddenLabel => 'Amount hidden';
+
+  @override
   String get partlyOnLabel => 'Partly on';
 
   @override

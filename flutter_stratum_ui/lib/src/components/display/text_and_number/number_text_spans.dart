@@ -12,6 +12,17 @@ import 'package:meta/meta.dart';
 /// How far down its box the arrow glyph ends, as a share of its side.
 const double _arrowFoot = 57 / 64;
 
+/// The number a loading one is as wide as.
+const String _loadingPrefix = '\u0E3F';
+const NumberTextParts _loadingParts = NumberTextParts(
+  sign: '',
+  number: '10,000',
+  decimal: '.00',
+  compactUnit: '',
+  direction: 1,
+  isZero: false,
+);
+
 /// Takes no width and draws nothing.
 const String _leftToRightMark = '\u200E';
 
@@ -47,6 +58,23 @@ TextStyle numberTextStyleOf(
         fontFeatures: const [FontFeature.tabularFigures()],
       );
 }
+
+/// Keeps the line of a number as high as the digits' own, whatever small
+/// parts show.
+@internal
+StrutStyle numberTextStrutOf(
+  BuildContext context, {
+  required FontSize fontSize,
+  required bool isMono,
+}) => StrutStyle.fromTextStyle(
+  numberTextStyleOf(
+    context,
+    fontSize: fontSize,
+    textColor: StratumNumberTextColor.primary,
+    isMono: isMono,
+  ),
+  forceStrutHeight: true,
+);
 
 /// The one line a number draws, its parts in reading order.
 ///
@@ -123,6 +151,39 @@ TextSpan numberTextSpan(
       ],
     ]),
   );
+}
+
+/// The size of the sample a loading number holds the place of, at the text
+/// scale.
+@internal
+Size numberTextLoadingSize(
+  BuildContext context, {
+  required FontSize fontSize,
+  required bool isMono,
+}) {
+  final painter = TextPainter(
+    text: TextSpan(
+      style: DefaultTextStyle.of(context).style,
+      children: [
+        numberTextSpan(
+          context,
+          from: _loadingParts,
+          fontSize: fontSize,
+          textColor: StratumNumberTextColor.primary,
+          prefix: _loadingPrefix,
+          isMono: isMono,
+        ),
+      ],
+    ),
+    strutStyle: numberTextStrutOf(context, fontSize: fontSize, isMono: isMono),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+    locale: Localizations.maybeLocaleOf(context),
+    maxLines: 1,
+  )..layout();
+  final size = painter.size;
+  painter.dispose();
+  return size;
 }
 
 /// Keeps [parts] from trading places when one holds right-to-left letters or

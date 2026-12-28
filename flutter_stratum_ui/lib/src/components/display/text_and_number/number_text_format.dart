@@ -23,6 +23,17 @@ const String numberTextRangeDash = ' - ';
 @internal
 const String numberTextMissing = '--';
 
+/// The dots of a hidden number, as many for every value.
+@internal
+const NumberTextParts numberTextHiddenParts = NumberTextParts(
+  sign: '',
+  number: '\u2022\u2022\u2022\u2022',
+  decimal: '',
+  compactUnit: '',
+  direction: 0,
+  isZero: false,
+);
+
 /// One number cut into the parts a widget draws.
 @internal
 class NumberTextParts {

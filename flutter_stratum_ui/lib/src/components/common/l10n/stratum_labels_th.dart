@@ -445,6 +445,9 @@ class StratumLabelsTh extends StratumLabels {
   String get numberPercentLabel => 'เปอร์เซ็นต์';
 
   @override
+  String get amountHiddenLabel => 'ซ่อนจำนวนเงินไว้';
+
+  @override
   String get partlyOnLabel => 'เปิดบางส่วน';
 
   @override

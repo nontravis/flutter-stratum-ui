@@ -1,4 +1,5 @@
 import 'package:flutter/rendering.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_sign.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_sign_display.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_text_color.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_type.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -44,6 +46,9 @@ Finder get _subject => find.byType(StratumNumberText);
 
 Finder get _line =>
     find.descendant(of: _subject, matching: find.byType(RichText)).first;
+
+Finder get _skeletonBar =>
+    find.descendant(of: _subject, matching: find.byType(SkeletonShape));
 
 Finder get _arrow => find.descendant(of: _subject, matching: find.byType(Icon));
 
@@ -189,6 +194,24 @@ Future<void> _expectReading(
     matchesSemantics(label: expected),
   );
 }
+
+Future<Size> _sizeOf(WidgetTester tester, Widget child) async {
+  await tester.pumpWidget(themedHost(child));
+  return tester.getSize(_subject);
+}
+
+/// The height on screen of the baseline [paragraph] paints on.
+double _paintedBaseline(RenderParagraph paragraph) => paragraph
+    .localToGlobal(
+      Offset(
+        0,
+        paragraph.getDryBaseline(
+          paragraph.constraints,
+          TextBaseline.alphabetic,
+        )!,
+      ),
+    )
+    .dy;
 
 int _semanticsNodeCount(WidgetTester tester) =>
     find.semantics.byPredicate((_) => true).evaluate().length;
@@ -837,6 +860,18 @@ void main() {
         'Own',
         'Own',
       ),
+      (
+        'hidden',
+        const StratumNumberText(5, isHidden: true, hiddenLabel: 'Own'),
+        'Own',
+        'Own',
+      ),
+      (
+        'loading',
+        const StratumNumberText(5, loading: true, loadingLabel: 'Own'),
+        'Own',
+        'Own',
+      ),
     ]) {
       testWidgets(word, (tester) async {
         final handle = tester.ensureSemantics();
@@ -895,13 +930,284 @@ void main() {
     });
   }
 
-  testWidgets('a narrow place never breaks the number over two lines', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      themedHost(const SizedBox(width: 60, child: StratumNumberText(1234567))),
+  group('a hidden amount', () {
+    testWidgets('a hidden amount shows four dots whatever its length', (
+      tester,
+    ) async {
+      final color = fakeTheme.color.text.defaults;
+      final looks = <(Size, List<(String, TextStyle)>)>[];
+      for (final value in [-5, 5000000]) {
+        final size = await _sizeOf(
+          tester,
+          StratumNumberText(
+            value,
+            isHidden: true,
+            isCompact: true,
+            isApproximate: true,
+            showTrend: true,
+            textColor: _negative,
+            prefix: '฿',
+            suffix: 'BTC',
+            showSuffixSpace: true,
+          ),
+        );
+        expect(_arrow, findsNothing);
+        looks.add((
+          size,
+          [for (final part in _parts(tester)) (part.text, part.style)],
+        ));
+      }
+
+      final (size, parts) = looks.first;
+      expect(looks.last.$1, size);
+      expect(looks.last.$2, parts);
+      expect(
+        [for (final (text, style) in parts) (text, style.color)],
+        [
+          ('฿', color.secondary),
+          ('••••', color.primary),
+          ('BTC', color.secondary),
+        ],
+      );
+      final numberStyle = await _themeStyle(tester, FontSize.s16);
+      expect(parts[1].$2.fontSize, numberStyle.fontSize);
+    });
+
+    for (final (name, number) in [
+      (
+        'a range',
+        const StratumNumberText.range(10, 20, prefix: '฿', isHidden: true),
+      ),
+      (
+        'a written number',
+        const StratumNumberText.formatted(
+          number: '10,000',
+          decimal: '.00',
+          sign: StratumNumberSign.minus,
+          prefix: '฿',
+          isHidden: true,
+        ),
+      ),
+    ]) {
+      testWidgets('shows one group of dots: $name', (tester) async {
+        await tester.pumpWidget(themedHost(number));
+        expect(_shown(tester), '฿••••');
+      });
+    }
+
+    testWidgets('a hidden amount reads its hidden words and nothing else', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      const number = StratumNumberText(
+        5000,
+        isHidden: true,
+        textColor: _negative,
+        unitLabel: 'baht',
+        semanticsLabel: 'Balance 5,000 baht',
+      );
+      for (final (language, words) in [
+        ('en', 'Amount hidden'),
+        ('th', 'ซ่อนจำนวนเงินไว้'),
+      ]) {
+        await _expectReading(tester, number, words, language: language);
+        final leaks = find.semantics.byPredicate(
+          (node) => node.toString().contains(RegExp('5,?000|baht')),
+        );
+        expect(leaks, findsNothing);
+      }
+      handle.dispose();
+    });
+  });
+
+  group('a loading number', () {
+    for (final (size, isMono, scale) in [
+      (FontSize.s16, false, 1.0),
+      (FontSize.s18, false, 1.0),
+      (FontSize.s48, false, 1.0),
+      (FontSize.s24, true, 2.0),
+    ]) {
+      testWidgets("a loading number holds the line height and the sample's "
+          'width: ${size.name}, mono $isMono, scale $scale', (tester) async {
+        Widget host(Widget child) => MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+          child: child,
+        );
+        final sample = await _sizeOf(
+          tester,
+          host(
+            StratumNumberText(
+              10000,
+              prefix: '฿',
+              fontSize: size,
+              isMono: isMono,
+            ),
+          ),
+        );
+
+        final loading = await _sizeOf(
+          tester,
+          host(
+            StratumNumberText(5, fontSize: size, isMono: isMono, loading: true),
+          ),
+        );
+
+        expect(loading.width, closeTo(sample.width, 0.01));
+        expect(loading.height, closeTo(sample.height, 0.01));
+        expect(tester.getSize(_skeletonBar).width, loading.width);
+      });
+    }
+
+    testWidgets('keeps its width at the start edge of a wider place', (
+      tester,
+    ) async {
+      const number = StratumNumberText(5, loading: true);
+      final width = (await _sizeOf(tester, number)).width;
+      for (final direction in TextDirection.values) {
+        await tester.pumpWidget(
+          themedHost(
+            const SizedBox(width: 400, child: number),
+            textDirection: direction,
+          ),
+        );
+        final bar = tester.getRect(_skeletonBar);
+        final host = tester.getRect(_subject);
+        expect(bar.width, width);
+        switch (direction) {
+          case TextDirection.ltr:
+            expect(bar.left, host.left);
+          case TextDirection.rtl:
+            expect(bar.right, host.right);
+        }
+      }
+    });
+
+    testWidgets('reads that it loads, never the label given for the number', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      const number = StratumNumberText(
+        5,
+        loading: true,
+        semanticsLabel: 'Balance',
+      );
+      await _expectReading(tester, number, 'Loading');
+      await _expectReading(tester, number, 'กำลังโหลด', language: 'th');
+      handle.dispose();
+    });
+  });
+
+  testWidgets('a number both loading and hidden loads, and one both hidden '
+      'and missing hides', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _expectReading(
+      tester,
+      const StratumNumberText(5, loading: true, isHidden: true),
+      'Loading',
     );
-    expect(tester.getSize(_subject).height, 24);
+    expect(_skeletonBar, findsOneWidget);
+    expect(
+      find.descendant(of: _subject, matching: find.byType(RichText)),
+      findsNothing,
+    );
+
+    await _expectReading(
+      tester,
+      const StratumNumberText(null, isHidden: true),
+      'Amount hidden',
+    );
+    expect(_shown(tester), '••••');
+    handle.dispose();
+  });
+
+  group('a number with too little room', () {
+    const number = StratumNumberText(
+      10000,
+      prefix: '฿',
+      fontSize: FontSize.s56,
+    );
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('a number with too little room shrinks whole on one line: '
+          'text scale $scale', (tester) async {
+        Widget host(Widget child) => themedHost(
+          MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: child,
+          ),
+        );
+        await tester.pumpWidget(
+          host(const OverflowBox(maxWidth: double.infinity, child: number)),
+        );
+        final natural = tester.getSize(_subject);
+        expect(natural.width, greaterThan(120));
+
+        await tester.pumpWidget(
+          host(const SizedBox(width: 120, child: number)),
+        );
+
+        expect(tester.takeException(), isNull);
+        final shrunk = tester.getRect(_subject);
+        expect(shrunk.width, 120);
+        expect(
+          shrunk.height,
+          closeTo(natural.height * 120 / natural.width, 0.01),
+        );
+        expect(_shown(tester), '฿10,000.00');
+        final paragraph = tester.renderObject<RenderParagraph>(_line);
+        final painted = MatrixUtils.transformRect(
+          paragraph.getTransformTo(null),
+          _partRects(tester).reduce((a, b) => a.expandToInclude(b)),
+        );
+        expect(painted.left, closeTo(shrunk.left, 0.01));
+        expect(painted.right, closeTo(shrunk.right, 0.01));
+      });
+    }
+
+    testWidgets('a number with room keeps its size', (tester) async {
+      final natural = await _sizeOf(
+        tester,
+        const RowLayout(mainAxisSize: MainAxisSize.min, children: [number]),
+      );
+      final roomy = await _sizeOf(
+        tester,
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: natural.width + 1),
+          child: number,
+        ),
+      );
+      expect(roomy, natural);
+    });
+
+    testWidgets('a shrunk number keeps its baseline on the line beside it', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          RowLayout(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text('Total', style: await _themeStyle(tester, FontSize.s36)),
+              const SizedBox(width: 120, child: number),
+            ],
+          ),
+        ),
+      );
+
+      expect(tester.getSize(_subject).width, 120);
+      final beside = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.text('Total'),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(
+        _paintedBaseline(tester.renderObject<RenderParagraph>(_line)),
+        closeTo(_paintedBaseline(beside), 0.5),
+      );
+    });
   });
 
   test('an empty prefix, suffix, number text, or word stops a debug build', () {
@@ -911,6 +1217,8 @@ void main() {
       () => StratumNumberText(1, unitLabel: ''),
       () => StratumNumberText(1, semanticsLabel: ''),
       () => StratumNumberText(1, noDataLabel: ''),
+      () => StratumNumberText(1, hiddenLabel: ''),
+      () => StratumNumberText(1, loadingLabel: ''),
       () => StratumNumberText(1, minusLabel: ''),
       () => StratumNumberText(1, plusLabel: ''),
       () => StratumNumberText(1, upLabel: ''),

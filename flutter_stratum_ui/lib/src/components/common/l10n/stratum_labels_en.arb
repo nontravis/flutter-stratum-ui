@@ -580,6 +580,10 @@
   "@numberPercentLabel": {
     "description": "Number percent label: the word a screen reader reads for a percent sign after a number, such as \"1.25 percent\"."
   },
+  "amountHiddenLabel": "Amount hidden",
+  "@amountHiddenLabel": {
+    "description": "Amount hidden label: what a screen reader reads for a number the app hides, in place of its value."
+  },
   "partlyOnLabel": "Partly on",
   "@partlyOnLabel": {
     "description": "Partly on label: what a screen reader reads as the value of a toggle that is neither on nor off, when the caller gave no mixed label."

@@ -816,6 +816,12 @@ abstract class StratumLabels {
   /// **'percent'**
   String get numberPercentLabel;
 
+  /// Amount hidden label: what a screen reader reads for a number the app hides, in place of its value.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount hidden'**
+  String get amountHiddenLabel;
+
   /// Partly on label: what a screen reader reads as the value of a toggle that is neither on nor off, when the caller gave no mixed label.
   ///
   /// In en, this message translates to:

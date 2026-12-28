@@ -4,9 +4,13 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_sign.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_sign_display.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_text_color.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_length.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text_format.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text_spans.dart';
+import 'package:flutter_stratum_ui/src/components/display/text_and_number/shrink_to_width.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -23,7 +27,8 @@ const String _emptyTextMessage =
 /// [StratumNumberText.formatted] shows a number the app wrote, and
 /// [StratumNumberText.range] shows two ends with a dash. A missing value
 /// shows "--". A number that shows as zero takes the primary color and no
-/// arrow.
+/// arrow. A number wider than its place shrinks to fit. [loading] shows a
+/// skeleton and wins over [isHidden], which wins over a missing value.
 ///
 /// ## Use when
 ///
@@ -38,7 +43,7 @@ const String _emptyTextMessage =
 /// ## Accessibility
 ///
 /// - Reads as one node in words, such as "Up 1.25 percent"; a compact number
-///   reads in full
+///   reads in full, and a hidden one reads "Amount hidden" alone
 /// - A positive or negative color needs a sign or an arrow beside it: a debug
 ///   build stops without one
 /// - Takes no focus and no tap
@@ -58,22 +63,28 @@ class StratumNumberText extends StratumStatelessWidget {
     this.showTrend = false,
     this.isApproximate = false,
     this.isMono = false,
+    this.isHidden = false,
     this.unitLabel,
     this.semanticsLabel,
+    this.hiddenLabel,
     this.noDataLabel,
+    this.loadingLabel,
     this.minusLabel,
     this.plusLabel,
     this.upLabel,
     this.downLabel,
     this.aboutLabel,
     this.percentLabel,
+    super.loading,
     super.themeMode,
     this.customStyle,
   }) : assert(prefix != '', _emptyTextMessage),
        assert(suffix != '', _emptyTextMessage),
        assert(unitLabel != '', _emptyTextMessage),
        assert(semanticsLabel != '', _emptyTextMessage),
+       assert(hiddenLabel != '', _emptyTextMessage),
        assert(noDataLabel != '', _emptyTextMessage),
+       assert(loadingLabel != '', _emptyTextMessage),
        assert(minusLabel != '', _emptyTextMessage),
        assert(plusLabel != '', _emptyTextMessage),
        assert(upLabel != '', _emptyTextMessage),
@@ -102,15 +113,19 @@ class StratumNumberText extends StratumStatelessWidget {
     this.showTrend = false,
     this.isApproximate = false,
     this.isMono = false,
+    this.isHidden = false,
     this.unitLabel,
     this.semanticsLabel,
+    this.hiddenLabel,
     this.noDataLabel,
+    this.loadingLabel,
     this.minusLabel,
     this.plusLabel,
     this.upLabel,
     this.downLabel,
     this.aboutLabel,
     this.percentLabel,
+    super.loading,
     super.themeMode,
     this.customStyle,
   }) : assert(number != '', _emptyTextMessage),
@@ -119,7 +134,9 @@ class StratumNumberText extends StratumStatelessWidget {
        assert(suffix != '', _emptyTextMessage),
        assert(unitLabel != '', _emptyTextMessage),
        assert(semanticsLabel != '', _emptyTextMessage),
+       assert(hiddenLabel != '', _emptyTextMessage),
        assert(noDataLabel != '', _emptyTextMessage),
+       assert(loadingLabel != '', _emptyTextMessage),
        assert(minusLabel != '', _emptyTextMessage),
        assert(plusLabel != '', _emptyTextMessage),
        assert(upLabel != '', _emptyTextMessage),
@@ -149,20 +166,26 @@ class StratumNumberText extends StratumStatelessWidget {
     this.showSuffixSpace = false,
     this.isApproximate = false,
     this.isMono = false,
+    this.isHidden = false,
     this.unitLabel,
     this.semanticsLabel,
+    this.hiddenLabel,
     this.noDataLabel,
+    this.loadingLabel,
     this.minusLabel,
     this.aboutLabel,
     this.percentLabel,
     this.rangeLabel,
+    super.loading,
     super.themeMode,
     this.customStyle,
   }) : assert(prefix != '', _emptyTextMessage),
        assert(suffix != '', _emptyTextMessage),
        assert(unitLabel != '', _emptyTextMessage),
        assert(semanticsLabel != '', _emptyTextMessage),
+       assert(hiddenLabel != '', _emptyTextMessage),
        assert(noDataLabel != '', _emptyTextMessage),
+       assert(loadingLabel != '', _emptyTextMessage),
        assert(minusLabel != '', _emptyTextMessage),
        assert(aboutLabel != '', _emptyTextMessage),
        assert(percentLabel != '', _emptyTextMessage),
@@ -227,15 +250,26 @@ class StratumNumberText extends StratumStatelessWidget {
   /// Draws every part in the number type's mono font.
   final bool isMono;
 
+  /// Shows four dots in place of the digits, whatever the value; [prefix]
+  /// and [suffix] stay.
+  final bool isHidden;
+
   /// The unit a screen reader says, such as "baht"; null reads "percent" for
   /// "%", else [suffix], else [prefix].
   final String? unitLabel;
 
-  /// What a screen reader reads in place of the whole phrase.
+  /// What a screen reader reads in place of the whole phrase; never read
+  /// while [isHidden] or [loading], as it may hold the value.
   final String? semanticsLabel;
+
+  /// Replaces "Amount hidden".
+  final String? hiddenLabel;
 
   /// Replaces "No data".
   final String? noDataLabel;
+
+  /// Replaces "Loading".
+  final String? loadingLabel;
 
   /// Replaces "Minus".
   final String? minusLabel;
@@ -266,6 +300,22 @@ class StratumNumberText extends StratumStatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = builtInLocaleOf(context);
+    if (loading) {
+      return _box(
+        context,
+        label: loadingLabel ?? builtInLabelsFor(locale).loadingLabel,
+        builder: _skeleton,
+      );
+    }
+    if (isHidden) {
+      return _box(
+        context,
+        label: hiddenLabel ?? builtInLabelsFor(locale).amountHiddenLabel,
+        builder: (context) => _line(context, const [
+          numberTextHiddenParts,
+        ], StratumNumberTextColor.primary),
+      );
+    }
     final from = _startParts(locale);
     final to = _valueParts(rangeEnd, locale, isCompact: isCompact);
     final ends = from == null || (_isRange && to == null)
@@ -280,14 +330,51 @@ class StratumNumberText extends StratumStatelessWidget {
       'sign nor an arrow, so color is the only cue. Show the sign, turn '
       'showTrend on, or use another color.',
     );
-    return Semantics(
-      container: true,
+    return _box(
+      context,
       label: semanticsLabel ?? _reading(locale, from, to),
-      excludeSemantics: true,
-      child: ContainerLayout(
-        style: resolveStyle(context, const WidgetStyle(), customStyle),
-        // A context under the scope the base lays for a given themeMode.
-        child: Builder(builder: (context) => _line(context, ends, shownColor)),
+      builder: (context) => _line(context, ends, shownColor),
+    );
+  }
+
+  /// The one node of the number, in its own box style.
+  ///
+  /// [builder] gets a context under the scope the base lays for a given
+  /// [themeMode].
+  Widget _box(
+    BuildContext context, {
+    required String label,
+    required WidgetBuilder builder,
+  }) => Semantics(
+    container: true,
+    label: label,
+    excludeSemantics: true,
+    child: ContainerLayout(
+      style: resolveStyle(context, const WidgetStyle(), customStyle),
+      child: Builder(builder: builder),
+    ),
+  );
+
+  Widget _skeleton(BuildContext context) {
+    final sample = numberTextLoadingSize(
+      context,
+      fontSize: fontSize,
+      isMono: isMono,
+    );
+    final side = fontSize.value;
+    // The skeleton scales its row by the text scale, which the sample has.
+    final scale = MediaQuery.textScalerOf(context).scale(side) / side;
+    return Align(
+      alignment: AlignmentDirectional.topStart,
+      widthFactor: 1,
+      heightFactor: 1,
+      child: SizedBox(
+        width: sample.width,
+        child: StratumTextSkeleton(
+          fontSize: fontSize,
+          length: StratumTextSkeletonLength.full,
+          metrics: StratumTextSkeletonMetrics(rowHeight: sample.height / scale),
+        ),
       ),
     );
   }
@@ -298,34 +385,31 @@ class StratumNumberText extends StratumStatelessWidget {
     StratumNumberTextColor shownColor,
   ) {
     final isRightToLeft = Directionality.of(context) == TextDirection.rtl;
-    return Text.rich(
-      numberTextSpan(
-        context,
-        from: ends.firstOrNull,
-        to: ends.elementAtOrNull(1),
-        fontSize: fontSize,
-        textColor: shownColor,
-        prefix: prefix,
-        suffix: suffix,
-        showSuffixSpace: showSuffixSpace,
-        showTrend: showTrend,
-        isApproximate: isApproximate,
-        isMono: isMono,
-      ),
-      // Keeps the line height whatever small parts show.
-      strutStyle: StrutStyle.fromTextStyle(
-        numberTextStyleOf(
+    return ShrinkToWidth(
+      child: Text.rich(
+        numberTextSpan(
           context,
+          from: ends.firstOrNull,
+          to: ends.elementAtOrNull(1),
           fontSize: fontSize,
           textColor: shownColor,
+          prefix: prefix,
+          suffix: suffix,
+          showSuffixSpace: showSuffixSpace,
+          showTrend: showTrend,
+          isApproximate: isApproximate && !isHidden,
           isMono: isMono,
         ),
-        forceStrutHeight: true,
+        strutStyle: numberTextStrutOf(
+          context,
+          fontSize: fontSize,
+          isMono: isMono,
+        ),
+        textDirection: TextDirection.ltr,
+        textAlign: isRightToLeft ? TextAlign.right : TextAlign.left,
+        softWrap: false,
+        maxLines: 1,
       ),
-      textDirection: TextDirection.ltr,
-      textAlign: isRightToLeft ? TextAlign.right : TextAlign.left,
-      softWrap: false,
-      maxLines: 1,
     );
   }
 

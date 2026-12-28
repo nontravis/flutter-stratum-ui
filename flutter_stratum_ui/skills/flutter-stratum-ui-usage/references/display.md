@@ -1605,8 +1605,7 @@ reader and reads "Remove <name>"; with no name it reads "Remove photo", "Remove 
 
 ## NumberText
 
-In progress: the parts below work, and the component stays `planned` in the index until it is complete. It has no
-loading or hidden look yet.
+In progress: the parts below work, and the component stays `planned` in the index until it is complete.
 
 **When to use and not:** Show an amount, a percent, or a quantity the reader compares or acts on, such as a balance or a
 daily change. Not a count of unread items (use `StratumCounter`), and not a wallet address, an account number, or a
@@ -1636,6 +1635,10 @@ code.
   has a `formatted` number with no `sign`.
 - **`showSuffixSpace`** — a gap before a unit in letters, such as `BTC`; leave it off for `%`. **`isApproximate`** puts
   `~` first. **`isMono`** draws every part in the number type's mono font; digits line up with or without it.
+- **`isHidden`** — four dots in place of the digits, as many for every value. `prefix` and `suffix` stay; the sign,
+  decimals, compact unit, `~`, and arrow go, and the color is primary.
+- **`loading`** — a skeleton as high as the number's line and as wide as `฿10,000.00` at that size. It wins over
+  `isHidden`, which wins over a missing value.
 - **`customStyle`** — a `WidgetStyle` for the box around the number.
 - An empty text in any prop stops a debug build; pass null to leave it out.
 
@@ -1643,13 +1646,15 @@ code.
 
 **Slots:** —
 
-**Responsive props:** None; it hugs its content on one line and never wraps.
+**Responsive props:** None; it hugs its content on one line and never wraps. A number wider than its place shrinks
+whole, and its baseline stays on the line of the text beside it.
 
 **Accessibility:** One node with no role, read as about, direction, number, then unit, such as "Up 1.25 percent".
 `unitLabel` names the unit ("baht"); without it `%` reads "percent" and any other `suffix`, else `prefix`, reads as
 written. The words are built in, in English and Thai; `minusLabel`, `plusLabel`, `upLabel`, `downLabel`, `aboutLabel`,
-`percentLabel`, `rangeLabel`, and `noDataLabel` replace one each, and `semanticsLabel` the whole phrase. It takes no
-focus. In right-to-left text the parts keep their order and the number sits at the start edge.
+`percentLabel`, `rangeLabel`, and `noDataLabel` replace one each, and `semanticsLabel` the whole phrase. A hidden
+number reads "Amount hidden" and a loading one "Loading", and neither reads `semanticsLabel`; `hiddenLabel` and
+`loadingLabel` replace those words. It takes no focus. In right-to-left text the parts keep their order and the number sits at the start edge.
 
 **Related:** `StratumChartArrowDiff` marks a change inside a chart; `StratumCounter` counts items on an icon.
 
