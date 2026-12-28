@@ -1245,6 +1245,13 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   read while loading and with no data; the grid still draws, empty.
 - **`chartTypeLabel`**, **`semanticsLabel`** (and **`upLabel`**, **`downLabel`** on the line chart) — replace the type
   word, the whole summary, and the change phrases; an empty text asserts.
+- **`StratumChartController`** — holds the `highlighted` and the `selected` item of a chart, each a `StratumChartPlace`
+  or null, and tells its listeners when one changes; make it in a `State` and dispose of it there. No chart takes one
+  yet, so do not build on it. A place is `StratumChartPlace.date(date)` on a line chart, `.bar(index)`,
+  `.slice(index, part: 1, subpart: 0)` (a `subpart` with no `part` asserts), or `.series(index)` for a whole line, with
+  each index as the app gave the data; places with equal fields are equal. `StratumChartHit` is a place with its
+  `date`, `label`, and `values`, each a `StratumChartHitValue` (`seriesIndex`, `seriesLabel`, `index`, `value`,
+  `color`, `change` in percent, `share` from 0 to 1).
 - **`StratumChartLegend`** — `label`, an optional `value` text you format, `color`, `size`, `loading`: a dot in the
   series color, the label, and the value; one per series beside the chart. `size` is `WidgetSize.small` (the default,
   12 px text) or `WidgetSize.medium` (14 px text and a 12 px dot), for a large chart or reading from farther away.

@@ -24,6 +24,9 @@
   hears its label last in the summary, or "Threshold 250" without one; `thresholdLabel` replaces that word.
 - `StratumLinePoint` takes `pinnedLabel`, a `StratumChartPointLabel` with a `text` and a `color` (`StratumTrendColor`):
   words and a dot that stay by the point with no pointer. A screen reader hears the words after the point's value.
+- New `StratumChartPlace`, which names one item of a chart: a date, a bar, a slice or a part of one, or a whole line; and
+  `StratumChartHit`, that item with its label and its `StratumChartHitValue`s. `StratumChartController` holds the
+  `highlighted` and the `selected` place and tells its listeners when either changes. No chart takes a controller yet.
 - `StratumChartBarItem` takes `customWidth`, from 12 to 40 px; a debug build stops outside that range.
 - `StratumChartLegend` takes `size`: `WidgetSize.medium` draws a 12 px dot and 14 px text. Without it the entry
   looks as before. It also takes `customWidth` and `customHeight`.
