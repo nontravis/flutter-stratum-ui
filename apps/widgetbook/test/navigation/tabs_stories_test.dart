@@ -2,11 +2,15 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_icon_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_direction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tab_close_button.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/tabs/tab_part.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tabs.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
+import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/kit/variants_grid.dart';
 import 'package:stratum_ui_widgetbook/navigation/tabs.stories.dart';
@@ -16,6 +20,8 @@ import '../support/open_story.dart';
 
 /// Where the bars the tests act on sit in the gallery.
 const _settingsBar = 0;
+const _previewBar = 2;
+const _countriesBar = 3;
 const _staysBar = 4;
 const _chartsBar = 6;
 const _verticalSettingsBar = 10;
@@ -304,4 +310,57 @@ void main() {
       semantics.dispose();
     });
   }
+
+  testWidgets('in a narrow window a gallery bar scrolls itself, with no '
+      'scrollbar, and a tap on a neighbor brings that tab to the '
+      'middle', (tester) async {
+    const window = Size(390, 800);
+    await openCatalogPath(
+      tester,
+      '${StratumTabsComponent.fullPath}/${StoryNames.example}/'
+      '$figmaExamplesScenarioName',
+      catalog: [StratumTabsComponent],
+      windowSize: window,
+    );
+    final bar = _bar(_countriesBar);
+    await tester.ensureVisible(bar);
+    await tester.pump(const Duration(seconds: 1));
+
+    final width = tester.getSize(find.byKey(exampleSceneKey)).width;
+    expect(width, lessThanOrEqualTo(window.width));
+    expect(tester.getSize(bar).width, lessThanOrEqualTo(width));
+    expect(tester.getSize(_bar(_previewBar)).width, lessThan(width));
+    expect(
+      find.ancestor(
+        of: bar,
+        matching: find.descendant(
+          of: find.byKey(exampleSceneKey),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Scrollable &&
+                axisDirectionToAxis(widget.axisDirection) == Axis.horizontal,
+          ),
+        ),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: bar, matching: find.byType(StratumScrollbar)),
+      findsNothing,
+    );
+
+    final france = find.descendant(
+      of: bar,
+      matching: find.widgetWithText(TabPart, 'France'),
+    );
+    await tester.tap(france);
+    await tester.pumpAndSettle();
+
+    expect(_barWidget(tester, _countriesBar).selectedIndex, 1);
+    expect(
+      tester.getCenter(france).dx,
+      moreOrLessEquals(tester.getCenter(bar).dx, epsilon: 1),
+    );
+    expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant.desktop());
 }

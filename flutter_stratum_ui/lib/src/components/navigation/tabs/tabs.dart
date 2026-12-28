@@ -42,6 +42,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// label wraps inside it. With the icons above the labels the column is
 /// narrower, and each icon and label sit centered on the tab.
 ///
+/// A bar whose tabs outgrow it scrolls along its direction and draws no
+/// scrollbar.
+///
 /// The bar is controlled: the Developer owns the list and the index. A tap on
 /// a tab calls [onSelected]; a tap on a close button calls [onClose], and then
 /// [onSelected] with the index to select in the list without the closed tab.
@@ -526,8 +529,8 @@ class _StratumTabsState extends State<StratumTabs>
                   focusable: false,
                   controller: _scroll,
                   axis: axis,
-                  // A sideways bar would cover the selected tab's mark.
-                  showScrollbar: vertical ? null : false,
+                  // A scrollbar would lie over the tabs and their marks.
+                  showScrollbar: false,
                   builder: (context, controller, padding) =>
                       SingleChildScrollView(
                         scrollDirection: axis,
