@@ -69,6 +69,9 @@
 - Breaking: a `StratumButton` whose size resolves to `WidgetSize.tiny` draws 24 px high in place of the small step's
   32 px; its tap target still grows to the platform minimum. A `customHeight` under 32 also takes the tiny step.
   Pass `WidgetSize.small` to keep the old look.
+- In a `MediaPlate`, a link takes the plate's black or white in place of the link color, with a whole underline that
+  draws twice as thick on hover and press. An app's own link color still wins. `LinkifiedText` running text takes
+  the plate's color too.
 - A vertical `StratumTabs` bar that scrolls draws no scrollbar on web and desktop, as a horizontal one already does.
 - New `MediaGround`, which lays content over a picture and reads the pixels under each spot, and
   `MediaGround.maybeOf(context)`, which gives a widget the `MediaGroundLook` for its own box: faint with black content

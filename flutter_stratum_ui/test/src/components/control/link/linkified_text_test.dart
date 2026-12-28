@@ -341,6 +341,43 @@ void main() {
   });
 
   group('LinkifiedText text style', () {
+    for (final mode in [null, ThemeMode.dark]) {
+      testWidgets('off a plate the running text draws the primary color of '
+          '${mode?.name ?? 'the app'} theme', (tester) async {
+        // Both themes, so the dark mode differs from the app's light one.
+        await tester.pumpWidget(
+          StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: ThemeMode.light,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Center(
+                child: LinkifiedText(
+                  text: 'Read [guide](https://example.com)',
+                  themeMode: mode,
+                  onLinkPressed: (_) {},
+                ),
+              ),
+            ),
+          ),
+        );
+        final colors = StratumTheme.of(
+          tester.element(_link(0)),
+          themeMode: mode,
+        ).color;
+        expect(
+          tester
+              .widget<RichText>(
+                find.textContaining('Read', findRichText: true).first,
+              )
+              .text
+              .style!
+              .color,
+          isSameColorAs(colors.text.defaults.primary),
+        );
+      });
+    }
+
     testWidgets('a link takes the given font size and weight and differs '
         'only in color and decoration', (tester) async {
       const style = TextStyle(fontSize: 22, fontWeight: FontWeight.w700);
