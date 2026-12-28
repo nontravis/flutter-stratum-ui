@@ -39,13 +39,16 @@ const _darkWash = Color(0x80000000);
 const _checkerSide = 16.0;
 const _fadePeriod = Duration(seconds: 1);
 
+const _loadingName = 'loading';
+const _failsName = 'fails';
+
 final mediaPresets = <RequiredPreset<Widget>>[
   RequiredPreset('bright photo', (_) => const BrightPhoto()),
   RequiredPreset('dark photo', (_) => const DarkPhoto()),
   RequiredPreset('half and half', (_) => const _HalfAndHalf()),
   RequiredPreset('checkerboard', (_) => const _Checkerboard()),
-  RequiredPreset('loading', (_) => const _LoadingPhoto()),
-  RequiredPreset('fails', (_) => const _FailingPhoto()),
+  RequiredPreset(_loadingName, (_) => const _LoadingPhoto()),
+  RequiredPreset(_failsName, (_) => const _FailingPhoto()),
   RequiredPreset('animated', (_) => const _AnimatedPhoto()),
 ];
 
@@ -73,6 +76,32 @@ final firstThreePreset = RequiredPreset<Widget>(
     ],
   ),
 );
+
+/// A gray line round [ground], its size, where [picture] shows nothing.
+///
+/// Behind the ground, whose picture part would else be read as this frame.
+class GroundFrame extends StatelessWidget {
+  const GroundFrame({super.key, required this.picture, required this.ground});
+
+  final RequiredPreset<Widget> picture;
+  final Widget ground;
+
+  @override
+  Widget build(BuildContext context) {
+    final showsNothing = const {
+      _loadingName,
+      _failsName,
+    }.contains(picture.name);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: showsNothing
+            ? Border.all(color: context.theme.color.icon.defaults.secondary)
+            : null,
+      ),
+      child: ground,
+    );
+  }
+}
 
 /// A photo at the ground's height.
 class _Photo extends StatelessWidget {
