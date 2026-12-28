@@ -130,6 +130,9 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
   'control/media_player': FixtureEntry(
     builder: (context) => const MediaPlayerFixture(),
   ),
+  'control/media_player_feed': FixtureEntry(
+    builder: (context) => const MediaPlayerFeedFixture(),
+  ),
   'control/toggle': FixtureEntry(builder: (context) => const ToggleFixture()),
   'disclosure/accordion': FixtureEntry(
     builder: (context) => const AccordionFixture(),

@@ -951,6 +951,197 @@ void main() {
       await endVideo(tester, controller);
     });
 
+    // A browser pauses a video element that leaves the page, as one does on
+    // its way into and out of full screen.
+    group('of a view that moved', () {
+      /// Puts the view on the page anew, as a move to another place does.
+      Future<void> arrive(
+        WidgetTester tester,
+        VideoFileController controller, [
+        int place = 0,
+      ]) => tester.pumpWidget(
+        KeyedSubtree(
+          key: ValueKey(place),
+          child: Builder(builder: controller.buildView),
+        ),
+      );
+
+      Future<VideoFileController> moved(WidgetTester tester) async {
+        final controller = await moving(tester);
+        await arrive(tester, controller);
+        engine.calls.clear();
+        return controller;
+      }
+
+      testWidgets('plays on', (tester) async {
+        final controller = await moved(tester);
+        await tester.pump(const Duration(milliseconds: 400));
+
+        stop();
+        await tester.pump(settled);
+
+        expect(controller.value.isPlaying, isTrue);
+        expect(engine.calls, contains('play'));
+        await endVideo(tester, controller);
+      });
+
+      testWidgets('a stop long after the move pauses it', (tester) async {
+        final controller = await moved(tester);
+        await tester.pump(const Duration(milliseconds: 700));
+
+        stop();
+        await tester.pump(settled);
+
+        expect(controller.value.isPlaying, isFalse);
+        expect(engine.calls, isNot(contains('play')));
+        await endVideo(tester, controller);
+      });
+
+      testWidgets('plays on at a later move too, as out of full screen', (
+        tester,
+      ) async {
+        final controller = await moved(tester);
+        await tester.pump(const Duration(seconds: 2));
+        await arrive(tester, controller, 1);
+
+        stop();
+        await tester.pump(settled);
+
+        expect(controller.value.isPlaying, isTrue);
+        await endVideo(tester, controller);
+      });
+
+      testWidgets('counts its time from the drawn frame', (tester) async {
+        final controller = await moving(tester);
+        // A frame that takes long to build, after the view came into it.
+        await tester.pumpWidget(
+          Column(
+            textDirection: TextDirection.ltr,
+            children: [
+              Expanded(child: Builder(builder: controller.buildView)),
+              Builder(
+                builder: (context) {
+                  (tester.binding as AutomatedTestWidgetsFlutterBinding)
+                      .elapseBlocking(const Duration(milliseconds: 600));
+                  return const SizedBox.shrink();
+                },
+              ),
+            ],
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 1));
+
+        stop();
+        await tester.pump(settled);
+
+        expect(controller.value.isPlaying, isTrue);
+        await endVideo(tester, controller);
+      });
+
+      for (final (name, start, end)
+          in <
+            (
+              String,
+              void Function(VideoFileController),
+              void Function(Completer<void>),
+            )
+          >[
+            (
+              'a buffering',
+              (_) => engine.emit(VideoEventType.bufferingStart),
+              (_) => engine.emit(VideoEventType.bufferingEnd),
+            ),
+            (
+              'a seek',
+              (c) => unawaited(c.seek(const Duration(seconds: 20))),
+              (gate) => gate.complete(),
+            ),
+          ]) {
+        testWidgets('plays on also where $name holds the answer for long', (
+          tester,
+        ) async {
+          final controller = await moved(tester);
+          final gate = engine.seekGate = Completer();
+          start(controller);
+          await tester.pump();
+          stop();
+          await tester.pump(const Duration(seconds: 1));
+          engine.calls.clear();
+
+          end(gate);
+          await tester.pump(settled);
+
+          expect(controller.value.isPlaying, isTrue);
+          expect(engine.calls, contains('play'));
+          await endVideo(tester, controller);
+        });
+      }
+
+      testWidgets('that the app paused meanwhile stays paused', (tester) async {
+        final controller = await moved(tester);
+        stop();
+        await tester.pump();
+        await controller.pause();
+        engine.calls.clear();
+
+        await tester.pump(settled);
+
+        expect(controller.value.isPlaying, isFalse);
+        expect(engine.calls, isNot(contains('play')));
+        await endVideo(tester, controller);
+      });
+
+      testWidgets('and left the page with no new one starts nothing', (
+        tester,
+      ) async {
+        final controller = await moved(tester);
+        await tester.pumpWidget(const SizedBox.shrink());
+
+        stop();
+        await tester.pump(settled);
+
+        expect(controller.value.isPlaying, isFalse);
+        expect(engine.calls, isNot(contains('play')));
+        await endVideo(tester, controller);
+      });
+
+      testWidgets('whose play the browser refuses is left ready and paused', (
+        tester,
+      ) async {
+        final controller = await moved(tester);
+        engine.playError = PlatformException(
+          code: 'NotAllowedError',
+          message: 'no',
+        );
+
+        stop();
+        await tester.pump(settled);
+        await tester.pump();
+        await tester.pump();
+
+        expect(controller.value.phase, MediaPlaybackPhase.ready);
+        expect(controller.value.isPlaying, isFalse);
+        expect(controller.value.failure, isNull);
+        await endVideo(tester, controller);
+      });
+
+      testWidgets('asks once, and not again while the engine is silent', (
+        tester,
+      ) async {
+        final controller = await moved(tester);
+        stop();
+        await tester.pump(settled);
+        engine.position = const Duration(seconds: 6);
+        await tester.pump(_tick);
+        await tester.pump(settled);
+        await tester.pump(_tick);
+        await tester.pump(settled);
+
+        expect(engine.calls.where((call) => call == 'play'), hasLength(1));
+        await endVideo(tester, controller);
+      });
+    });
+
     for (final (name, start) in <(String, void Function(VideoFileController))>[
       (
         'a seek',

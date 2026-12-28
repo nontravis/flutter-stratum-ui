@@ -3,6 +3,8 @@
 //
 // - the clip and the tone each load, move on from a press on the player's own
 //   play button, seek, and end;
+// - full screen and back leaves a playing clip where it was, and on Android and
+//   iOS a wide clip turns the window to landscape and back;
 // - two players leave one playing, and the engine of the other one stands
 //   still.
 //
@@ -70,6 +72,10 @@ Future<void> _pumpPlayers(WidgetTester tester, Widget child) async {
   await tester.pumpWidget(_app(theme, child));
 }
 
+/// The play button: `Play` in a bar, and `Play, <player>` in the middle of a
+/// video before its first play.
+final _playButton = find.bySemanticsLabel(RegExp(r'^Play(, |$)'));
+
 /// Presses the player's play button, and proves that the clip then moves on,
 /// takes a seek, and ends.
 ///
@@ -87,7 +93,7 @@ Future<void> _playToTheEnd(
   }
 
   controller.addListener(record);
-  await tester.tap(find.bySemanticsLabel('Play').first);
+  await tester.tap(_playButton.first);
   expect(
     await pumpUntil(
       tester,
@@ -206,6 +212,86 @@ void main() {
     );
 
     await _playToTheEnd(tester, audio);
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
+
+  testWidgets('full screen and back keeps the place of a playing clip', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final video = VideoFileController(
+      await _seekable(mediaPlayerFixtureClip, 'video/mp4'),
+    );
+    addTearDown(video.dispose);
+    await _pumpPlayers(
+      tester,
+      StratumVideoPlayer(
+        controller: video,
+        semanticLabel: mediaPlayerFixtureVideoLabel,
+        ratio: StratumMediaRatio.r16x9,
+      ),
+    );
+    final turns =
+        !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS);
+    bool isLandscape() => tester.view.physicalSize.aspectRatio > 1;
+    final startsLandscape = isLandscape();
+
+    // A quarter of the speed, so that the clip outlasts both fades and turns.
+    await _answered(video.setSpeed(0.25), 'setSpeed');
+    final positions = <Duration>[];
+    video.addListener(() => positions.add(video.value.position));
+    await tester.tap(_playButton.first);
+    expect(
+      await pumpUntil(
+        tester,
+        () => video.value.position > const Duration(seconds: 1),
+      ),
+      isTrue,
+      reason: 'never moved on: ${video.value}',
+    );
+
+    // By its semantics action, which a hidden bar keeps.
+    Future<void> press(String name, bool Function() until) async {
+      tester.semantics.tap(find.semantics.byLabel(name));
+      expect(
+        await pumpUntil(tester, until),
+        isTrue,
+        reason: '"$name" did not get there: ${tester.view.physicalSize}',
+      );
+    }
+
+    final before = video.value.position;
+    positions.clear();
+    await press(
+      'Full screen',
+      () =>
+          find.semantics.byLabel('Exit full screen').evaluate().isNotEmpty &&
+          (!turns || isLandscape()),
+    );
+    await press(
+      'Exit full screen',
+      () =>
+          find.semantics.byLabel('Exit full screen').evaluate().isEmpty &&
+          isLandscape() == startsLandscape,
+    );
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(video.value.isPlaying, isTrue, reason: '${video.value}');
+    expect(video.value.position, greaterThan(before));
+    // No report goes back, or leaps, across the way in and out.
+    var at = before;
+    for (final next in positions) {
+      expect(
+        (next - at).inMilliseconds,
+        inInclusiveRange(0, 1000),
+        reason: 'from $at to $next in $positions',
+      );
+      at = next;
+    }
+    await _answered(video.pause(), 'pause');
     expect(tester.takeException(), isNull);
     semantics.dispose();
   });

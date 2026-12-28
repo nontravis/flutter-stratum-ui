@@ -15,6 +15,12 @@ import 'package:flutter_stratum_ui_media/src/web_volume_stub.dart'
 /// rebuffer does at once.
 const _settle = Duration(milliseconds: 100);
 
+/// How long after a view came to the page a browser's pause is taken for its
+/// move's. Nothing else tells the two apart: the engine passes only the pause,
+/// and by then the element is back on the page. So a media key pressed within
+/// this time is undone too.
+const _moveWindow = Duration(milliseconds: 500);
+
 /// Plays a video [source] on Android, iOS, macOS, Windows, and the web, from
 /// the first [load] or [play] on.
 ///
@@ -112,6 +118,15 @@ class VideoFileController extends VideoPlaybackController {
   /// Waits to see whether a browser's own pause lasts.
   Timer? _browserPause;
 
+  /// Runs while a view that just came to the page may still be paused for it.
+  Timer? _viewMove;
+
+  /// Whether the last stop came in that time.
+  bool _isStoppedByMove = false;
+
+  /// How many views of the clip are on the page.
+  int _views = 0;
+
   @override
   bool get canSetVolume => _canSetVolume;
 
@@ -119,8 +134,16 @@ class VideoFileController extends VideoPlaybackController {
   Size? get pictureSize => _isPrepared ? _engine?.size : null;
 
   @override
-  Widget buildView(BuildContext context) =>
-      _engine?.buildView() ?? const SizedBox.shrink();
+  Widget buildView(BuildContext context) => switch (_engine) {
+    null => const SizedBox.shrink(),
+    final engine when isWeb => _ViewArrival(
+      key: ObjectKey(this),
+      onArrive: _onViewArrived,
+      onLeave: () => _views--,
+      child: engine.buildView(),
+    ),
+    final engine => engine.buildView(),
+  };
 
   // MARK: - Commands
 
@@ -222,6 +245,7 @@ class VideoFileController extends VideoPlaybackController {
     _attempt++;
     _loading.close();
     _background?.dispose();
+    _viewMove?.cancel();
     _interruptions.dispose(after: _release());
     super.dispose();
   }
@@ -349,7 +373,11 @@ class VideoFileController extends VideoPlaybackController {
     _wasPlaying = engine.isPlaying;
     _wasCompleted = isAtEnd;
     if (engine.isPlaying) _isStopped = false;
-    if (hasStopped) _isStopped = true;
+    if (hasStopped) {
+      _isStopped = true;
+      // Now, since a seek or a rebuffer may hold the answer past the move.
+      _isStoppedByMove = _viewMove?.isActive ?? false;
+    }
     // iOS starts a picture again by itself on return to the app.
     if (engine.isPlaying && !value.isPlaying) {
       unawaited(_run(engine.pause));
@@ -410,8 +438,23 @@ class VideoFileController extends VideoPlaybackController {
     bool isUndecided() => !_isStopped || _seeks.isRunning || engine.isBuffering;
     if (!isWeb || isUndecided() || (_browserPause?.isActive ?? false)) return;
     _browserPause = Timer(_settle, () {
-      if (isUndecided() || engine.isCompleted) return;
-      _pauseFromSystem();
+      if (!value.isPlaying || isUndecided() || engine.isCompleted) return;
+      // With no view left, a clip started again would sound unseen.
+      if (!_isStoppedByMove || _views == 0) return _pauseFromSystem();
+      _isStopped = false;
+      unawaited(_start(engine));
+    });
+  }
+
+  /// A browser pauses a video element that leaves the page, as it does on the
+  /// way from one view to another, such as into and out of full screen. The
+  /// element is moved when the frame is drawn, so the wait starts after it.
+  void _onViewArrived() {
+    _views++;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (isDisposed) return;
+      _viewMove?.cancel();
+      _viewMove = Timer(_moveWindow, () {});
     });
   }
 
@@ -575,4 +618,38 @@ class VideoFileController extends VideoPlaybackController {
       return true;
     }(), '');
   }
+}
+
+/// Tells each time [child] comes to the tree anew, and each time it leaves.
+class _ViewArrival extends StatefulWidget {
+  const new({
+    super.key,
+    required this.onArrive,
+    required this.onLeave,
+    required this.child,
+  });
+
+  final VoidCallback onArrive;
+  final VoidCallback onLeave;
+  final Widget child;
+
+  @override
+  State<_ViewArrival> createState() => _ViewArrivalState();
+}
+
+class _ViewArrivalState extends State<_ViewArrival> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onArrive();
+  }
+
+  @override
+  void dispose() {
+    widget.onLeave();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
