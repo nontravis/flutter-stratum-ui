@@ -1438,6 +1438,14 @@ void main() {
         const StratumNumberText(950.3, isCompact: true, decimals: 0),
       ),
       (
+        'nothing, as the full form rounds up to fewer decimals',
+        const StratumNumberText(950.7, isCompact: true, decimals: 0),
+      ),
+      (
+        'nothing, as a small full form rounds up to fewer decimals',
+        const StratumNumberText(2.5, isCompact: true, decimals: 0),
+      ),
+      (
         'a group mark alone, in a language whose compact thousand has no unit',
         _inLocale('de', const StratumNumberText(1000, isCompact: true)),
       ),

@@ -31,7 +31,8 @@ const String _emptyTextMessage =
 /// shows "--". A number that shows as zero takes the primary color and no
 /// arrow. A number wider than its place shrinks to fit. [loading] shows a
 /// skeleton and wins over [isHidden], which wins over a missing value. A
-/// compact number that dropped a digit shows its full form in a tooltip.
+/// compact number with a unit such as "K", or that dropped a digit other than
+/// 0, shows its full form in a tooltip.
 ///
 /// ## Use when
 ///

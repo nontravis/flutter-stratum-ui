@@ -12,6 +12,9 @@ const String _fallbackLocale = 'en';
 const int _compactDecimals = 1;
 const int _digitCount = 10;
 
+/// Only a short unit puts letters in a number; some languages put it first.
+final RegExp _letter = RegExp(r'\p{L}', unicode: true);
+
 /// The mark before a number that is about right.
 @internal
 const String numberTextAbout = '~';
@@ -256,8 +259,8 @@ NumberTextPhrase numberTextOf({
   );
 }
 
-/// The full text of compact ends for their tooltip, or null when the ends
-/// shown dropped no digit other than 0.
+/// The full text of compact ends for their tooltip, or null when no end has a
+/// unit such as "K" or dropped a decimal other than 0.
 ///
 /// An end that shows more than its full form keeps what it shows. Text with
 /// right-to-left letters or digits is marked to keep its parts in order.
@@ -274,16 +277,13 @@ String? numberTextFullShownOf({
   bool showSuffixSpace = false,
 }) {
   final symbols = NumberFormat.decimalPattern(_numberTagOf(locale)).symbols;
-  bool hasDropped(NumberTextParts shown, NumberTextParts full) {
-    final decimals = full.decimal.replaceFirst(
-      RegExp('${symbols.ZERO_DIGIT}+\$'),
-      '',
-    );
-    final kept = decimals == symbols.DECIMAL_SEP ? '' : decimals;
-    String ungrouped(String text) => text.replaceAll(symbols.GROUP_SEP, '');
-    return !ungrouped(_digitsOf(shown))
-        .startsWith(ungrouped('${full.number}$kept'));
-  }
+  int decimalCountOf(NumberTextParts parts) => parts.decimal
+      .replaceFirst(symbols.DECIMAL_SEP, '')
+      .replaceFirst(RegExp('${symbols.ZERO_DIGIT}+\$'), '')
+      .length;
+  bool hasDropped(NumberTextParts shown, NumberTextParts full) =>
+      _letter.hasMatch(_digitsOf(shown)) ||
+      decimalCountOf(full) > decimalCountOf(shown);
 
   final isCut =
       hasDropped(from, fullFrom) ||

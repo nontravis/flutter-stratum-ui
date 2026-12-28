@@ -1624,8 +1624,9 @@ code.
 - **`StratumNumberText.range`** — takes two values and shows both with `prefix` and `suffix`. It has no trend.
 - **`decimals`** — 2 by default; keep one count for a whole column. **`isCompact`** shows the locale's short form with
   at most one decimal, such as `1.2K`, and a screen reader still hears the full number.
-  When the short form drops a digit other than 0, a mouse rest, a long press, or the keyboard focus of the control
-  around the number shows the full form in a tooltip, such as `฿1,234.00`. The number takes no Tab stop of its own.
+  When the short form has a unit, `1K` for 1000 included, or drops a digit other than 0, a mouse rest, a long press, or
+  the keyboard focus of the control around the number shows the full form in a tooltip, such as `฿1,234.00`. The number
+  takes no Tab stop of its own.
 - **`signDisplay`** — a `StratumNumberSignDisplay`: `negativeOnly` (default) shows a minus below zero, `always` adds a
   plus above zero, and `never` shows neither. A number that rounds to zero shows no sign.
 - **`fontSize`** — a `FontSize`, `s16` by default. The sign, `prefix`, decimals, and `suffix` take a smaller size on the
