@@ -19,7 +19,9 @@
 - A vertical `StratumTabs` bar that scrolls draws no scrollbar on web and desktop, as a horizontal one already does.
 - New `MediaGround`, which lays content over a picture and reads the pixels under each spot, and
   `MediaGround.maybeOf(context)`, which gives a widget the `MediaGroundLook` for its own box: faint with black content
-  on a bright part, strong with white content on any other part and while the picture is not read.
+  on a bright part, strong with white content on any other part. A component that appears on it stays unseen, yet takes
+  presses, focus, and the screen reader, until the picture held still and was read. It then fades in with its right look,
+  or with the strong one after 250 ms. Until then every color of its `MediaGroundLook` is see-through.
 - New `MediaGroundLook`, the colors a component takes from the picture it lies on: `fill`, `hoverFill`, `pressFill`,
   and `content`.
 - New `MediaPlate`, which puts a fill behind a caption or a widget of your own on a `MediaGround`. Text and icons in it

@@ -22,8 +22,10 @@ final MediaGroundComponent = Component<MediaGround, StoryArgs<MediaGround>>(
   docsBuilder: componentMeta.docsBuilder,
   docComment: r'''Lays [child] over [media] and gives each component in it a readable look.
 
-The look follows the part of the picture under the component's own box.
-It is the strong one while [media] loads, moves, or cannot be read.''',
+The look follows the part of the picture under the component's own box. A
+component that appears stays unseen until [media] is read, 250 ms at most,
+then fades in. The look is the strong one where [media] was not read by
+then, moves, or cannot be read.''',
   stories: [
     $Playground..$generatedName = 'Playground',
     $Variants..$generatedName = 'Variants',

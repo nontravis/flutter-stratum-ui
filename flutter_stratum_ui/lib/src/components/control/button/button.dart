@@ -28,6 +28,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_bu
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_ground/media_ground_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
@@ -319,6 +320,7 @@ class _StratumButtonState extends State<StratumButton>
       iconColor: iconColor,
       shadows: _labelShadowsOf(style, theme),
       isContentLight: isContentLight,
+      media: media,
     );
     final box = ContainerLayout(
       key: _boxKey,
@@ -355,7 +357,7 @@ class _StratumButtonState extends State<StratumButton>
         border: borderColor == null
             ? null
             : Border.all(color: borderColor, width: theme.border.md),
-        animationStyle: context.reducesMotion
+        animationStyle: skipsButtonFade(context, media)
             ? AnimationStyle.noAnimation
             : tokens.animation.fast.copyWith(
                 curve: Curves.easeInOutSine,
@@ -554,6 +556,7 @@ class _StratumButtonState extends State<StratumButton>
     required Color iconColor,
     required List<Shadow>? shadows,
     required bool? isContentLight,
+    required MediaGroundLook? media,
   }) {
     // The light theme draws black content, also in a dark theme.
     final extrasMode = isContentLight == false
@@ -586,25 +589,28 @@ class _StratumButtonState extends State<StratumButton>
           if (widget.badgeText != null)
             Padding(
               padding: tail,
-              child: _inMode(
-                extrasMode,
-                StratumBadge(
-                  label: widget.badgeText!,
-                  icon: widget.badgeIcon == null
-                      ? null
-                      : Icon(widget.badgeIcon),
-                  variant: isContentLight == null
-                      ? _badgeVariantOf(resolved.style)
-                      : StratumBadgeVariant.subtle,
-                  color: switch (isContentLight) {
-                    null => _badgeColorOf(resolved.style),
-                    true => StratumBadgeColor.white,
-                    false => StratumBadgeColor.black,
-                  },
-                  size: WidgetSize.small,
-                  customStyle: mediaBadgeStyleOf(
-                    context,
-                    isContentLight: isContentLight,
+              child: seenWithLook(
+                media,
+                _inMode(
+                  extrasMode,
+                  StratumBadge(
+                    label: widget.badgeText!,
+                    icon: widget.badgeIcon == null
+                        ? null
+                        : Icon(widget.badgeIcon),
+                    variant: isContentLight == null
+                        ? _badgeVariantOf(resolved.style)
+                        : StratumBadgeVariant.subtle,
+                    color: switch (isContentLight) {
+                      null => _badgeColorOf(resolved.style),
+                      true => StratumBadgeColor.white,
+                      false => StratumBadgeColor.black,
+                    },
+                    size: WidgetSize.small,
+                    customStyle: mediaBadgeStyleOf(
+                      context,
+                      isContentLight: isContentLight,
+                    ),
                   ),
                 ),
               ),
@@ -612,16 +618,19 @@ class _StratumButtonState extends State<StratumButton>
           if (caps != null)
             Padding(
               padding: tail,
-              child: _inMode(
-                extrasMode,
-                StratumDisabled(
-                  disabled: hint.capsDimmed,
-                  child: StratumShortcutGroup(
-                    keys: caps,
-                    style: StratumShortcutStyle.subtle,
-                    size: WidgetSize.small,
-                    onColor:
-                        isContentLight ?? _shortcutOnColorOf(resolved.style),
+              child: seenWithLook(
+                media,
+                _inMode(
+                  extrasMode,
+                  StratumDisabled(
+                    disabled: hint.capsDimmed,
+                    child: StratumShortcutGroup(
+                      keys: caps,
+                      style: StratumShortcutStyle.subtle,
+                      size: WidgetSize.small,
+                      onColor:
+                          isContentLight ?? _shortcutOnColorOf(resolved.style),
+                    ),
                   ),
                 ),
               ),

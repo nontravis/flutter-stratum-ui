@@ -61,7 +61,7 @@ Future<void> _pump(WidgetTester tester, Widget media) async {
 }
 
 /// The color a glyph takes at [key]: black in the faint look, white in the
-/// strong one.
+/// strong one, see-through before either.
 Color _contentAt(WidgetTester tester, Key key) => tester
     .widget<ColoredBox>(
       find.descendant(of: find.byKey(key), matching: find.byType(ColoredBox)),
@@ -95,7 +95,7 @@ void main() {
   testWidgets('a still picture is read on this engine', (tester) async {
     final bytes = await _halves();
     await _pump(tester, Image.memory(bytes, fit: BoxFit.fill));
-    expect(_contentAt(tester, _top), _white);
+    expect(_contentAt(tester, _top).a, 0);
 
     final isRead = await pumpUntil(
       tester,

@@ -29,7 +29,6 @@ import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_pointer_states.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_button_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/bar_frame.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -274,7 +273,7 @@ class _StratumVerticalButtonState extends State<StratumVerticalButton>
           border: borderColor == null
               ? null
               : Border.all(color: borderColor, width: theme.border.md),
-          animationStyle: context.reducesMotion
+          animationStyle: skipsButtonFade(context, media)
               ? AnimationStyle.noAnimation
               : tokens.animation.fast.copyWith(
                   curve: Curves.easeInOutSine,
