@@ -38,7 +38,8 @@ Place it inline in a page, where it draws no scrim and no route, or show
 it through a show function, whose route state it reads where its own
 fields are null. Inline with no [onClose], nothing closes: no close
 button shows and the handle is decoration that screen readers and Tab
-skip. With a bounded height the [body] takes the height left under the
+skip. Inside a page of another modal layout it is inline too, with pages of
+its own. With a bounded height the [body] takes the height left under the
 other slots and, unless [scrollBody] is false, scrolls inside it.
 
 Each part's style layers the theme defaults, then the app-wide
@@ -53,7 +54,8 @@ surface; the pages live in the layout's own state, so a parent rebuild
 keeps them and a new [key] drops them.
 
 The surface declares the solid color it paints wherever it covers a
-system bar's point.''',
+system bar's point, and a sheet that a picture starts declares the color
+of the picture where that lies under the status bar.''',
   stories: [
     $Playground..$generatedName = 'Playground',
     $Variants..$generatedName = 'Variants',

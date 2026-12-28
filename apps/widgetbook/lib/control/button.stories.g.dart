@@ -37,8 +37,7 @@ the inner bevel of the theme's hover shadow level that its Figma frame
 binds. A tap, Enter, or Space runs [onPressed] through the tap surface of
 [StratumInkWell], which brings the focus ring, the hover and press overlay
 where the style paints no fill of its own, and a target grown to the
-platform minimum around the drawn size. The tiny size is its own target, at
-least 24 px each way.
+platform minimum around the drawn size.
 
 ## Use when
 

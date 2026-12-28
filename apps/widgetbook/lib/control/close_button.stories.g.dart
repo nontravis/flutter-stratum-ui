@@ -63,8 +63,7 @@ step's glyph and radius.
   or a long press, even while disabled; [tooltip] replaces the text, and an
   empty one shows none
 - Keeps its drawn size at any text scale, since it holds no text
-- Grows the target to the platform minimum around the medium box; the tiny
-  box is its own 24 px target
+- Grows the target to the platform minimum around the drawn box
 - Binds no key: the surface it sits in returns focus to the control that
   opened it
 - Honors reduced motion by jumping the hover and press change''',
