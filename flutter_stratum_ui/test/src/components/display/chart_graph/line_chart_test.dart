@@ -1079,6 +1079,105 @@ void main() {
       await _expectTextClearOfLine(tester);
     });
 
+    testWidgets('with a line across the tip end the percent sits at the foot '
+        'end, and the axis takes no room for the tip', (tester) async {
+      // A fall whose last line comes up from below, and the same upside down.
+      for (final (values, rises) in [
+        (<num>[6, -4, 10, -10, 2], false),
+        (<num>[-6, 4, -10, 10, -2], true),
+      ]) {
+        for (final direction in TextDirection.values) {
+          await tester.pumpWidget(
+            themedHost(
+              SizedBox(
+                width: 300,
+                child: StratumLineChart(
+                  layout: StratumChartLayout.compact,
+                  series: [_series(values)],
+                  from: _from,
+                  to: DateTime(2026, 1, 5),
+                  showDiff: true,
+                ),
+              ),
+              textDirection: direction,
+            ),
+          );
+          await tester.pumpAndSettle();
+          final reason = '$values $direction';
+          final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+          final text = tester.getRect(_textFinder());
+          final foot = _tipY(tester, values.first);
+
+          expect((data.minY, data.maxY), (-10, 10), reason: reason);
+          expect(
+            rises ? text.top : text.bottom,
+            closeTo(foot, 0.5),
+            reason: reason,
+          );
+          _expectArrow(
+            tester,
+            foot: foot,
+            tip: _tipY(tester, values.last),
+            reason: reason,
+          );
+          await _expectTextClearOfLine(tester, reason: reason);
+        }
+      }
+    });
+
+    testWidgets('a rise whose line comes down from above takes the foot end on '
+        'a one-sided axis', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _chart([
+            _series([4, 10, 6]),
+          ], showDiff: true),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+
+      expect((data.minY, data.maxY), (0, 10));
+      expect(tester.getRect(_textFinder()).top, closeTo(_tipY(tester, 4), 0.5));
+      await _expectTextClearOfLine(tester);
+    });
+
+    testWidgets('with lines across both ends the percent takes the end it '
+        'moves less from', (tester) async {
+      StratumLineSeries flat(num value) => StratumLineSeries(
+        points: [_point(0, value), _lastDayPoint(value)],
+        color: ColorEnum.amber,
+      );
+      // A rise from 3 to 7: one line close past one end, two past the other.
+      for (final (others, atFoot) in [
+        ([flat(7.4), flat(2.6), flat(1.8)], false),
+        ([flat(2.6), flat(7.4), flat(8.2)], true),
+      ]) {
+        await tester.pumpWidget(
+          themedHost(
+            _chart(
+              [
+                _series([3, 7]),
+                ...others,
+              ],
+              showDiff: true,
+              customHeight: 200,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final text = tester.getRect(_textFinder());
+        final reason = 'at foot $atFoot';
+
+        expect(
+          atFoot ? text.top - _tipY(tester, 3) : _tipY(tester, 7) - text.bottom,
+          greaterThan(1),
+          reason: reason,
+        );
+        await _expectTextClearOfLine(tester, reason: reason);
+      }
+    });
+
     testWidgets('values too large to leave the percent room keep their range '
         'with no error', (tester) async {
       await tester.pumpWidget(
@@ -1124,7 +1223,7 @@ void main() {
         await tester.pumpWidget(
           themedHost(
             _chart([
-              _series([0, 10, 5]),
+              _series([0, 5, 5]),
             ], compareValue: compare),
           ),
         );
@@ -2362,8 +2461,8 @@ void main() {
       _expectArrow(tester, foot: level((2 + 40) / 2), tip: level((5 + 75) / 2));
     });
 
-    testWidgets('a change from a rise to a fall keeps the head and the percent '
-        'at the end the values draw', (tester) async {
+    testWidgets('through a change from a rise to a fall the head follows the '
+        'values and the percent keeps its side', (tester) async {
       await tester.pumpWidget(host([2, 5, 9], compare: 2));
       await tester.pumpWidget(host([9, 5, 2], compare: 9));
       await tester.pump();
@@ -2373,7 +2472,6 @@ void main() {
           .widget<ChartCompareMarker>(find.byType(ChartCompareMarker))
           .compare;
       expect(moved.value, greaterThan(moved.start), reason: 'still rising');
-      expect(moved.percent, lessThan(0), reason: 'the new change is a fall');
       final arrow = tester.getRect(_arrowFinder());
       // The flat foot sits at the bottom, under a head that points up.
       expect(
@@ -2383,10 +2481,32 @@ void main() {
           return ((arguments[0] as Rect).top - (arrow.height - 1)).abs() < 0.01;
         }),
       );
-      expect(
-        tester.getRect(_textFinder()).bottom,
-        lessThanOrEqualTo(arrow.top + 0.5),
-      );
+      // The ends cross on the way, where the arrow is too short to draw.
+      for (var frame = 0; frame < 4; frame++) {
+        final compare = tester
+            .widget<ChartCompareMarker>(find.byType(ChartCompareMarker))
+            .compare;
+        final plot = tester.getRect(find.byType(LineChart));
+        final value =
+            plot.top +
+            (compare.maxY - compare.value) /
+                (compare.maxY - compare.minY) *
+                plot.height;
+
+        expect(
+          tester.getRect(_textFinder()).top,
+          greaterThanOrEqualTo(value - 5),
+          reason: 'frame $frame, under the value as a fall rests',
+        );
+        if (_arrowFinder().evaluate().isNotEmpty) {
+          expect(
+            tester.getRect(_textFinder()).top,
+            greaterThanOrEqualTo(tester.getRect(_arrowFinder()).bottom - 0.5),
+            reason: 'frame $frame, off the arrow',
+          );
+        }
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       await tester.pumpAndSettle();
     });
 

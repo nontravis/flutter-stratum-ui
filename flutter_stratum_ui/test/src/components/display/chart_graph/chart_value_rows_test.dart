@@ -213,7 +213,10 @@ void main() {
             grid: ChartGrid(low: 0, high: 8000),
             withRoom: (grid, size) {
               widths.add(size.width);
-              return grid.reaching(low: 0, high: 1000000);
+              return ChartMarkerRoom(
+                grid.reaching(low: 0, high: 1000000),
+                isPercentAbove: true,
+              );
             },
             plot: (_, _, _) => const SizedBox.expand(key: plot),
           ),

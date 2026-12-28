@@ -38,6 +38,9 @@ const double _overshootShare = 0.06;
 /// The same for a comma.
 const double _commaShare = 0.21;
 
+/// The least overlap in px that counts as the digits meeting a line.
+const double _touch = 0.01;
+
 /// The most of the plot the axis gives up to keep the percent's room.
 const double _maxRoomShare = 0.7;
 
@@ -45,18 +48,22 @@ const double _maxRoomShare = 0.7;
 /// from the level of the start value to the level of the last value, at the
 /// last point's place in the period.
 ///
-/// The head and the percent sit past the tip the values draw. The percent's
-/// box starts at the tip, above a rise or no change and below a fall, and
-/// moves further out as far as it takes to keep its painted digits clear of
-/// every line. The place follows the text direction, so right-to-left text
-/// mirrors it. The percent stays inside the plot; the arrow's ends stay on
-/// their values. An arrow too short for its head and foot draws none.
+/// The head points past the tip the values draw. The percent's box starts
+/// where the arrow ends, above or below it as [isPercentAbove] says, and moves
+/// further out only as far as it takes to keep its painted digits clear of the
+/// lines. The place follows the text direction, so right-to-left text mirrors
+/// it. The percent stays inside the plot; the arrow's ends stay on their
+/// values. An arrow too short for its head and foot draws none.
 ///
 /// Internal: no barrel exports this file.
 class ChartCompareMarker extends StatelessWidget {
-  const new({super.key, required this.compare});
+  const new({super.key, required this.compare, required this.isPercentAbove});
 
   final ChartCompare compare;
+
+  /// The side of the arrow the percent keeps, taken from the values at rest so
+  /// it holds while they move.
+  final bool isPercentAbove;
 
   /// The height the marker needs of a frame: the height of its percent.
   static double heightAt(BuildContext context) =>
@@ -67,15 +74,22 @@ class ChartCompareMarker extends StatelessWidget {
     builder: (context, constraints) {
       final plot = constraints.biggest;
       final column = _MarkerColumn.of(context, compare, plot.width);
-      double levelOf(double value) =>
-          (compare.maxY - value) / (compare.maxY - compare.minY) * plot.height;
+      final levelOf = _levelsOf(compare, plot.height);
       final tip = levelOf(compare.value);
       final foot = levelOf(compare.start);
       final drawn =
           roundedChartPercent(compare.percent) != 0 &&
           (foot - tip).abs() >= _minArrowLength;
       final top = drawn ? math.min(tip, foot) : tip;
-      final textTop = column.textTop(tip, levelOf, plot.height);
+      // The upper end of the arrow under a percent above it, else the lower.
+      final isAtTip = !drawn || (tip < foot) == isPercentAbove;
+      final spot = column.place(
+        isAtTip ? compare.value : compare.start,
+        isAbove: isPercentAbove,
+        compare: compare,
+        height: plot.height,
+      );
+      final textTop = _inside(spot.top, 0, plot.height - column.text.height);
       return StackLayout(
         fit: StackFit.expand,
         clipBehavior: Clip.none,
@@ -100,6 +114,10 @@ class ChartCompareMarker extends StatelessWidget {
   );
 }
 
+/// The y in px of a value in a plot [height] tall over the range of [compare].
+double Function(double value) _levelsOf(ChartCompare compare, double height) =>
+    (value) => (compare.maxY - value) / (compare.maxY - compare.minY) * height;
+
 /// The least height of a plot whose axis can still keep the percent of a
 /// marker over [grid] its room; the date rows give way to it.
 ///
@@ -115,45 +133,123 @@ double chartPlotFloor(BuildContext context, ChartGrid grid) {
 /// A mirrored axis takes the room on both of its sides.
 int _sidesOf(ChartGrid grid) => grid.isMirrored ? 2 : 1;
 
-/// [grid] with its range widened, for a plot [plot] in size, until the
-/// percent of [compare] has room past every line under it.
+/// The room for the percent of [compare], its values at rest, over [grid] in
+/// a plot [plot] in size.
 ///
-/// A rise takes the room above and a fall below. A plot the percent would
-/// take most of keeps its range.
+/// The percent takes the tip end. When a line leaves it no room there, it
+/// takes the foot end, or, with lines across both, the end it moves less from.
+/// Only the end taken widens the range, and a plot the percent would take most
+/// of keeps it.
 ///
 /// Internal: no barrel exports this file.
-ChartGrid chartGridWithRoom(
+ChartMarkerRoom chartMarkerRoom(
   BuildContext context,
   ChartGrid grid,
   ChartCompare compare,
   Size plot,
 ) {
-  if (plot.height <= 0 || plot.width <= 0) return grid;
+  final rises =
+      roundedChartPercent(compare.percent) == 0 ||
+      compare.value >= compare.start;
+  if (plot.height <= 0 || plot.width <= 0) {
+    return ChartMarkerRoom(grid, isPercentAbove: rises);
+  }
   final column = _MarkerColumn.of(context, compare, plot.width);
+  final atTip = _roomAt(
+    column,
+    grid,
+    compare,
+    plot.height,
+    end: compare.value,
+    isAbove: rises,
+  );
+  final levelOf = _levelsOf(compare, plot.height);
+  final length = (levelOf(compare.start) - levelOf(compare.value)).abs();
+  if (atTip.move == 0 || length < _minArrowLength) return atTip.room;
+  final atFoot = _roomAt(
+    column,
+    grid,
+    compare,
+    plot.height,
+    end: compare.start,
+    isAbove: !rises,
+  );
+  return atFoot.move < atTip.move ? atFoot.room : atTip.room;
+}
+
+/// The room at the end of the arrow at the value [end], with the percent above
+/// it or below, and how far a line pushes the percent off that end.
+({ChartMarkerRoom room, double move}) _roomAt(
+  _MarkerColumn column,
+  ChartGrid grid,
+  ChartCompare compare,
+  double height, {
+  required double end,
+  required bool isAbove,
+}) {
+  _Spot spotOn(ChartGrid grid) => column.place(
+    end,
+    isAbove: isAbove,
+    compare: compare.copyWith(minY: grid.minY, maxY: grid.maxY),
+    height: height,
+  );
+  var shown = grid;
+  // Twice, since a wider range draws the lines closer to the end.
+  for (var pass = 0; pass < 2; pass++) {
+    shown = _widened(shown, spotOn(shown), height, isAbove: isAbove);
+  }
+  return (
+    room: ChartMarkerRoom(shown, isPercentAbove: isAbove),
+    move: spotOn(shown).move,
+  );
+}
+
+/// [grid] with the range that holds [spot] inside a plot [height] tall.
+ChartGrid _widened(
+  ChartGrid grid,
+  _Spot spot,
+  double height, {
+  required bool isAbove,
+}) {
   final sides = _sidesOf(grid);
+  final share = spot.reach / height;
+  if (share * sides > _maxRoomShare) return grid;
   var low = grid.minY;
   var high = grid.maxY;
-  for (final obstacle in column.obstacles) {
-    final share = (column.text.height + obstacle.gap) / plot.height;
-    if (share * sides > _maxRoomShare) continue;
-    if (column.isAbove) {
-      high = math.max(high, obstacle.value / (1 - share * sides));
-    } else if (grid.isMirrored) {
-      low = math.min(low, obstacle.value / (1 - share * sides));
-    } else {
-      low = math.min(low, (obstacle.value - grid.maxY * share) / (1 - share));
-    }
+  if (isAbove) {
+    high = math.max(high, spot.anchor / (1 - share * sides));
+  } else if (grid.isMirrored) {
+    low = math.min(low, spot.anchor / (1 - share * sides));
+  } else {
+    low = math.min(low, (spot.anchor - grid.maxY * share) / (1 - share));
   }
   return grid.reaching(low: low, high: high);
 }
 
-/// A level of a line under the percent, and how far the percent's box keeps
-/// from it; below zero the box's own leading already holds the digits clear.
-class _Obstacle {
-  const new(this.value, this.gap);
+/// A stretch of a line under the percent, from the value [low] to [high], and
+/// how far the painted digits keep from it.
+class _Span {
+  const new(this.low, this.high, this.clearance);
 
-  final double value;
-  final double gap;
+  final double low;
+  final double high;
+  final double clearance;
+}
+
+/// Where the percent's box stands: its [top], how far it lies from the end it
+/// was placed at, and the [reach] px it takes past the value [anchor].
+class _Spot {
+  const new({
+    required this.top,
+    required this.move,
+    required this.anchor,
+    required this.reach,
+  });
+
+  final double top;
+  final double move;
+  final double anchor;
+  final double reach;
 }
 
 /// The percent's box, and the blank it holds above and below its digits.
@@ -189,9 +285,8 @@ class _MarkerColumn {
   const new _({
     required this.arrowX,
     required this.textLeft,
-    required this.text,
-    required this.isAbove,
-    required this.obstacles,
+    required this.percent,
+    required this.spans,
   });
 
   factory of(BuildContext context, ChartCompare compare, double width) {
@@ -206,64 +301,76 @@ class _MarkerColumn {
       context,
       chartDiffText(compare.percent, builtInLocaleOf(context)),
     );
-    final text = percent.size;
-    final textLeft = _inside(arrowX - text.width / 2, 0, width - text.width);
-    // By the values, so a data change never puts the percent on the arrow.
-    final isAbove =
-        roundedChartPercent(compare.percent) == 0 ||
-        compare.value >= compare.start;
-    final leading = isAbove ? percent.leadingBelow : percent.leadingAbove;
+    final textLeft = _inside(
+      arrowX - percent.size.width / 2,
+      0,
+      width - percent.size.width,
+    );
     return _MarkerColumn._(
       arrowX: arrowX,
       textLeft: textLeft,
-      text: text,
-      isAbove: isAbove,
-      obstacles: [
-        // The box starts where the tip ends.
-        _Obstacle(compare.value, 0),
+      percent: percent,
+      spans: [
         for (final line in compare.lines)
-          for (final under in _under(
+          ..._under(
             [for (final point in line) Offset(xOf(point.dx), point.dy)],
             textLeft,
-            textLeft + text.width,
-          ))
-            _Obstacle(under.value, under.gap - leading),
+            textLeft + percent.size.width,
+          ),
       ],
     );
   }
 
   final double arrowX;
   final double textLeft;
-  final Size text;
+  final _Percent percent;
+  final List<_Span> spans;
 
-  /// Whether the percent sits above the tip, as for a rise or no change.
-  final bool isAbove;
-  final List<_Obstacle> obstacles;
+  Size get text => percent.size;
 
-  /// The top of the percent: past the [tip] and clear of every line under it,
-  /// held inside a plot [height] tall.
-  double textTop(
-    double tip,
-    double Function(double value) levelOf,
-    double height,
-  ) {
-    var edge = tip;
-    for (final obstacle in obstacles) {
-      final level = levelOf(obstacle.value);
-      edge = isAbove
-          ? math.min(edge, level - obstacle.gap)
-          : math.max(edge, level + obstacle.gap);
+  /// The box of the percent at the end of value [end], above it or below, in a
+  /// plot [height] tall over the range of [compare]: touching the end, else
+  /// past every line it would meet on the way out.
+  _Spot place(
+    double end, {
+    required bool isAbove,
+    required ChartCompare compare,
+    required double height,
+  }) {
+    final levelOf = _levelsOf(compare, height);
+    final start = isAbove ? levelOf(end) - text.height : levelOf(end);
+    var top = start;
+    var anchor = end;
+    var reach = text.height;
+    bool meets(_Span span) =>
+        top + percent.leadingAbove - span.clearance <
+            levelOf(span.low) - _touch &&
+        top + text.height - percent.leadingBelow + span.clearance >
+            levelOf(span.high) + _touch;
+    // Each step passes a line for good, so this ends.
+    for (
+      var span = spans.where(meets).firstOrNull;
+      span != null;
+      span = spans.where(meets).firstOrNull
+    ) {
+      final leading = isAbove ? percent.leadingBelow : percent.leadingAbove;
+      anchor = isAbove ? span.high : span.low;
+      reach = text.height + span.clearance - leading;
+      top = isAbove
+          ? levelOf(anchor) - reach
+          : levelOf(anchor) + span.clearance - leading;
     }
-    return _inside(
-      isAbove ? edge - text.height : edge,
-      0,
-      height - text.height,
+    return _Spot(
+      top: top,
+      move: (top - start).abs(),
+      anchor: anchor,
+      reach: reach,
     );
   }
 
-  /// The levels of [line], its x in px and its y a value, from [left] to
+  /// The stretches of [line], its x in px and its y a value, from [left] to
   /// [right].
-  static Iterable<_Obstacle> _under(
+  static Iterable<_Span> _under(
     List<Offset> line,
     double left,
     double right,
@@ -271,7 +378,7 @@ class _MarkerColumn {
     if (line.length == 1) {
       final dot = line.single;
       if (dot.dx >= left - _dotClearance && dot.dx <= right + _dotClearance) {
-        yield _Obstacle(dot.dy, _dotClearance);
+        yield _Span(dot.dy, dot.dy, _dotClearance);
       }
     }
     for (var i = 1; i < line.length; i++) {
@@ -280,17 +387,17 @@ class _MarkerColumn {
       final from = math.max(math.min(a.dx, b.dx), left - _lineClearance);
       final to = math.min(math.max(a.dx, b.dx), right + _lineClearance);
       if (from > to) continue;
-      for (final x in [from, to]) {
-        final along = a.dx == b.dx ? 1.0 : (x - a.dx) / (b.dx - a.dx);
-        yield _Obstacle(a.dy + (b.dy - a.dy) * along, _lineClearance);
-      }
-      if (a.dx == b.dx) yield _Obstacle(a.dy, _lineClearance);
+      double valueAt(double x) =>
+          a.dy + (b.dy - a.dy) * (x - a.dx) / (b.dx - a.dx);
+      final one = a.dx == b.dx ? a.dy : valueAt(from);
+      final other = a.dx == b.dx ? b.dy : valueAt(to);
+      yield _Span(math.min(one, other), math.max(one, other), _lineClearance);
     }
     for (var i = 1; i < line.length - 1; i++) {
       final bend = line[i];
       if (bend.dx >= left - _bendClearance &&
           bend.dx <= right + _bendClearance) {
-        yield _Obstacle(bend.dy, _bendClearance);
+        yield _Span(bend.dy, bend.dy, _bendClearance);
       }
     }
   }

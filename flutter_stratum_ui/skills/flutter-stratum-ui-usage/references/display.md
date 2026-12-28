@@ -1191,10 +1191,12 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   middle of today's bar.
 - **`showDiff`** (line, default `false`) — marks the change of the first series from its start value to its last point:
   a dashed arrow from the level of the one to the level of the other, so its length is the difference on the axis, and
-  the signed percent past the tip, its box starting at the tip. The start is the first point in the period, or **`compareValue`** when given (such as
-  last month's value); `compareValue` alone shows nothing. The value range takes in the start and keeps room past the
-  tip so the percent crosses no line, which may add ticks, below zero too; the frame height does not change, and a chart
-  with values below zero keeps its axis symmetric. A short chart gives up date rows for that room. One too short even
+  the signed percent at the tip end, its box starting at the tip. The start is the first point in the period, or **`compareValue`** when given (such as
+  last month's value); `compareValue` alone shows nothing. The value range takes in the start and keeps room for the
+  percent so it crosses no line, which may add ticks, below zero too; the frame height does not change, and a chart
+  with values below zero keeps its axis symmetric. When a
+  line leaves the percent no room beside the tip, it sits at the foot end, so it stays at the arrow; with lines across
+  both ends it takes the one it moves less from. A short chart gives up date rows for that room. One too short even
   without them (under about 50 px with values below zero and 25 px without at normal text size,
   90 px and 45 px at twice that) keeps its axis, and the
   percent may then meet the line. The percent keeps clear of the series lines, not of the today line or its card. A

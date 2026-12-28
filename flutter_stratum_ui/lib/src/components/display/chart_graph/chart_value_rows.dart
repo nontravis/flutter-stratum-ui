@@ -117,6 +117,17 @@ class ChartGrid {
       layout == StratumChartLayout.compact ? _compactTickCount : _fullTickCount;
 }
 
+/// The grid that holds the percent of a marker, and the side of its arrow the
+/// percent takes.
+///
+/// Internal: no barrel exports this file.
+class ChartMarkerRoom {
+  const new(this.grid, {required this.isPercentAbove});
+
+  final ChartGrid grid;
+  final bool isPercentAbove;
+}
+
 /// The text style of a row's number.
 TextStyle chartNumberStyle(BuildContext context, ThemeMode? themeMode) {
   final colors = StratumTheme.of(context, themeMode: themeMode).color.text;
@@ -242,17 +253,22 @@ class ChartValueRows extends StatelessWidget {
 
   final ChartGrid grid;
 
-  /// Builds the plot over the grid drawn. Its bottom room is the gap down to
+  /// Builds the plot over the grid drawn, with the side a marker's percent
+  /// takes. Its bottom room is the gap down to
   /// the bottom date row, 0 with no such row, that a marker over the plot may
   /// reach into. Its line lead runs from the zero row's line start to the
   /// plot's start edge, negative when a wide number pushes that line into the
   /// plot.
-  final Widget Function(ChartGrid shown, double bottomRoom, double lineLead)
+  final Widget Function(
+    ChartMarkerRoom room,
+    double bottomRoom,
+    double lineLead,
+  )
   plot;
 
-  /// Widens the range of the grid for a plot of the given size, or null to
-  /// keep it.
-  final ChartGrid Function(ChartGrid grid, Size plot)? withRoom;
+  /// Widens the range of the grid for a marker in a plot of the given size,
+  /// or null to keep it.
+  final ChartMarkerRoom Function(ChartGrid grid, Size plot)? withRoom;
 
   /// The least height [withRoom] needs of the plot; the date rows give way to
   /// it as to the today card.
@@ -269,20 +285,24 @@ class ChartValueRows extends StatelessWidget {
     builder: (context, constraints) {
       final columns = _columnsOf(context, grid, constraints.maxWidth);
       final dates = _fit(context, columns, constraints);
-      var shown = grid;
+      ChartMarkerRoom roomFor(_Columns columns) =>
+          withRoom?.call(
+            grid,
+            Size(constraints.maxWidth - columns.plotStart, dates.plotHeight),
+          ) ??
+          ChartMarkerRoom(grid, isPercentAbove: true);
+      var room = roomFor(columns);
       var shownColumns = columns;
-      // Twice, since wider numbers narrow the plot, and the percent then
-      // spans more of the line.
-      for (var pass = 0; pass < 2 && withRoom != null; pass++) {
-        final wider = withRoom!(
-          shown,
-          Size(constraints.maxWidth - shownColumns.plotStart, dates.plotHeight),
-        );
-        if (identical(wider, shown)) break;
-        shown = wider;
-        shownColumns = _columnsOf(context, shown, constraints.maxWidth);
+      if (!identical(room.grid, grid)) {
+        shownColumns = _columnsOf(context, room.grid, constraints.maxWidth);
+        // Wider numbers narrow the plot, and the percent then spans more of
+        // the line.
+        if (shownColumns.plotStart != columns.plotStart) {
+          room = roomFor(shownColumns);
+          shownColumns = _columnsOf(context, room.grid, constraints.maxWidth);
+        }
       }
-      return _rows(context, shown, shownColumns, dates);
+      return _rows(context, room, shownColumns, dates);
     },
   );
 
@@ -363,10 +383,11 @@ class ChartValueRows extends StatelessWidget {
 
   Widget _rows(
     BuildContext context,
-    ChartGrid grid,
+    ChartMarkerRoom room,
     _Columns columns,
     _DateFit dates,
   ) {
+    final grid = room.grid;
     final style = chartDateStyle(context, grid.themeMode);
     Widget rows(double bottomRoom) => StackLayout(
       fit: StackFit.expand,
@@ -410,7 +431,7 @@ class ChartValueRows extends StatelessWidget {
           bottom: 0,
           child: ExcludeSemantics(
             child: plot(
-              grid,
+              room,
               bottomRoom,
               columns.plotStart - columns.lineStart,
             ),

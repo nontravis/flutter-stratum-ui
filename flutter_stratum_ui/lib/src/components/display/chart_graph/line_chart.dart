@@ -197,13 +197,15 @@ class StratumLineChart extends StratumStatefulWidget {
 
   /// Whether to mark the change of the first series: a dashed arrow from the
   /// level of the start value to the level of its last value, with the signed
-  /// percent past the tip.
+  /// percent at the tip end.
   ///
-  /// The start is [compareValue], else the first point in the period. The
-  /// percent keeps clear of the lines, and the value range widens to take in
-  /// the start and to leave the percent its room. A change too short for the
-  /// arrow's head shows the percent alone. A series of fewer than two points,
-  /// and a start of 0 or one that is not finite, draw no marker.
+  /// The start is [compareValue], else the first point in the period. When a
+  /// line leaves the percent no room beside the tip, it sits at the foot end,
+  /// so it stays at the arrow; with lines across both ends it takes the one it
+  /// moves less from. The value range widens to take in the start and to leave
+  /// the percent its room. A change too short for the arrow's head shows the
+  /// percent alone, at the last value. A series of fewer than two points, and a
+  /// start of 0 or one that is not finite, draw no marker.
   final bool showDiff;
 
   /// The start value of the marker in place of the first point, such as last

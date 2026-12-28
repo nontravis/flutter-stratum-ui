@@ -118,13 +118,15 @@ class ChartFrame extends StatelessWidget {
   /// its animation.
   Widget _marked(
     double baseline, {
-    required ChartGrid? shown,
+    required ChartMarkerRoom? room,
     required bool showsCompare,
     double bottomRoom = 0,
     double lineLead = 0,
   }) {
     final today = this.today;
+    final shown = room?.grid;
     var compare = this.compare;
+    final isPercentAbove = room?.isPercentAbove ?? (compare?.percent ?? 0) >= 0;
     if (shown != null) {
       compare = compare?.copyWith(minY: shown.minY, maxY: shown.maxY);
     }
@@ -147,7 +149,8 @@ class ChartFrame extends StatelessWidget {
               bottomRoom: bottomRoom,
               lineLead: lineLead,
             ),
-          if (showsCompare && compare != null) _compareMarker(compare),
+          if (showsCompare && compare != null)
+            _compareMarker(compare, isPercentAbove: isPercentAbove),
         ],
       ),
     );
@@ -155,13 +158,14 @@ class ChartFrame extends StatelessWidget {
 
   /// The compare marker, its place and range moving with the data and its
   /// percent reading the new change at once.
-  Widget _compareMarker(ChartCompare compare) =>
+  Widget _compareMarker(ChartCompare compare, {required bool isPercentAbove}) =>
       TweenAnimationBuilder<ChartCompare>(
         tween: _CompareTween(end: compare),
         duration: motion.duration,
         curve: motion.curve,
         builder: (context, moved, _) => ChartCompareMarker(
           compare: moved.copyWith(percent: compare.percent),
+          isPercentAbove: isPercentAbove,
         ),
       );
 
@@ -201,16 +205,16 @@ class ChartFrame extends StatelessWidget {
             child: switch (grid) {
               final grid? => ChartValueRows(
                 grid: grid,
-                plot: (shown, bottomRoom, lineLead) => _marked(
-                  shown.zeroFraction,
-                  shown: shown,
+                plot: (room, bottomRoom, lineLead) => _marked(
+                  room.grid.zeroFraction,
+                  room: room,
                   showsCompare: showsCompare,
                   bottomRoom: bottomRoom,
                   lineLead: lineLead,
                 ),
                 withRoom: showsCompare && compare != null
                     ? (grid, plot) =>
-                          chartGridWithRoom(context, grid, compare, plot)
+                          chartMarkerRoom(context, grid, compare, plot)
                     : null,
                 plotFloor: showsCompare ? chartPlotFloor(context, grid) : null,
                 today: loading ? null : today,
@@ -222,7 +226,7 @@ class ChartFrame extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   ExcludeSemantics(
-                    child: _marked(1, shown: null, showsCompare: showsCompare),
+                    child: _marked(1, room: null, showsCompare: showsCompare),
                   ),
                   ?overlay,
                 ],
