@@ -221,6 +221,46 @@ void main() {
       await endVideo(tester, controller);
     });
 
+    testWidgets('on Windows headers reach it over https on port 443', (
+      tester,
+    ) async {
+      await onPlatform(TargetPlatform.windows, () async {
+        final controller = await ready(tester, source: withHeaders);
+
+        expect(engine.source.httpHeaders, {'Authorization': 'Bearer token'});
+        await endVideo(tester, controller);
+      });
+    });
+
+    for (final (name, address) in [
+      ('another port', 'https://a.test:8443/clip.mp4?sig=secret'),
+      ('plain http', 'http://a.test:443/clip.mp4?sig=secret'),
+    ]) {
+      testWidgets('on Windows headers with $name fail with no retry, since the '
+          'engine would send them to port 443', (tester) async {
+        await onPlatform(TargetPlatform.windows, () async {
+          final controller = await ready(
+            tester,
+            source: MediaSource.network(
+              Uri.parse(address),
+              headers: const {'Authorization': 'Bearer token'},
+            ),
+          );
+
+          expect(
+            controller.value.failure,
+            const MediaPlaybackFailure(canRetry: false),
+          );
+          expect(engine.created, 0);
+          final report = '${tester.takeException()}';
+          expect(report, contains('MediaSource.bytes'));
+          expect(report, isNot(contains('secret')));
+          expect(report, isNot(contains('Bearer')));
+          await endVideo(tester, controller);
+        });
+      });
+    }
+
     for (final (name, source) in [
       ('headers', withHeaders),
       ('a path', const MediaSource.file('/a/clip.mp4')),

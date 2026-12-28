@@ -28,10 +28,10 @@ void main() {
     expect(sound, isA<AudioFileController>());
     expect([video.source, sound.source], [source, source]);
     expect([engine.created, audio.created], [0, 0]);
-    expect(
-      [video.value.phase, sound.value.phase],
-      everyElement(MediaPlaybackPhase.idle),
-    );
+    expect([
+      video.value.phase,
+      sound.value.phase,
+    ], everyElement(MediaPlaybackPhase.idle));
     expect(another.video, isNot(same(video)));
     expect(another.sound, isNot(same(sound)));
     video.dispose();

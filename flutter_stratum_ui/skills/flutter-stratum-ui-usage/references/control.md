@@ -3320,8 +3320,9 @@ void initState() {
   package plays, at an end, a failure, or `dispose`, the audio goes back to the app that had it; a paused one keeps it.
 - **`VideoFileController`** — from `package:flutter_stratum_ui_media/flutter_stratum_ui_media.dart`, the ready
   `VideoPlaybackController`: `VideoFileController(source, pausesOthers: true, captionTrack: ..., onCaptionChanged: ...)`.
-  It plays on Android, iOS, macOS, Windows, and the web. On the web it takes no request headers and no file path: it
-  then fails with `canRetry` false, and a debug build reports why. A refused play leaves it ready and paused. It keeps
+  It plays on Android, iOS, macOS, Windows, and the web. On the web it takes no request headers and no file path, and
+  on Windows headers only for an `https` address on port 443: it then fails with `canRetry` false, and a debug build
+  reports why. A refused play leaves it ready and paused. It keeps
   the screen on while it plays, and on Android and iOS pauses as the audio controller does, with nothing resuming by
   itself. A muted one takes no audio there: another app's music goes on, and neither that nor a call pauses the clip;
   unmuting it while it plays takes the audio, and pauses it where the system refuses. Linux has no video engine, so it is failed with no retry and the player shows "Video unavailable", unless the
@@ -3337,8 +3338,8 @@ void initState() {
   stream: a player then shows no past time and no length, its scrubber is an empty rail that takes no input, the video
   settings menu offers no speed, and the controller takes no seek and ends only at the engine's own end. Without it an
   Android video player shows a wrong length for a stream, the part it holds when it loads. On Windows a broken address
-  marked live reads ready and never fails, so the app gets no failure and the player no Retry button for it. An engine may refuse request headers for audio or on the web, and a file
-  path on the web; load the file in the app then and pass its bytes. A `switch` reads a source by its cases:
+  marked live reads ready and never fails, so the app gets no failure and the player no Retry button for it. An engine may refuse request headers for audio, on the web, or on Windows
+  for any address but an `https` one on port 443, and a file path on the web; load the file in the app then and pass its bytes. A `switch` reads a source by its cases:
   `MediaNetworkSource`, `MediaFileSource`, `MediaAssetSource`, and `MediaBytesSource`. A printed source shows a web
   address by its origin alone, and names the request headers without their values.
 - **`MediaPlaybackValue`** — the state: `phase` (a `MediaPlaybackPhase`: `idle`, `loading`, `ready`, or `failed`),

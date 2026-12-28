@@ -8,8 +8,9 @@ part 'generated/media_source.freezed.dart';
 
 /// What a playback controller plays.
 ///
-/// An engine may not take every kind: request headers for audio or on the
-/// web, and a file path on the web. The controller then fails; load the file
+/// An engine may not take every kind: request headers for audio, on the web,
+/// or on Windows for any address but an `https` one on port 443, and a file
+/// path on the web. The controller then fails; load the file
 /// in the app and pass [MediaSource.bytes].
 @valueModel
 sealed class MediaSource with _$MediaSource {

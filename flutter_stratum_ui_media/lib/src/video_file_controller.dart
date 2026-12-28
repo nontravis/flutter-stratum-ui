@@ -27,7 +27,9 @@ const _moveWindow = Duration(milliseconds: 500);
 /// On the web it takes no request headers and no file path: it then fails with
 /// no retry, so load the file in the app and pass [MediaSource.bytes]. Bytes
 /// become a temporary file, or in a browser a blob address, that goes when the
-/// controller does.
+/// controller does. On Windows it takes request headers only for an `https`
+/// address on port 443: its engine sends them there whatever the address says,
+/// so any other one fails the same way.
 ///
 /// A live stream, marked so on its source, and a clip with no known length have
 /// no duration and take no seek; after the end, a play loads it again. Where
@@ -329,6 +331,15 @@ class VideoFileController extends VideoPlaybackController {
       MediaNetworkSource(:final headers) when isWeb && headers.isNotEmpty =>
         'A browser sends no request headers for a video. Load the file in the '
             'app and pass MediaSource.bytes.',
+      // Its reader of headers asks port 443 over TLS, whatever the address
+      // says.
+      MediaNetworkSource(:final uri, :final headers)
+          when !isWeb &&
+              defaultTargetPlatform == TargetPlatform.windows &&
+              headers.isNotEmpty &&
+              (!uri.isScheme('https') || uri.port != 443) =>
+        'Windows sends request headers over https to port 443 alone. Load the '
+            'file in the app and pass MediaSource.bytes.',
       MediaFileSource() when isWeb =>
         'A browser plays no file path. Load the file in the app and pass '
             'MediaSource.bytes.',

@@ -63,6 +63,8 @@ and `onCaptionChanged`.
 
 - On the web it takes no request headers and no file path. It then fails with no retry, and a debug build reports why.
   Load the file in your app and pass `MediaSource.bytes`.
+- On Windows it takes request headers only for an `https` address on port 443, since the engine sends them there
+  whatever the address says. Any other one fails with no retry: load the file in your app and pass `MediaSource.bytes`.
 - `MediaSource.bytes` becomes a temporary file of the controller's own, or in a browser a blob address. Both go at
   `dispose`, and after a failed load.
 - A browser that refuses a play leaves the controller ready and paused. Call `play()` from a press. The engine loses
