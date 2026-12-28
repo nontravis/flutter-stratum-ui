@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A vertical `StratumTabs` bar that scrolls draws no scrollbar on web and desktop, as a horizontal one already does.
 - New `MediaGround`, which lays content over a picture and reads the pixels under each spot, and
   `MediaGround.maybeOf(context)`, which gives a widget the `MediaGroundLook` for its own box: faint with black content
   on a bright part, strong with white content on any other part. A component that appears on it stays unseen, yet takes
@@ -46,25 +47,30 @@
 - Breaking: `StratumOpacityTokens.fromMap`, and a `StratumThemeConfig` built in code whose `opacity` sets lack
   `media-plate`, throw an `ArgumentError`.
 - New `UnsavedChangesGuard`, which asks before a page with unsaved changes closes by a back button, the system back,
-  Esc, or a closing control of a modal around it, and `UnsavedChangesController`, which your app sets as the user edits
-  and back to `hasUnsavedChanges = false` once it saved. In a modal layout of several pages it asks only for a way out
-  that closes the page with the changes. A page that closes asks once for the changes in every navigator inside it.
-  For a router's own leave check, wire `onExit: (context, state) => controller.confirmLeave()`: it shows the same
-  alert, once, and catches the browser's back button in a web app with `go_router`. `auto_route` has no leave check, so
-  nothing asks there when a page is left by another address or the browser's back. On the web, closing or reloading
-  the tab with unsaved changes shows the browser's own question, whose text is fixed; some phones close with none.
-  On a desktop, closing the last window of the app, or quitting it on macOS, asks with the same alert, and Leave closes
-  the app. The setup reference of the usage skill has two sets of runner lines to add: for macOS, so that the red close
-  button asks too and a minimized or hidden window comes to the front, and for Linux, so that an app that is drawing
-  does not crash as it closes. The macOS quit and the Linux close were tried only in a test app of its own, not with
-  this package's code; the alert on Windows and the macOS lines have not been tried on a real window at all. Put the
-  guard inside a page: with no `Navigator` above it, it fails an assertion in a debug build.
+  Esc, or a closing control of a modal around it, and `UnsavedChangesController`, whose `hasUnsavedChanges` your app
+  sets by comparing the values with the last saved ones, so a value typed back asks nothing. In a modal layout of
+  several pages it asks only for a way out that closes the page with the changes. A page that closes asks once for the
+  changes in every navigator inside it. For a router's own leave check, wire `onExit: (context, state) =>
+  controller.confirmLeave()`: it shows the same alert, once, and catches the browser's back button in a web app with
+  `go_router`. `auto_route` has no leave check, so nothing asks there when a page is left by another address or the
+  browser's back. On the web, closing or reloading the tab with unsaved changes shows the browser's own question, whose
+  text is fixed; some phones close with none. On a desktop, closing the last window of the app, or quitting it on macOS,
+  asks with the same alert, and Leave closes the app. The setup reference of the usage skill has two sets of runner
+  lines to add: for macOS, so that the red close button asks too and a minimized or hidden window comes to the front,
+  and for Linux, so that an app that is drawing does not crash as it closes. The macOS quit and the Linux close were
+  tried only in a test app of its own, not with this package's code; the alert on Windows and the macOS lines have not
+  been tried on a real window at all. Put the guard inside a page: with no `Navigator` above it, it fails an assertion
+  in a debug build.
 - A tab bar that scrolls now brings its selected tab to the middle, as far as the bar's ends allow, so a click on the
   tab beside it reaches the next ones. In such a bar, a second click on the same spot within the double-click time
   does nothing.
 - The `outline` mark of `StratumFile` and `StratumFileIcon` is a white page in every theme, with the light theme's
   border, label, and glyph colors. A dark theme drew it on the page color. The media viewer's file mark follows.
 - Fixed: the plain glyph of a file whose kind is unknown was drawn at half its color's opacity.
+- Changed: the marks and glyphs of video and document files (`MP4`, `DOCX`) take the theme's blue, not its brand
+  color, so an app's own brand color no longer changes what they say.
+- Fixed: a loading `StratumFile` draws the page with its cut corner and bars of the name's and details' own text
+  sizes. The row now keeps its height when loading ends.
 - When a copy action in the media viewer succeeds, "Copied", or the action's own success text, shows as the compact
   notice. Every other outcome still shows as a card.
 - New `StratumToastLayout.compact`: a short notice drawn as a pill as wide as its icon and message. With a title, a
