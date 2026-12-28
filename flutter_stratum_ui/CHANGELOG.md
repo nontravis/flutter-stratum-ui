@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- New `ModalLayout.showIndicatorSpace`, true by default. False starts the content of a bottom or a floating sheet at the
+  sheet's top edge, with the handle over it, as for a photo. A page pushed over it keeps the space, and a centered modal
+  ignores it.
+- Look change: the X of a centered `ModalLayout`, `StratumAlertModal` included, is one step darker, in the colors of
+  `StratumModalCloseButton`: `icon.default.secondary`, and `icon.default.primary` on hover and press. It now holds 3:1 on
+  the surface in every bundled theme.
 - Breaking: `ModalLayoutStyle` (one `WidgetStyle` per part) is now `ModalLayoutCustomStyle`, and `ModalLayoutStyle` now
   names the enum, so old code that builds one stops compiling. `ModalLayoutType` is `ModalLayoutStyle`, its `floating`
   value is `float`, `ModalLayout.type` and `ModalLayoutScope.type` are `.style`, `resolveModalLayoutType` is

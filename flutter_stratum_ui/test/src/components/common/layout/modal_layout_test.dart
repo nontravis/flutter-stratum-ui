@@ -1069,21 +1069,26 @@ void main() {
       }
     });
 
-    testWidgets('the close glyph takes icon.default.tertiary, and icon.default.'
-        ' secondary while hovered or pressed', (tester) async {
-      await tester.pumpWidget(themedHost(_modal(onClose: _noop)));
-      final icon = fakeTheme.color.icon.defaults;
-      expect(_closeGlyph(tester), isSameColorAs(icon.tertiary));
-      final gesture = await _pointAtClose(tester);
-      expect(_closeGlyph(tester), isSameColorAs(icon.secondary));
-      await gesture.down(tester.getCenter(find.byIcon(PhosphorIconsRegular.x)));
-      await tester.pumpAndSettle();
-      expect(_closeGlyph(tester), isSameColorAs(icon.secondary));
-      await gesture.up();
-      await gesture.moveTo(Offset.zero);
-      await tester.pumpAndSettle();
-      expect(_closeGlyph(tester), isSameColorAs(icon.tertiary));
-    });
+    testWidgets(
+      'the close glyph takes icon.default.secondary, and '
+      'icon.default.primary while hovered or pressed',
+      (tester) async {
+        await tester.pumpWidget(themedHost(_modal(onClose: _noop)));
+        final icon = fakeTheme.color.icon.defaults;
+        expect(_closeGlyph(tester), isSameColorAs(icon.secondary));
+        final gesture = await _pointAtClose(tester);
+        expect(_closeGlyph(tester), isSameColorAs(icon.primary));
+        await gesture.down(
+          tester.getCenter(find.byIcon(PhosphorIconsRegular.x)),
+        );
+        await tester.pumpAndSettle();
+        expect(_closeGlyph(tester), isSameColorAs(icon.primary));
+        await gesture.up();
+        await gesture.moveTo(Offset.zero);
+        await tester.pumpAndSettle();
+        expect(_closeGlyph(tester), isSameColorAs(icon.secondary));
+      },
+    );
 
     testWidgets('a hovered close button paints only the state.hover-light '
         'fill, a pressed one only state.press-light', (tester) async {
@@ -1147,19 +1152,25 @@ void main() {
     });
 
     testWidgets(
-      'contrast: the close glyph holds 1.83:1 on the default light page '
-      'background, an accepted gap of the default theme',
+      'contrast in every theme: the close glyph holds 3:1 on the surface',
       (tester) async {
-        await tester.pumpWidget(
-          themedHost(_modal(onClose: _noop), theme: defaultThemeSet.light),
-        );
-        expect(
-          _contrast(
-            _closeGlyph(tester),
-            defaultThemeSet.light.color.background.defaults.normal,
-          ),
-          closeTo(1.83, 0.01),
-        );
+        for (final theme in [
+          defaultThemeSet.light,
+          defaultThemeSet.dark!,
+          defaultThemeSet.highContrastLight!,
+          defaultThemeSet.highContrastDark!,
+        ]) {
+          await tester.pumpWidget(
+            themedHost(_modal(onClose: _noop), theme: theme),
+          );
+          expect(
+            _contrast(
+              _closeGlyph(tester),
+              theme.color.background.defaults.normal,
+            ),
+            greaterThanOrEqualTo(3),
+          );
+        }
       },
     );
 
