@@ -21,6 +21,8 @@
   looks as before. It also takes `customWidth` and `customHeight`.
 - Breaking: `StratumBarChart` draws no gray track behind its bars by default. Pass `showBackground: true` to keep the
   old look.
+- Fixed: the bars of `StratumBarChart` paint nothing outside the plot while a value moves to the other side of zero,
+  and the loading square of `StratumChartLegend` has rounded corners in place of a circle.
 - Fixed: the expired look of `StratumQrCode` and `StratumBarcode` draws its icon in the warning color on a card with
   the large radius and a shadow. The error look draws its icon in the negative color in a square-cornered, stroked box
   in place of the white message card.

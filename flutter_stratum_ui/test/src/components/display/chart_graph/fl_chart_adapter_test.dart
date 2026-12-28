@@ -224,7 +224,7 @@ void main() {
         case LineChart(:final data):
           expect(data.lineTouchData.enabled, isFalse);
           expect(data.lineTouchData.handleBuiltInTouches, isFalse);
-        case BarChart(:final data):
+        case ClipRect(child: BarChart(:final data)):
           expect(data.barTouchData.enabled, isFalse);
           expect(data.barTouchData.handleBuiltInTouches, isFalse);
         case DonutPlot():
@@ -355,6 +355,52 @@ void main() {
         .belowBarData;
     expect(area.applyCutOffY, isTrue);
     expect(area.cutOffY, 0);
+  });
+
+  testWidgets('a bar that turns to the other side paints nothing outside its '
+      'plot', (tester) async {
+    Widget host({required double down, required double minY}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Center(
+        child: RepaintBoundary(
+          child: SizedBox(
+            width: 100,
+            height: 140,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: SizedBox(
+                height: 100,
+                child: barPlot(
+                  bars: [
+                    BarPlotBar(
+                      value: 10,
+                      color: _green,
+                      down: down,
+                      downColor: _red,
+                    ),
+                  ],
+                  rodWidth: 40,
+                  radius: 6,
+                  minY: minY,
+                  maxY: 10,
+                  duration: const Duration(milliseconds: 400),
+                  curve: Curves.linear,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(host(down: 0, minY: 0));
+    await tester.pumpWidget(host(down: 5, minY: -10));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 8));
+    final pixels = await _pixels(tester);
+
+    expect(pixels.at(const Offset(50, 90)).a, 1, reason: 'the bar shows');
+    expect(pixels.at(const Offset(50, 102)).a, 0);
   });
 
   testWidgets('adapter builds an empty bar plot', (tester) async {

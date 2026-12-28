@@ -4,7 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_color.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
-import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
@@ -20,6 +20,9 @@ import '../../common/fakes/fake_stratum_theme.dart';
 import 'chart_painted_text.dart';
 
 Finder get _subject => find.byType(StratumChartLegend);
+
+/// The shape that stands where the swatch goes while loading.
+Finder get _loadingSquare => find.byType(SkeletonShape).first;
 
 Widget _legend({
   String label = 'Direct',
@@ -197,12 +200,9 @@ void main() {
       expect(find.text('Direct'), findsNothing);
       expect(find.text('28%'), findsNothing);
       expect(_swatch, findsNothing);
-      expect(find.byType(StratumSquareSkeleton), findsOneWidget);
       expect(find.byType(StratumTextSkeleton), findsOneWidget);
-      expect(
-        tester.getSize(find.byType(StratumSquareSkeleton)),
-        const Size(8, 8),
-      );
+      expect(tester.getSize(_loadingSquare), const Size(8, 8));
+      expect(tester.widget<SkeletonShape>(_loadingSquare).radius, 3);
       expect(tester.getSize(find.byType(StratumTextSkeleton)).width, 42);
     });
 
@@ -304,10 +304,8 @@ void main() {
         ),
       );
 
-      expect(
-        tester.getSize(find.byType(StratumSquareSkeleton)),
-        const Size(12, 12),
-      );
+      expect(tester.getSize(_loadingSquare), const Size(12, 12));
+      expect(tester.widget<SkeletonShape>(_loadingSquare).radius, 3);
       expect(tester.getSize(find.byType(StratumTextSkeleton)).width, 48);
       expect(tester.getSize(_subject).height, 24);
     });

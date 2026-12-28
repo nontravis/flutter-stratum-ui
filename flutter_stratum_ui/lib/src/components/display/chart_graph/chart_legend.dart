@@ -8,7 +8,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_color.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
-import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
@@ -82,6 +81,9 @@ class StratumChartLegend extends StratumStatelessWidget {
   /// The corner radius of the small swatch in px; Figma draws the legend
   /// mark as a rounded square, which no theme radius step matches.
   static const double _smallSwatchRadius = 3;
+
+  /// The corner radius of the loading square at both steps, in px.
+  static const double _loadingSquareRadius = 3;
   static const double _smallLoadingTextWidth = 42;
   static const double _mediumLoadingTextWidth = 48;
 
@@ -196,7 +198,11 @@ class StratumChartLegend extends StratumStatelessWidget {
     required bool isMedium,
     required double dotSide,
   }) => [
-    StratumSquareSkeleton(dimension: dotSide),
+    SkeletonShape(
+      radius: _loadingSquareRadius,
+      width: dotSide,
+      height: dotSide,
+    ),
     SizedBox(
       width: isMedium ? _mediumLoadingTextWidth : _smallLoadingTextWidth,
       child: StratumTextSkeleton(

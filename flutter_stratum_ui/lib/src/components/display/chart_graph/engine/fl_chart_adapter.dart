@@ -104,10 +104,11 @@ class BarPlotBar {
 /// [radius] at its free end only: the top of a positive bar, the bottom of a
 /// negative one. The rods stand in equal slots with a rod centered in each, so
 /// bar `i` of `n` is centered at `(i + 0.5) / n` of the plot width, where the
-/// markers and the reading nodes expect it. The plot draws no axis, grid, or
-/// border. Touch is off. A non-null [track] draws a rod of that color behind
-/// each bar from [minY] to [maxY], rounded like the bar, or at both ends behind
-/// a bar with a down value.
+/// markers and the reading nodes expect it. Nothing paints outside the plot,
+/// though a rod shorter than its corners draws as tall as them. The plot draws
+/// no axis, grid, or border. Touch is off. A non-null [track] draws a rod of
+/// that color behind each bar from [minY] to [maxY], rounded like the bar, or
+/// at both ends behind a bar with a down value.
 Widget barPlot({
   required List<BarPlotBar> bars,
   required double rodWidth,
@@ -156,29 +157,31 @@ Widget barPlot({
     ];
   }
 
-  return BarChart(
-    BarChartData(
-      minY: minY,
-      maxY: maxY,
-      alignment: BarChartAlignment.spaceAround,
-      titlesData: const FlTitlesData(show: false),
-      gridData: const FlGridData(show: false),
-      borderData: FlBorderData(show: false),
-      barTouchData: const BarTouchData(
-        enabled: false,
-        handleBuiltInTouches: false,
+  return ClipRect(
+    child: BarChart(
+      BarChartData(
+        minY: minY,
+        maxY: maxY,
+        alignment: BarChartAlignment.spaceAround,
+        titlesData: const FlTitlesData(show: false),
+        gridData: const FlGridData(show: false),
+        borderData: FlBorderData(show: false),
+        barTouchData: const BarTouchData(
+          enabled: false,
+          handleBuiltInTouches: false,
+        ),
+        barGroups: [
+          for (var index = 0; index < bars.length; index++)
+            BarChartGroupData(
+              x: index,
+              groupVertically: true,
+              barRods: rodsOf(bars[index]),
+            ),
+        ],
       ),
-      barGroups: [
-        for (var index = 0; index < bars.length; index++)
-          BarChartGroupData(
-            x: index,
-            groupVertically: true,
-            barRods: rodsOf(bars[index]),
-          ),
-      ],
+      duration: duration,
+      curve: curve,
     ),
-    duration: duration,
-    curve: curve,
   );
 }
 
