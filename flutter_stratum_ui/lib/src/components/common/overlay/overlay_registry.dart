@@ -49,6 +49,16 @@ abstract interface class OverlayParticipant {
   void dismissByEscape();
 }
 
+/// A tooltip whose hover delay runs.
+@internal
+abstract interface class WaitingTooltip {
+  /// The element of the tooltip's trigger.
+  BuildContext get context;
+
+  /// Drops the opening that waits.
+  void cancelOpen();
+}
+
 /// The open overlays, oldest first, shared by every tooltip, popover, and menu.
 ///
 /// It keeps one tooltip open at a time, closes tooltips when a popover or menu
@@ -61,6 +71,7 @@ class OverlayRegistry {
   static final OverlayRegistry instance = OverlayRegistry();
 
   final List<OverlayParticipant> _open = [];
+  final Set<WaitingTooltip> _waiting = {};
   final Map<ModalRoute<Object?>, RouteBack> _backs = {};
   int _skipHolds = 0;
   bool _isListeningForKeys = false;
@@ -80,6 +91,13 @@ class OverlayRegistry {
     if (_skipHolds > 0) _skipHolds--;
   }
 
+  /// Holds [tooltip] until [stopsWaiting], so that a popover or menu which
+  /// opens meanwhile drops it.
+  void waits(WaitingTooltip tooltip) => _waiting.add(tooltip);
+
+  /// Ends [waits] for [tooltip].
+  void stopsWaiting(WaitingTooltip tooltip) => _waiting.remove(tooltip);
+
   /// Records [overlay] as the topmost open overlay and closes what it
   /// replaces: a tooltip closes the tooltips, and a popover or menu closes the
   /// tooltips and every popover and menu it does not sit inside. While a route
@@ -90,6 +108,11 @@ class OverlayRegistry {
     for (final other in List.of(_open)) {
       if (_replaces(overlay, other)) other.dismiss();
     }
+    if (overlay.kind != OverlayKind.tooltip) {
+      for (final tooltip in List.of(_waiting)) {
+        if (!_keepsName(overlay, tooltip.context)) tooltip.cancelOpen();
+      }
+    }
     _open.add(overlay);
     _listenForKeys();
   }
@@ -99,12 +122,17 @@ class OverlayRegistry {
     // other's place.
     if (_isHeld(other) && _opensAboveCover(opening, other)) return false;
     return switch (other.kind) {
-      OverlayKind.tooltip =>
-        !(opening.keepsTriggerTooltip && _sitsInside(other, opening)),
+      OverlayKind.tooltip => !_keepsName(opening, other.context),
       OverlayKind.popover || OverlayKind.menu =>
-        opening.kind != OverlayKind.tooltip && !_sitsInside(opening, other),
+        opening.kind != OverlayKind.tooltip &&
+            !_sitsInside(opening.context, other),
     };
   }
+
+  /// Whether the tooltip at [tooltip] names the trigger of [panel], which
+  /// keeps that name.
+  static bool _keepsName(OverlayParticipant panel, BuildContext tooltip) =>
+      panel.keepsTriggerTooltip && _sitsInside(tooltip, panel);
 
   static bool _isHeld(OverlayParticipant overlay) =>
       overlay.staysOpenUnderRoute && !overlay.isOnCurrentRoute;
@@ -123,10 +151,10 @@ class OverlayRegistry {
       );
 
   /// Whether [inner]'s host is built inside [outer]'s overlay content.
-  static bool _sitsInside(OverlayParticipant inner, OverlayParticipant outer) {
-    if (!inner.context.mounted || !outer.context.mounted) return false;
+  static bool _sitsInside(BuildContext inner, OverlayParticipant outer) {
+    if (!inner.mounted || !outer.context.mounted) return false;
     var found = false;
-    inner.context.visitAncestorElements((ancestor) {
+    inner.visitAncestorElements((ancestor) {
       found = identical(ancestor, outer.context);
       return !found;
     });
@@ -184,7 +212,7 @@ class OverlayRegistry {
   /// The open overlay whose own trigger [tooltip] names; null with none.
   OverlayParticipant? _panelNamedBy(OverlayParticipant tooltip) {
     for (final overlay in _open) {
-      if (overlay.keepsTriggerTooltip && _sitsInside(tooltip, overlay)) {
+      if (_keepsName(overlay, tooltip.context)) {
         return overlay;
       }
     }

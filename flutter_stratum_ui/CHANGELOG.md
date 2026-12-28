@@ -117,6 +117,9 @@
   does nothing.
 - The `outline` mark of `StratumFile` and `StratumFileIcon` is a white page in every theme, with the light theme's
   border, label, and glyph colors. A dark theme drew it on the page color. The media viewer's file mark follows.
+- Fixed: the name of a button no longer comes up over the menu or panel a press on it just opened, as on the web with a
+  screen reader. Escape there did nothing more; it now closes the menu, then the name that returns with the focus, and
+  then reaches the page.
 - Fixed: the plain glyph of a file whose kind is unknown was drawn at half its color's opacity.
 - When an action in the media viewer succeeds, "Copied", "Saved", or the action's own success text shows as the compact
   notice. Every other outcome shows as the inline row.

@@ -1,4 +1,4 @@
-import 'dart:ui' show CheckedState, Tristate;
+import 'dart:ui' show CheckedState, PointerDeviceKind, Tristate;
 
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
@@ -10,19 +10,27 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overlay.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/point_menu_controller.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/popover/popover.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/popover/popover_container.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip_container.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -92,6 +100,7 @@ Widget _app({
   Widget? behindTrigger,
   StratumScrollbarLook? scrollbarLook,
   ScrollBehavior? scrollBehavior,
+  bool insideTooltip = false,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
@@ -122,15 +131,18 @@ Widget _app({
             children: [
               _stackedOver(
                 behindTrigger,
-                StratumPopupMenu(
-                  triggerLabel: _name,
-                  items: items ?? _items(pressed),
-                  controller: controller,
-                  disabled: disabled,
-                  size: size,
-                  customWidth: customWidth,
-                  customHeight: customHeight,
-                  child: trigger ?? _glyph(),
+                _tooltipIf(
+                  insideTooltip,
+                  StratumPopupMenu(
+                    triggerLabel: _name,
+                    items: items ?? _items(pressed),
+                    controller: controller,
+                    disabled: disabled,
+                    size: size,
+                    customWidth: customWidth,
+                    customHeight: customHeight,
+                    child: trigger ?? _glyph(),
+                  ),
                 ),
               ),
               _glyph(key: _afterKey, label: 'After'),
@@ -141,6 +153,15 @@ Widget _app({
     ),
   ),
 );
+
+/// [menu] in a tooltip of its own, when [isOn].
+Widget _tooltipIf(bool isOn, Widget menu) => isOn
+    ? StratumSimpleTooltipContainer(
+        triggerLabel: _name,
+        text: 'Edit the text',
+        child: menu,
+      )
+    : menu;
 
 /// [menu] in front of [behind], which fills the menu's box, when given.
 Widget _stackedOver(Widget? behind, Widget menu) => behind == null
@@ -2178,5 +2199,261 @@ void main() {
         variant: TargetPlatformVariant.only(TargetPlatform.macOS),
       );
     }
+  });
+
+  group('the tooltip of the button that opens it', () {
+    /// A resting mouse on a named button, which then presses it.
+    Future<TestGesture> pressByRestingMouse(
+      WidgetTester tester,
+      StratumOverlayController controller, {
+      required bool bySemantics,
+    }) async {
+      await tester.pumpWidget(
+        _app(
+          pressed: [],
+          controller: controller,
+          trigger: StratumIconButton(
+            key: _triggerKey,
+            semanticLabel: _name,
+            icon: Icons.edit,
+            onPressed: () {},
+          ),
+        ),
+      );
+      final at = tester.getCenter(_trigger);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: const Offset(600, 500));
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(at);
+      await tester.pump(const Duration(milliseconds: 300));
+      if (bySemantics) {
+        // As the web sends a press while its semantics are on.
+        tester.semantics.tap(find.semantics.byLabel(_name));
+      } else {
+        await mouse.down(at);
+        await tester.pump(const Duration(milliseconds: 80));
+        await mouse.up();
+      }
+      await tester.pump();
+      return mouse;
+    }
+
+    for (final (name, bySemantics) in [
+      ('a semantics tap', true),
+      ('a real pointer', false),
+    ]) {
+      testWidgets('does not open over the menu after $name', (tester) async {
+        final semantics = tester.ensureSemantics();
+        final controller = StratumOverlayController();
+        addTearDown(controller.dispose);
+
+        await pressByRestingMouse(tester, controller, bySemantics: bySemantics);
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(controller.isOpen, isTrue);
+        expect(OverlayRegistry.instance.isSkipWindowOpen, isFalse);
+        semantics.dispose();
+      });
+    }
+
+    /// A mouse that has rested on [target] for less than the hover delay.
+    Future<TestGesture> rest(WidgetTester tester, Finder target) async {
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: const Offset(600, 500));
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(target));
+      await tester.pump(const Duration(milliseconds: 300));
+      return mouse;
+    }
+
+    for (final (name, insideTooltip) in [
+      ('of the button', false),
+      ('around the menu', true),
+    ]) {
+      testWidgets('that waits $name is dropped as code opens the menu', (
+        tester,
+      ) async {
+        final controller = StratumOverlayController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _app(
+            pressed: [],
+            controller: controller,
+            insideTooltip: insideTooltip,
+            trigger: insideTooltip
+                ? null
+                : StratumIconButton(
+                    key: _triggerKey,
+                    semanticLabel: _name,
+                    icon: Icons.edit,
+                    onPressed: () {},
+                  ),
+          ),
+        );
+        await rest(tester, _trigger);
+        controller.open();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(controller.isOpen, isTrue);
+        expect(find.byType(StratumSimpleTooltip), findsNothing);
+      });
+    }
+
+    testWidgets('comes back on a new hover once the menu closed', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      final mouse = await pressByRestingMouse(
+        tester,
+        controller,
+        bySemantics: true,
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await mouse.moveTo(const Offset(600, 500));
+      // A press outside gives no focus back, which would show the name.
+      await tester.tapAt(const Offset(600, 500));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(controller.isOpen, isFalse);
+      expect(find.byType(StratumSimpleTooltip), findsNothing);
+
+      await mouse.moveTo(tester.getCenter(_trigger));
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.byType(StratumSimpleTooltip), findsOneWidget);
+      semantics.dispose();
+    });
+
+    Widget page(Widget child) => MaterialApp(
+      home: StratumThemeApplication(
+        themes: defaultThemeSet,
+        themeMode: ThemeMode.light,
+        child: Align(alignment: Alignment.topLeft, child: child),
+      ),
+    );
+
+    Widget button(String name) => StratumIconButton(
+      semanticLabel: name,
+      icon: Icons.edit,
+      onPressed: () {},
+    );
+
+    Finder shown(String name) => find.descendant(
+      of: find.byType(StratumSimpleTooltip),
+      matching: find.text(name),
+    );
+
+    testWidgets("of a button inside an open popover's trigger still opens", (
+      tester,
+    ) async {
+      final popover = StratumOverlayController();
+      addTearDown(popover.dispose);
+      await tester.pumpWidget(
+        page(
+          StratumPopoverContainer(
+            controller: popover,
+            triggerLabel: 'Card',
+            popover: const StratumPopover(title: 'About'),
+            child: button('More'),
+          ),
+        ),
+      );
+      popover.open();
+      await tester.pumpAndSettle();
+
+      await rest(tester, find.byType(StratumIconButton));
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(popover.isOpen, isTrue);
+      expect(shown('More'), findsOneWidget);
+    });
+
+    testWidgets('around a toolbar still opens beside an open menu in it', (
+      tester,
+    ) async {
+      final menu = StratumOverlayController();
+      addTearDown(menu.dispose);
+      await tester.pumpWidget(
+        page(
+          StratumSimpleTooltipContainer(
+            triggerLabel: 'Toolbar',
+            text: 'Text tools',
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                StratumPopupMenu(
+                  triggerLabel: _name,
+                  items: _items([]),
+                  controller: menu,
+                  child: _glyph(),
+                ),
+                const SizedBox(width: 400, height: 48, key: _afterKey),
+              ],
+            ),
+          ),
+        ),
+      );
+      menu.open();
+      await tester.pumpAndSettle();
+
+      await rest(tester, find.byKey(_afterKey));
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(menu.isOpen, isTrue);
+      expect(shown('Text tools'), findsOneWidget);
+    });
+
+    testWidgets('that waits stays for a panel that keeps the name, as the '
+        'volume slider does', (tester) async {
+      final panel = StratumOverlayController();
+      addTearDown(panel.dispose);
+      await tester.pumpWidget(
+        page(
+          AnchoredOverlay(
+            controller: panel,
+            kind: OverlayKind.popover,
+            side: StratumOverlaySide.end,
+            keepsTriggerTooltip: true,
+            overlayBuilder: (context, side, arrowOffset) =>
+                const SizedBox.square(dimension: 40),
+            child: button('Mute'),
+          ),
+        ),
+      );
+      await rest(tester, find.byType(StratumIconButton));
+      panel.open();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(panel.isOpen, isTrue);
+      expect(shown('Mute'), findsOneWidget);
+    });
+
+    testWidgets('that waits is not dropped by another tooltip that opens', (
+      tester,
+    ) async {
+      final other = StratumOverlayController();
+      addTearDown(other.dispose);
+      await tester.pumpWidget(
+        page(
+          Row(
+            children: [
+              button('Waits'),
+              StratumSimpleTooltipContainer(
+                controller: other,
+                triggerLabel: 'Other',
+                text: 'Other hint',
+                child: _glyph(),
+              ),
+            ],
+          ),
+        ),
+      );
+      await rest(tester, find.byType(StratumIconButton));
+      other.open();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(shown('Waits'), findsOneWidget);
+    });
   });
 }
