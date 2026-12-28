@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/clipped_media_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -155,7 +156,9 @@ class MediaPreviewSurface extends StatelessWidget {
     final theme = StratumTheme.of(context);
     final tint = _tint(context, theme);
     final name = fileName;
-    final radius = BorderRadius.circular(theme.radius.md);
+    final radius = ClippedMediaScope.isOn(context)
+        ? BorderRadius.zero
+        : BorderRadius.circular(theme.radius.md);
     final surface = theme.color.background.defaults.surfaceLight;
     final showsName = name != null && !_isBusy && !isFailed;
     final content = _content(context, theme, radius);

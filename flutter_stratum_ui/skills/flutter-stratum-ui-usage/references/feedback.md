@@ -1436,7 +1436,8 @@ always has a backdrop. A promotion that can wait goes in the page as a card, whi
 - **Texts and slots** — `title:` and `description:` must not be empty; a debug build asserts. `content:` draws below
   the description. Pass at most one of `icon:` (drawn in the brand circle in place of the lightbulb), `illustration:`,
   and `media:` (an image or a video; a `StratumMediaPreview` for one that opens in the media viewer). A screen reader
-  skips the icon and the illustration.
+  skips the icon and the illustration. A Stratum picture in `media:` has square corners there, so only the modal's own
+  are round; a `borderRadius` in its `customStyle` wins.
 - **Position** — `position:` (`StratumMarketingModalPosition`): `start` (default), `end`, or `top`; start and end
   follow the text direction. A sheet draws the graphic on top whatever it says, with `media` at its top edge under the
   handle.

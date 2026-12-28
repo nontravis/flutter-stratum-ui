@@ -15,6 +15,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/st
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_close_button/stratum_modal_close_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
@@ -24,6 +26,7 @@ import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/illustration/illustration_tint.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/video/video.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/marketing_modal/marketing_modal.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal_parts/modal_action_row.dart';
@@ -612,6 +615,11 @@ void main() {
       for (final media in const <Widget>[
         StratumImage(image: null, semanticLabel: 'Art'),
         StratumVideo(semanticLabel: 'Tour'),
+        StratumMediaPreview(
+          item: MediaViewerItem.file(
+            MediaViewerFile.path('tour.pdf', name: 'tour.pdf'),
+          ),
+        ),
       ]) {
         await tester.pumpWidget(
           themedHost(

@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- Look change: a `StratumImage` or `StratumVideo` in `StratumMarketingModal.media` draws square corners, so it fills its
-  side and only the modal's own corners are round. A `borderRadius` in its `customStyle` still applies.
+- Look change: a `StratumImage`, `StratumVideo`, or `StratumMediaPreview` in `StratumMarketingModal.media` draws square
+  corners, so it fills its side and only the modal's own corners are round. A `borderRadius` in its `customStyle` still
+  applies.
 - New `showMarketingModal`: opens a `StratumMarketingModal` over the page, always with a backdrop, as a centered modal, a
   floating sheet, or a bottom sheet, as `showAutoModal` picks. Focus starts on a button, never on the text input. A
   screen reader reads a dialog named by the title and the description. A sheet draws the graphic on top, with media at

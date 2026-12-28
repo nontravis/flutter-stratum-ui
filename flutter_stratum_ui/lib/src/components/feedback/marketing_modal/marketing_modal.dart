@@ -132,8 +132,9 @@ class StratumMarketingModal extends StratumStatefulWidget {
 
   /// An image or a video, spanning a side or the top of the modal.
   ///
-  /// A `StratumImage` or `StratumVideo` here has square corners, so only the
-  /// modal's own are round, unless its style sets a radius.
+  /// A `StratumImage`, `StratumVideo`, or `StratumMediaPreview` here has
+  /// square corners, so only the modal's own are round, unless its style sets
+  /// a radius.
   final Widget? media;
 
   /// Where the graphic sits; start and end follow the text direction. A sheet
