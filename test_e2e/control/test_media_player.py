@@ -327,6 +327,8 @@ def _held(driver: Any, platform: str, *, sideways: bool) -> Iterator[None]:
             driver.orientation = "PORTRAIT"
         return
     serial = driver.capabilities["udid"]
+    # From the home screen: a Galaxy puts the rotation back to 0 as the fixture's cold start stops an app in front.
+    adb(serial, "shell", "input", "keyevent", "KEYCODE_HOME")
     with (
         _setting(serial, "system", ACCELEROMETER_KEY, "0"),
         _setting(serial, "system", USER_ROTATION_KEY, "1" if sideways else "0"),
