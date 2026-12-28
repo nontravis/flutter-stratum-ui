@@ -32,13 +32,29 @@ part 'unsaved_changes_guard.stories.usage.g.dart';
 
 @UsageExample.setup()
 Widget _example() {
-  // Keep the controller in your page's State and dispose of it there.
+  // Keep these in your page's State, and dispose of the controller there.
   final changes = UnsavedChangesController();
+  var savedName = '';
+  var name = savedName;
   return UnsavedChangesGuard(
     controller: changes,
-    child: StratumTextInput(
-      label: 'Name',
-      onChanged: (_) => changes.hasUnsavedChanges = true,
+    child: ColumnLayout(
+      children: [
+        StratumTextInput(
+          label: 'Name',
+          onChanged: (text) {
+            name = text;
+            changes.hasUnsavedChanges = name != savedName;
+          },
+        ),
+        StratumButton(
+          label: 'Save',
+          onPressed: () {
+            savedName = name;
+            changes.hasUnsavedChanges = false;
+          },
+        ),
+      ],
     ),
   );
 }
@@ -47,8 +63,9 @@ const _docs = CatalogDocs(
   figma: null,
   usage: _$usage,
   dos: [
-    'Wrap the form or editor page, and set hasUnsavedChanges to true as the '
-        'user edits and to false once your app saved.',
+    'Wrap the form or editor page. On each edit and after each save, set '
+        'hasUnsavedChanges to whether the values differ from the last saved '
+        'ones, so a value typed back is no change.',
     'Keep the UnsavedChangesController in the page State, and dispose of it.',
   ],
   donts: [
@@ -174,7 +191,8 @@ final class _AlertTexts {
 /// their own form page, which owns the controller it uses.
 final _idleChanges = UnsavedChangesController();
 
-/// A guarded form: fields that make changes unsaved, a way out, and Save.
+/// A guarded form: fields that are unsaved while one differs from its saved
+/// text, a way out, and Save.
 class _GuardedForm extends StatefulWidget {
   const _GuardedForm({
     required this.texts,
@@ -200,10 +218,26 @@ class _GuardedForm extends StatefulWidget {
 class _GuardedFormState extends State<_GuardedForm> {
   final _changes = UnsavedChangesController();
 
+  /// The text of each field typed in so far; a field not in it is empty.
+  final Map<SampleText, String> _texts = {};
+  Map<SampleText, String> _savedTexts = const {};
+
   @override
   void dispose() {
     _changes.dispose();
     super.dispose();
+  }
+
+  void _type(SampleText field, String text) {
+    _texts[field] = text;
+    _changes.hasUnsavedChanges = _texts.entries.any(
+      (typed) => typed.value != (_savedTexts[typed.key] ?? ''),
+    );
+  }
+
+  void _saveTexts() {
+    _savedTexts = {..._texts};
+    _changes.hasUnsavedChanges = false;
   }
 
   @override
@@ -249,7 +283,7 @@ class _GuardedFormState extends State<_GuardedForm> {
       for (final field in widget.texts.fields)
         StratumTextInput(
           label: field.of(context),
-          onChanged: (_) => _changes.hasUnsavedChanges = true,
+          onChanged: (text) => _type(field, text),
         ),
       ?widget.extra,
       ListenableBuilder(
@@ -257,10 +291,7 @@ class _GuardedFormState extends State<_GuardedForm> {
         builder: (context, _) =>
             Text((_changes.hasUnsavedChanges ? _unsaved : _saved).of(context)),
       ),
-      StratumButton(
-        label: _save.of(context),
-        onPressed: () => _changes.hasUnsavedChanges = false,
-      ),
+      StratumButton(label: _save.of(context), onPressed: _saveTexts),
       if (widget.modal)
         StratumButton(
           label: _close.of(context),

@@ -22,6 +22,22 @@ const _noPersonal = PersonalAnswers(
   phone: '',
 );
 
+/// The answers a save writes; the password is none of them.
+class _Answers {
+  const _Answers(this.interests, this.personal);
+
+  final InterestAnswers interests;
+  final PersonalAnswers personal;
+
+  bool isSameAs(_Answers other) =>
+      setEquals(interests.topics, other.interests.topics) &&
+      interests.shirtSize == other.interests.shirtSize &&
+      personal.fullName == other.personal.fullName &&
+      personal.nationalId == other.personal.nationalId &&
+      personal.address == other.personal.address &&
+      personal.phone == other.personal.phone;
+}
+
 enum MembershipStep { interests, personal, contact, confirm }
 
 enum DraftSaveStatus { idle, saving, saved, failed }
@@ -63,8 +79,9 @@ class MembershipFlow extends ChangeNotifier {
   /// Discarded draft ids by account that the device could not store.
   final Map<String, Set<String>> _unmarked = {};
 
-  int _edits = 0;
-  int _savedEdits = 0;
+  /// The last saved answers. Null from the start of a save until one succeeds:
+  /// a save that failed may still have reached the server.
+  _Answers? _savedAnswers = const _Answers(_noInterests, _noPersonal);
 
   /// Counts the drops of the answers; a save asked for before one is void.
   int _drops = 0;
@@ -319,8 +336,11 @@ class MembershipFlow extends ChangeNotifier {
 
   // MARK: - Private Methods
 
+  _Answers get _answers => _Answers(_interests, _personal);
+
+  bool get _isSaved => _savedAnswers?.isSameAs(_answers) ?? false;
+
   void _edited() {
-    _edits++;
     _saveTimer?.cancel();
     _saveTimer = Timer(_saveDelay, saveNow);
     _changed();
@@ -328,7 +348,7 @@ class MembershipFlow extends ChangeNotifier {
 
   void _changed() {
     if (_isDisposed) return;
-    unsavedChanges.hasUnsavedChanges = _savedEdits < _edits;
+    unsavedChanges.hasUnsavedChanges = !_isSaved;
     notifyListeners();
   }
 
@@ -346,10 +366,10 @@ class MembershipFlow extends ChangeNotifier {
     _saveTimer?.cancel();
     _drops++;
     _waitingSave = null;
-    _savedEdits = _edits;
     _draftId = null;
     _interests = _noInterests;
     _personal = _noPersonal;
+    _savedAnswers = _answers;
     _saveStatus = DraftSaveStatus.idle;
     _hasDraft = false;
     _isOnServer = false;
@@ -430,6 +450,7 @@ class MembershipFlow extends ChangeNotifier {
       _draftId = sent?.draftId ?? draft?.draftId;
       _interests = draft?.interests ?? _noInterests;
       _personal = sent?.answers ?? _noPersonal;
+      _savedAnswers = _answers;
       _isOnServer = sent != null;
       _hasDraft = draft != null || sent != null;
       _isLoaded = true;
@@ -482,15 +503,16 @@ class MembershipFlow extends ChangeNotifier {
 
   /// Writes the newest answers until none is unsaved or a drop voids it.
   Future<void> _save(int drops) async {
-    if (drops != _drops || _savedEdits == _edits) return;
+    if (drops != _drops || _isSaved) return;
     try {
-      while (drops == _drops && _savedEdits < _edits) {
+      while (drops == _drops && !_isSaved) {
+        final answers = _answers;
+        _savedAnswers = null;
         _saveStatus = DraftSaveStatus.saving;
         _changed();
-        final edit = _edits;
-        await _write(drops);
+        await _write(answers, drops);
         if (drops != _drops) return;
-        _savedEdits = edit;
+        _savedAnswers = answers;
       }
       _saveStatus = DraftSaveStatus.saved;
     } on DraftClosed {
@@ -504,17 +526,17 @@ class MembershipFlow extends ChangeNotifier {
     _changed();
   }
 
-  Future<void> _write(int drops) async {
+  Future<void> _write(_Answers answers, int drops) async {
     final accountId = _accountId!;
     final draftId = _draftId ??= newDraftId();
-    final personal = _personal;
+    final personal = answers.personal;
     final savedAt = _now();
     final isStored = await _device.write(
       DeviceDraft(
         draftId: draftId,
         accountId: accountId,
         savedAt: savedAt,
-        interests: _interests,
+        interests: answers.interests,
       ),
     );
     if (drops != _drops) return;
