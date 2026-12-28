@@ -16,6 +16,13 @@ const int _digitCount = 10;
 @internal
 const String numberTextAbout = '~';
 
+/// Takes no width and draws nothing.
+@internal
+const String numberTextLeftToRightMark = '\u200E';
+
+const String _leftToRightIsolate = '\u2066';
+const String _popIsolate = '\u2069';
+
 @internal
 const String numberTextRangeDash = ' - ';
 
@@ -221,15 +228,6 @@ NumberTextPhrase numberTextOf({
     return NumberTextPhrase(shown: numberTextMissing, read: words.noData);
   }
 
-  String shownEnd(NumberTextParts parts) => [
-    parts.sign,
-    ?prefix,
-    parts.number,
-    parts.decimal,
-    parts.compactUnit,
-    if (suffix != null && showSuffixSpace) ' ',
-    ?suffix,
-  ].join();
   List<String> readEnd(NumberTextParts parts, NumberTextParts? full) {
     final showsMoreThanFull = parts.direction != 0 && full?.direction == 0;
     final read = showsMoreThanFull ? parts : full ?? parts;
@@ -241,11 +239,14 @@ NumberTextPhrase numberTextOf({
 
   final unit = suffix ?? prefix ?? '';
   return NumberTextPhrase(
-    shown: [
-      if (isApproximate) numberTextAbout,
-      shownEnd(from),
-      if (to != null) ...[numberTextRangeDash, shownEnd(to)],
-    ].join(),
+    shown: _shownPieces(
+      from,
+      to,
+      isApproximate: isApproximate,
+      prefix: prefix,
+      suffix: suffix,
+      showSuffixSpace: showSuffixSpace,
+    ).join(),
     read: [
       if (isApproximate) words.about,
       ...readEnd(from, fullFrom),
@@ -253,6 +254,81 @@ NumberTextPhrase numberTextOf({
       unitLabel ?? (unit == _percentSign ? words.percent : unit),
     ].where((word) => word.isNotEmpty).join(' '),
   );
+}
+
+/// The full text of compact ends for their tooltip, or null when the ends
+/// shown dropped no digit other than 0.
+///
+/// An end that shows more than its full form keeps what it shows. Text with
+/// right-to-left letters or digits is marked to keep its parts in order.
+@internal
+String? numberTextFullShownOf({
+  required NumberTextParts from,
+  required NumberTextParts fullFrom,
+  required Locale locale,
+  NumberTextParts? to,
+  NumberTextParts? fullTo,
+  bool isApproximate = false,
+  String? prefix,
+  String? suffix,
+  bool showSuffixSpace = false,
+}) {
+  final symbols = NumberFormat.decimalPattern(_numberTagOf(locale)).symbols;
+  bool hasDropped(NumberTextParts shown, NumberTextParts full) {
+    final decimals = full.decimal.replaceFirst(
+      RegExp('${symbols.ZERO_DIGIT}+\$'),
+      '',
+    );
+    final kept = decimals == symbols.DECIMAL_SEP ? '' : decimals;
+    String ungrouped(String text) => text.replaceAll(symbols.GROUP_SEP, '');
+    return !ungrouped(_digitsOf(shown))
+        .startsWith(ungrouped('${full.number}$kept'));
+  }
+
+  final isCut =
+      hasDropped(from, fullFrom) ||
+      (to != null && fullTo != null && hasDropped(to, fullTo));
+  if (!isCut) return null;
+  NumberTextParts written(NumberTextParts shown, NumberTextParts full) =>
+      shown.direction != 0 && full.direction == 0 ? shown : full;
+  final pieces = _shownPieces(
+    written(from, fullFrom),
+    to == null || fullTo == null ? null : written(to, fullTo),
+    isApproximate: isApproximate,
+    prefix: prefix,
+    suffix: suffix,
+    showSuffixSpace: showSuffixSpace,
+  );
+  final text = pieces.join();
+  if (!Bidi.hasAnyRtl(text)) return text;
+  // The tooltip takes the direction around it, so the text carries its own.
+  final ordered = pieces.join(numberTextLeftToRightMark);
+  return '$_leftToRightIsolate$ordered$_popIsolate';
+}
+
+/// The pieces of the text shown, in reading order.
+List<String> _shownPieces(
+  NumberTextParts from,
+  NumberTextParts? to, {
+  required bool isApproximate,
+  required String? prefix,
+  required String? suffix,
+  required bool showSuffixSpace,
+}) {
+  List<String> piecesOf(NumberTextParts parts) => [
+    parts.sign,
+    ?prefix,
+    parts.number,
+    parts.decimal,
+    parts.compactUnit,
+    if (suffix != null && showSuffixSpace) ' ',
+    ?suffix,
+  ];
+  return [
+    if (isApproximate) numberTextAbout,
+    ...piecesOf(from),
+    if (to != null) ...[numberTextRangeDash, ...piecesOf(to)],
+  ].where((piece) => piece.isNotEmpty).toList();
 }
 
 /// The number-data tag of [locale]: its own, else its language's, else

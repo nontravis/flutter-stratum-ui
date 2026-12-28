@@ -12,6 +12,7 @@ import 'package:flutter_stratum_ui/src/components/display/text_and_number/number
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text_spans.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/shrink_to_width.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/overflow_tooltip.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -29,7 +30,8 @@ const String _emptyTextMessage =
 /// [StratumNumberText.range] shows two ends with a dash. A missing value
 /// shows "--". A number that shows as zero takes the primary color and no
 /// arrow. A number wider than its place shrinks to fit. [loading] shows a
-/// skeleton and wins over [isHidden], which wins over a missing value.
+/// skeleton and wins over [isHidden], which wins over a missing value. A
+/// compact number that dropped a digit shows its full form in a tooltip.
 ///
 /// ## Use when
 ///
@@ -47,7 +49,8 @@ const String _emptyTextMessage =
 ///   reads in full, and a hidden one reads "Amount hidden" alone
 /// - A positive or negative color needs a sign or an arrow beside it: a debug
 ///   build stops without one
-/// - Takes no focus and no tap
+/// - Takes no focus and no tap; the full-number tooltip opens on a pointer
+///   rest, a long press, or the focus of the control around the number
 class StratumNumberText extends StratumStatelessWidget {
   /// Writes [value] for the locale; null, NaN, and infinity show no data.
   const new(
@@ -331,10 +334,31 @@ class StratumNumberText extends StratumStatelessWidget {
       'sign nor an arrow, so color is the only cue. Show the sign, turn '
       'showTrend on, or use another color.',
     );
+    final fullFrom = _fullParts(value, locale);
+    final fullTo = _fullParts(rangeEnd, locale);
     return _box(
       context,
-      label: semanticsLabel ?? _reading(locale, from, to),
-      builder: (context) => _line(context, ends, shownColor),
+      label: semanticsLabel ?? _reading(locale, from, to, fullFrom, fullTo),
+      builder: (context) {
+        final line = _line(context, ends, shownColor);
+        if (!isCompact || ends.isEmpty || fullFrom == null) return line;
+        final full = numberTextFullShownOf(
+          from: ends.first,
+          fullFrom: fullFrom,
+          to: ends.elementAtOrNull(1),
+          fullTo: fullTo,
+          locale: locale,
+          isApproximate: isApproximate,
+          prefix: prefix,
+          suffix: suffix,
+          showSuffixSpace: showSuffixSpace,
+        );
+        return OverflowTooltip(
+          text: full ?? '',
+          isCut: full != null,
+          child: line,
+        );
+      },
     );
   }
 
@@ -453,34 +477,40 @@ class StratumNumberText extends StratumStatelessWidget {
         ),
       };
 
-  String _reading(Locale locale, NumberTextParts? from, NumberTextParts? to) {
-    NumberTextParts? full(num? value) =>
-        isCompact ? _valueParts(value, locale, isCompact: false) : null;
-    return numberTextOf(
-      from: from,
-      to: to,
-      isRange: _isRange,
-      fullFrom: full(value),
-      fullTo: full(rangeEnd),
-      words: numberTextWordsOf(
-        locale,
-        minus: minusLabel,
-        plus: plusLabel,
-        up: upLabel,
-        down: downLabel,
-        about: aboutLabel,
-        percent: percentLabel,
-        range: rangeLabel,
-        noData: noDataLabel,
-      ),
-      isApproximate: isApproximate,
-      readsTrend: showTrend,
-      prefix: prefix,
-      suffix: suffix,
-      showSuffixSpace: showSuffixSpace,
-      unitLabel: unitLabel,
-    ).read;
-  }
+  /// What a compact number reads and shows in its tooltip.
+  NumberTextParts? _fullParts(num? value, Locale locale) =>
+      isCompact ? _valueParts(value, locale, isCompact: false) : null;
+
+  String _reading(
+    Locale locale,
+    NumberTextParts? from,
+    NumberTextParts? to,
+    NumberTextParts? fullFrom,
+    NumberTextParts? fullTo,
+  ) => numberTextOf(
+    from: from,
+    to: to,
+    isRange: _isRange,
+    fullFrom: fullFrom,
+    fullTo: fullTo,
+    words: numberTextWordsOf(
+      locale,
+      minus: minusLabel,
+      plus: plusLabel,
+      up: upLabel,
+      down: downLabel,
+      about: aboutLabel,
+      percent: percentLabel,
+      range: rangeLabel,
+      noData: noDataLabel,
+    ),
+    isApproximate: isApproximate,
+    readsTrend: showTrend,
+    prefix: prefix,
+    suffix: suffix,
+    showSuffixSpace: showSuffixSpace,
+    unitLabel: unitLabel,
+  ).read;
 }
 
 /// Gives [child], which draws no text, the baseline of the number it stands

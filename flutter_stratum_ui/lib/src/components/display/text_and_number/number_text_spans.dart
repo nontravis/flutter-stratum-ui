@@ -23,9 +23,6 @@ const NumberTextParts _loadingParts = NumberTextParts(
   isZero: false,
 );
 
-/// Takes no width and draws nothing.
-const String _leftToRightMark = '\u200E';
-
 /// The number type at [fontSize], in the color of the digits, with every
 /// digit as wide as the next.
 @internal
@@ -204,7 +201,10 @@ NumberTextSample numberTextLoadingSample(
 List<InlineSpan> _inReadingOrder(List<InlineSpan> parts) {
   if (!Bidi.hasAnyRtl(TextSpan(children: parts).toPlainText())) return parts;
   return [
-    for (final part in parts) ...[part, const TextSpan(text: _leftToRightMark)],
+    for (final part in parts) ...[
+      part,
+      const TextSpan(text: numberTextLeftToRightMark),
+    ],
   ];
 }
 

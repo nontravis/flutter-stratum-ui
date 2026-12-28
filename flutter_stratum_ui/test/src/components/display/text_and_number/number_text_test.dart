@@ -1,13 +1,20 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart'
+    show LogicalKeyboardKey, SystemMouseCursors;
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_sign.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_sign_display.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_text_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_type.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -16,8 +23,10 @@ import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../chart_graph/chart_painted_text.dart';
 
@@ -215,6 +224,37 @@ double _paintedBaseline(RenderParagraph paragraph) => paragraph
 
 int _semanticsNodeCount(WidgetTester tester) =>
     find.semantics.byPredicate((_) => true).evaluate().length;
+
+Finder get _bubble => find.byType(StratumSimpleTooltip);
+
+/// The text the open tooltip draws.
+String _bubbleText(WidgetTester tester) =>
+    tester.widget<StratumSimpleTooltip>(_bubble).text!;
+
+/// Rests a mouse on the number until a tooltip is due.
+Future<TestGesture> _rest(WidgetTester tester) async {
+  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await mouse.addPointer(location: Offset.zero);
+  addTearDown(mouse.removePointer);
+  await mouse.moveTo(tester.getCenter(_subject));
+  await tester.pump(tooltipHoverDelay);
+  await tester.pump();
+  return mouse;
+}
+
+/// Where [part] of the open tooltip's text is drawn.
+Rect _bubbleRect(WidgetTester tester, String part) {
+  final paragraph = tester.renderObject<RenderParagraph>(
+    find.descendant(of: _bubble, matching: find.byType(RichText)),
+  );
+  final start = paragraph.text.toPlainText().indexOf(part);
+  return paragraph
+      .getBoxesForSelection(
+        TextSelection(baseOffset: start, extentOffset: start + part.length),
+      )
+      .map((box) => box.toRect())
+      .reduce((a, b) => a.expandToInclude(b));
+}
 
 void main() {
   group('the look', () {
@@ -1261,6 +1301,259 @@ void main() {
         _paintedBaseline(tester.renderObject<RenderParagraph>(_line)),
         closeTo(_paintedBaseline(beside), 0.5),
       );
+    });
+  });
+
+  group('a compact number', () {
+    const price = StratumNumberText(1234, isCompact: true, prefix: '฿');
+    const full = '฿1,234.00';
+
+    testWidgets('a compact number shows its full form on a mouse rest', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(price));
+      expect(_bubble, findsNothing);
+
+      await _rest(tester);
+
+      expect(_bubbleText(tester), full);
+    });
+
+    testWidgets('pointer and drag: a touch long press shows the full number', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(price));
+
+      await tester.longPress(_subject);
+      await tester.pump();
+
+      expect(_bubbleText(tester), full);
+      await tester.pumpAndSettle(tooltipTouchHold);
+    });
+
+    testWidgets('keyboard and focus: the focus of a pressable row around it '
+        'shows the full number', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          Shortcuts(
+            shortcuts: WidgetsApp.defaultShortcuts,
+            child: Actions(
+              actions: WidgetsApp.defaultActions,
+              child: FocusScope(
+                autofocus: true,
+                child: ContainerLayout(
+                  interaction: Interaction(onTap: () {}),
+                  child: price,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.pump();
+
+      expect(_bubbleText(tester), full);
+    });
+
+    testWidgets('keyboard and focus: a compact number adds no Tab stop', (
+      tester,
+    ) async {
+      final before = FocusNode();
+      final after = FocusNode();
+      addTearDown(before.dispose);
+      addTearDown(after.dispose);
+      await tester.pumpWidget(
+        themedHost(
+          Shortcuts(
+            shortcuts: WidgetsApp.defaultShortcuts,
+            child: Actions(
+              actions: WidgetsApp.defaultActions,
+              child: FocusScope(
+                autofocus: true,
+                child: RowLayout(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Focus(
+                      focusNode: before,
+                      autofocus: true,
+                      child: const SizedBox.square(dimension: 10),
+                    ),
+                    price,
+                    Focus(
+                      focusNode: after,
+                      child: const SizedBox.square(dimension: 10),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(before.hasPrimaryFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+
+      expect(after.hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('mouse cursor: a compact number keeps the arrow', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(price));
+
+      expect(
+        await cursorAt(tester, tester.getCenter(_subject)),
+        SystemMouseCursors.basic,
+      );
+    });
+
+    testWidgets('screen reader: the full number is heard once with its '
+        'tooltip open', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(themedHost(price));
+      await _rest(tester);
+      expect(_bubble, findsOneWidget);
+
+      final heard = find.semantics.byPredicate(
+        (node) => node.toString().contains('1,234'),
+      );
+      expect(heard, findsOne);
+      handle.dispose();
+    });
+
+    for (final (name, number) in [
+      ('only zeros', const StratumNumberText(950, isCompact: true)),
+      (
+        'a zero after a decimal',
+        const StratumNumberText(950.5, isCompact: true),
+      ),
+      (
+        'nothing, as the full form shows fewer decimals',
+        const StratumNumberText(950.3, isCompact: true, decimals: 0),
+      ),
+      (
+        'a group mark alone, in a language whose compact thousand has no unit',
+        _inLocale('de', const StratumNumberText(1000, isCompact: true)),
+      ),
+    ]) {
+      testWidgets('a compact number that lost $name opens no tooltip', (
+        tester,
+      ) async {
+        await tester.pumpWidget(themedHost(number));
+
+        await _rest(tester);
+
+        expect(_bubble, findsNothing);
+      });
+    }
+
+    testWidgets('a compact number that dropped a digit other than 0 opens its '
+        'full form', (tester) async {
+      await tester.pumpWidget(
+        themedHost(const StratumNumberText(950.25, isCompact: true)),
+      );
+
+      await _rest(tester);
+
+      expect(_bubbleText(tester), '950.25');
+    });
+
+    testWidgets('a unit before the digits counts as a unit', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _inLocale('sw', const StratumNumberText(1000, isCompact: true)),
+        ),
+      );
+
+      await _rest(tester);
+
+      expect(_bubbleText(tester), '1,000.00');
+    });
+
+    testWidgets('a compact range shows both full ends', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          const StratumNumberText.range(
+            950,
+            5678,
+            isCompact: true,
+            prefix: '฿',
+          ),
+        ),
+      );
+
+      await _rest(tester);
+
+      expect(_bubbleText(tester), '฿950.00 - ฿5,678.00');
+    });
+
+    testWidgets('right-to-left digits and letters keep their order in the '
+        'tooltip', (tester) async {
+      // One letter, so the range stays on one line of the bubble.
+      const currency = 'ر';
+      final format = NumberFormat.decimalPatternDigits(
+        locale: 'ar_EG',
+        decimalDigits: 0,
+      );
+      await tester.pumpWidget(
+        themedHost(
+          _inLocale(
+            'ar',
+            country: 'EG',
+            const Directionality(
+              textDirection: TextDirection.rtl,
+              child: StratumNumberText.range(
+                1234,
+                5678,
+                isCompact: true,
+                decimals: 0,
+                prefix: currency,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await _rest(tester);
+
+      final from = _bubbleRect(tester, format.format(1234));
+      final to = _bubbleRect(tester, format.format(5678));
+      expect(to.top, from.top);
+      expect(from.right, lessThanOrEqualTo(to.left));
+      expect(_bubbleRect(tester, currency).right, lessThanOrEqualTo(from.left));
+    });
+
+    testWidgets('hiding a number closes its open tooltip at once', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(price));
+      final mouse = await _rest(tester);
+      expect(_bubble, findsOneWidget);
+
+      await tester.pumpWidget(
+        themedHost(
+          const StratumNumberText(
+            1234,
+            isCompact: true,
+            prefix: '฿',
+            isHidden: true,
+          ),
+        ),
+      );
+      expect(_bubble, findsNothing);
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pump(tooltipHoverDelay);
+      await mouse.moveTo(tester.getCenter(_subject));
+      await tester.pump(tooltipHoverDelay);
+      await tester.pump();
+      expect(_bubble, findsNothing);
     });
   });
 
