@@ -200,6 +200,8 @@ class AddressTextBody extends StatefulWidget {
     this.copyLabel,
     this.copiedLabel,
     this.copyFailedLabel,
+    this.isForcedHovered = false,
+    this.isForcedRefused = false,
     this.style = const WidgetStyle(),
     this.onCopied,
     this.onCopyFailed,
@@ -217,6 +219,14 @@ class AddressTextBody extends StatefulWidget {
   final String? copyLabel;
   final String? copiedLabel;
   final String? copyFailedLabel;
+
+  /// Draws the look under a mouse, for a picture of it with no pointer there.
+  final bool isForcedHovered;
+
+  /// Shows the look of a refused copy from the first frame, for a picture of it
+  /// with a clipboard that refuses nothing.
+  final bool isForcedRefused;
+
   final VoidCallback? onCopied;
   final ValueChanged<Object>? onCopyFailed;
   final WidgetStyle style;
@@ -256,6 +266,13 @@ class _AddressTextBodyState extends State<AddressTextBody> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _cut = null;
+    if (widget.isForcedRefused && _lastCopy == 0) {
+      _notice = OverflowNotice(
+        text:
+            widget.copyFailedLabel ?? builtInLabelsOf(context).copyFailedLabel,
+        serial: _lastCopy,
+      );
+    }
   }
 
   @override
@@ -291,7 +308,9 @@ class _AddressTextBodyState extends State<AddressTextBody> {
   /// With no mouse, a tap on the code copies, so the button takes no place.
   bool get _hasButtonPlace =>
       widget.showCopyButton &&
-      (_mouseTracker.mouseIsConnected || _isButtonAlone);
+      (_mouseTracker.mouseIsConnected ||
+          _isButtonAlone ||
+          widget.isForcedHovered);
 
   bool get _hasKeyboardFocus =>
       _focusNode.hasPrimaryFocus && FocusVisibility.instance.value;
@@ -351,8 +370,8 @@ class _AddressTextBodyState extends State<AddressTextBody> {
   Widget build(BuildContext context) {
     if (widget.code.isEmpty) return const SizedBox.shrink();
     final code = _buildCode(context);
-    if (!widget.showCopyButton) {
-      return _buildBox(context, code: code, isHovered: false);
+    if (!widget.showCopyButton || widget.isForcedHovered) {
+      return _buildBox(context, code: code, isHovered: widget.isForcedHovered);
     }
     return HoverBuilder(
       builder: (context, isHovered, code) =>

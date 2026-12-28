@@ -1092,6 +1092,8 @@ end side. The platform's bold text setting draws every part bold.
 
 **Related:** `StratumFile` shortens a file name and keeps its extension.
 
+**Catalog path:** Display / Text and Number / Address text
+
 ## File
 
 **When to use and not:** Show an attachment or a download as a mark beside its name, such as a row in an upload list;

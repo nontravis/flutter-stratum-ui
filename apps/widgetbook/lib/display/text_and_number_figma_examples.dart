@@ -2,11 +2,13 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/address_text/stratum_address_text_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_sign_display.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_text_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/display/text_and_number/address_text.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
@@ -1014,4 +1016,212 @@ const numberTextFigmaExamples = <GalleryExample>[
   (caption: 'A price range', build: _range),
   (caption: 'No data', build: _noData),
   (caption: 'Transactions', build: _transactions),
+];
+
+/// The code of every Figma variant and of the wallet examples.
+const _walletCode = '0x6885f05b7DD75c45812Bb8828c0F3E5592a74123';
+
+/// One variant of the Figma `AddressText` set.
+class _AddressVariant {
+  const _AddressVariant(
+    this.size,
+    this.layout,
+    this.nodeId,
+    this.width, {
+    this.isHovered = false,
+  });
+
+  final FontSize size;
+  final StratumAddressTextLayout layout;
+  final String nodeId;
+
+  /// The variant's frame width.
+  final double width;
+
+  final bool isHovered;
+
+  String get caption =>
+      '📐 size=${size.value.toInt()}, '
+      '⬒ layout=${layout.name.toUpperCase()}, '
+      '🚦 state=${isHovered ? 'HOVERED' : 'NORMAL'} · $nodeId';
+
+  VariantCell cell() => VariantCell(
+    caption: caption,
+    child: FigmaFrame(
+      width: width,
+      // ignore: invalid_use_of_internal_member, no pointer rests on a cell.
+      child: AddressTextBody(
+        _walletCode,
+        layout: layout,
+        fontSize: size,
+        prefix: '0x',
+        showCopyButton: true,
+        isForcedHovered: isHovered,
+      ),
+    ),
+  );
+}
+
+const _addressVariants = <_AddressVariant>[
+  _AddressVariant(
+    FontSize.s16,
+    StratumAddressTextLayout.short,
+    '40002796:62475',
+    134,
+  ),
+  _AddressVariant(
+    FontSize.s16,
+    StratumAddressTextLayout.full,
+    '40002796:62487',
+    427,
+  ),
+  _AddressVariant(
+    FontSize.s16,
+    StratumAddressTextLayout.short,
+    '40002809:493692',
+    134,
+    isHovered: true,
+  ),
+  _AddressVariant(
+    FontSize.s16,
+    StratumAddressTextLayout.full,
+    '40002809:493703',
+    427,
+    isHovered: true,
+  ),
+  _AddressVariant(
+    FontSize.s14,
+    StratumAddressTextLayout.short,
+    '40002796:62499',
+    122,
+  ),
+  _AddressVariant(
+    FontSize.s14,
+    StratumAddressTextLayout.full,
+    '40002796:62511',
+    380,
+  ),
+  _AddressVariant(
+    FontSize.s14,
+    StratumAddressTextLayout.short,
+    '40002809:493714',
+    122,
+    isHovered: true,
+  ),
+  _AddressVariant(
+    FontSize.s14,
+    StratumAddressTextLayout.full,
+    '40002809:493725',
+    380,
+    isHovered: true,
+  ),
+  _AddressVariant(
+    FontSize.s12,
+    StratumAddressTextLayout.short,
+    '40002796:62523',
+    111,
+  ),
+  _AddressVariant(
+    FontSize.s12,
+    StratumAddressTextLayout.full,
+    '40002796:62535',
+    336,
+  ),
+  _AddressVariant(
+    FontSize.s12,
+    StratumAddressTextLayout.short,
+    '40002809:493736',
+    111,
+    isHovered: true,
+  ),
+  _AddressVariant(
+    FontSize.s12,
+    StratumAddressTextLayout.full,
+    '40002809:493747',
+    336,
+    isHovered: true,
+  ),
+  _AddressVariant(
+    FontSize.s10,
+    StratumAddressTextLayout.short,
+    '40002796:62547',
+    98,
+  ),
+  _AddressVariant(
+    FontSize.s10,
+    StratumAddressTextLayout.full,
+    '40002796:62559',
+    286,
+  ),
+  _AddressVariant(
+    FontSize.s10,
+    StratumAddressTextLayout.short,
+    '40002809:493758',
+    98,
+    isHovered: true,
+  ),
+  _AddressVariant(
+    FontSize.s10,
+    StratumAddressTextLayout.full,
+    '40002809:493769',
+    286,
+    isHovered: true,
+  ),
+];
+
+/// One section per size, each with its variants in Figma order.
+List<VariantSection> addressTextVariantSections() => [
+  for (final size in {for (final variant in _addressVariants) variant.size})
+    VariantSection(
+      title: 'size ${size.value.toInt()}',
+      cells: [
+        for (final variant in _addressVariants)
+          if (variant.size == size) variant.cell(),
+      ],
+    ),
+];
+
+const _wallet = SampleText(th: 'กระเป๋าเงิน', en: 'Wallet');
+const _bankAccount = SampleText(th: 'เลขที่บัญชี', en: 'Account number');
+
+Widget _walletWithButton(BuildContext context) => _inColumn(
+  _headline(
+    context,
+    _wallet,
+    const StratumAddressText(
+      _walletCode,
+      fontSize: FontSize.s14,
+      prefix: '0x',
+      showCopyButton: true,
+    ),
+  ),
+);
+
+Widget _walletInFull(BuildContext context) => _inColumn(
+  const StratumAddressText(
+    _walletCode,
+    layout: StratumAddressTextLayout.full,
+    prefix: '0x',
+  ),
+);
+
+Widget _accountToCheck(BuildContext context) => _inColumn(
+  _headline(
+    context,
+    _bankAccount,
+    const StratumAddressText(
+      '123-4-56789-0',
+      layout: StratumAddressTextLayout.full,
+      fontSize: FontSize.s14,
+      startLength: 0,
+      endLength: 6,
+    ),
+  ),
+);
+
+/// The address text examples of the Figma Doc frame, in Figma order.
+const addressTextFigmaExamples = <GalleryExample>[
+  (caption: 'The same address with its button', build: _walletWithButton),
+  (caption: 'A wallet address in full', build: _walletInFull),
+  (caption: 'A bank account to check in full', build: _accountToCheck),
 ];

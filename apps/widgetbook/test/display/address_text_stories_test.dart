@@ -1,0 +1,120 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/display/text_and_number/address_text.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:stratum_ui_widgetbook/display/address_text.stories.dart'
+    as stories;
+import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
+import 'package:stratum_ui_widgetbook/kit/story_set.dart';
+
+import '../support/open_story.dart';
+import '../support/variant_cells.dart';
+
+final _page = stories.StratumAddressTextComponent;
+final _catalog = [_page];
+
+/// How opaque the copy button of [cell] is drawn.
+double _buttonOpacity(WidgetTester tester, Finder cell) => tester
+    .widget<AnimatedOpacity>(
+      find
+          .ancestor(
+            of: find.descendant(
+              of: cell,
+              matching: find.byType(StratumIconButton),
+            ),
+            matching: find.byType(AnimatedOpacity),
+          )
+          // The nearest one is the button's own.
+          .first,
+    )
+    .opacity;
+
+void main() {
+  testWidgets('the Variants story draws one captioned cell per Figma variant', (
+    tester,
+  ) async {
+    final cells = await openFigmaCells(tester, _page);
+
+    expect(cells, hasLength(16));
+    expect({for (final cell in cells) cell.caption}, hasLength(16));
+    expect(
+      cells.first.caption,
+      '📐 size=16, ⬒ layout=SHORT, 🚦 state=NORMAL · 40002796:62475',
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a hovered Variants cell shows its copy button with a mouse '
+      'connected', (tester) async {
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    final cells = await openFigmaCells(tester, _page);
+
+    final rest = cells.firstWhere((cell) => cell.caption.contains('=NORMAL'));
+    final hovered = cells.firstWhere(
+      (cell) => cell.caption.contains('=HOVERED'),
+    );
+    expect(_buttonOpacity(tester, inCell(rest, find.byWidget(rest.child))), 0);
+    expect(
+      _buttonOpacity(tester, inCell(hovered, find.byWidget(hovered.child))),
+      1,
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Example gallery captions the Figma examples in Figma '
+      'order', (tester) async {
+    await openScenario<StratumAddressText>(
+      tester,
+      '${_page.fullPath}/${StoryNames.example}',
+      figmaExamplesScenarioName,
+      catalog: _catalog,
+    );
+
+    expect(
+      [
+        for (final example
+            in tester
+                .widget<ExampleGallery>(find.byType(ExampleGallery))
+                .examples)
+          example.caption,
+      ],
+      [
+        'The same address with its button',
+        'A wallet address in full',
+        'A bank account to check in full',
+      ],
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the High contrast scenario shows a refused copy in words', (
+    tester,
+  ) async {
+    await openAccessibilityScenario<StratumAddressText>(
+      tester,
+      _page,
+      StoryNames.highContrast,
+    );
+
+    expect(find.text('Copy failed'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Playground takes no knob value the component refuses', (
+    tester,
+  ) async {
+    await openStory<StratumAddressText>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'startLength': '-3', 'endLength': '0'},
+      catalog: _catalog,
+    );
+
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+}

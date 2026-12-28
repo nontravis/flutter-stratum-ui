@@ -84,7 +84,7 @@ void main() {
     );
   });
 
-  test('the Text and Number folder lists Number text', () {
+  test('the Text and Number folder lists its pages in order', () {
     final ordered = orderBySection(components);
 
     expect(
@@ -92,7 +92,7 @@ void main() {
         for (final component in ordered)
           if (component.path == CatalogFolder.textAndNumber) component.name,
       ],
-      ['Number text'],
+      ['Number text', 'Address text'],
     );
   });
 
