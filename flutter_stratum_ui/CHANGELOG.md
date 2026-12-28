@@ -425,6 +425,9 @@
 - A mouse click that slips up to 18 px now still presses the control, the link, or the item under it, on the media
   viewer and on a page inside `DragToClose`, a button of an app's own previewer included. A longer drag is a drag, and
   it starts as early as before.
+- A media viewer title too tall for the top bar now scrolls through the bar's padding to both its edges, and a long
+  caption with no strip below it scrolls through the safe area to the edge of the screen, in place of being cut short of
+  them.
 - A disabled link draws its normal look in gray, faded; a disabled `LinkifiedText` grays only its links.
 - A disabled accordion or accordion group fades as one, with no per-part disabled look.
 - Breaking: `StratumLinkTextStyle.disabledColor` is removed; to fade a link without the gray, disable it through a

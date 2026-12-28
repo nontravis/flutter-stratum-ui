@@ -1124,7 +1124,9 @@ class MediaViewerState extends State<MediaViewer>
                 isTop: false,
                 child: MediaViewerBand(
                   child: Padding(
-                    padding: insets,
+                    padding: strip == null
+                        ? insets.copyWith(bottom: 0)
+                        : insets,
                     child: ColumnLayout(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1132,7 +1134,10 @@ class MediaViewerState extends State<MediaViewer>
                         if (hasCaption)
                           _part(
                             _captionOrder,
-                            MediaViewerCaption(text: caption),
+                            MediaViewerCaption(
+                              text: caption,
+                              bottomInset: strip == null ? insets.bottom : 0,
+                            ),
                           ),
                         ?strip,
                       ],
