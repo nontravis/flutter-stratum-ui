@@ -44,19 +44,20 @@
 - Breaking: `StratumOpacityTokens.fromMap`, and a `StratumThemeConfig` built in code whose `opacity` sets lack
   `media-plate`, throw an `ArgumentError`.
 - New `UnsavedChangesGuard`, which asks before a page with unsaved changes closes by a back button, the system back,
-  Esc, or a closing control of a modal around it, and `UnsavedChangesController`, whose `hasUnsavedChanges` your app sets
-  by comparing the values with the last saved ones, so a value typed back asks nothing. In a modal layout of several pages it asks only for a way out
-  that closes the page with the changes. A page that closes asks once for the changes in every navigator inside it.
-  For a router's own leave check, wire `onExit: (context, state) => controller.confirmLeave()`: it shows the same
-  alert, once, and catches the browser's back button in a web app with `go_router`. `auto_route` has no leave check, so
-  nothing asks there when a page is left by another address or the browser's back. On the web, closing or reloading
-  the tab with unsaved changes shows the browser's own question, whose text is fixed; some phones close with none.
-  On a desktop, closing the last window of the app, or quitting it on macOS, asks with the same alert, and Leave closes
-  the app. The setup reference of the usage skill has two sets of runner lines to add: for macOS, so that the red close
-  button asks too and a minimized or hidden window comes to the front, and for Linux, so that an app that is drawing
-  does not crash as it closes. The macOS quit and the Linux close were tried only in a test app of its own, not with
-  this package's code; the alert on Windows and the macOS lines have not been tried on a real window at all. Put the
-  guard inside a page: with no `Navigator` above it, it fails an assertion in a debug build.
+  Esc, or a closing control of a modal around it, and `UnsavedChangesController`, whose `hasUnsavedChanges` your app
+  sets by comparing the values with the last saved ones, so a value typed back asks nothing. In a modal layout of
+  several pages it asks only for a way out that closes the page with the changes. A page that closes asks once for the
+  changes in every navigator inside it. For a router's own leave check, wire `onExit: (context, state) =>
+  controller.confirmLeave()`: it shows the same alert, once, and catches the browser's back button in a web app with
+  `go_router`. `auto_route` has no leave check, so nothing asks there when a page is left by another address or the
+  browser's back. On the web, closing or reloading the tab with unsaved changes shows the browser's own question, whose
+  text is fixed; some phones close with none. On a desktop, closing the last window of the app, or quitting it on macOS,
+  asks with the same alert, and Leave closes the app. The setup reference of the usage skill has two sets of runner
+  lines to add: for macOS, so that the red close button asks too and a minimized or hidden window comes to the front,
+  and for Linux, so that an app that is drawing does not crash as it closes. The macOS quit and the Linux close were
+  tried only in a test app of its own, not with this package's code; the alert on Windows and the macOS lines have not
+  been tried on a real window at all. Put the guard inside a page: with no `Navigator` above it, it fails an assertion
+  in a debug build.
 - A tab bar that scrolls now brings its selected tab to the middle, as far as the bar's ends allow, so a click on the
   tab beside it reaches the next ones. In such a bar, a second click on the same spot within the double-click time
   does nothing.
