@@ -16,6 +16,10 @@ part 'generated/media_source.freezed.dart';
 sealed class MediaSource with _$MediaSource {
   /// A clip at a web address, asked for with [headers].
   ///
+  /// An Android engine sends them with every request it makes for the clip,
+  /// also to another host that a playlist names. Send a token only with a
+  /// playlist you trust.
+  ///
   /// [isLive] says that the address is a live stream: a player then shows no
   /// length and no times and takes no seek, on every platform. Set it for each
   /// stream that goes on as it is made. Without it, some engines state the part
