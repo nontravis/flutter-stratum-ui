@@ -182,19 +182,24 @@ not for it; one action that sits inline with the content takes `StratumButton`.
   parameters; a null one leaves its action out and takes no space. Put a filled brand button in `primaryButton`, keep
   `negativeButton` (the destructive action) out of the primary place, and show two or three actions in most cases. Each
   action must answer intrinsic width queries, as a button does; a `LayoutBuilder` cannot, and a debug build asserts.
-- **`position`** — a `StratumBottomActionsPosition`, default `horizontal`. `horizontal` orders the actions negative,
-  tertiary, secondary, primary from the leading edge; the secondary and primary actions share the width the others
-  leave, the others hug their content, none is narrower than 100 px, and actions that do not fit one row wrap onto the
-  next. `vertical` stacks them in the same order from the top, the theme's `space.sm` apart, in a column at most 400 px
-  wide centred in the bar, each action as wide as the column. `slot` shows `slot` alone at the full inner width and
-  ignores the role props; `slot` is ignored by the other two positions. Changing `position` rebuilds the actions, so
-  their state starts fresh.
+- **`position`** — a `StratumBottomActionsPosition`, default `horizontalResponsive`. The actions run negative, tertiary,
+  secondary, primary from the leading edge (the top in a column).
+  - `horizontalResponsive`: the secondary and primary actions share the width the others leave, the others hug their
+    content, each is at least 80, 100, 120, or 136 px wide at `small`, `medium`, `large`, or `huge` (120 with no `size`),
+    and actions that do not fit one row wrap onto the next.
+  - `horizontal`: one row in equal parts with no least width; when one action's content is wider than its part, every
+    action stacks at the full inner width, the primary at the bottom.
+  - `start`, `center`, `end`: each action is as wide as its content, the row sits at that edge or the center, and actions
+    that do not fit wrap with the same alignment. `start` and `end` follow the text direction.
+  - `vertical`: one column at most 400 px wide centred in the bar, each action as wide as the column.
+  - Changing `position` keeps each action's state.
+- **`slot`** — a widget shown alone at the full inner width. It wins over `position` and every role prop.
 - **`reverse`** — `true` flips the order, as Figma's reverse does; default `false`.
 - **`size`** — a `WidgetSize`: `huge`, `large`, `medium`, or `small`, as Figma's size. It sets the size of every
   `StratumButton` in the bar that sets none of its own (a button's own `size` wins), so the buttons are 56, 48, 40, or
   32 px tall, and the gaps of a row: `space.md` between actions and `space.sm` between wrapped rows at `huge` and `large`,
-  `space.sm` and `space.xs2` at `medium` and `small`; a column keeps `space.sm` at every size. Null (the default)
-  draws the `large` gaps and leaves each button to its own size, so a bar built before `size` existed looks the same.
+  `space.sm` and `space.xs2` at `medium` and `small`; a column or stack keeps `space.sm` at every size. Null (the default)
+  draws the `large` gaps and leaves each button to its own size.
 - **`customWidth`, `customHeight`** — `customWidth` (logical px) sets the width of the bar, its padding included, in place
   of its parent's. `customHeight` takes the place of `size` with the largest button size whose height fits it, so
   `customHeight: 44` sizes the unsized buttons `medium` (40 px) and draws the `medium` gaps.
@@ -225,7 +230,7 @@ layout on a narrow screen, add `position: StratumBottomActionsPosition.vertical`
 **Key props:** `primaryButton`, `secondaryButton`, `tertiaryButton`, `negativeButton`, `slot`, `position`, `reverse`,
 `safeArea`, `size`, `windowSize`, `disabled`, `themeMode`, and `customStyle`, each described above.
 
-**Variants:** `position` (three), each with `reverse` off and on; with one to four actions; `safeArea` off and on;
+**Variants:** `position` (six), each with `reverse` off and on; with a `slot`; with one to four actions; `safeArea` off and on;
 enabled and disabled.
 
 **Slots:** `primaryButton`, `secondaryButton`, `tertiaryButton`, `negativeButton`, and `slot` take any widget, none by
@@ -234,9 +239,8 @@ default.
 **Responsive props:** —
 
 **Accessibility:** The bar adds no screen-reader node of its own while enabled; each action reads as its own button, in
-the order it shows on screen. Tab moves through the actions in that on-screen order; a `horizontal` bar mirrors under
-right-to-left text and a `vertical` bar does not. At large text sizes the actions wrap onto further rows, so no label is
-cut off. While `disabled` the content fades, every action refuses input, and one disabled node reads above them. Target
+the order it shows on screen. Tab moves through the actions in that on-screen order; a row mirrors under
+right-to-left text and a column does not. At large text sizes the actions wrap or stack, so no label is cut off. While `disabled` the content fades, every action refuses input, and one disabled node reads above them. Target
 size, contrast, and motion are each action's own.
 
 **Related:** `StratumButton` is the usual action; `StratumIconButton` and `StratumVerticalButton` fit a slot.

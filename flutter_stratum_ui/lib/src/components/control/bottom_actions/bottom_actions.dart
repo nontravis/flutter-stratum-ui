@@ -16,9 +16,6 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-const double _leastWidth = 100;
-const double _maxVerticalWidth = 400;
-
 /// The button sizes a bar can push down, ascending.
 const List<WidgetSize> _buttonSteps = [
   WidgetSize.small,
@@ -69,17 +66,17 @@ class _Action {
 /// [customWidth] sets the width of the bar, its padding included, in place of
 /// its parent's.
 ///
-/// [position] picks the layout. A `horizontal` bar orders the actions
-/// negative, tertiary, secondary, primary from the leading edge; the
-/// secondary and primary actions share the width the others leave, the others
-/// hug their content, none is narrower than 100 px, and actions that do not
-/// fit one row wrap onto the next. Actions on a row sit the theme's `space.md`
-/// apart and wrapped rows `space.sm` apart at the sizes `huge` and `large`,
-/// `space.sm` and `space.xs2` apart at `medium` and `small`. A `vertical` bar
-/// stacks them in the same order from the top, `space.sm` apart at every size,
-/// in a column at most 400 px wide centred in the bar. A `slot` bar shows
-/// [slot] at the full inner width and ignores the role props. [reverse] flips
-/// the order.
+/// [slot], when given, shows alone at the full inner width, whatever the
+/// [position], and no role action shows.
+///
+/// [position] lays out the role actions, ordered negative, tertiary,
+/// secondary, primary from the leading edge or the top; [reverse] flips the
+/// order. See [StratumBottomActionsPosition] for each layout.
+/// `horizontalResponsive` keeps each action at least 80, 100, 120, or 136 px
+/// wide from `small` to `huge`, 120 with no [size]. Actions on a row sit the
+/// theme's `space.md` apart and wrapped rows `space.sm` apart at the sizes
+/// `huge` and `large`, `space.sm` and `space.xs2` apart at `medium` and
+/// `small`; a stack or column is `space.sm` apart at every size.
 ///
 /// A role prop that is null leaves its action out and takes no space. Each
 /// action must answer intrinsic width queries, as a button does; a
@@ -100,10 +97,9 @@ class _Action {
 ///
 /// - Adds no screen-reader node of its own while enabled; each action reads as
 ///   its own button, in the order it shows on screen
-/// - Tab moves through the actions in that on-screen order; a horizontal bar
-///   mirrors under right-to-left text and a vertical bar does not
-/// - Wraps the actions onto further rows at large text sizes, so no label is
-///   cut off
+/// - Tab moves through the actions in that on-screen order; a row mirrors
+///   under right-to-left text and a column does not
+/// - Wraps or stacks the actions at large text sizes, so no label is cut off
 /// - While [disabled], fades the content, refuses input to every action, and
 ///   reads as one disabled node above them
 /// - Shows each action's own target size, contrast, and motion
@@ -115,7 +111,7 @@ class StratumBottomActions extends StratumStatelessWidget {
     this.tertiaryButton,
     this.negativeButton,
     this.slot,
-    this.position = StratumBottomActionsPosition.horizontal,
+    this.position = StratumBottomActionsPosition.horizontalResponsive,
     this.reverse = false,
     this.safeArea = false,
     super.windowSize,
@@ -127,28 +123,24 @@ class StratumBottomActions extends StratumStatelessWidget {
     this.customStyle,
   });
 
-  /// The main action, shown by a `horizontal` or `vertical` bar; null leaves
-  /// it out. Place a filled brand button here.
+  /// The main action; null leaves it out. Place a filled brand button here.
   final Widget? primaryButton;
 
-  /// The supporting action, shown by a `horizontal` or `vertical` bar; null
-  /// leaves it out.
+  /// The supporting action; null leaves it out.
   final Widget? secondaryButton;
 
-  /// The least prominent action, shown by a `horizontal` or `vertical` bar;
-  /// null leaves it out.
+  /// The least prominent action; null leaves it out.
   final Widget? tertiaryButton;
 
-  /// The destructive action, shown by a `horizontal` or `vertical` bar; null
-  /// leaves it out. Keep it out of the primary action's place.
+  /// The destructive action; null leaves it out. Keep it out of the primary
+  /// action's place.
   final Widget? negativeButton;
 
-  /// The content of a `slot` bar, at the full inner width; a `horizontal` or
-  /// `vertical` bar ignores it.
+  /// The content shown alone at the full inner width, in place of the role
+  /// actions.
   final Widget? slot;
 
-  /// Where the bar places its actions; changing it rebuilds the actions, so
-  /// their state starts fresh.
+  /// Where the bar places its actions.
   final StratumBottomActionsPosition position;
 
   /// Whether the bar flips its actions' order, as Figma's reverse does.
@@ -168,18 +160,11 @@ class StratumBottomActions extends StratumStatelessWidget {
   WidgetSize resolveDefaultSize(BuildContext context) =>
       size ?? WidgetSize.large;
 
-  List<_Action> _actions() {
-    final order = switch ((position, reverse)) {
-      (StratumBottomActionsPosition.slot, _) => const <_Role>[],
-      (_, false) => _forwardOrder,
-      (_, true) => _reversedOrder,
-    };
-    return [
-      for (final role in order)
-        if (_widgetOf(role) case final widget?)
-          _Action(role, KeyedSubtree(key: ValueKey(role), child: widget)),
-    ];
-  }
+  List<_Action> _actions() => [
+    for (final role in reverse ? _reversedOrder : _forwardOrder)
+      if (_widgetOf(role) case final widget?)
+        _Action(role, KeyedSubtree(key: ValueKey(role), child: widget)),
+  ];
 
   Widget? _widgetOf(_Role role) => switch (role) {
     _Role.negative => negativeButton,
@@ -209,54 +194,30 @@ class StratumBottomActions extends StratumStatelessWidget {
       ButtonSizeScope(size: step, child: actions);
 
   Widget? _content(BuildContext context, WidgetSize? step) {
-    final style = customStyle;
-    switch (position) {
-      case StratumBottomActionsPosition.horizontal:
-        final actions = _actions();
-        if (actions.isEmpty) return null;
-        final space = StratumTheme.of(context, themeMode: themeMode).space;
-        final compact = (step ?? WidgetSize.large) <= WidgetSize.medium;
-        return _sized(
-          step,
-          BottomActionsRun(
-            fills: [for (final action in actions) action.fills],
-            spacing: style?.spacing ?? (compact ? space.sm : space.md),
-            runSpacing: style?.runSpacing ?? (compact ? space.xs2 : space.sm),
-            leastWidth: _leastWidth,
-            children: [for (final action in actions) action.widget],
-          ),
-        );
-      case StratumBottomActionsPosition.vertical:
-        final actions = _actions();
-        if (actions.isEmpty) return null;
-        final space = StratumTheme.of(context, themeMode: themeMode).space;
-        return _sized(
-          step,
-          Align(
-            heightFactor: 1,
-            alignment: Alignment.topCenter,
-            child: ContainerLayout(
-              style: WidgetStyle(
-                maxWidth: style?.maxVerticalWidth ?? _maxVerticalWidth,
-              ),
-              child: _column(style?.verticalSpacing ?? space.sm, [
-                for (final action in actions) action.widget,
-              ]),
-            ),
-          ),
-        );
-      case StratumBottomActionsPosition.slot:
-        final slot = this.slot;
-        return slot == null ? null : _sized(step, _column(0, [slot]));
+    if (slot case final slot?) {
+      return _sized(
+        step,
+        ColumnLayout(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [slot],
+        ),
+      );
     }
+    final actions = _actions();
+    if (actions.isEmpty) return null;
+    return _sized(
+      step,
+      BottomActionsRun.positioned(
+        position: position,
+        fills: [for (final action in actions) action.fills],
+        space: StratumTheme.of(context, themeMode: themeMode).space,
+        size: step,
+        style: customStyle,
+        children: [for (final action in actions) action.widget],
+      ),
+    );
   }
-
-  Widget _column(double gap, List<Widget> children) => ColumnLayout(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    gap: gap,
-    children: children,
-  );
 
   @override
   Widget build(BuildContext context) {

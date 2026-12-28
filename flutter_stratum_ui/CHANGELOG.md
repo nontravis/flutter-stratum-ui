@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Breaking: `StratumBottomActionsPosition.horizontal` now means one row in equal parts and compiles unchanged, and
+  `slot` left the enum. For the former wrapping row use `horizontalResponsive`, the new default. Pass the `slot` prop
+  alone: a bar with a slot shows it whatever its `position`.
+- `StratumBottomActionsPosition` adds `start`, `center`, and `end`, where each action is as wide as its content and the
+  actions wrap. A bar with `horizontal` stacks every action when one does not fit its part.
+- Look change: the least action width of a `horizontalResponsive` bar follows its size: 80, 100, 120, or 136 px from
+  `small` to `huge`, and 120 with no size. It was 100.
+- Changing a bar's `position` now keeps each action's state.
 - The cut-out around the status dot and badge of `StratumCircleAvatar` and `StratumSquaredAvatar`, and the ring around
   each member of `StratumAvatarGroup`, take `background.default.normal`, so a theme with its own page color gets rings
   that match it. They took `border.color.white`. In the default theme they look the same.

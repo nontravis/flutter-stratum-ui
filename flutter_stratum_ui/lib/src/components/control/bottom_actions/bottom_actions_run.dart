@@ -4,17 +4,35 @@ import 'package:flutter/foundation.dart'
     show listEquals, precisionErrorTolerance;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_style.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:meta/meta.dart';
 
-/// Lays out the actions of a horizontal bottom bar as rows, in child order
-/// from the leading edge.
+const double _maxColumnWidth = 400;
+
+/// The least width in px of an action of a horizontal responsive row.
+double _leastWidthOf(WidgetSize size) => switch (size) {
+  <= WidgetSize.small => 80,
+  WidgetSize.medium => 100,
+  WidgetSize.large => 120,
+  _ => 136,
+};
+
+/// Where a row whose children do not fill it sits.
+@internal
+enum BottomActionsRunAlignment { start, center, end }
+
+/// Lays out a set of actions as rows, in child order from the leading edge,
+/// or as one column.
 ///
 /// A child with its [fills] entry true shares the width its row leaves, in
 /// equal parts; any other child hugs its content. No child is narrower than
 /// [leastWidth], and children that do not fit one row wrap onto the next,
-/// [runSpacing] below. A row with no sharing child keeps its children at the
-/// leading edge. With [stacks] true, children that do not fit one row stack
-/// instead, one per line at the full width.
+/// [runSpacing] below; [alignment] places a row no child fills. With [stacks]
+/// true, children that do not fit one row stack instead, one per line at the
+/// full width. A [columnWidth] makes one centred column of at most that width.
 @internal
 class BottomActionsRun extends MultiChildRenderObjectWidget {
   const new({
@@ -25,10 +43,55 @@ class BottomActionsRun extends MultiChildRenderObjectWidget {
     required this.runSpacing,
     required this.leastWidth,
     this.stacks = false,
+    this.stackSpacing,
+    this.lastOnTop = false,
+    this.alignment = BottomActionsRunAlignment.start,
+    this.columnWidth,
   }) : assert(
          fills.length == children.length,
          'fills needs one entry per child',
        );
+
+  /// The run of [position], at the gaps and least widths of [size]; a null
+  /// [size] is large.
+  ///
+  /// [fills] marks the children that share the row of a horizontal responsive
+  /// position; the other positions ignore it.
+  factory positioned({
+    Key? key,
+    required StratumBottomActionsPosition position,
+    required List<bool> fills,
+    required List<Widget> children,
+    required StratumSpaceTokens space,
+    WidgetSize? size,
+    StratumBottomActionsStyle? style,
+    bool lastOnTop = false,
+  }) {
+    final step = size ?? WidgetSize.large;
+    final compact = step <= WidgetSize.medium;
+    final responsive =
+        position == StratumBottomActionsPosition.horizontalResponsive;
+    final equal = position == StratumBottomActionsPosition.horizontal;
+    return BottomActionsRun(
+      key: key,
+      fills: responsive ? fills : List.filled(children.length, equal),
+      spacing: style?.spacing ?? (compact ? space.sm : space.md),
+      runSpacing: style?.runSpacing ?? (compact ? space.xs2 : space.sm),
+      stackSpacing: style?.verticalSpacing ?? space.sm,
+      leastWidth: responsive ? _leastWidthOf(step) : 0,
+      stacks: equal,
+      lastOnTop: lastOnTop,
+      alignment: switch (position) {
+        StratumBottomActionsPosition.center => BottomActionsRunAlignment.center,
+        StratumBottomActionsPosition.end => BottomActionsRunAlignment.end,
+        _ => BottomActionsRunAlignment.start,
+      },
+      columnWidth: position == StratumBottomActionsPosition.vertical
+          ? style?.maxVerticalWidth ?? _maxColumnWidth
+          : null,
+      children: children,
+    );
+  }
 
   /// Whether the child at the same index shares leftover row width.
   final List<bool> fills;
@@ -36,15 +99,28 @@ class BottomActionsRun extends MultiChildRenderObjectWidget {
   /// The gap in px between children on a row.
   final double spacing;
 
-  /// The gap in px between rows.
+  /// The gap in px between wrapped rows.
   final double runSpacing;
 
-  /// The narrowest width in px of any child.
+  /// The narrowest width in px of any child of a row.
   final double leastWidth;
 
   /// Whether children that do not fit one row stack, one per line at the full
   /// width, instead of wrapping into rows.
   final bool stacks;
+
+  /// The gap in px between the lines of a stack or column; null takes
+  /// [runSpacing].
+  final double? stackSpacing;
+
+  /// Whether a stack or column puts the last child at the top.
+  final bool lastOnTop;
+
+  /// Where a row no child fills sits.
+  final BottomActionsRunAlignment alignment;
+
+  /// The greatest width in px of the column; null lays out rows.
+  final double? columnWidth;
 
   @override
   RenderBottomActionsRun createRenderObject(BuildContext context) =>
@@ -54,6 +130,10 @@ class BottomActionsRun extends MultiChildRenderObjectWidget {
         runSpacing: runSpacing,
         leastWidth: leastWidth,
         stacks: stacks,
+        stackSpacing: stackSpacing ?? runSpacing,
+        lastOnTop: lastOnTop,
+        alignment: alignment,
+        columnWidth: columnWidth,
         textDirection: Directionality.of(context),
       );
 
@@ -68,6 +148,10 @@ class BottomActionsRun extends MultiChildRenderObjectWidget {
       ..runSpacing = runSpacing
       ..leastWidth = leastWidth
       ..stacks = stacks
+      ..stackSpacing = stackSpacing ?? runSpacing
+      ..lastOnTop = lastOnTop
+      ..alignment = alignment
+      ..columnWidth = columnWidth
       ..textDirection = Directionality.of(context);
   }
 }
@@ -75,9 +159,10 @@ class BottomActionsRun extends MultiChildRenderObjectWidget {
 class _RunParentData extends ContainerBoxParentData<RenderBox>;
 
 class _RunPlan {
-  const new({required this.offsets, required this.size});
+  const new({required this.offsets, required this.widths, required this.size});
 
   final List<Offset> offsets;
+  final List<double> widths;
   final Size size;
 }
 
@@ -94,7 +179,15 @@ class RenderBottomActionsRun extends RenderBox
     required double leastWidth,
     required TextDirection textDirection,
     bool stacks = false,
+    double? stackSpacing,
+    bool lastOnTop = false,
+    BottomActionsRunAlignment alignment = BottomActionsRunAlignment.start,
+    double? columnWidth,
   }) : _fills = fills,
+       _stackSpacing = stackSpacing ?? runSpacing,
+       _lastOnTop = lastOnTop,
+       _alignment = alignment,
+       _columnWidth = columnWidth,
        _spacing = spacing,
        _runSpacing = runSpacing,
        _leastWidth = leastWidth,
@@ -133,6 +226,34 @@ class RenderBottomActionsRun extends RenderBox
   set stacks(bool value) {
     if (_stacks == value) return;
     _stacks = value;
+    markNeedsLayout();
+  }
+
+  double _stackSpacing;
+  set stackSpacing(double value) {
+    if (_stackSpacing == value) return;
+    _stackSpacing = value;
+    markNeedsLayout();
+  }
+
+  bool _lastOnTop;
+  set lastOnTop(bool value) {
+    if (_lastOnTop == value) return;
+    _lastOnTop = value;
+    markNeedsLayout();
+  }
+
+  BottomActionsRunAlignment _alignment;
+  set alignment(BottomActionsRunAlignment value) {
+    if (_alignment == value) return;
+    _alignment = value;
+    markNeedsLayout();
+  }
+
+  double? _columnWidth;
+  set columnWidth(double? value) {
+    if (_columnWidth == value) return;
+    _columnWidth = value;
     markNeedsLayout();
   }
 
@@ -215,28 +336,40 @@ class RenderBottomActionsRun extends RenderBox
     }
   }
 
-  /// The child indexes of each row, with each child's width written into
-  /// [widths]: one row per child at the full width when [stacks] is true and
-  /// the children do not fit one row at equal sharing widths.
+  /// Whether the run of the [least] widths puts one child on each line.
+  bool _isOnePerLine(List<double> least, double maxWidth) =>
+      _columnWidth != null ||
+      (_stacks &&
+          (_rowsOf(least, maxWidth).length > 1 ||
+              !_sharesEqually(least, maxWidth)));
+
+  /// The child indexes of each line from the top, with each child's width
+  /// written into [widths].
   List<List<int>> _linesOf(
     List<double> least,
     double maxWidth,
+    bool onePerLine,
     List<double> widths,
   ) {
-    final rows = _rowsOf(least, maxWidth);
-    if (!_stacks || (rows.length < 2 && _sharesEqually(least, maxWidth))) {
+    if (!onePerLine) {
+      final rows = _rowsOf(least, maxWidth);
       for (final row in rows) {
         _widthsOf(row, least, maxWidth, widths);
       }
       return rows;
     }
-    final lineWidth = maxWidth.isFinite
+    final available = maxWidth.isFinite
         ? maxWidth
-        : least.fold<double>(0, math.max);
-    widths.fillRange(0, widths.length, lineWidth);
-    return [
+        : _columnWidth ?? least.fold<double>(0, math.max);
+    widths.fillRange(
+      0,
+      widths.length,
+      math.min(available, _columnWidth ?? double.infinity),
+    );
+    final lines = [
       for (var i = 0; i < least.length; i++) [i],
     ];
+    return _lastOnTop ? lines.reversed.toList() : lines;
   }
 
   /// Whether every sharing child of a one-row run fits the equal share of the
@@ -269,25 +402,27 @@ class RenderBottomActionsRun extends RenderBox
         ),
     ];
     final widths = List<double>.filled(children.length, 0);
-    final rows = _linesOf(least, maxWidth, widths);
-    final rowExtents = [
-      for (final row in rows)
-        row.fold<double>(0, (sum, i) => sum + widths[i]) +
-            _spacing * (row.length - 1),
+    final onePerLine = _isOnePerLine(least, maxWidth);
+    final lines = _linesOf(least, maxWidth, onePerLine, widths);
+    final extents = [
+      for (final line in lines)
+        line.fold<double>(0, (sum, i) => sum + widths[i]) +
+            _spacing * (line.length - 1),
     ];
-    final width = maxWidth.isFinite
-        ? maxWidth
-        : rowExtents.fold<double>(0, math.max);
+    final width = constraints.constrainWidth(
+      maxWidth.isFinite ? maxWidth : extents.fold<double>(0, math.max),
+    );
 
     final offsets = List<Offset>.filled(children.length, Offset.zero);
+    final lineGap = onePerLine ? _stackSpacing : _runSpacing;
     var top = 0.0;
-    for (var r = 0; r < rows.length; r++) {
+    for (var l = 0; l < lines.length; l++) {
       final heights = <double>[];
-      var start = 0.0;
-      for (final i in rows[r]) {
+      var start = (width - extents[l]) * _leadingShare;
+      for (final i in lines[l]) {
         final childSize = layoutChild(
           children[i],
-          BoxConstraints(minWidth: widths[i], maxWidth: widths[i]),
+          BoxConstraints.tightFor(width: widths[i]),
         );
         heights.add(childSize.height);
         offsets[i] = Offset(start, top);
@@ -295,13 +430,13 @@ class RenderBottomActionsRun extends RenderBox
       }
       final rowHeight = heights.fold<double>(0, math.max);
       for (var k = 0; k < heights.length; k++) {
-        final i = rows[r][k];
+        final i = lines[l][k];
         offsets[i] = Offset(
           offsets[i].dx,
           top + ((rowHeight - heights[k]) / 2).roundToDouble(),
         );
       }
-      top += rowHeight + (r < rows.length - 1 ? _runSpacing : 0);
+      top += rowHeight + (l < lines.length - 1 ? lineGap : 0);
     }
     final size = constraints.constrain(Size(width, top));
     if (_textDirection == TextDirection.rtl) {
@@ -312,8 +447,17 @@ class RenderBottomActionsRun extends RenderBox
         );
       }
     }
-    return _RunPlan(offsets: offsets, size: size);
+    return _RunPlan(offsets: offsets, widths: widths, size: size);
   }
+
+  /// The part of a line's leftover width that lies before its first child.
+  double get _leadingShare => _columnWidth != null
+      ? 0.5
+      : switch (_alignment) {
+          BottomActionsRunAlignment.start => 0,
+          BottomActionsRunAlignment.center => 0.5,
+          BottomActionsRunAlignment.end => 1,
+        };
 
   @override
   Size computeDryLayout(BoxConstraints constraints) =>
@@ -330,20 +474,33 @@ class RenderBottomActionsRun extends RenderBox
   }
 
   @override
-  double computeMinIntrinsicWidth(double height) => _children.fold<double>(
-    _leastWidth,
-    (widest, child) => math.max(widest, child.getMinIntrinsicWidth(height)),
-  );
+  double computeMinIntrinsicWidth(double height) {
+    final widest = _children.fold<double>(
+      _leastWidth,
+      (widest, child) => math.max(widest, child.getMinIntrinsicWidth(height)),
+    );
+    return math.min(widest, _columnWidth ?? double.infinity);
+  }
 
+  /// The width of the column, else of the one row no child stacks or wraps
+  /// from.
   @override
   double computeMaxIntrinsicWidth(double height) {
-    final children = _children;
-    return children.fold<double>(
-          0,
-          (sum, child) =>
-              sum + math.max(child.getMaxIntrinsicWidth(height), _leastWidth),
-        ) +
-        _spacing * math.max(0, children.length - 1);
+    final widths = [
+      for (final child in _children)
+        math.max(child.getMaxIntrinsicWidth(height), _leastWidth),
+    ];
+    final widest = widths.fold<double>(0, math.max);
+    if (_columnWidth case final column?) return math.min(widest, column);
+    var widestPart = 0.0;
+    for (var i = 0; i < widths.length; i++) {
+      if (_stacks && _fills[i]) widestPart = math.max(widestPart, widths[i]);
+    }
+    var sum = 0.0;
+    for (var i = 0; i < widths.length; i++) {
+      sum += _stacks && _fills[i] ? widestPart : widths[i];
+    }
+    return sum + _spacing * math.max(0, widths.length - 1);
   }
 
   @override
@@ -358,7 +515,25 @@ class RenderBottomActionsRun extends RenderBox
   double? computeDryBaseline(
     BoxConstraints constraints,
     TextBaseline baseline,
-  ) => null;
+  ) {
+    final plan = _plan(constraints, ChildLayoutHelper.dryLayoutChild);
+    final children = _children;
+    double? highest;
+    for (var i = 0; i < children.length; i++) {
+      final own = children[i].getDryBaseline(
+        BoxConstraints.tightFor(width: plan.widths[i]),
+        baseline,
+      );
+      if (own == null) continue;
+      final top = own + plan.offsets[i].dy;
+      highest = highest == null ? top : math.min(highest, top);
+    }
+    return highest;
+  }
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      defaultComputeDistanceToHighestActualBaseline(baseline);
 
   @override
   void paint(PaintingContext context, Offset offset) =>
