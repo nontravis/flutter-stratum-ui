@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -35,6 +36,7 @@ class VideoControlsOverlay extends StatefulWidget {
     required this.visibility,
     required this.child,
     this.caption,
+    this.shownWith,
     this.arrives = false,
   });
 
@@ -47,6 +49,10 @@ class VideoControlsOverlay extends StatefulWidget {
   /// What sits above the bar, and moves down to the foot of the picture as the
   /// bar hides. It does not fade.
   final Widget? caption;
+
+  /// What else must show for the bar to show, such as the controls of a viewer
+  /// around the picture; null for none.
+  final ValueListenable<bool>? shownWith;
 
   /// Whether the bar comes to a picture that had none, and so fades in; read at
   /// the mount alone.
@@ -73,6 +79,8 @@ class _VideoControlsOverlayState extends State<VideoControlsOverlay> {
   late bool _isIn = !widget.arrives;
 
   VideoControlsVisibility get _visibility => widget.visibility;
+
+  bool get _isShown => _visibility.isShown && (widget.shownWith?.value ?? true);
 
   // MARK: - Lifecycle
 
@@ -156,16 +164,14 @@ class _VideoControlsOverlayState extends State<VideoControlsOverlay> {
             ),
             Positioned.fill(
               child: ListenableBuilder(
-                listenable: _visibility,
+                listenable: Listenable.merge([_visibility, widget.shownWith]),
                 builder: (context, child) => _buildArrangement(
                   duration: duration,
                   curve: curveOf(level),
                   bar: _PointerGate(
-                    isShut: !_visibility.isShown,
+                    isShut: !_isShown,
                     child: AnimatedOpacity(
-                      opacity:
-                          _visibility.isShown &&
-                              (_isIn || duration == Duration.zero)
+                      opacity: _isShown && (_isIn || duration == Duration.zero)
                           ? 1
                           : 0,
                       duration: duration,
@@ -191,7 +197,7 @@ class _VideoControlsOverlayState extends State<VideoControlsOverlay> {
     required Duration duration,
     required Curve curve,
   }) => TweenAnimationBuilder<double>(
-    tween: Tween(end: _visibility.isShown ? 1 : 0),
+    tween: Tween(end: _isShown ? 1 : 0),
     duration: duration,
     curve: curve,
     builder: (context, lift, bar) => CustomMultiChildLayout(

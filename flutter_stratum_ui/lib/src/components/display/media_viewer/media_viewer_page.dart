@@ -38,6 +38,25 @@ import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+/// What a screen reader reads [item] as at the one-based [position] of [count]:
+/// its label, else the text of [positionLabelBuilder], else the built-in
+/// phrase.
+String mediaViewerItemName(
+  StratumLabels labels,
+  MediaViewerItem item, {
+  required int position,
+  required int count,
+  String Function(int position, int count, MediaViewerItem item)?
+  positionLabelBuilder,
+}) =>
+    item.semanticLabel ??
+    positionLabelBuilder?.call(position, count, item) ??
+    switch ((item.isFile, item.isVideo)) {
+      (true, _) => labels.mediaFilePhrase(position, count),
+      (_, true) => labels.mediaVideoPhrase(position, count),
+      _ => labels.mediaImagePhrase(position, count),
+    };
+
 /// One item's page: its picture contained in the window, the failed look
 /// when the picture fails, and a video's poster with its badge.
 ///
@@ -183,7 +202,7 @@ class MediaViewerPage extends StatelessWidget {
     final tag = item.tag;
     return _node(
       isImage: true,
-      label: _name(labels, isVideo),
+      label: _name(labels),
       child: MediaViewerItemFade(
         opacity: MediaViewerRoute.itemFadeOf(context),
         child: MediaViewerPictureWait(
@@ -251,13 +270,13 @@ class MediaViewerPage extends StatelessWidget {
     MediaViewerFileCache files,
   ) {
     return _node(
-      label: _name(labels, false),
+      label: _name(labels),
       child: MediaViewerItemFade(
         opacity: MediaViewerRoute.itemFadeOf(context),
         child: _tappable(
           MediaViewerFilePage(
             item: item,
-            name: _name(labels, false),
+            name: _name(labels),
             files: files,
             isScrubbing: isScrubbing,
             zoom: zoom,
@@ -298,7 +317,7 @@ class MediaViewerPage extends StatelessWidget {
     StratumLabels labels,
     MediaViewerFileCache files,
   ) {
-    final name = _name(labels, item.isVideo);
+    final name = _name(labels);
     final picture = item.picture;
     final preview = item.preview;
     final previewImage = preview == null
@@ -449,14 +468,13 @@ class MediaViewerPage extends StatelessWidget {
     child: picture,
   );
 
-  String _name(StratumLabels labels, bool isVideo) =>
-      item.semanticLabel ??
-      positionLabelBuilder?.call(position, count, item) ??
-      switch ((item.isFile, isVideo)) {
-        (true, _) => labels.mediaFilePhrase(position, count),
-        (_, true) => labels.mediaVideoPhrase(position, count),
-        _ => labels.mediaImagePhrase(position, count),
-      };
+  String _name(StratumLabels labels) => mediaViewerItemName(
+    labels,
+    item,
+    position: position,
+    count: count,
+    positionLabelBuilder: positionLabelBuilder,
+  );
 
   /// The window picture, with the detail picture over it once the zoom asks.
   /// A file item's ready image draws from [source], its loaded bytes, calls

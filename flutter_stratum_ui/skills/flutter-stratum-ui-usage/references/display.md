@@ -1352,8 +1352,12 @@ when it closes.
   an audio file its cover or its file mark.
   A video shows its poster and one play button in its middle, which spins until the clip moves; the control bar of
   `StratumVideoPlayer`, in its faded style and large, then comes over the caption and the thumbnails. The bar offers
-  speeds, and the item's `captionTracks`. It hides after 3 s of play or as the mouse leaves the viewer, and a move or a
-  tap brings it back. An audio file shows its cover, or its file mark, over a small `StratumInlineAudioPlayer`, and does
+  speeds, the item's `captionTracks`, and full screen, whose way back lands on the same item. While a video plays, the
+  bar and the viewer's own controls hide as one after 3 s with no pointer move, tap, or key, or as the mouse leaves the
+  window, and any of those brings both back; a tap shows or hides both, and pauses nothing. Neither hides by
+  itself while the clip does not play, a menu is open, the keyboard's focus is on a control, or a screen reader runs; a
+  tap on a paused clip still hides both. Zoom, paging, and drag to
+  close work as on a picture. An audio file shows its cover, or its file mark, over a small `StratumInlineAudioPlayer`, and does
   not zoom; in a short window the cover shrinks from 200 to 96 px for the player, then stands at the player's
   start side, and leaves the player alone where that has no room either. The
   factory is asked at the first play, never on arrival; one that throws shows the player's failure with Retry, which asks

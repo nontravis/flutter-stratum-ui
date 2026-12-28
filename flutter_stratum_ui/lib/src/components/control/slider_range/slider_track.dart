@@ -25,6 +25,7 @@ import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_ge
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_lengths.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_parts.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_tooltip.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/track_drag_scope.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -230,6 +231,18 @@ class _HorizontalDrag extends HorizontalDragGestureRecognizer
 
 class _VerticalDrag extends VerticalDragGestureRecognizer
     with _FirstPointerOnly;
+
+/// A drag in every direction. It wins at the slop of a drag along one axis,
+/// not the longer one of a pan, or a drag of the page's would win first.
+class _AnyDrag extends PanGestureRecognizer with _FirstPointerOnly {
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind pointerDeviceKind,
+    double? deviceTouchSlop,
+  ) =>
+      globalDistanceMoved.abs() >
+      computeHitSlop(pointerDeviceKind, gestureSettings);
+}
 
 class _SliderTrackState extends State<SliderTrack>
     with SingleTickerProviderStateMixin {
@@ -781,7 +794,8 @@ class _SliderTrackState extends State<SliderTrack>
 
   // MARK: - Pointer
 
-  /// One tap and one drag along the axis, so a swipe across it is the page's.
+  /// One tap and one drag along the axis, so a swipe across it is the page's,
+  /// but in a [TrackDragScope].
   Map<Type, GestureRecognizerFactory> _gestures() {
     final settings = MediaQuery.maybeGestureSettingsOf(context);
     void setUp(DragGestureRecognizer drag) => drag
@@ -804,7 +818,12 @@ class _SliderTrackState extends State<SliderTrack>
               ..gestureSettings = settings
               ..onTapUp = _handleTapUp,
           ),
-      if (_isHorizontal)
+      if (TrackDragScope.isAround(context))
+        _AnyDrag: GestureRecognizerFactoryWithHandlers<_AnyDrag>(
+          _AnyDrag.new,
+          setUp,
+        )
+      else if (_isHorizontal)
         _HorizontalDrag: GestureRecognizerFactoryWithHandlers<_HorizontalDrag>(
           _HorizontalDrag.new,
           setUp,

@@ -38,7 +38,9 @@ class _MediaKeyIntent extends Intent {
 /// the volume by 5%. A key with a modifier held is left alone.
 ///
 /// A control inside that has a use for a key takes it first: a button its
-/// Space, and a slider its arrows. In an open menu no media key runs.
+/// Space, and a slider its arrows. In an open menu no media key runs. Around
+/// another player of the same controller, as in a viewer, these keys stand for
+/// that player's own.
 ///
 /// Internal: no barrel exports this file.
 @internal
@@ -101,11 +103,31 @@ class MediaPlayerKeys extends StatelessWidget {
             _MediaKeyIntent(_MediaKey.captions),
       },
       child: Actions(
-        actions: {_MediaKeyIntent: _MediaKeyAction(this, context)},
+        actions: {
+          if (!_isInsideItsKeys(context))
+            _MediaKeyIntent: _MediaKeyAction(this, context),
+        },
         child: child,
       ),
     ),
   );
+
+  // MARK: - Private Methods
+
+  /// Whether keys of the same controller stand around these.
+  bool _isInsideItsKeys(BuildContext context) =>
+      context.findAncestorWidgetOfExactType<MediaPlayerKeys>()?.controller ==
+      controller;
+}
+
+/// Whether the focus is in a menu that a control under [context] opened.
+@internal
+bool isFocusInMenuUnder(BuildContext context) {
+  final menu = FocusManager.instance.primaryFocus?.context
+      ?.findAncestorWidgetOfExactType<MenuList>();
+  // What stands inside a menu of the app's keeps its keys.
+  return menu != null &&
+      menu != context.findAncestorWidgetOfExactType<MenuList>();
 }
 
 /// Runs a media key; disabled for a key with nothing to do, which then goes on
@@ -122,7 +144,9 @@ class _MediaKeyAction extends Action<_MediaKeyIntent> {
 
   @override
   bool isEnabled(_MediaKeyIntent intent) {
-    if (!keys.isEnabled || StratumDisabledScope.of(context) || _isInMenu) {
+    if (!keys.isEnabled ||
+        StratumDisabledScope.of(context) ||
+        isFocusInMenuUnder(context)) {
       return false;
     }
     return switch (intent.key) {
@@ -156,15 +180,6 @@ class _MediaKeyAction extends Action<_MediaKeyIntent> {
       case _MediaKey.captions:
         keys.onCaptions?.call();
     }
-  }
-
-  /// Whether the focus is in a menu that a control of the player opened.
-  bool get _isInMenu {
-    final menu = FocusManager.instance.primaryFocus?.context
-        ?.findAncestorWidgetOfExactType<MenuList>();
-    // A player inside a menu of the app's keeps its keys.
-    return menu != null &&
-        menu != context.findAncestorWidgetOfExactType<MenuList>();
   }
 
   /// Whether the focus is on a control of the player that Space presses; a

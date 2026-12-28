@@ -23,6 +23,11 @@
 - **Media player labels** — the media players read built-in words such as "Play", "Mute", "Volume", and "Loading" in
   English or Thai. `MediaPlayerLabels` replaces any of them, and an empty word asserts in debug builds. The
   `semanticLabel` of a player is the app's own and is required.
+- **Media viewer keys on a clip** — with the focus anywhere in the viewer, Space or K plays and pauses, M mutes, C turns
+  captions on or off, and Up and Down change the volume by 5%. F opens a video full screen once it was started; before
+  the first play it does nothing. Left and Right page, and seek 5 s only with the focus on the scrubber; on a zoomed clip
+  all four arrows pan. Space on a button presses that button, and in an open menu none of these keys reaches the viewer.
+  Escape leaves full screen first, and the next one closes the viewer.
 
 ## Reduced motion
 

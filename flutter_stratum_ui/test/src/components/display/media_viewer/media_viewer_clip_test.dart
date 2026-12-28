@@ -22,7 +22,6 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/video_set
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_waiting_controller.dart';
@@ -462,7 +461,7 @@ void main() {
       await moveOn(tester, factory.videos.single);
 
       for (final side in ['Previous', 'Next']) {
-        for (final control in ['Pause', 'Mute', 'Settings']) {
+        for (final control in ['Pause', 'Mute', 'Settings', 'Full screen']) {
           expect(
             tester
                 .getRect(iconButton(side))
@@ -472,32 +471,6 @@ void main() {
           );
         }
       }
-    });
-
-    testWidgets('a mouse that leaves the viewer hides the bar of a clip that '
-        'plays, and a move brings it back', (tester) async {
-      final poster = await readyPicture(tester);
-      await openClips(tester, [clip(poster)], factory: factory);
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      addTearDown(mouse.removePointer);
-      await mouse.addPointer(location: const Offset(400, 300));
-      await pressBadge(tester);
-      await moveOn(tester, factory.videos.single);
-      bool isShown() => tester
-          .widget<VideoControlsOverlay>(find.byType(VideoControlsOverlay))
-          .visibility
-          .isShown;
-      await mouse.moveTo(const Offset(410, 300));
-      await tester.pump();
-      expect(isShown(), isTrue);
-
-      await mouse.moveTo(const Offset(-10, -10));
-      await tester.pump();
-      expect(isShown(), isFalse);
-
-      await mouse.moveTo(const Offset(400, 300));
-      await tester.pump();
-      expect(isShown(), isTrue);
     });
 
     testWidgets('a mouse that leaves in a drag keeps the bar', (tester) async {
@@ -572,34 +545,6 @@ void main() {
       expect(find.byType(VideoPlayBadge), findsOneWidget);
       expect(node.hasPrimaryFocus, isTrue);
       semantics.dispose();
-    });
-
-    testWidgets('a tap brings back a bar that hid by itself, and the next one '
-        'hides the chrome with it', (tester) async {
-      final poster = await readyPicture(tester);
-      await openClips(tester, [clip(poster)], factory: factory);
-      await pressBadge(tester);
-      await moveOn(tester, factory.videos.single);
-      final visibility = tester
-          .widget<VideoControlsOverlay>(find.byType(VideoControlsOverlay))
-          .visibility;
-      bool chromeShown() => tester
-          .widget<MediaViewerChromeFade>(
-            find.byType(MediaViewerChromeFade).first,
-          )
-          .visibility
-          .isShown;
-      await tester.pump(const Duration(seconds: 3));
-      expect(visibility.isShown, isFalse);
-
-      await tester.tapAt(const Offset(400, 250));
-      await settleClips(tester);
-      expect(visibility.isShown, isTrue);
-      expect(chromeShown(), isTrue);
-
-      await tester.tapAt(const Offset(400, 250));
-      await settleClips(tester);
-      expect(chromeShown(), isFalse);
     });
 
     testWidgets('a failure shows in the bar, and Retry loads the clip again', (
@@ -917,8 +862,9 @@ void main() {
       expect(start, greaterThan(0));
       expect(names[start - 1], 'Zoom in');
       expect(names[start + 1], 'Playback position');
-      expect(names.sublist(names.indexOf('Settings')).take(4), [
+      expect(names.sublist(names.indexOf('Settings')).take(5), [
         'Settings',
+        'Full screen',
         'Previous',
         'Next',
         'strip',

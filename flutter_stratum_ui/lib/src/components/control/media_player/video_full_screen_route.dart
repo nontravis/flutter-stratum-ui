@@ -74,6 +74,15 @@ class VideoFullScreenRoute extends PageRoute<void> {
   );
 }
 
+/// Draws a player on its page, told whether full screen holds the video's view
+/// and what opens it.
+@internal
+typedef VideoFullScreenBuilder = Widget Function(
+  BuildContext context,
+  bool isFullScreen,
+  VoidCallback? onOpen,
+);
+
 /// Opens and closes the full screen of one player, on the root navigator.
 ///
 /// [builder] draws the player on its page, told whether full screen holds the
@@ -103,12 +112,7 @@ class VideoFullScreenHost extends StatefulWidget {
 
   final VideoPlaybackController controller;
   final bool canOpen;
-  final Widget Function(
-    BuildContext context,
-    bool isFullScreen,
-    VoidCallback? onOpen,
-  )
-  builder;
+  final VideoFullScreenBuilder builder;
   final Widget Function(
     BuildContext context,
     VoidCallback onLeave,

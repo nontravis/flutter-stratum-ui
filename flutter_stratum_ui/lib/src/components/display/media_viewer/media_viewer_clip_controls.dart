@@ -7,9 +7,11 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/video_cap
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_controls_overlay.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_controls.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/track_drag_scope.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_extents.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_clip.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_clip_keys.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_side_buttons.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -22,9 +24,10 @@ const double _barReach = 88;
 /// The control bar of the video in view, over the caption and the strip, and
 /// its captions over the bar.
 ///
-/// It hides with the viewer's chrome, and by the player's own rule while the
-/// clip plays; the captions stay. In a window so low that a side button would
-/// lie on the bar, the bar's controls keep clear of it.
+/// It hides with the viewer's chrome, which goes by the player's own rule while
+/// the clip plays; the captions stay, and move down to its foot. In a window so
+/// low that a side button would lie on the bar, the bar's controls keep clear
+/// of it.
 @internal
 class MediaViewerClipControls extends StatelessWidget {
   const new({
@@ -61,28 +64,31 @@ class MediaViewerClipControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final insets = MediaQuery.viewPaddingOf(context);
-    return ValueListenableBuilder<EdgeInsets>(
-      valueListenable: extents,
-      builder: (context, bands, _) => LayoutBuilder(
-        builder: (context, constraints) {
-          final foot = math.max(bands.bottom, insets.bottom);
-          return Padding(
-            padding: EdgeInsets.only(top: bands.top, bottom: foot),
-            child: _buildOverlay(
-              _sidesOf(
+    return TrackDragScope(
+      child: ValueListenableBuilder<EdgeInsets>(
+        valueListenable: extents,
+        builder: (context, bands, _) => LayoutBuilder(
+          builder: (context, constraints) {
+            final foot = math.max(bands.bottom, insets.bottom);
+            return Padding(
+              padding: EdgeInsets.only(top: bands.top, bottom: foot),
+              child: _buildOverlay(
                 context,
-                insets,
-                height: constraints.maxHeight,
-                foot: foot,
+                _sidesOf(
+                  context,
+                  insets,
+                  height: constraints.maxHeight,
+                  foot: foot,
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
 
-  Widget _buildOverlay(EdgeInsets sides) {
+  Widget _buildOverlay(BuildContext context, EdgeInsets sides) {
     final controller = session.controller;
     final metrics = StratumVideoPlayerMetrics.of(WidgetSize.large);
     return VideoControlsOverlay(
@@ -92,22 +98,21 @@ class MediaViewerClipControls extends StatelessWidget {
         padding: sides,
         child: VideoCaptionText(controller: controller),
       ),
+      shownWith: chrome,
       arrives: true,
-      child: MediaViewerChromeFade(
-        visibility: chrome,
-        child: partBuilder(
-          VideoPlayerControls(
-            controller: controller,
-            labels: labels,
-            playNode: session.playNode,
-            style: StratumVideoPlayerStyle.faded,
-            metrics: metrics.copyWith(
-              fadedBarPadding: metrics.fadedBarPadding + sides,
-            ),
-            visibility: session.barVisibility,
-            captionTracks: session.item.captionTracks,
-            speeds: StratumVideoPlayer.defaultSpeeds,
+      child: partBuilder(
+        VideoPlayerControls(
+          controller: controller,
+          labels: labels,
+          playNode: session.playNode,
+          style: StratumVideoPlayerStyle.faded,
+          metrics: metrics.copyWith(
+            fadedBarPadding: metrics.fadedBarPadding + sides,
           ),
+          visibility: session.barVisibility,
+          captionTracks: session.item.captionTracks,
+          speeds: StratumVideoPlayer.defaultSpeeds,
+          onFullScreen: MediaViewerFullScreen.maybeOf(context)?.onOpen,
         ),
       ),
     );

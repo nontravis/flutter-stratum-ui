@@ -8,6 +8,8 @@ import 'package:flutter/foundation.dart'
         FlutterError,
         FlutterErrorDetails,
         ValueGetter,
+        ValueListenable,
+        ValueNotifier,
         kIsWeb;
 import 'package:flutter/widgets.dart' show FocusNode;
 import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_controller.dart';
@@ -36,7 +38,9 @@ class MediaViewerClipSession extends ChangeNotifier {
   new({required this.item, required this.factoryOf, required this.files})
     : kind = item.clipKind!,
       _isTooLarge = isClipTooLarge(item, files) {
-    _controller = _createWaiting()..addListener(_follow);
+    _controller = _createWaiting()
+      ..setCaption(item.initialCaptionTrack)
+      ..addListener(_follow);
     if (_isFetched(item)) {
       _file = files.claim(item)..state.addListener(_followFile);
     }
@@ -61,6 +65,7 @@ class MediaViewerClipSession extends ChangeNotifier {
   /// The hold on a file the viewer gets first, which an action may load too.
   MediaViewerFileClaim? _file;
   VideoControlsVisibility? _barVisibility;
+  final _playingBar = ValueNotifier<VideoControlsVisibility?>(null);
   bool _hasStarted = false;
   bool _showsBar = false;
   bool _isTooLarge;
@@ -79,6 +84,10 @@ class MediaViewerClipSession extends ChangeNotifier {
 
   /// What shows and hides the bar; null until the bar first comes.
   VideoControlsVisibility? get barVisibility => _barVisibility;
+
+  /// What shows and hides the bar while the video plays, which the viewer's
+  /// chrome goes with; null while it does not play.
+  ValueListenable<VideoControlsVisibility?> get playingBar => _playingBar;
 
   /// Whether the clip's file is over the limit of a preview.
   bool get isTooLarge => _isTooLarge;
@@ -102,8 +111,8 @@ class MediaViewerClipSession extends ChangeNotifier {
 
   /// Stops the clip for a viewer that closes.
   void leave() {
-    pause();
     _isLeaving = true;
+    pause();
     notifyListeners();
   }
 
@@ -115,6 +124,7 @@ class MediaViewerClipSession extends ChangeNotifier {
     _controller
       ..removeListener(_follow)
       ..dispose();
+    _playingBar.dispose();
     _barVisibility?.dispose();
     playNode.dispose();
     super.dispose();
@@ -162,7 +172,7 @@ class MediaViewerClipSession extends ChangeNotifier {
       (waiting as MediaViewerWaiting).fail();
       return Future.value();
     }
-    next.setCaption(item.initialCaptionTrack);
+    next.setCaption(kept.captionTrack);
     if (kept.volume != 1) unawaited(next.setVolume(kept.volume));
     if (kept.isMuted) unawaited(next.setMuted(true));
     if (kept.speed != 1) unawaited(next.setSpeed(kept.speed));
@@ -220,10 +230,14 @@ class MediaViewerClipSession extends ChangeNotifier {
     if (kind == MediaClipKind.audio) return;
     final showsBar =
         _controller.hasPlayed || mediaFailureOf(_controller.value) != null;
-    if (showsBar == _showsBar) return;
-    _showsBar = showsBar;
-    if (showsBar) (_barVisibility ??= VideoControlsVisibility()).noteUse();
-    notifyListeners();
+    if (showsBar != _showsBar) {
+      _showsBar = showsBar;
+      if (showsBar) (_barVisibility ??= VideoControlsVisibility()).noteUse();
+      notifyListeners();
+    }
+    _playingBar.value = showsBar && _controller.value.isPlaying
+        ? _barVisibility
+        : null;
   }
 }
 

@@ -21,6 +21,7 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/video_pla
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_audio_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_clip.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_clip_keys.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_waiting_controller.dart';
@@ -181,6 +182,8 @@ class _MediaViewerClipPageState extends State<MediaViewerClipPage> {
         // The poster flies alone until then.
         valueListenable: MediaViewerRoute.isOpenedOf(context),
         builder: (context, isOpened, _) {
+          final isFullScreen =
+              MediaViewerFullScreen.maybeOf(context)?.isFullScreen ?? false;
           final session = widget.session;
           final video = isOpened && session != null && session.hasStarted
               ? controller
@@ -198,6 +201,7 @@ class _MediaViewerClipPageState extends State<MediaViewerClipPage> {
               if (showsVideo)
                 VideoPlayerPicture(
                   controller: video,
+                  showsView: !isFullScreen,
                   poster: widget.poster,
                   posterPreview: widget.posterPreview,
                   showsPlaceholder: false,

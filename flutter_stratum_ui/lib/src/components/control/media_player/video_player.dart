@@ -37,6 +37,7 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/video_pla
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:meta/meta.dart';
 
 /// Plays a video inside a box of its own: the picture whole on black, with the
 /// faded bar, the floating bar, or no controls.
@@ -194,8 +195,8 @@ class StratumVideoPlayer extends StratumStatelessWidget {
     final aspect = ratio.aspectOf(portrait: portrait);
     final height = fit.height;
     final width = fit.width;
-    return VideoFullScreenHost(
-      controller: controller,
+    return hostFullScreen(
+      metrics: drawn,
       canOpen: style != StratumVideoPlayerStyle.noControl,
       builder: (context, isFullScreen, onOpen) => _buildGroup(
         context,
@@ -215,20 +216,55 @@ class StratumVideoPlayer extends StratumStatelessWidget {
           ),
         ),
       ),
-      pageBuilder: (context, onLeave, holdsView) => _buildGroup(
-        context,
-        onFullScreen: onLeave,
-        isFullScreen: true,
-        // Keys work from the start, with no control's name in the way.
-        child: FocusScope(
-          autofocus: true,
-          child: _buildBox(
-            drawn,
-            showsView: holdsView,
-            onFullScreen: onLeave,
-            isFullScreen: true,
-          ),
+    );
+  }
+
+  /// Draws [builder] with what opens this player's full screen, where the
+  /// player keeps the lengths of [metrics]; the media viewer draws its own page
+  /// around the same full screen.
+  @internal
+  Widget hostFullScreen({
+    required StratumVideoPlayerMetrics metrics,
+    required bool canOpen,
+    required VideoFullScreenBuilder builder,
+  }) => VideoFullScreenHost(
+    controller: controller,
+    canOpen: canOpen,
+    builder: builder,
+    pageBuilder: (context, onLeave, holdsView) => _buildGroup(
+      context,
+      onFullScreen: onLeave,
+      isFullScreen: true,
+      // Keys work from the start, with no control's name in the way.
+      child: FocusScope(
+        autofocus: true,
+        child: _buildBox(
+          metrics,
+          showsView: holdsView,
+          onFullScreen: onLeave,
+          isFullScreen: true,
         ),
+      ),
+    ),
+  );
+
+  /// Turns captions off, or on with the track that was on last while
+  /// [captionTracks] holds it, else the one in the app's language, else the
+  /// first.
+  @internal
+  void toggleCaptions(BuildContext context) {
+    if (controller.value.captionTrack != null) {
+      return controller.setCaption(null);
+    }
+    final last = controller.lastCaptionTrack;
+    if (last != null && captionTracks.contains(last)) {
+      return controller.setCaption(last);
+    }
+    final language = Localizations.localeOf(context).languageCode;
+    controller.setCaption(
+      captionTracks.firstWhere(
+        (track) => track.language.languageCode == language,
+        orElse: () => captionTracks.first,
       ),
     );
   }
@@ -250,7 +286,7 @@ class StratumVideoPlayer extends StratumStatelessWidget {
       controller: controller,
       isEnabled: !disabled,
       onFullScreen: onFullScreen,
-      onCaptions: captionTracks.isEmpty ? null : () => _toggleCaptions(context),
+      onCaptions: captionTracks.isEmpty ? null : () => toggleCaptions(context),
       child: child,
     ),
   );
@@ -290,26 +326,6 @@ class StratumVideoPlayer extends StratumStatelessWidget {
       ],
     ),
   );
-
-  /// Turns captions off, or on with the track that was on last while
-  /// [captionTracks] holds it, else the one in the app's language, else the
-  /// first.
-  void _toggleCaptions(BuildContext context) {
-    if (controller.value.captionTrack != null) {
-      return controller.setCaption(null);
-    }
-    final last = controller.lastCaptionTrack;
-    if (last != null && captionTracks.contains(last)) {
-      return controller.setCaption(last);
-    }
-    final language = Localizations.localeOf(context).languageCode;
-    controller.setCaption(
-      captionTracks.firstWhere(
-        (track) => track.language.languageCode == language,
-        orElse: () => captionTracks.first,
-      ),
-    );
-  }
 }
 
 /// The picture with what lies over it: the bar, or the badge.

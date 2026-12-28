@@ -15,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_fie
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_inline_audio_player_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/inline_audio_player.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/track_drag_scope.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_between_bars.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_side_buttons.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -86,15 +87,17 @@ class MediaViewerAudioPage extends StatelessWidget {
           textDirection: Directionality.of(context),
           children: [
             ExcludeSemantics(child: cover),
-            StratumInlineAudioPlayer(
-              controller: controller,
-              // The page's group speaks for the player, which takes no empty
-              // name.
-              semanticLabel: name.isEmpty ? ' ' : name,
-              labels: labels,
-              style: StratumFieldStyle.outline,
-              size: WidgetSize.small,
-              themeMode: ThemeMode.dark,
+            TrackDragScope(
+              child: StratumInlineAudioPlayer(
+                controller: controller,
+                // The page's group speaks for the player, which takes no empty
+                // name.
+                semanticLabel: name.isEmpty ? ' ' : name,
+                labels: labels,
+                style: StratumFieldStyle.outline,
+                size: WidgetSize.small,
+                themeMode: ThemeMode.dark,
+              ),
             ),
           ],
         ),

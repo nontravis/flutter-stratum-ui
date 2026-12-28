@@ -15,7 +15,9 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_controls_overlay.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
@@ -234,6 +236,50 @@ Future<void> moveOn(
   );
   await settleClips(tester);
 }
+
+/// Opens the viewer on [items] and plays the video in view past its start.
+Future<FakeVideoPlaybackController> openPlaying(
+  WidgetTester tester,
+  FakePlaybackFactory factory,
+  List<MediaViewerItem> items, {
+  int initialIndex = 0,
+  Size window = const Size(800, 844),
+  TextDirection direction = TextDirection.ltr,
+}) async {
+  await openClips(
+    tester,
+    items,
+    factory: factory,
+    initialIndex: initialIndex,
+    window: window,
+    direction: direction,
+  );
+  await pressBadge(tester);
+  final video = factory.videos.single;
+  await moveOn(tester, video);
+  return video;
+}
+
+/// Whether the viewer's chrome shows.
+bool isChromeShown(WidgetTester tester) => tester
+    .widget<MediaViewerStatusBar>(find.byType(MediaViewerStatusBar))
+    .visibility
+    .isShown;
+
+/// Whether the control bar of the video in view shows.
+bool isBarShown(WidgetTester tester) => tester
+    .widget<VideoControlsOverlay>(find.byType(VideoControlsOverlay))
+    .visibility
+    .isShown;
+
+/// Expects the chrome and the bar of the video in view both shown, or both
+/// hidden.
+void expectBoth(WidgetTester tester, {required bool shown, String? reason}) =>
+    expect(
+      (isChromeShown(tester), isBarShown(tester)),
+      (shown, shown),
+      reason: '(chrome, bar) ${reason ?? ''}',
+    );
 
 /// The names of the screen-reader actions on the node labelled [label].
 List<String> actionsOf(WidgetTester tester, String label) {

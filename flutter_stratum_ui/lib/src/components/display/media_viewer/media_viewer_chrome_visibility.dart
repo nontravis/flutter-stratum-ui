@@ -1,9 +1,14 @@
 import 'dart:async';
 
-import 'package:flutter/gestures.dart' show kDoubleTapSlop, kDoubleTapTimeout;
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/gestures.dart'
+    show kDoubleTapSlop, kDoubleTapTimeout, kTouchSlop;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_controls_visibility.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style_scope.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -28,15 +33,17 @@ final class _Press {
 /// Whether the viewer's chrome shows, and what keeps it from hiding.
 ///
 /// The chrome shows at first and stays until a tap hides it; no timer hides
-/// it. [tap] toggles it when the double-tap window, counted from the tap's
+/// it but the one of a playing video's controls, while it [follow]s them.
+/// [tap] toggles it when the double-tap window, counted from the tap's
 /// press, ends, unless the zoom reads the tap as part of a double tap and
 /// calls [doubleTapped], so a double tap on the item leaves it as it was.
-class MediaViewerChromeVisibility extends ChangeNotifier {
+class MediaViewerChromeVisibility extends ChangeNotifier
+    implements ValueListenable<bool> {
   /// Starts shown.
   new();
 
-  /// Runs when a tap hides the chrome while focus sits on one of its
-  /// controls, so the owner can move focus off the hidden control.
+  /// Runs when the chrome hides while focus sits on one of its controls, so
+  /// the owner can move focus off the hidden control.
   VoidCallback? onHiddenWhileFocused;
 
   bool _isShown = true;
@@ -50,8 +57,15 @@ class MediaViewerChromeVisibility extends ChangeNotifier {
   int _heldTaps = 0;
   bool _isDoubleTap = false;
 
+  /// The controls the chrome goes with; null while no video plays.
+  VideoControlsVisibility? _controls;
+
   /// Whether the chrome shows.
   bool get isShown => _isShown;
+
+  /// [isShown], for what shows with the chrome.
+  @override
+  bool get value => _isShown;
 
   /// Whether focus sits on a control of the chrome.
   bool get isFocused => _focused.isNotEmpty;
@@ -66,16 +80,38 @@ class MediaViewerChromeVisibility extends ChangeNotifier {
     if (value) show();
   }
 
+  /// Ties the chrome to the [controls] of a video that plays, so the two show
+  /// and hide as one, and the keyboard's focus on the chrome keeps both; null
+  /// lets go, and leaves the chrome as it is.
+  void follow(VideoControlsVisibility? controls) {
+    final old = _controls;
+    if (identical(old, controls)) return;
+    if (old != null) {
+      FocusVisibility.instance.removeListener(_holdForFocus);
+      old
+        ..removeListener(_mirror)
+        ..hold(this, isOn: false);
+    }
+    _controls = controls;
+    if (controls == null) return;
+    FocusVisibility.instance.addListener(_holdForFocus);
+    controls.addListener(_mirror);
+    _holdForFocus();
+    _mirror();
+  }
+
   /// Records that focus sits on, or left, a control of [part]; focus
   /// arriving shows the chrome.
   void setFocused(Object part, bool isFocused) {
     if (isFocused ? _focused.add(part) : _focused.remove(part)) {
+      _holdForFocus();
       if (isFocused) show();
     }
   }
 
-  /// Shows the chrome.
+  /// Shows the chrome, and the controls it follows.
   void show() {
+    _controls?.noteUse();
     if (_isShown) return;
     _isShown = true;
     notifyListeners();
@@ -107,6 +143,8 @@ class MediaViewerChromeVisibility extends ChangeNotifier {
   /// for its window holds that tap's toggle until the press ends, since it
   /// may finish a double tap.
   void pointerDown(int pointer, Offset position) {
+    // The controls' rest never ends between a tap and its toggle.
+    if (_isShown) _controls?.noteUse();
     final press = _Press(position);
     press.window = Timer(kDoubleTapTimeout, () => _endWindow(press));
     _open.add(press);
@@ -125,6 +163,14 @@ class MediaViewerChromeVisibility extends ChangeNotifier {
       other.waiting = 0;
     }
     _holdingPointer = pointer;
+  }
+
+  /// Reads a move of the press of [pointer] to [position]: one past the slop of
+  /// a tap brings a playing video's controls back, as it starts no toggle.
+  void pointerMoved(int pointer, Offset position) {
+    final press = _down[pointer];
+    if (press == null) return;
+    if ((position - press.position).distance > kTouchSlop) _controls?.noteUse();
   }
 
   /// Reads the end of a press of [pointer]: a held toggle runs at release,
@@ -181,16 +227,35 @@ class MediaViewerChromeVisibility extends ChangeNotifier {
   }
 
   void _toggle() {
-    if (!_isShown) {
-      show();
-      return;
-    }
+    final controls = _controls;
+    if (controls != null) return controls.toggle();
+    _isShown ? _hideFromFocus() : show();
+  }
+
+  void _hideFromFocus() {
     hide();
     if (!_isShown && isFocused) onHiddenWhileFocused?.call();
   }
 
+  /// Takes the state of the controls it follows.
+  void _mirror() {
+    final isShown = _controls!.isShown;
+    if (isShown == _isShown) return;
+    isShown ? show() : _hideFromFocus();
+  }
+
+  /// Keeps the controls while the keyboard's focus is on the chrome. Focus that
+  /// a tap or a click left behind does not count.
+  void _holdForFocus() => _controls?.hold(
+    this,
+    isOn:
+        isFocused &&
+        FocusVisibility.instance.showsRing(FocusType.focusedVisible),
+  );
+
   @override
   void dispose() {
+    follow(null);
     for (final press in _open) {
       press.window?.cancel();
     }
