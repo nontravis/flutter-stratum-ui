@@ -34,7 +34,7 @@ class ExampleGalleryScenario<
   TArgs extends StoryArgs<TWidget>
 >
     extends ExampleScenario<TWidget, TArgs> {
-  ExampleGalleryScenario({required this.examples})
+  ExampleGalleryScenario({required this.examples, this.scrollsSideways = true})
     : assert(examples.isNotEmpty),
       assert(examples.every((example) => example.caption.isNotEmpty)),
       assert(
@@ -43,44 +43,66 @@ class ExampleGalleryScenario<
       ),
       super(
         name: figmaExamplesScenarioName,
-        scene: (context) => ExampleGallery(examples: examples),
+        scene: (context) => ExampleGallery(
+          examples: examples,
+          scrollsSideways: scrollsSideways,
+        ),
       );
 
   /// The Figma examples, in Figma order.
   final List<GalleryExample> examples;
+
+  /// Passed to [ExampleGallery.scrollsSideways].
+  final bool scrollsSideways;
 }
 
 /// Lays out [examples] in list order, each with its caption under it.
 ///
-/// An example wider than the window scrolls sideways inside its own row.
+/// An example wider than the window scrolls sideways inside its own row,
+/// unless [scrollsSideways] is false.
 class ExampleGallery extends StatelessWidget {
-  const ExampleGallery({super.key, required this.examples});
+  const ExampleGallery({
+    super.key,
+    required this.examples,
+    this.scrollsSideways = true,
+  });
 
   final List<GalleryExample> examples;
+
+  /// Whether each example sits in a sideways scroll view; false gives it the
+  /// window's width as its maximum, for one that scrolls itself.
+  final bool scrollsSideways;
 
   @override
   Widget build(BuildContext context) => ColumnLayout(
     scroll: const Scroll(),
     crossAxisAlignment: CrossAxisAlignment.start,
     gap: _exampleGap,
-    children: [for (final example in examples) _Example(example: example)],
+    children: [
+      for (final example in examples)
+        _Example(example: example, scrollsSideways: scrollsSideways),
+    ],
   );
 }
 
 class _Example extends StatelessWidget {
-  const _Example({required this.example});
+  const _Example({required this.example, required this.scrollsSideways});
 
   final GalleryExample example;
+  final bool scrollsSideways;
 
   @override
   Widget build(BuildContext context) => ColumnLayout(
     crossAxisAlignment: CrossAxisAlignment.start,
     gap: _captionGap,
     children: [
-      RowLayout(
-        scroll: const Scroll(),
-        children: [Builder(builder: example.build)],
-      ),
+      if (scrollsSideways)
+        RowLayout(
+          scroll: const Scroll(),
+          children: [Builder(builder: example.build)],
+        )
+      else
+        Builder(builder: example.build),
       Text(example.caption, style: _captionStyle.build(context)),
     ],
   );
