@@ -174,7 +174,9 @@ class _MediaViewerFixtureState extends State<MediaViewerFixture> {
       items: [
         MediaViewerItem.file(
           MediaViewerFile.load((_) async {
-            await Future<void>.delayed(const Duration(milliseconds: 300));
+            // Well over the viewer's loading delay, so that the end of the
+            // load is one the viewer tells.
+            await Future<void>.delayed(const Duration(milliseconds: 900));
             return utf8.encode(mediaViewerFixtureText);
           }, name: 'notes.txt'),
         ),

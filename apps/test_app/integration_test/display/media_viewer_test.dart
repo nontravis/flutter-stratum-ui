@@ -225,6 +225,13 @@ void main() {
     )!;
     expect(pageRoute.isCurrent, isFalse);
 
+    // A phone's width draws no zoom buttons: their commands sit in More.
+    final hasZoom = switch (tester
+        .element(find.bySemanticsLabel('Close').first)
+        .windowSize) {
+      WindowSize.watch || WindowSize.mobile => false,
+      WindowSize.tablet || WindowSize.desktop || WindowSize.bigDesktop => true,
+    };
     final walked = <String>[?_focusedChrome()];
     var thumbnailsAfterNext = 0;
     for (var press = 0; press < _tabs; press++) {
@@ -254,7 +261,7 @@ void main() {
         if (walked.contains(label)) label,
     ];
     expect(walked, order, reason: 'chrome buttons out of order');
-    expect(walked, containsAll(['Close', 'Zoom in', 'Next']));
+    expect(walked, containsAll(['Close', if (hasZoom) 'Zoom in', 'Next']));
     expect(thumbnailsAfterNext, greaterThan(0), reason: 'no thumbnail focus');
     expect(tester.takeException(), isNull);
     semantics.dispose();
@@ -331,9 +338,10 @@ void main() {
     await _openFiles(tester);
 
     await tester.tap(find.bySemanticsLabel(mediaViewerFixtureKeepLabel).first);
-    await _pumpFrames(tester);
 
-    expect(find.text(mediaViewerFixtureKeptText), findsOneWidget);
+    // Looked for after each frame, since the Toast closes itself.
+    final kept = find.text(mediaViewerFixtureKeptText);
+    expect(await pumpUntil(tester, () => kept.evaluate().isNotEmpty), isTrue);
     expect(tester.takeException(), isNull);
     semantics.dispose();
   });
