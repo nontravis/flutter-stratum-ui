@@ -2176,6 +2176,43 @@ void main() {
       expect(band.right, _phone.width);
     });
 
+    testWidgets('the strip scrolls to both edges of the screen past a notch at '
+        'its side, and centers its thumbnail between the insets', (
+      tester,
+    ) async {
+      const window = Size(844, 390);
+      await open(
+        tester,
+        window: window,
+        count: 60,
+        viewPadding: const EdgeInsets.only(left: 47, right: 21, bottom: 21),
+      );
+      final scrollable = find.descendant(
+        of: find.byType(MediaViewerStrip),
+        matching: find.byType(Scrollable),
+      );
+      expect(tester.getRect(scrollable).left, 0);
+      expect(tester.getRect(scrollable).right, window.width);
+
+      final middle = (47 + window.width - 21) / 2;
+      for (final index in [0, 30, 59]) {
+        tester
+            .state<MediaViewerState>(find.byType(MediaViewer))
+            .showItem(index);
+        await tester.pumpAndSettle();
+
+        final places = find
+            .descendant(of: scrollable, matching: find.byType(StratumInkWell))
+            .evaluate()
+            .map((thumbnail) => tester.getRect(find.byWidget(thumbnail.widget)))
+            .toList();
+        final centered = places.where(
+          (place) => (place.center.dx - middle).abs() < 0.5,
+        );
+        expect(centered, hasLength(1), reason: '$index');
+      }
+    });
+
     testWidgets('the title block and the caption take a 44 px top and a 34 px '
         'bottom inset once', (tester) async {
       await open(
@@ -2229,7 +2266,7 @@ void main() {
     });
 
     testWidgets('with left, right, and bottom insets every control stays '
-        'inside them', (tester) async {
+        'inside them, and the strip above the bottom one', (tester) async {
       const insets = EdgeInsets.only(left: 30, right: 20, bottom: 34);
       await open(
         tester,
@@ -2250,7 +2287,6 @@ void main() {
         iconButton('Share'),
         find.text('2 of 10'),
         find.byType(MediaViewerCaption),
-        find.byType(MediaViewerStrip),
         iconButton('Previous'),
         iconButton('Next'),
       ]) {
@@ -2259,6 +2295,10 @@ void main() {
         expect(rect.right, lessThanOrEqualTo(safe.right), reason: '$finder');
         expect(rect.bottom, lessThanOrEqualTo(safe.bottom), reason: '$finder');
       }
+      expect(
+        tester.getRect(find.byType(MediaViewerStrip)).bottom,
+        lessThanOrEqualTo(safe.bottom),
+      );
     });
 
     testWidgets('a single item with no caption draws no bottom band', (

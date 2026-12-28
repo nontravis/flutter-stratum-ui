@@ -52,6 +52,9 @@ const double _loadingIconSize = 20;
 /// Draws the bottom row of thumbnails with the current one at the middle,
 /// where a tap picks an item, a drag or fling scrubs through the items, and
 /// the pager's position widens the current thumbnail.
+///
+/// It scrolls to both sides of the screen. The room a notch takes there scrolls
+/// with the thumbnails, so at rest they lie between the side insets.
 class MediaViewerStrip extends StatefulWidget {
   const new({
     super.key,
@@ -133,7 +136,10 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
   /// Made at the first layout, so the strip opens on the current thumbnail
   /// and builds no thumbnail of the head first.
   ScrollController? _scroll;
+
+  /// The room of the strip between the side insets.
   double? _width;
+  EdgeInsets _sides = EdgeInsets.zero;
   _Drive _drive = _Drive.pager;
   Duration _duration = Duration.zero;
   Curve _curve = Curves.easeInOutSine;
@@ -212,6 +218,8 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
     super.didChangeDependencies();
     final theme = StratumTheme.of(context);
     final animation = theme.animation;
+    final insets = MediaQuery.viewPaddingOf(context);
+    _sides = EdgeInsets.only(left: insets.left, right: insets.right);
     _duration = context.reducesMotion
         ? Duration.zero
         : durationOf(animation.normal);
@@ -318,13 +326,14 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
     final scroll = _scroll;
     if (_drive != _Drive.scroll || scroll == null || !scroll.hasClients) return;
     final metrics = scroll.position;
-    final position = _geometry.positionAt(
-      metrics.pixels,
-      metrics.viewportDimension,
-    );
+    final position = _geometry.positionAt(metrics.pixels, _roomOf(metrics));
     _position.value = position;
     _scrub(position.round());
   }
+
+  /// The width [metrics] scrolls in, less the side insets.
+  double _roomOf(ScrollMetrics metrics) =>
+      metrics.viewportDimension - _sides.horizontal;
 
   void _scrub(int index) {
     if (index != widget.index.value) widget.onScrubbed(index);
@@ -411,12 +420,8 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
     final metrics = scroll.position;
     final geometry = _geometry;
     final pick =
-        _pick ??
-        geometry.positionAt(metrics.pixels, metrics.viewportDimension).round();
-    final target = geometry.offsetAt(
-      pick.toDouble(),
-      metrics.viewportDimension,
-    );
+        _pick ?? geometry.positionAt(metrics.pixels, _roomOf(metrics)).round();
+    final target = geometry.offsetAt(pick.toDouble(), _roomOf(metrics));
     _pick = null;
     if ((metrics.pixels - target).abs() > _restTolerance) return;
     _scrub(pick);
@@ -435,7 +440,7 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
   double? _settleTarget(ScrollMetrics metrics, double velocity) {
     if (_drive != _Drive.scroll || _isWheeling) return null;
     final geometry = _geometry;
-    final viewport = metrics.viewportDimension;
+    final viewport = _roomOf(metrics);
     final nearest = _pick ??= geometry
         .positionAt(metrics.pixels + velocity * _flingProjection, viewport)
         .round();
@@ -508,7 +513,7 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
         height: _height + 2 * _verticalInset,
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final width = constraints.maxWidth;
+            final width = constraints.maxWidth - _sides.horizontal;
             _scroll ??= _StripScrollController(
               initialScrollOffset: _geometry.offsetAt(_position.value, width),
               onWheel: _onWheelScroll,
@@ -562,7 +567,7 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
                 padding: EdgeInsetsDirectional.only(
                   start: geometry.leadingRoomAt(width),
                   end: geometry.trailingRoomAt(width),
-                ),
+                ).add(_sides),
                 sliver: MediaViewerStripSliver(
                   geometry: geometry,
                   position: position,
@@ -636,7 +641,7 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
       return;
     }
     final position = scroll.position;
-    if (_geometry.fits(position.viewportDimension)) return;
+    if (_geometry.fits(_roomOf(position))) return;
     final delta = event.scrollDelta;
     final along = delta.dy.abs() > delta.dx.abs() ? delta.dy : 0.0;
     GestureBinding.instance.pointerSignalResolver.register(event, (event) {
