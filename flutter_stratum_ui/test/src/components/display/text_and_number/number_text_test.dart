@@ -368,6 +368,29 @@ void main() {
       }
     });
 
+    testWidgets('every part is bold while the platform asks for bold text', (
+      tester,
+    ) async {
+      for (final number in [
+        _full(),
+        const StratumNumberText.range(1, 2, prefix: '฿'),
+        const StratumNumberText(null),
+      ]) {
+        await tester.pumpWidget(
+          themedHost(
+            MediaQuery(
+              data: const MediaQueryData(boldText: true),
+              child: number,
+            ),
+          ),
+        );
+        expect(
+          {for (final part in _parts(tester)) part.style.fontWeight},
+          {FontWeight.bold},
+        );
+      }
+    });
+
     testWidgets('the suffix space stands before the suffix only when on', (
       tester,
     ) async {

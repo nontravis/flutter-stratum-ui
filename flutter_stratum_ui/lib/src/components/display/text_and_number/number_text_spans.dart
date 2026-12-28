@@ -41,7 +41,11 @@ TextStyle numberTextStyleOf(
   };
   return colored
       .build(context)
-      .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+      .copyWith(
+        // Each part sets its own weight, which hides the one Text would give.
+        fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
 }
 
 /// The one line a number draws, its parts in reading order.
