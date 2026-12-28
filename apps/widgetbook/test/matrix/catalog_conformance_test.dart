@@ -35,7 +35,6 @@ final _noFigmaPages = <String>{
 /// The pages that still list one scenario per example. A page leaves this list
 /// when it passes its examples to `exampleScenarios`; no page joins it.
 const _pagesNotMoved = <String>[
-  'Foundation/Media ground',
   'Foundation/Layout primitives/ColumnLayout',
   'Foundation/Layout primitives/ContainerLayout',
   'Foundation/Layout primitives/CustomScrollViewLayout',

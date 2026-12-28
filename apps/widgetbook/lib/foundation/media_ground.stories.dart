@@ -225,11 +225,11 @@ Widget _musicScene(BuildContext context) => _sceneGround(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _travelScenario, scene: _travelScene),
     ExampleScenario(name: _socialScenario, scene: _socialScene),
     ExampleScenario(name: _musicScenario, scene: _musicScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
