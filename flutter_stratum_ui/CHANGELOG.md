@@ -17,6 +17,8 @@
   two amounts to a screen reader. A debug build stops when an amount of such a bar is
   below zero.
 - `StratumChartBarItem` takes `customWidth`, from 12 to 40 px; a debug build stops outside that range.
+- `StratumChartLegend` takes `size`: `WidgetSize.medium` draws a 12 px dot and 14 px text. Without it the entry
+  looks as before. It also takes `customWidth` and `customHeight`.
 - Breaking: `StratumBarChart` draws no gray track behind its bars by default. Pass `showBackground: true` to keep the
   old look.
 - Fixed: the expired look of `StratumQrCode` and `StratumBarcode` draws its icon in the warning color on a card with

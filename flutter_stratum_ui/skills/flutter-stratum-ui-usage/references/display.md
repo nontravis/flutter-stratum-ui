@@ -1221,8 +1221,10 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   read while loading and with no data; the grid still draws, empty.
 - **`chartTypeLabel`**, **`semanticsLabel`** (and **`upLabel`**, **`downLabel`** on the line chart) — replace the type
   word, the whole summary, and the change phrases; an empty text asserts.
-- **`StratumChartLegend`** — `label`, an optional `value` text you format, `color`, `loading`: a dot in the series
-  color, the label, and the value; one per series beside the chart.
+- **`StratumChartLegend`** — `label`, an optional `value` text you format, `color`, `size`, `loading`: a dot in the
+  series color, the label, and the value; one per series beside the chart. `size` is `WidgetSize.small` (the default,
+  12 px text) or `WidgetSize.medium` (14 px text and a 12 px dot), for a large chart or reading from farther away.
+  `customWidth` and `customHeight` set the box; a height of 24 px or more draws the medium step.
 - **`StratumChartArrowDiff`** — `percent` (finite, such as 1.54): a dashed arrow, rising in the positive color or
   falling in the negative one, with the signed text; a change that rounds to zero draws no arrow. `upLabel`,
   `downLabel`, `noChangeLabel` replace the reading. On its own the arrow is `StratumChartArrowDiff.arrowHeight` (54)
