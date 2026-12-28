@@ -110,8 +110,8 @@ class MediaViewerFullScreen extends InheritedWidget {
   const new({
     super.key,
     required this.isFullScreen,
-    required this.onOpen,
     required super.child,
+    required this.onOpen,
   });
 
   // MARK: - Properties
