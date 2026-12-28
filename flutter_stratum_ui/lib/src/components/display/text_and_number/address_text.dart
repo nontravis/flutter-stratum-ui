@@ -173,9 +173,11 @@ class _AddressTextBodyState extends State<AddressTextBody> {
           most: cut.most,
           spanOf: cut.spanOf,
           isAlwaysCut: cut.isAlwaysCut,
+          // A selection would copy the marks with the code.
+          isSelectableWhole: !cut.isMarked,
           isSelectableWhenCut: false,
           textDirection: TextDirection.ltr,
-          semanticsLabel: name == null ? null : '$name, ${widget.code}',
+          semanticsLabel: name == null ? widget.code : '$name, ${widget.code}',
         ),
       ),
     );
@@ -190,7 +192,8 @@ class _AddressTextBodyState extends State<AddressTextBody> {
     final recipe = StratumTextStyle.body.mono
         .copyWith(fontSize: settled.fontSize)
         .colorPrimary;
-    final light = recipe.regular.build(context);
+    final weight = MediaQuery.boldTextOf(context) ? FontWeight.bold : null;
+    final light = recipe.regular.build(context).copyWith(fontWeight: weight);
     final color = light.color;
     return AddressTextCut(
       code: widget.code,
@@ -198,7 +201,7 @@ class _AddressTextBodyState extends State<AddressTextBody> {
       prefix: widget.prefix,
       startLength: settled.startLength,
       endLength: settled.endLength,
-      strongStyle: recipe.semiBold.build(context),
+      strongStyle: recipe.semiBold.build(context).copyWith(fontWeight: weight),
       lightStyle: light.copyWith(
         color: color?.withValues(alpha: color.a * _lightOpacity),
       ),

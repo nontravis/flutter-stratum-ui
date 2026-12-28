@@ -4,10 +4,14 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/address_text/stratum_address_text_layout.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/text_size.dart';
+import 'package:intl/intl.dart' show Bidi;
 import 'package:meta/meta.dart';
 
 /// The mark that stands for the characters cut from a code.
 const String _ellipsis = '…';
+
+/// Takes no width and draws nothing.
+const String _leftToRightMark = '\u200E';
 
 const List<FontSize> _drawnSizes = [
   FontSize.s10,
@@ -76,6 +80,7 @@ class AddressTextCut {
         StratumAddressTextLayout.short => startEnd,
         StratumAddressTextLayout.full => beforeEnd,
       },
+      isMarked: Bidi.hasAnyRtl(code),
       strongStyle: strongStyle,
       lightStyle: lightStyle,
     );
@@ -87,6 +92,7 @@ class AddressTextCut {
     required this._startEnd,
     required this._beforeEnd,
     required this.most,
+    required this.isMarked,
     required this._strongStyle,
     required this._lightStyle,
   });
@@ -101,6 +107,10 @@ class AddressTextCut {
   /// The characters before the end that may be cut.
   final int most;
 
+  /// Whether the drawn text holds marks that are not in the code, which keep
+  /// parts with right-to-left letters or digits from trading places.
+  final bool isMarked;
+
   final TextStyle _strongStyle;
   final TextStyle _lightStyle;
 
@@ -114,14 +124,19 @@ class AddressTextCut {
     final prefix = run(0, _prefixEnd);
     final start = run(_prefixEnd, _startEnd);
     final middle = run(_startEnd, _beforeEnd);
+    final end = '${_characters.skip(_beforeEnd)}';
     final rest = kept < _beforeEnd ? '$middle$_ellipsis' : middle;
+    TextSpan part(String text, [TextStyle? style]) => TextSpan(
+      text: isMarked ? '$text$_leftToRightMark' : text,
+      style: style,
+    );
     return TextSpan(
       style: _strongStyle,
       children: [
-        if (prefix.isNotEmpty) TextSpan(text: prefix, style: _lightStyle),
-        if (start.isNotEmpty) TextSpan(text: start),
-        if (rest.isNotEmpty) TextSpan(text: rest, style: _lightStyle),
-        TextSpan(text: '${_characters.skip(_beforeEnd)}'),
+        if (prefix.isNotEmpty) part(prefix, _lightStyle),
+        if (start.isNotEmpty) part(start),
+        if (rest.isNotEmpty) part(rest, _lightStyle),
+        part(end),
       ],
     );
   }

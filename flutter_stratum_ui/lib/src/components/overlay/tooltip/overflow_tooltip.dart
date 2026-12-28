@@ -27,11 +27,15 @@ class OverflowTooltip extends StatefulWidget {
     super.key,
     required this.text,
     required this.isCut,
+    this.textDirection,
     required this.child,
   });
 
   /// The whole text the tooltip shows.
   final String text;
+
+  /// The reading direction of [text]; null takes the one around.
+  final TextDirection? textDirection;
 
   /// Whether the text on screen is cut short.
   final bool isCut;
@@ -100,6 +104,7 @@ class _OverflowTooltipState extends State<OverflowTooltip> {
   ) {
     return StratumSimpleTooltip(
       text: widget.text,
+      textDirection: widget.textDirection,
       tailSide: tailSideToward(side),
       tailOffset: arrowOffset,
     );

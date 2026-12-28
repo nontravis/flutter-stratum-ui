@@ -62,6 +62,7 @@ class CutText extends StatelessWidget {
     required this.most,
     required this.spanOf,
     this.isAlwaysCut = false,
+    this.isSelectableWhole = true,
     this.isSelectableWhenCut = true,
     this.style,
     this.textDirection,
@@ -80,13 +81,16 @@ class CutText extends StatelessWidget {
   /// Whether the span at [most] already leaves some of [text] out.
   final bool isAlwaysCut;
 
+  /// Whether a text shown whole joins the text selection around it.
+  final bool isSelectableWhole;
+
   /// Whether a cut text joins the text selection around it.
   final bool isSelectableWhenCut;
 
   /// The text style over the inherited one.
   final TextStyle? style;
 
-  /// The reading direction; null takes the one around.
+  /// The reading direction, in the tooltip as well; null takes the one around.
   final TextDirection? textDirection;
 
   /// What the screen reader reads; null reads the whole [text].
@@ -117,12 +121,20 @@ class CutText extends StatelessWidget {
             direction: direction,
           );
           final isCut = isAlwaysCut || kept < most;
+          final isSelectable = isCut ? isSelectableWhenCut : isSelectableWhole;
           return OverflowTooltip(
             text: text,
             isCut: isCut,
+            textDirection: textDirection,
             child: ExcludeSelection(
-              excluding: isCut && !isSelectableWhenCut,
-              child: _buildText(spanOf(kept), isCut: isCut),
+              excluding: !isSelectable,
+              // WORKAROUND: a text that changes in the frame it joins a
+              // selection leaves SelectionArea with an index past its last
+              // text, which throws; remove when Flutter allows it.
+              child: KeyedSubtree(
+                key: ValueKey(isSelectable),
+                child: _buildText(spanOf(kept), isCut: isCut),
+              ),
             ),
           );
         },

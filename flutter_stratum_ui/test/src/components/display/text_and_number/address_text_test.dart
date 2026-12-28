@@ -5,12 +5,14 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/address_text.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/cut_text.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../chart_graph/chart_painted_text.dart';
 
@@ -78,6 +80,48 @@ Widget _pageHost(Widget child, {required StratumThemeData theme}) => themedHost(
 double _ratioOnPage(Color color, StratumThemeData theme) {
   final page = theme.color.background.defaults.normal;
   return contrastRatio(Color.alphaBlend(color, page), page);
+}
+
+/// The left edge of each of [parts], in the order [paragraph] holds them.
+List<double> _leftsOf(RenderParagraph paragraph, List<String> parts) {
+  final text = paragraph.text.toPlainText();
+  var from = 0;
+  return [
+    for (final part in parts)
+      () {
+        final start = text.indexOf(part, from);
+        from = start + part.length;
+        return paragraph
+            .getBoxesForSelection(
+              TextSelection(baseOffset: start, extentOffset: from),
+            )
+            .map((box) => box.left)
+            .reduce((a, b) => a < b ? a : b);
+      }(),
+  ];
+}
+
+/// Selects everything [child] shows and returns the selected text.
+Future<String?> _selectAll(WidgetTester tester, Widget child) async {
+  String? selected;
+  await tester.pumpWidget(
+    MaterialApp(
+      home: SelectionArea(
+        onSelectionChanged: (content) => selected = content?.plainText,
+        child: themedHost(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [const Text('To: '), child],
+          ),
+        ),
+      ),
+    ),
+  );
+  tester
+      .state<SelectableRegionState>(find.byType(SelectableRegion))
+      .selectAll();
+  await tester.pump();
+  return selected;
 }
 
 void main() {
@@ -350,36 +394,89 @@ void main() {
   testWidgets('a cut code joins no selection, and a whole one does', (
     tester,
   ) async {
-    String? selected;
-    Future<void> selectAll(Widget code) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: SelectionArea(
-            onSelectionChanged: (content) => selected = content?.plainText,
-            child: themedHost(
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [const Text('To: '), code],
-              ),
-            ),
-          ),
-        ),
-      );
-      tester
-          .state<SelectableRegionState>(find.byType(SelectableRegion))
-          .selectAll();
-      await tester.pump();
-    }
-
-    await selectAll(const StratumAddressText(_code));
-    expect(selected, 'To: ');
+    expect(await _selectAll(tester, const StratumAddressText(_code)), 'To: ');
 
     const full = StratumAddressText(_code, layout: _full);
-    await selectAll(_boxed(12, full));
-    expect(selected, 'To: ');
+    expect(await _selectAll(tester, _boxed(12, full)), 'To: ');
+    expect(await _selectAll(tester, _boxed(42, full)), 'To: $_code');
+  });
 
-    await selectAll(_boxed(42, full));
-    expect(selected, 'To: $_code');
+  testWidgets('mouse cursor: only a code that can be selected shows the text '
+      'cursor', (tester) async {
+    Widget area(Widget code) => MaterialApp(
+      home: SelectionArea(child: withCursorSentinel(themedHost(code))),
+    );
+
+    await tester.pumpWidget(area(const StratumAddressText(_code)));
+    expect(await cursorAt(tester, tester.getCenter(_line)), sentinelCursor);
+
+    await tester.pumpWidget(
+      area(_boxed(42, const StratumAddressText(_code, layout: _full))),
+    );
+    expect(
+      await cursorAt(tester, tester.getCenter(_line)),
+      SystemMouseCursors.text,
+    );
+  });
+
+  testWidgets('right-to-left letters and digits leave the parts in order, and '
+      'the code read is exact and joins no selection', (tester) async {
+    final handle = tester.ensureSemantics();
+    for (final (code, layout, parts) in [
+      ('١٢٣٤٥٦٧٨٩', StratumAddressTextLayout.short, ['١٢٣٤', '…', '٦٧٨٩']),
+      ('ابجدهوزحطي', _full, ['ابجد', 'هو', 'زحطي']),
+    ]) {
+      final subject = StratumAddressText(code, layout: layout);
+      await tester.pumpWidget(themedHost(subject));
+
+      final lefts = _leftsOf(tester.renderObject(_line), parts);
+      expect(lefts, [...lefts]..sort(), reason: code);
+      expect(find.bySemanticsLabel(code), findsOneWidget);
+      expect(await _selectAll(tester, subject), 'To: ');
+    }
+    handle.dispose();
+  });
+
+  testWidgets(
+    'the tooltip of a cut code reads left to right in a right-to-left '
+    'app',
+    (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          const StratumAddressText('1234 5678 9012'),
+          textDirection: TextDirection.rtl,
+        ),
+      );
+
+      await tester.longPress(_line);
+      await tester.pump(const Duration(milliseconds: 500));
+
+      final tooltip = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byType(StratumSimpleTooltip),
+          matching: find.byType(RichText),
+        ),
+      );
+      final lefts = _leftsOf(tooltip, ['1234', '5678', '9012']);
+      expect(lefts, [...lefts]..sort());
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+    },
+  );
+
+  testWidgets('the platform bold text setting draws every part bold, the ends '
+      'still apart by color', (tester) async {
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(boldText: true),
+        child: themedHost(const StratumAddressText(_code, prefix: '0x')),
+      ),
+    );
+
+    expect(
+      {for (final run in _runs(tester)) run.style.fontWeight},
+      {FontWeight.bold},
+    );
+    expect(_colors(tester), hasLength(2));
   });
 
   testWidgets('right-to-left keeps the parts in order at the start edge', (
