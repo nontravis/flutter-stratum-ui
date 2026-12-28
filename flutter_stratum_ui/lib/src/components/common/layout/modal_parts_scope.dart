@@ -8,9 +8,9 @@ import 'package:meta/meta.dart';
 
 /// What a [ModalLayout] and a component made for it hand each other.
 ///
-/// The component puts one with its [closeButtonStyle] around the layout; the
-/// layout puts one around each of its pages, with no style, so a layout inside
-/// it draws its own close button.
+/// The component puts one around the layout for its close button; the layout
+/// puts one around each of its pages for the page's content, so a layout in the
+/// content draws a close button of its own.
 ///
 /// Internal: `layout.dart` does not export it.
 @internal
@@ -20,6 +20,7 @@ class ModalPartsScope extends InheritedWidget {
     this.isSheet = false,
     this.picture,
     this.closeButtonStyle,
+    this.readsCloseLast = false,
     required super.child,
   });
 
@@ -33,6 +34,10 @@ class ModalPartsScope extends InheritedWidget {
   /// The look of the close button of the layout below, over its part style.
   final StratumModalCloseButtonCustomStyle? closeButtonStyle;
 
+  /// Whether a screen reader reads the close button of the layout below after
+  /// its content, as Tab reaches it, not by its place.
+  final bool readsCloseLast;
+
   static ModalPartsScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<ModalPartsScope>();
 
@@ -40,5 +45,6 @@ class ModalPartsScope extends InheritedWidget {
   bool updateShouldNotify(ModalPartsScope oldWidget) =>
       isSheet != oldWidget.isSheet ||
       !identical(picture, oldWidget.picture) ||
-      closeButtonStyle != oldWidget.closeButtonStyle;
+      closeButtonStyle != oldWidget.closeButtonStyle ||
+      readsCloseLast != oldWidget.readsCloseLast;
 }

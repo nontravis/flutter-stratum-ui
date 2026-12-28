@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- New `showMarketingModal`: opens a `StratumMarketingModal` over the page, always with a backdrop, as a centered modal, a
+  floating sheet, or a bottom sheet, as `showAutoModal` picks. Focus starts on a button, never on the text input. A
+  screen reader reads a dialog named by the title and the description. A sheet draws the graphic on top, with media at
+  its top edge, and shares its row in equal buttons. Inside another modal layout the modal draws its content alone.
+- New `StratumMarketingModal.layoutSize` and `showClose`. A card in a page still shows its close button only with
+  `onClose`.
+- Breaking: `StratumMarketingModal.customStyle` is a `ModalLayoutCustomStyle`. Pass the former `WidgetStyle` as its
+  `surface`.
+- Breaking: `StratumMarketingModal.customWidth`, `customHeight`, and `closeLabel` are gone. For a width use `layoutSize`,
+  or `width` in the `surface` style; for a height use `minHeight` there. The close button reads the built-in label.
+- Look change: a `StratumMarketingModal` in a page draws the surface, corners, and shadow of a centered modal. It is at
+  most 400 px wide with the graphic on top, 600 px with an icon or an illustration beside the text, and 800 px with media
+  beside it, where it was 560, 600, and 880 px.
 - New `ModalLayout.showIndicatorSpace`, true by default. False starts the content of a bottom or a floating sheet at the
   sheet's top edge, with the handle over it, as for a photo. A page pushed over it keeps the space, and a centered modal
   ignores it.

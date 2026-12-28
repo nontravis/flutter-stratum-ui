@@ -478,7 +478,9 @@ class ModalLayout extends StatelessWidget {
       context,
       (defaults ?? const ModalLayoutCustomStyle()).merge(customStyle),
     );
-    final closeButtonStyle = ModalPartsScope.maybeOf(context)?.closeButtonStyle;
+    final parts = ModalPartsScope.maybeOf(context);
+    final closeButtonStyle = parts?.closeButtonStyle;
+    final readsCloseLast = parts?.readsCloseLast ?? false;
     final closeStyle = (partStyles.close ?? const WidgetStyle()).merge(
       _closeBoxOf(closeButtonStyle, theme),
     );
@@ -734,14 +736,23 @@ class ModalLayout extends StatelessWidget {
         child: StackLayout(
           clipBehavior: Clip.none,
           children: [
-            surfaceBox(),
+            Semantics(
+              container: readsCloseLast,
+              explicitChildNodes: readsCloseLast,
+              sortKey: readsCloseLast ? const OrdinalSortKey(0) : null,
+              child: surfaceBox(),
+            ),
             pullFill ?? const SizedBox.shrink(),
             ?handle,
             if (close != null)
               PositionedDirectional(
                 top: margin.top + insets.top - closeReach.dy,
                 end: closeEnd - closeReach.dx,
-                child: close,
+                child: Semantics(
+                  container: readsCloseLast,
+                  sortKey: readsCloseLast ? const OrdinalSortKey(1) : null,
+                  child: close,
+                ),
               ),
           ],
         ),
