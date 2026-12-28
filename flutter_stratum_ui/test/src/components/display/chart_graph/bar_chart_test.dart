@@ -75,6 +75,33 @@ Future<BarChartData> _data(
 BarChartRodData _rod(BarChartData data, int index) =>
     data.barGroups[index].barRods.single;
 
+/// Seven bars in a plot 300 px wide: the compact layout draws no value
+/// numbers, and its plot sits 2 px in from each side.
+Widget _sevenBars({double maxBarWidth = 40}) => SizedBox(
+  width: 304,
+  child: StratumBarChart(
+    bars: [
+      for (var day = 0; day < 7; day++) StratumBar(label: 'd$day', value: 1),
+    ],
+    from: _from,
+    to: _to,
+    layout: StratumChartLayout.compact,
+    maxBarWidth: maxBarWidth,
+  ),
+);
+
+double _drawnWidth(WidgetTester tester) {
+  expect(tester.getSize(find.byType(BarChart)).width, 300);
+  return tester
+      .widget<BarChart>(find.byType(BarChart))
+      .data
+      .barGroups
+      .first
+      .barRods
+      .single
+      .width;
+}
+
 /// [child] on the page background of [theme], else [fakeTheme], so contrast
 /// reads real colors.
 Widget _pageHost(Widget child, {StratumThemeData? theme}) {
@@ -255,13 +282,16 @@ void main() {
       expect(rod, lessThanOrEqualTo(12));
     });
 
-    testWidgets('few bars keep the widest rod', (tester) async {
-      final data = await _data(tester, const [
-        StratumBar(label: 'a', value: 1),
-        StratumBar(label: 'b', value: 2),
-      ]);
+    testWidgets('seven bars in 300 px are 30 px wide', (tester) async {
+      await tester.pumpWidget(themedHost(_sevenBars()));
 
-      expect(_rod(data, 0).width, 12);
+      expect(_drawnWidth(tester), closeTo(30, 0.1));
+    });
+
+    testWidgets('maxBarWidth caps the bar', (tester) async {
+      await tester.pumpWidget(themedHost(_sevenBars(maxBarWidth: 12)));
+
+      expect(_drawnWidth(tester), 12);
     });
 
     testWidgets('right-to-left text flips the bars to start at the right', (

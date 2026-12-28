@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_bar_width.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_color.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_frame.dart';
@@ -29,14 +30,15 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// A positive bar grows up from the baseline and a negative one hangs down;
 /// bars share one scale that always includes zero, and a value that is not
 /// finite draws as zero. Bars sit in the order given, left to right, or right
-/// to left in right-to-left text. The period [from] to [to] names the span
-/// the bars cover; [showTopDates] and [showBottomDates] label its first and
-/// last date above and below the plot. While [loading] the plot is placeholder
-/// rods in the skeleton shimmer, held still while motion is reduced; with no
-/// bar the grid draws empty and reads the no-data word. Fills the parent's
-/// width at the default chart height of its layout, taller when a value is
-/// below zero, or at [customHeight], and keeps that height; the parent must
-/// give a bounded width. A date label shows two lines
+/// to left in right-to-left text. Each bar takes 70% of its place, from 12 px
+/// to [maxBarWidth], and narrows when 12 px do not fit. The period [from] to
+/// [to] names the span the bars cover; [showTopDates] and [showBottomDates]
+/// label its first and last date above and below the plot. While [loading] the
+/// plot is placeholder rods in the skeleton shimmer, held still while motion is
+/// reduced; with no bar the grid draws empty and reads the no-data word. Fills
+/// the parent's width at the default chart height of its layout, taller when a
+/// value is below zero, or at [customHeight], and keeps that height; the parent
+/// must give a bounded width. A date label shows two lines
 /// at most and ends in an ellipsis when cut. When the date rows would leave
 /// the plot under half the height, or the today card would cover them, the
 /// top date row hides first, then the bottom one. The bars move to new values
@@ -87,6 +89,7 @@ class StratumBarChart extends StratumStatefulWidget {
     this.showBottomDates = true,
     this.today,
     this.todayLabel,
+    this.maxBarWidth = 40,
     this.formatValue,
     this.chartTypeLabel,
     this.semanticsLabel,
@@ -146,6 +149,9 @@ class StratumBarChart extends StratumStatefulWidget {
   /// Whether a gray track as tall as the plot draws behind each bar.
   final bool showBackground;
 
+  /// The widest a bar draws, in logical px.
+  final double maxBarWidth;
+
   /// Whether the first and last date of the period label the plot above it,
   /// formatted from the locale, in the Buddhist era under Thai.
   final bool showTopDates;
@@ -191,11 +197,6 @@ class StratumBarChart extends StratumStatefulWidget {
 }
 
 class _StratumBarChartState extends State<StratumBarChart> {
-  static const double _maxRodWidth = 12;
-
-  /// The share of a bar's slot its rod fills, so neighbors keep a gap.
-  static const double _rodShare = 0.6;
-
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context, themeMode: widget.themeMode);
@@ -288,13 +289,11 @@ class _StratumBarChartState extends State<StratumBarChart> {
     );
   }
 
-  /// The rod width for a plot [width] wide: the cap, or the share of one
-  /// bar's slot when the bars are too many for the cap.
-  double _rodWidthFor(double width) {
-    final slot = width / (widget.bars.isEmpty ? 1 : widget.bars.length);
-    final fit = slot * _rodShare;
-    return fit < _maxRodWidth ? fit : _maxRodWidth;
-  }
+  /// The rod width for a plot [width] wide.
+  double _rodWidthFor(double width) => chartBarWidth(
+    width / (widget.bars.isEmpty ? 1 : widget.bars.length),
+    maxWidth: widget.maxBarWidth,
+  );
 
   double _finite(num value) => value.isFinite ? value.toDouble() : 0;
 

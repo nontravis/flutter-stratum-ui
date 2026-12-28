@@ -9,6 +9,9 @@
   value and may widen so the percent covers no line. The percent sits at the arrow's tip, or at its foot when a line
   leaves no room there; a short chart gives up date rows for that room, and one too short
   even then keeps its axis, where the percent may meet the line.
+- Breaking: the bars of `StratumBarChart` grow with their place, to 70% of it and up to 40 px, instead of stopping at
+  12 px. Pass `maxBarWidth: 12` to keep the old cap.
+- `StratumChartBarItem` takes `customWidth`, from 12 to 40 px; a debug build stops outside that range.
 - Breaking: `StratumBarChart` draws no gray track behind its bars by default. Pass `showBackground: true` to keep the
   old look.
 - Fixed: the expired look of `StratumQrCode` and `StratumBarcode` draws its icon in the warning color on a card with

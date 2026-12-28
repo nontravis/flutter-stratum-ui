@@ -1177,7 +1177,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
 - **`StratumBarChart.bars`** — `StratumBar`s in order: `label` (not drawn; it leads the reading), `value`, and an
   optional `color` over the chart's **`color`** (default `brand`). **`from`** and **`to`** name the period the bars
   cover. A negative bar hangs down; a value that is not finite draws as zero. **`showBackground`** (default `false`)
-  draws a gray track as tall as the plot behind each bar.
+  draws a gray track as tall as the plot behind each bar. Each bar takes 70% of its place, 12 px at least and
+  **`maxBarWidth`** (default `40`) at most; bars too many for 12 px narrow down instead.
 - **`StratumPieChart.slices`** — `StratumPieSlice`s (`label`, `value`, `color`) drawn as a donut, clockwise from three
   o'clock; a slice of zero, negative, or non-finite value draws nothing. **`customSize`** sets the side of the round
   ring.
@@ -1219,7 +1220,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   falling in the negative one, with the signed text; a change that rounds to zero draws no arrow. `upLabel`,
   `downLabel`, `noChangeLabel` replace the reading. On its own the arrow is `StratumChartArrowDiff.arrowHeight` (54)
   tall, since it has no axis; a line chart's `showDiff` marker draws its own length.
-- **`StratumChartBarItem`** — `percent` (0 to 100), `color`, `showBackground` (the gray track), `selected`, `loading`.
+- **`StratumChartBarItem`** — `percent` (0 to 100), `color`, `showBackground` (the gray track), `selected`, `loading`,
+  and `customWidth` (12 to 40 px; unset, 12 px or the width the parent gives).
 - **`customStyle`** — a `WidgetStyle` laid over each widget's theme look.
 
 **Variants:** `color` any `ColorEnum` hue; line, area, and several lines; bars with a negative value; full and compact
