@@ -601,6 +601,7 @@ final $Example = _Story(
   scenarios: [
     ExampleGalleryScenario(
       examples: [...horizontalTabsExamples, ...verticalTabsExamples],
+      scrollsSideways: false,
     ),
   ],
   args: _fixedKnobs(),

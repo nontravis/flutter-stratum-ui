@@ -28,6 +28,19 @@ String chartPercentDigits(double rounded, Locale locale) =>
       decimalDigits: _percentDecimals,
     ).format(rounded);
 
+const String _minusSign = '−';
+
+/// The text a chart change of [percent] shows in [locale], such as "+1.54%";
+/// a change that rounds to zero has no sign.
+///
+/// Internal: no barrel exports this file.
+String chartDiffText(double percent, Locale locale) {
+  final rounded = roundedChartPercent(percent);
+  final digits = chartPercentDigits(rounded, locale);
+  if (rounded == 0) return '$digits%';
+  return '${percent > 0 ? '+' : _minusSign}$digits%';
+}
+
 /// Returns what a screen reader reads for a change of [percent]: the up
 /// phrase for a rise, the down phrase for a fall, the no-change phrase for a
 /// change that rounds to zero or is not finite.

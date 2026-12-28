@@ -1,16 +1,9 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/icon_logo/stratum_icon.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -21,6 +14,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -92,8 +86,8 @@ final componentMeta = ComponentMeta(
 
 const _settings = SampleText(th: 'การตั้งค่า', en: 'Settings');
 const _notifications = SampleText(th: 'การแจ้งเตือน', en: 'Notifications');
-const _security = SampleText(th: 'ความปลอดภัย', en: 'Security');
-const _cards = SampleText(th: 'บัตร', en: 'Cards');
+const _noodles = SampleText(th: 'ก๋วยเตี๋ยว', en: 'Noodles');
+const _anong = SampleText(th: 'อนงค์ ก.', en: 'Anong K.');
 
 final _labels = <RequiredPreset<String>>[
   RequiredPreset('Settings', (context) => _settings.of(context)),
@@ -190,12 +184,58 @@ Widget _tile(
   StratumIconContent? content,
   StratumIconStyle style = StratumIconStyle.subtle,
   WidgetSize size = WidgetSize.large,
+  SampleText label = _notifications,
 }) => StratumIcon(
   content: content ?? StratumIconContent.icon(PhosphorIconsRegular.bell),
-  label: _notifications.of(context),
+  label: label.of(context),
   style: style,
   size: size,
 );
+
+/// The words a screen reader reads for the tile of a variant.
+const _circle = SampleText(th: 'วงกลม', en: 'Circle');
+
+/// The glyph, emoji, and initials Figma writes in its variants.
+const _variantGlyph = StratumIconContent.icon(
+  PhosphorIconsRegular.circle,
+  filled: PhosphorIconsFill.circle,
+);
+const _variantEmoji = '💰';
+const _variantInitials = 'BR';
+
+/// The tile of a Figma variant.
+Widget _variantTile(
+  BuildContext context, {
+  StratumIconContent content = _variantGlyph,
+  StratumIconStyle style = StratumIconStyle.subtle,
+  WidgetSize size = WidgetSize.large,
+}) =>
+    _tile(context, content: content, style: style, size: size, label: _circle);
+
+/// The node id of the subtle glyph variant at each size.
+const _sizeNodes = {
+  WidgetSize.tiny: '4077:8221',
+  WidgetSize.small: '40002403:350152',
+  WidgetSize.medium: '4077:8203',
+  WidgetSize.large: '4077:8211',
+  WidgetSize.huge: '4077:8215',
+  WidgetSize.extraHuge: '40002403:354031',
+};
+
+/// The node id of the large glyph variant at each style.
+const _styleNodes = {
+  StratumIconStyle.ghost: '3349:5829',
+  StratumIconStyle.subtle: '4077:8211',
+  StratumIconStyle.filled: '4077:11382',
+};
+
+/// Figma's name of the large subtle variant of [content] at [node].
+String _contentCaption(String content, String node) =>
+    '📐 size=LARGE, 🕶️ style=SUBTLE, 🏞️ content=$content · $node';
+
+/// Figma's name of [size], such as `EXTRA_HUGE`.
+String _figmaSize(WidgetSize size) =>
+    size == WidgetSize.extraHuge ? 'EXTRA_HUGE' : size.name.toUpperCase();
 
 Widget _variantsGrid(BuildContext context) => VariantsGrid(
   sections: [
@@ -204,8 +244,10 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       cells: [
         for (final size in StratumIconMetrics.drawnSteps)
           VariantCell(
-            caption: size.name,
-            child: _tile(context, size: size),
+            caption:
+                '📐 size=${_figmaSize(size)}, 🕶️ style=SUBTLE, '
+                '🏞️ content=ICON · ${_sizeNodes[size]}',
+            child: _variantTile(context, size: size),
           ),
       ],
     ),
@@ -214,38 +256,43 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       cells: [
         for (final style in StratumIconStyle.values)
           VariantCell(
-            caption: style.name,
-            child: _tile(
-              context,
-              style: style,
-              content: StratumIconContent.icon(
-                PhosphorIconsRegular.bell,
-                filled: PhosphorIconsFill.bell,
-              ),
-            ),
+            caption:
+                '📐 size=LARGE, 🕶️ style=${style.name.toUpperCase()}, '
+                '🏞️ content=ICON · ${_styleNodes[style]}',
+            child: _variantTile(context, style: style),
           ),
       ],
     ),
     VariantSection(
       title: 'content',
       cells: [
-        VariantCell(caption: 'glyph', child: _tile(context)),
         VariantCell(
-          caption: 'emoji',
-          child: _tile(context, content: StratumIconContent.emoji('🎉')),
+          caption: _contentCaption('ICON', '4077:8211'),
+          child: _variantTile(context),
         ),
         VariantCell(
-          caption: 'square avatar',
-          child: _tile(
+          caption: _contentCaption('EMOJI', '4077:8207'),
+          child: _variantTile(
             context,
-            content: StratumIconContent.squareAvatar(initials: 'TH'),
+            content: const StratumIconContent.emoji(_variantEmoji),
           ),
         ),
         VariantCell(
-          caption: 'circle avatar',
-          child: _tile(
+          caption: _contentCaption('SQUARE_AVATAR', '4077:8213'),
+          child: _variantTile(
             context,
-            content: StratumIconContent.circleAvatar(initials: 'TH'),
+            content: const StratumIconContent.squareAvatar(
+              initials: _variantInitials,
+            ),
+          ),
+        ),
+        VariantCell(
+          caption: _contentCaption('CIRCLE_AVATAR', '40002400:41240'),
+          child: _variantTile(
+            context,
+            content: const StratumIconContent.circleAvatar(
+              initials: _variantInitials,
+            ),
           ),
         ),
       ],
@@ -255,11 +302,13 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       cells: [
         for (final color in StratumBadgeColor.values)
           VariantCell(
-            caption: color.name,
-            child: _tile(
+            caption: color == StratumBadgeColor.blue
+                ? _contentCaption('SQUARE_AVATAR', '4077:8213')
+                : color.name,
+            child: _variantTile(
               context,
               content: StratumIconContent.squareAvatar(
-                initials: 'TH',
+                initials: _variantInitials,
                 color: color,
               ),
             ),
@@ -282,176 +331,41 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _bankingScenario = 'Banking - settings categories';
-const _deliveryScenario = 'Food delivery - featured action tile';
-const _travelScenario = 'Travel - country stand-ins';
-const _chatScenario = 'Chat - conversation menu';
-const _eventScenario = 'Events - guest list marked by an emoji';
-
-const _orderAgain = SampleText(th: 'สั่งซ้ำ', en: 'Order again');
-const _lastOrder = SampleText(
-  th: 'ข้าวมันไก่ 2 ชุด ฿120',
-  en: '2 chicken rice sets ฿120',
-);
-const _thailand = SampleText(th: 'ประเทศไทย', en: 'Thailand');
-const _japan = SampleText(th: 'ญี่ปุ่น', en: 'Japan');
-const _brazil = SampleText(th: 'บราซิล', en: 'Brazil');
-const _mute = SampleText(th: 'ปิดเสียงการแจ้งเตือน', en: 'Mute notifications');
-const _pin = SampleText(th: 'ปักหมุดแชต', en: 'Pin chat');
-const _search = SampleText(th: 'ค้นหาในแชต', en: 'Search in chat');
-const _birthday = SampleText(th: 'งานวันเกิดคุณฝน', en: "Fon's birthday");
-const _launch = SampleText(th: 'เปิดตัวแอปใหม่', en: 'App launch');
-const _guests = SampleText(th: 'ผู้ร่วมงาน 24 คน', en: '24 guests');
-const _categoryOf = SampleText(th: 'หมวด', en: 'Category');
-const _reorderShortcut = SampleText(
-  th: 'ทางลัดสั่งอาหารซ้ำ',
-  en: 'Reorder shortcut',
-);
-const _countryCode = SampleText(th: 'รหัสประเทศ', en: 'Country code');
-const _celebration = SampleText(th: 'งานฉลอง', en: 'Celebration');
-const _productLaunch = SampleText(th: 'การเปิดตัว', en: 'Launch');
-
-/// A surface the scene draws its rows on.
-Widget _card(BuildContext context, {required List<Widget> children}) =>
-    ContainerLayout(
-      style: WidgetStyle(
-        backgroundColor: context.theme.color.background.defaults.surface,
-        borderRadius: BorderRadius.circular(context.theme.radius.lg),
-        padding: SpaceDirectional.insetAll(context.theme.space.md),
-      ),
-      child: ColumnLayout(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        gap: context.theme.space.sm,
-        children: children,
-      ),
-    );
-
-/// An icon and the text beside it.
-Widget _row(BuildContext context, Widget icon, SampleText text) => RowLayout(
-  gap: context.theme.space.sm,
-  crossAxisAlignment: CrossAxisAlignment.center,
-  children: [
-    icon,
-    Flexible(child: Text(text.of(context))),
-  ],
-);
-
-/// A settings tile with its name under it.
-Widget _category(BuildContext context, IconData glyph, SampleText name) =>
-    ColumnLayout(
-      gap: 4,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        StratumIcon(
-          content: StratumIconContent.icon(glyph),
-          label: '${_categoryOf.of(context)} ${name.of(context)}',
-          style: StratumIconStyle.subtle,
-          size: WidgetSize.large,
-        ),
-        Text(name.of(context)),
-      ],
-    );
-
-Widget _bankingScene(BuildContext context) => _card(
-  context,
-  children: [
-    Text(_settings.of(context)),
-    WrapLayout(
-      gap: 16,
-      runGap: 12,
-      children: [
-        _category(context, PhosphorIconsRegular.bell, _notifications),
-        _category(context, PhosphorIconsRegular.lock, _security),
-        _category(context, PhosphorIconsRegular.creditCard, _cards),
-      ],
-    ),
-  ],
-);
-
-Widget _deliveryScene(BuildContext context) => _card(
-  context,
-  children: [
-    _row(
-      context,
-      StratumIcon(
-        content: StratumIconContent.icon(PhosphorIconsRegular.arrowsClockwise),
-        label: _reorderShortcut.of(context),
-        style: StratumIconStyle.filled,
-        size: WidgetSize.huge,
-      ),
-      _orderAgain,
-    ),
-    Text(_lastOrder.of(context)),
-  ],
-);
-
-Widget _travelScene(BuildContext context) => _card(
-  context,
-  children: [
-    for (final (code, name) in const [
-      ('TH', _thailand),
-      ('JP', _japan),
-      ('BR', _brazil),
-    ])
-      _row(
-        context,
-        StratumIcon(
-          content: StratumIconContent.squareAvatar(initials: code),
-          label: '${_countryCode.of(context)} $code',
-          style: StratumIconStyle.subtle,
-          size: WidgetSize.medium,
-        ),
-        name,
-      ),
-  ],
-);
-
-Widget _chatScene(BuildContext context) => _card(
-  context,
-  children: [
-    for (final (glyph, text) in [
-      (PhosphorIconsRegular.bellSlash, _mute),
-      (PhosphorIconsRegular.pushPin, _pin),
-      (PhosphorIconsRegular.chatCircle, _search),
-    ])
-      _row(
-        context,
-        StratumIcon.decorative(
-          content: StratumIconContent.icon(glyph),
-          size: WidgetSize.medium,
-        ),
-        text,
-      ),
-  ],
-);
-
-Widget _eventScene(BuildContext context) => _card(
-  context,
-  children: [
-    for (final (emoji, kind, text) in const [
-      ('🎉', _celebration, _birthday),
-      ('🚀', _productLaunch, _launch),
-    ])
-      _row(
-        context,
-        StratumIcon(
-          content: StratumIconContent.emoji(emoji),
-          label: kind.of(context),
-          size: WidgetSize.small,
-        ),
-        text,
-      ),
-    Text(_guests.of(context)),
-  ],
-);
-
 final $Example = _Story(
   scenarios: [
-    ExampleScenario(name: _bankingScenario, scene: _bankingScene),
-    ExampleScenario(name: _deliveryScenario, scene: _deliveryScene),
-    ExampleScenario(name: _travelScenario, scene: _travelScene),
-    ExampleScenario(name: _chatScenario, scene: _chatScene),
-    ExampleScenario(name: _eventScenario, scene: _eventScene),
+    ExampleGalleryScenario(
+      examples: [
+        (
+          caption: 'A row in settings',
+          build: (context) => _tile(
+            context,
+            content: StratumIconContent.icon(
+              PhosphorIconsRegular.bell,
+              filled: PhosphorIconsFill.bell,
+            ),
+            size: WidgetSize.medium,
+          ),
+        ),
+        (
+          caption: 'A food category',
+          build: (context) => StratumIcon(
+            content: StratumIconContent.emoji('🍜'),
+            label: _noodles.of(context),
+            style: StratumIconStyle.subtle,
+            size: WidgetSize.large,
+          ),
+        ),
+        (
+          caption: 'A person with no picture',
+          build: (context) => StratumIcon(
+            content: StratumIconContent.circleAvatar(initials: 'AK'),
+            label: _anong.of(context),
+            style: StratumIconStyle.subtle,
+            size: WidgetSize.large,
+          ),
+        ),
+      ],
+    ),
   ],
   args: _fixedKnobs(),
   builder: _frameChild,

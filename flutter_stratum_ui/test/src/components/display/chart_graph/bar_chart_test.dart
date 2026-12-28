@@ -42,6 +42,7 @@ Widget _chart(
   String? semanticsLabel,
   String Function(num value)? formatValue,
   WidgetStyle? customStyle,
+  bool showBackground = false,
 }) => SizedBox(
   width: 400,
   child: StratumBarChart(
@@ -49,6 +50,7 @@ Widget _chart(
     semanticsLabel: semanticsLabel,
     formatValue: formatValue,
     customStyle: customStyle,
+    showBackground: showBackground,
     bars: bars,
     from: _from,
     to: _to,
@@ -135,13 +137,45 @@ void main() {
       expect(data.maxY, greaterThanOrEqualTo(6));
     });
 
-    testWidgets('each bar stands on a light track as tall as the plot', (
+    testWidgets('no track stands behind the bars by default', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          SizedBox(
+            width: 400,
+            child: StratumBarChart(
+              bars: const [
+                StratumBar(label: 'Mon', value: 4),
+                StratumBar(label: 'Tue', value: -3),
+              ],
+              from: _from,
+              to: _to,
+            ),
+          ),
+        ),
+      );
+      final data = tester.widget<BarChart>(find.byType(BarChart)).data;
+
+      for (var index = 0; index < 2; index++) {
+        expect(
+          _rod(data, index).backDrawRodData.show,
+          isFalse,
+          reason: 'bar $index',
+        );
+      }
+    });
+
+    testWidgets('a shown track stands behind each bar as tall as the plot', (
       tester,
     ) async {
-      final data = await _data(tester, const [
-        StratumBar(label: 'Mon', value: 4),
-        StratumBar(label: 'Tue', value: -3),
-      ]);
+      await tester.pumpWidget(
+        themedHost(
+          _chart(const [
+            StratumBar(label: 'Mon', value: 4),
+            StratumBar(label: 'Tue', value: -3),
+          ], showBackground: true),
+        ),
+      );
+      final data = tester.widget<BarChart>(find.byType(BarChart)).data;
       final theme = StratumTheme.of(tester.element(find.byType(BarChart)));
 
       for (var index = 0; index < 2; index++) {

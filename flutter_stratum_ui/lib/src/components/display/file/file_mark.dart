@@ -244,13 +244,10 @@ class FileMark extends StratumStatelessWidget {
   }
 
   /// The solid chip behind a shaded label: the label color of the outline
-  /// style, except gray, which takes the inverse page color, and video, which
-  /// takes the blue text color.
+  /// style, except gray, which takes the inverse page color.
   Color _chipColor(StratumTheme theme, FileFormat format) {
-    final text = theme.color.text.color;
     return switch (format.hue) {
       ColorEnum.gray => theme.color.background.defaults.normalInverse,
-      ColorEnum.blue when format.kind == StratumFileKind.video => text.blue,
       final hue => _hueText(theme, hue),
     };
   }
@@ -283,7 +280,7 @@ class FileMark extends StratumStatelessWidget {
     final icon = theme.color.icon;
     return switch (kind) {
       StratumFileKind.bitmap || StratumFileKind.vector => icon.color.warning,
-      StratumFileKind.video || StratumFileKind.docs => icon.color.brand,
+      StratumFileKind.video || StratumFileKind.docs => icon.color.blue,
       StratumFileKind.spreadsheet => icon.color.positive,
       StratumFileKind.music => icon.color.violet,
       StratumFileKind.code => icon.color.teal,
@@ -291,10 +288,9 @@ class FileMark extends StratumStatelessWidget {
     };
   }
 
-  /// The text color of [hue]; blue reads the brand text color.
+  /// The text color of [hue].
   static Color _hueText(StratumTheme theme, ColorEnum hue) {
     final text = theme.color.text;
-    if (hue == ColorEnum.blue) return text.color.brand;
     return text.color[hue] ?? text.defaults.primary;
   }
 

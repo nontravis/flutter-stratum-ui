@@ -20,6 +20,7 @@ const _data = 'STRATUM-42';
 const _ean = '5901234123457';
 const _quietUnits = 10;
 const _barHeight = 80.0;
+const _errorBoxInset = 11.0;
 const _parentWidth = 320.0;
 const _dialogWidth = 400.0;
 
@@ -81,6 +82,11 @@ double _contentHeight(WidgetTester tester, Finder last) {
       tester.getTopLeft(find.byType(Icon).first).dy +
       2 * (theme.space.sm + theme.space.xs2);
 }
+
+/// The height the error look takes: the content in its box, then the box's
+/// inset from the code's area.
+double _errorHeight(WidgetTester tester) =>
+    tester.getSize(_stateContent).height + 2 * _errorBoxInset;
 
 /// The frame height of the plain code look, which the state looks keep.
 Future<double> _codeLookHeight(
@@ -356,8 +362,8 @@ void main() {
         await tester.pumpWidget(place(const StratumBarcode()));
 
         expect(tester.takeException(), isNull);
-        final content = _contentHeight(tester, _errorText);
-        expect(tester.getSize(_stateContent), Size(width, content));
+        final content = _errorHeight(tester);
+        expect(tester.getSize(_stateContent).width, width - 2 * _errorBoxInset);
         expect(tester.getSize(_frame), Size(width, math.max(code, content)));
       });
 
@@ -516,7 +522,7 @@ void main() {
             _inParent(StratumBarcode(showText: showText), textScale: textScale),
           );
 
-          final content = _contentHeight(tester, _errorText);
+          final content = _errorHeight(tester);
           expect(tester.getSize(_frame).height, math.max(code, content));
         },
       );

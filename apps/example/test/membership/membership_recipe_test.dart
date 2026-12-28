@@ -457,6 +457,22 @@ void main() {
     expect(location(), '/');
   });
 
+  testWidgets('an answer typed and typed back leaves with no alert while the '
+      'server is off', (tester) async {
+    await keepDraft();
+    await open(tester, '/membership/personal');
+    server.isOnline.value = false;
+    await type(tester, 'Full name', 'Ann Offline');
+    await type(tester, 'Full name', _personal.fullName);
+
+    await press(tester, _button('Back'));
+    expect(location(), '/membership/interests');
+    await press(tester, _button('Back'));
+
+    expect(find.byType(StratumAlertModal), findsNothing);
+    expect(location(), '/');
+  });
+
   testWidgets('a save that does not end never keeps the EndUser from leaving', (
     tester,
   ) async {

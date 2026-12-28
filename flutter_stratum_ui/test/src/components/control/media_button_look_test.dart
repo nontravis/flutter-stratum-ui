@@ -74,6 +74,7 @@ const _groundSide = 240.0;
 /// The default theme's corner radius of a medium icon button.
 const _cornerRadius = 10.0;
 const _fast = Duration(milliseconds: 100);
+const _frame = Duration(milliseconds: 16);
 
 StratumThemeData get _light => defaultThemeSet.light;
 
@@ -437,6 +438,49 @@ StratumThemeData _recolored(Map<String, Color> colors) => _light.copyWith(
 void main() {
   for (final MapEntry(key: name, value: (button, type))
       in _faintButtons.entries) {
+    testWidgets('$name off a ground rebuilds nothing when tickers go off and '
+        'come back', (tester) async {
+      final ticks = ValueNotifier(true);
+      addTearDown(ticks.dispose);
+      await tester.pumpWidget(
+        ValueListenableBuilder(
+          valueListenable: ticks,
+          child: _scene(
+            button(),
+            picture: solidPicture(_white),
+            onGround: false,
+          ),
+          builder: (_, ticks, child) =>
+              TickerMode(enabled: ticks, child: child!),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final inside = {
+        ...find
+            .descendant(
+              of: find.byType(type),
+              matching: find.bySubtype<Widget>(skipOffstage: false),
+              matchRoot: true,
+              skipOffstage: false,
+            )
+            .evaluate(),
+      };
+      expect(inside, isNotEmpty);
+      final rebuilt = <Type>[];
+      debugOnRebuildDirtyWidget = (element, _) {
+        if (inside.contains(element)) rebuilt.add(element.widget.runtimeType);
+      };
+      addTearDown(() => debugOnRebuildDirtyWidget = null);
+
+      for (final isOn in [false, true]) {
+        ticks.value = isOn;
+        await tester.pumpAndSettle(_frame);
+      }
+      debugOnRebuildDirtyWidget = null;
+
+      expect(rebuilt, isEmpty);
+    });
+
     testWidgets('a button with no opaque fill takes the look: $name on white', (
       tester,
     ) async {
@@ -684,8 +728,7 @@ void main() {
             onGround: onGround,
           ),
         );
-        // The spinner never rests; an unread ground gives the strong look.
-        await tester.pump();
+        await settleMediaGround(tester);
         return tester
             .widget<StratumSpinnerIndeterminate>(
               find.byType(StratumSpinnerIndeterminate),
@@ -893,8 +936,9 @@ void main() {
       _social(loading: true),
     ]) {
       await tester.pumpWidget(_scene(button, picture: solidPicture(_black)));
-      // The spinner never rests; an unread ground gives the strong look.
-      await tester.pump();
+      // The spinner never rests, and the first reading waits for no rest.
+      await settleMediaGround(tester);
+      await tester.pump(_fast);
 
       expect(
         tester
@@ -939,6 +983,7 @@ void main() {
         final button = find.byType(StratumIconButton);
         await tester.pumpWidget(scene(_darkGray));
         await _settle(tester);
+        await outlastLastReading(tester);
         await tester.pumpWidget(scene(_white));
         await tester.pump();
         await settleMediaGround(tester);
@@ -1041,7 +1086,7 @@ void main() {
 
   testWidgets('a badge inside a button stays readable on the strong look over '
       'white', (tester) async {
-    // A ground not read yet is strong, the worst case for white content.
+    // A ground not read in time is strong, the worst case for white content.
     await tester.pumpWidget(
       _scene(
         StratumButton(
@@ -1053,7 +1098,8 @@ void main() {
         picture: solidPicture(_white),
       ),
     );
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pump(_fast);
 
     expect(
       await _textContrast(tester, find.byType(StratumBadge), 'New'),

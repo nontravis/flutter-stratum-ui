@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
+import 'package:flutter_stratum_ui/src/components/display/file/file_page_shape.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/middle_ellipsis_text.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';
@@ -234,7 +235,15 @@ class _StratumFileState extends State<StratumFile> {
                 width: step.markWidth,
                 height: step.markHeight,
               ),
-              child: const StratumSquareSkeleton(),
+              child: isSmall
+                  ? const StratumSquareSkeleton()
+                  : ClipPath(
+                      clipper: FilePageClipper(
+                        cut: step.markHeight * filePageCutShare,
+                        radius: theme.radius.xs2,
+                      ),
+                      child: const StratumSquareSkeleton(),
+                    ),
             ),
             Flexible(
               child: ContainerLayout(
@@ -244,15 +253,14 @@ class _StratumFileState extends State<StratumFile> {
                 child: ColumnLayout(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  gap: theme.space.xs3,
-                  children: const [
+                  children: [
                     StratumTextSkeleton(
-                      fontSize: FontSize.s16,
-                      length: StratumTextSkeletonLength.full,
+                      fontSize: isSmall ? FontSize.s12 : FontSize.s14,
+                      length: StratumTextSkeletonLength.fourFifths,
                     ),
-                    StratumTextSkeleton(
-                      fontSize: FontSize.s16,
-                      length: StratumTextSkeletonLength.threeFifths,
+                    const StratumTextSkeleton(
+                      fontSize: FontSize.s12,
+                      length: StratumTextSkeletonLength.half,
                     ),
                   ],
                 ),

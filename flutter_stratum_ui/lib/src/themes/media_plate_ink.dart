@@ -33,6 +33,9 @@ Color _inkOf(Color color) {
   return own;
 }
 
+Color _wholeOf(Color color) =>
+    color.a == 0 ? const Color(0xFFFFFFFF) : color.withValues(alpha: 1);
+
 /// What [color] is where a plate's color has ended: [around] in place of the
 /// plate's own, and what a recipe without a color draws off a plate.
 Color? _pastEnd(Color? color, {required Color? around}) {
@@ -163,22 +166,29 @@ class MediaPlateInk extends InheritedWidget {
 
   /// [child] with the plate's color and the text and icon colors at [context],
   /// for a flight that draws it away from the plate, in the captured themes.
+  ///
+  /// The flight holds the color it starts with, so one that still fades in
+  /// flies whole, and one not known yet as the strong look's white.
   static Widget carry(BuildContext context, {required Widget child}) {
     final ink = context.getInheritedWidgetOfExactType<MediaPlateInk>();
     if (ink == null) return child;
     final style = context
         .getInheritedWidgetOfExactType<DefaultTextStyle>()
         ?.style;
+    final whole = ink.color.a == 1 ? ink.color : _inkOf(_wholeOf(ink.color));
+    Color? flown(Color? color) => identical(color, ink.color) ? whole : color;
     return MediaPlateInk._(
-      color: ink.color,
+      color: whole,
       isEnded: ink.isEnded,
       textAround: ink.textAround,
       iconsAround: ink.iconsAround,
       child: _colored(
-        content: style is _PlateTextStyle ? style.content : null,
+        content: style is _PlateTextStyle ? flown(style.content) : null,
         isEnded: style is _PlateTextStyle && style.isEnded,
-        text: style?.color,
-        icons: context.getInheritedWidgetOfExactType<IconTheme>()?.data.color,
+        text: flown(style?.color),
+        icons: flown(
+          context.getInheritedWidgetOfExactType<IconTheme>()?.data.color,
+        ),
         child: child,
       ),
     );

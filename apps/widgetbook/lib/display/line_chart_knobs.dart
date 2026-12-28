@@ -22,6 +22,7 @@ class LineChartKnobs {
     this.showBottomDates = true,
     required this.today,
     required this.todayLabel,
+    this.showDiff = false,
     required this.compareValue,
     required this.formatValue,
     required this.chartTypeLabel,
@@ -46,6 +47,7 @@ class LineChartKnobs {
   final bool showBottomDates;
   final Preset<DateTime> today;
   final Preset<String> todayLabel;
+  final bool showDiff;
   final Preset<num> compareValue;
   final Preset<String Function(num value)> formatValue;
   final Preset<String> chartTypeLabel;

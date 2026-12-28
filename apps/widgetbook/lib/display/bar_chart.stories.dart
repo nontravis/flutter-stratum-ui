@@ -1,13 +1,10 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import '../kit/figma_variant.dart';
+
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
-import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -18,12 +15,14 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
+import 'chart_figma_examples.dart';
 import 'bar_chart_knobs.dart';
 
 part 'bar_chart.stories.g.dart';
@@ -186,6 +185,7 @@ final $Playground = _Story(
     showNumbers: args.showNumbers,
     showGridRows: args.showGridRows,
     showBaseRow: args.showBaseRow,
+    showBackground: args.showBackground,
     showTopDates: args.showTopDates,
     showBottomDates: args.showBottomDates,
     today: args.today.build(context),
@@ -210,37 +210,88 @@ Widget _small(List<StratumBar> bars, {ColorEnum color = ColorEnum.brand}) =>
       ),
     );
 
-/// [count] values that rise and fall between 12 and 56, the same every run.
-List<num> _densityValues(int count) => [
-  for (var index = 0; index < count; index++) 12 + (index * 17) % 45,
-];
+/// The period Figma writes on a chart container, and the day its today line
+/// marks, halfway along.
+final _containerStart = DateTime(2025, 3);
+final _containerEnd = DateTime(2025, 3, 31);
+final _containerToday = DateTime(2025, 3, 16);
 
-/// A chart of [values] at its default height.
+/// The values of a container cell, on Figma's scale of 10 up and down.
+const _oneWay = <num>[2, 5, 4, 10, 6];
+const _twoWay = <num>[6, -4, 10, -10, 2];
+
+/// A chart of [values] at its default height, as a chart container draws it:
+/// only the full layout marks today.
 StratumBarChart _atDefaultHeight(
   List<num> values, {
   StratumChartLayout layout = StratumChartLayout.full,
 }) => StratumBarChart(
   bars: _bars(values),
-  from: _start,
-  to: _end,
+  from: _containerStart,
+  to: _containerEnd,
+  today: layout == StratumChartLayout.full ? _containerToday : null,
   layout: layout,
 );
 
-/// [chart] at the width of the Figma variant [caption] names, scrolling
-/// sideways in a narrower window.
+/// [chart] at the width of the Figma variant [caption] names.
 VariantCell _figmaCell(String caption, Widget chart, {double width = 709}) =>
     VariantCell(
       caption: caption,
-      child: RowLayout(
-        scroll: const Scroll(),
-        children: [
-          ContainerLayout(
-            style: WidgetStyle(width: width),
-            child: chart,
-          ),
-        ],
-      ),
+      child: FigmaFrame(width: width, child: chart),
     );
+
+/// The node id of the 7-bar mock variant of each color.
+const _mockNodes = {
+  ColorEnum.gray: '40001394:331436',
+  ColorEnum.brand: '40001321:298030',
+  ColorEnum.blue: '40001321:298059',
+  ColorEnum.red: '40001321:298117',
+  ColorEnum.green: '40001321:298088',
+  ColorEnum.amber: '40001321:298146',
+  ColorEnum.violet: '40001321:298204',
+  ColorEnum.teal: '40001321:298175',
+  ColorEnum.orange: '40001394:316344',
+  ColorEnum.yellow: '40001394:317716',
+  ColorEnum.lime: '40001394:319088',
+  ColorEnum.emerald: '40001394:320460',
+  ColorEnum.cyan: '40001394:321832',
+  ColorEnum.sky: '40001394:323204',
+  ColorEnum.indigo: '40001394:324576',
+  ColorEnum.purple: '40001394:325948',
+  ColorEnum.fuchsia: '40001394:327320',
+  ColorEnum.pink: '40001394:328692',
+  ColorEnum.rose: '40001394:330064',
+};
+
+/// The heights Figma draws in its mock variants of 7, 12, and 24 bars.
+const _mockValues = <int, List<num>>{
+  7: [40, 65, 50, 80, 60, 90, 75],
+  12: [40, 55, 35, 70, 60, 85, 50, 75, 65, 90, 80, 95],
+  24: [
+    ...[30, 45, 35, 55, 40, 60, 50, 70, 45, 65, 55, 75],
+    ...[60, 80, 50, 70, 65, 85, 60, 90, 70, 85, 80, 95],
+  ],
+};
+
+/// A cell of the mock variant of [count] bars in [color] at [node]: the bars
+/// alone.
+VariantCell _mockCell(int count, ColorEnum color, String node) => _figmaCell(
+  '🌈 color=${figmaColorName(color)}, 🔢 bar=$count, ➡️ direction=UP, '
+  '🔖 example=1 · $node',
+  StratumBarChart(
+    bars: _bars(_mockValues[count]!),
+    from: _start,
+    to: _end,
+    color: color,
+    showNumbers: false,
+    showGridRows: false,
+    showBaseRow: false,
+    showTopDates: false,
+    showBottomDates: false,
+    customHeight: 100,
+  ),
+  width: 370,
+);
 
 /// The Variants story: each hue, and each look.
 Widget _variantsGrid() => VariantsGrid(
@@ -250,32 +301,20 @@ Widget _variantsGrid() => VariantsGrid(
       cells: [
         _figmaCell(
           '⬒ layout=FULL, ➡️ direction=ONE · 40000541:122485',
-          _atDefaultHeight([12, 30, 24, 40, 36]),
+          _atDefaultHeight(_oneWay),
         ),
         _figmaCell(
           '⬒ layout=FULL, ➡️ direction=TWO · 40000541:122894',
-          _atDefaultHeight([20, -12, 30, -25, 8]),
+          _atDefaultHeight(_twoWay),
         ),
         _figmaCell(
           '⬒ layout=COMPACT, ➡️ direction=ONE · 40000541:124054',
-          _atDefaultHeight([
-            12,
-            30,
-            24,
-            40,
-            36,
-          ], layout: StratumChartLayout.compact),
+          _atDefaultHeight(_oneWay, layout: StratumChartLayout.compact),
           width: 300,
         ),
         _figmaCell(
           '⬒ layout=COMPACT, ➡️ direction=TWO · 40000541:124116',
-          _atDefaultHeight([
-            20,
-            -12,
-            30,
-            -25,
-            8,
-          ], layout: StratumChartLayout.compact),
+          _atDefaultHeight(_twoWay, layout: StratumChartLayout.compact),
           width: 300,
         ),
       ],
@@ -284,29 +323,21 @@ Widget _variantsGrid() => VariantsGrid(
       title: 'color',
       cells: [
         for (final color in ColorEnum.values)
-          VariantCell(
-            caption: color.name,
-            child: _small(_bars([12, 30, 24, 40]), color: color),
-          ),
+          _mockCell(7, color, _mockNodes[color]!),
       ],
     ),
     VariantSection(
       title: 'bar count',
       cells: [
-        for (final count in const [7, 12, 24])
-          VariantCell(
-            caption: '$count bars',
-            child: _small(_bars(_densityValues(count))),
-          ),
+        _mockCell(7, ColorEnum.brand, _mockNodes[ColorEnum.brand]!),
+        _mockCell(12, ColorEnum.brand, '40001321:297677'),
+        _mockCell(24, ColorEnum.brand, '40001321:298527'),
       ],
     ),
     VariantSection(
       title: 'look',
       cells: [
-        VariantCell(
-          caption: 'one color',
-          child: _small(_bars([12, 30, 24, 40, 36])),
-        ),
+        _mockCell(7, ColorEnum.brand, _mockNodes[ColorEnum.brand]!),
         VariantCell(
           caption: 'own colors',
           child: _small(const [
@@ -334,6 +365,18 @@ Widget _variantsGrid() => VariantsGrid(
           ),
         ),
         VariantCell(caption: 'no data', child: _small(const [])),
+        VariantCell(
+          caption: 'with track',
+          child: _sized(
+            StratumBarChart(
+              bars: _bars([12, -12, 30]),
+              from: _start,
+              to: _end,
+              showBackground: true,
+              customHeight: 120,
+            ),
+          ),
+        ),
       ],
     ),
   ],
@@ -385,97 +428,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _trafficScenario = 'Analytics: visits this week';
-const _storeScenario = 'E-commerce: profit and loss by month';
-const _bankScenario = 'Banking: spending by category';
-
-const _trafficTitle = SampleText(th: 'ผู้เข้าชมสัปดาห์นี้', en: 'Visits');
-const _storeTitle = SampleText(th: 'กำไรและขาดทุนรายเดือน', en: 'Profit');
-const _bankTitle = SampleText(th: 'ค่าใช้จ่ายตามหมวด', en: 'Spending');
-
-/// A surface the scene draws a chart and its summary on.
-Widget _card(
-  BuildContext context, {
-  required SampleText title,
-  required StratumBarChart chart,
-  required List<Widget> legends,
-}) => ContainerLayout(
-  style: WidgetStyle(
-    backgroundColor: context.theme.color.background.defaults.surface,
-    borderRadius: BorderRadius.circular(context.theme.radius.lg),
-    padding: SpaceDirectional.insetAll(context.theme.space.md),
-  ),
-  child: ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: context.theme.space.sm,
-    children: [Text(title.of(context)), _sized(chart), ...legends],
-  ),
-);
-
-Widget _trafficScene(BuildContext context) => _card(
-  context,
-  title: _trafficTitle,
-  chart: StratumBarChart(
-    bars: const [
-      StratumBar(label: 'Mon', value: 820),
-      StratumBar(label: 'Tue', value: 940),
-      StratumBar(label: 'Wed', value: 910),
-      StratumBar(label: 'Thu', value: 1180),
-      StratumBar(label: 'Fri', value: 1320),
-      StratumBar(label: 'Sat', value: 1100),
-      StratumBar(label: 'Sun', value: 1260),
-    ],
-    from: _start,
-    to: _end,
-  ),
-  legends: const [StratumChartLegend(label: 'Visits', value: '7,530')],
-);
-
-Widget _storeScene(BuildContext context) => _card(
-  context,
-  title: _storeTitle,
-  chart: StratumBarChart(
-    bars: const [
-      StratumBar(label: 'Jan', value: 120, color: ColorEnum.green),
-      StratumBar(label: 'Feb', value: -40, color: ColorEnum.red),
-      StratumBar(label: 'Mar', value: 85, color: ColorEnum.green),
-      StratumBar(label: 'Apr', value: -15, color: ColorEnum.red),
-      StratumBar(label: 'May', value: 150, color: ColorEnum.green),
-    ],
-    from: _start,
-    to: DateTime(2026, 5, 31),
-  ),
-  legends: const [
-    StratumChartLegend(color: ColorEnum.green, label: 'Profit', value: '355'),
-    StratumChartLegend(color: ColorEnum.red, label: 'Loss', value: '55'),
-  ],
-);
-
-Widget _bankScene(BuildContext context) => _card(
-  context,
-  title: _bankTitle,
-  chart: StratumBarChart(
-    bars: const [
-      StratumBar(label: 'Food', value: 4200, color: ColorEnum.orange),
-      StratumBar(label: 'Travel', value: 1800, color: ColorEnum.sky),
-      StratumBar(label: 'Bills', value: 6500, color: ColorEnum.red),
-    ],
-    from: _start,
-    to: DateTime(2026, 1, 31),
-  ),
-  legends: const [
-    StratumChartLegend(color: ColorEnum.orange, label: 'Food', value: '฿4,200'),
-    StratumChartLegend(color: ColorEnum.sky, label: 'Travel', value: '฿1,800'),
-    StratumChartLegend(color: ColorEnum.red, label: 'Bills', value: '฿6,500'),
-  ],
-);
-
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _trafficScenario, scene: _trafficScene),
-    ExampleScenario(name: _storeScenario, scene: _storeScene),
-    ExampleScenario(name: _bankScenario, scene: _bankScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: barChartExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

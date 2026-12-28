@@ -355,19 +355,23 @@ class _MarketingCard extends StatelessWidget {
         child: Center(
           child: FocusTraversalOrder(
             order: const NumericFocusOrder(2),
-            // Around the button alone: the card's own action buttons lie on
-            // no picture, and keep their look.
-            child: MediaGroundScope(
-              picture: ground,
-              isOn: onPicture,
-              child: _CloseButton(
-                label:
-                    modal.closeLabel ??
-                    builtInLabelsOf(context).closeButtonLabel,
-                onPicture: onPicture,
-                customStyle: modal.closeButtonStyle,
-                themeMode: modal.themeMode,
-                onClose: onClose,
+            // Built once the media is laid out, so the button's first frame
+            // knows of a placeholder there.
+            child: LayoutBuilder(
+              // Around the button alone: the card's own action buttons lie on
+              // no picture, and keep their look.
+              builder: (context, _) => MediaGroundScope(
+                picture: ground,
+                isOn: onPicture,
+                child: _CloseButton(
+                  label:
+                      modal.closeLabel ??
+                      builtInLabelsOf(context).closeButtonLabel,
+                  onPicture: onPicture,
+                  customStyle: modal.closeButtonStyle,
+                  themeMode: modal.themeMode,
+                  onClose: onClose,
+                ),
               ),
             ),
           ),

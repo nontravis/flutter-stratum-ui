@@ -1236,6 +1236,12 @@ void main() {
       ),
     );
 
+    // The outer plate's fade rebuilds the inner picture, which then counts as
+    // an animated one until it held still.
+    await outlastLastReading(tester);
+    await settleMediaGround(tester);
+    await tester.pumpAndSettle();
+
     expect(_textColor(tester, 'in'), _black);
   });
 
@@ -1381,6 +1387,51 @@ void main() {
     );
 
     expect(flying, {'in': _light.color.text.defaults.primary});
+  });
+
+  testWidgets('a text that flies out of a plate still fading in flies at full '
+      'strength', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        MediaGround(
+          media: solidPicture(_white),
+          child: const Center(
+            child: MediaPlate(
+              child: SharedElement(tag: 'text', child: Text('plain')),
+            ),
+          ),
+        ),
+      ),
+    );
+    var alpha = 0.0;
+    while (alpha == 0) {
+      await pumpMediaGroundFrame(tester);
+      alpha = _textColor(tester, 'plain').a;
+    }
+    expect(alpha, lessThan(1));
+
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(
+          PageRouteBuilder<void>(
+            transitionDuration: _fast,
+            pageBuilder: (_, _, _) => const Center(
+              child: SharedElement(tag: 'text', child: Text('there')),
+            ),
+          ),
+        )
+        .ignore();
+    await tester.pump();
+    await tester.pump(_fast ~/ 2);
+
+    final flying = tester.renderObject<RenderParagraph>(
+      find.descendant(
+        of: find.byType(SharedElementFlightView),
+        matching: find.text('plain'),
+      ),
+    );
+    expect(flying.text.style!.color, _black);
+    await tester.pumpAndSettle();
   });
 
   for (final (name, isOnCard) in [
@@ -1623,6 +1674,7 @@ void main() {
         );
         await _show(tester, scene(_darkGray));
         expect(_textColor(tester, 'above'), _white);
+        await outlastLastReading(tester);
         await tester.pumpWidget(scene(_white));
         await tester.pump();
         await settleMediaGround(tester);
