@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/icon_button/strat
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/close_button/close_button.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
@@ -82,6 +83,9 @@ const _closeStyles = [
   StratumButtonStyle.destructive,
 ];
 
+/// The sizes the Figma CloseButton set draws.
+const _closeSizes = [WidgetSize.tiny, WidgetSize.medium];
+
 /// The states the Figma set draws, each with the label beside it.
 const _closeStates = <(String, FullWidgetState)>[
   ('normal', FullWidgetState.normal),
@@ -113,6 +117,11 @@ CloseButtonKnobsArgs _knobs() => CloseButtonKnobsArgs(
     StratumButtonStyle.ghost,
     name: 'style',
     values: _closeStyles,
+  ),
+  size: EnumArg<WidgetSize>(
+    WidgetSize.medium,
+    name: 'size',
+    values: _closeSizes,
   ),
   customSize: presetKnob('customSize', closeButtonCustomSizePresets),
   state: EnumArg<FullWidgetState>(
@@ -191,23 +200,26 @@ final _hoverTrigger = MotionTrigger(
   ),
 );
 
-/// Every style in the states the Figma set draws, one section per style.
+/// Every style in the sizes and states the Figma set draws, one section per
+/// style.
 Widget _variantsGrid(BuildContext context) => VariantsGrid(
   sections: [
     for (final style in _closeStyles)
       VariantSection(
         title: style.name,
         cells: [
-          for (final (name, state) in _closeStates)
-            VariantCell(
-              caption: name,
-              child: StratumCloseButton(
-                semanticLabel: _closeFilters.of(context),
-                style: style,
-                state: state,
-                onPressed: () {},
+          for (final size in _closeSizes)
+            for (final (name, state) in _closeStates)
+              VariantCell(
+                caption: '${size.name} $name',
+                child: StratumCloseButton(
+                  semanticLabel: _closeFilters.of(context),
+                  style: style,
+                  size: size,
+                  state: state,
+                  onPressed: () {},
+                ),
               ),
-            ),
         ],
       ),
   ],
@@ -222,6 +234,7 @@ final $Playground = _Story(
     showTrailingSpace: args.showTrailingSpace,
     tooltip: args.tooltip.build(context),
     style: args.style,
+    size: args.size,
     customSize: args.customSize.build(context),
     state: args.state,
     disabled: args.disabled,

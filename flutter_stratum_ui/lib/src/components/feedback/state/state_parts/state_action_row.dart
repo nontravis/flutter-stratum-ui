@@ -140,7 +140,8 @@ class StateActionRow extends StatelessWidget {
     label: action.label,
     onPressed: action.onPressed,
     style: style,
-    size: size,
+    // The section draws its small step at tiny too.
+    size: size <= WidgetSize.small ? WidgetSize.small : size,
     themeMode: themeMode,
   );
 }

@@ -31,6 +31,11 @@
   `border.color.black` is `palette.gray.200` in dark, not `palette.gray.100`. The white status ring of an avatar and the
   selected border of a Checkbox or Radio card or tile, outline style aside, follow. Set both tokens in your theme to keep
   the old values.
+- New tiny size on `StratumButton`, 24 px high with a 16 px icon and 12 px type, and on `StratumCloseButton`, which
+  gains a `size` parameter (`WidgetSize.medium` by default).
+- Breaking: a `StratumButton` whose size resolves to `WidgetSize.tiny` draws 24 px high in place of the small step's
+  32 px; its tap target still grows to the platform minimum. A `customHeight` under 32 also takes the tiny step.
+  Pass `WidgetSize.small` to keep the old look.
 - New `MediaGround`, which lays content over a picture and reads the pixels under each spot, and
   `MediaGround.maybeOf(context)`, which gives a widget the `MediaGroundLook` for its own box: faint with black content
   on a bright part, strong with white content on any other part and while the picture is not read.

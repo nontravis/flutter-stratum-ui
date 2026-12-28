@@ -24,9 +24,9 @@ final StratumButtonComponent =
       docComment: r'''Performs one action named by a short text label, with an optional icon
 before or after it, a badge count, and a keyboard shortcut hint.
 
-Draws the Figma Button: one of six [StratumButtonStyle]s at the four sizes
-[StratumButtonMetrics] holds. A widget size the four lack takes the
-nearest step, the smaller on a tie. The button is as wide as its content
+Draws the Figma Button: one of six [StratumButtonStyle]s at the five sizes
+[StratumButtonMetrics] holds. The extra tiny size draws the small step, and
+the extra huge size the huge one. The button is as wide as its content
 in a parent that gives no tight width, and fills a tight width with its
 content centered. A [label] that does not fit, or a larger text scale,
 wraps onto more lines and grows the button taller; it is never cut with an
@@ -37,7 +37,8 @@ the inner bevel of the theme's hover shadow level that its Figma frame
 binds. A tap, Enter, or Space runs [onPressed] through the tap surface of
 [StratumInkWell], which brings the focus ring, the hover and press overlay
 where the style paints no fill of its own, and a target grown to the
-platform minimum around the drawn size.
+platform minimum around the drawn size. The tiny size is its own target, at
+least 24 px each way.
 
 ## Use when
 
