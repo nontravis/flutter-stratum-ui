@@ -323,6 +323,7 @@ StratumLineChart _atDefaultHeight(
   ],
   from: _containerStart,
   to: _containerEnd,
+  showDiff: true,
   today: layout == StratumChartLayout.full ? _containerToday : null,
   layout: layout,
 );
@@ -357,10 +358,8 @@ const _mockNodes = {
   ColorEnum.rose: '40001394:316280',
 };
 
-/// The values of a mock variant, and the value its `+1.54%` marker compares
-/// the last one with.
+/// The values of a mock variant.
 const _mockValues = <num>[12, 30, 24, 40];
-const _mockCompareValue = 39.394;
 
 String _mockCaption(ColorEnum color) =>
     '🌈 color=${figmaColorName(color)}, 🚦 state=NORMAL, 🔖 example=1 · '
@@ -373,7 +372,6 @@ StratumLineChart _mockChart(ColorEnum color, {bool loading = false}) =>
       from: _start,
       to: _start.add(Duration(days: _mockValues.length - 1)),
       showDiff: true,
-      compareValue: _mockCompareValue,
       loading: loading,
       showNumbers: false,
       showGridRows: false,

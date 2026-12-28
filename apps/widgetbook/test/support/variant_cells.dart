@@ -26,7 +26,7 @@ Future<List<VariantCell>> openFigmaCells(
 /// The Figma property values the caption of [cell] names, by property.
 Map<String, String> variantValues(VariantCell cell) => {
   for (final match in RegExp(
-    r'(\w+)=([\w-]+)',
+    r'(\w+)=([^,]+)',
   ).allMatches(cell.caption.split(' · ').first))
     match[1]!: match[2]!,
 };

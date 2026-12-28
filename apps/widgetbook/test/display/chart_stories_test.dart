@@ -47,6 +47,23 @@ Iterable<String> _captions(WidgetTester tester) => tester
 Finder _inGallery(Finder finder) =>
     find.descendant(of: find.byType(ExampleGallery), matching: finder);
 
+/// The hue of each value the Figma color property takes.
+final _figmaColors = <String, ColorEnum>{
+  for (final color in ColorEnum.values) color.name.toUpperCase(): color,
+  '🔴 NEGATIVE': ColorEnum.red,
+  '🟢 POSITIVE': ColorEnum.green,
+  '🟡 WARNING': ColorEnum.amber,
+};
+
+Finder _arrowIn(VariantCell cell) => inCell(
+  cell,
+  find.byWidgetPredicate(
+    (widget) =>
+        widget is CustomPaint &&
+        widget.painter.runtimeType.toString() == '_ArrowPainter',
+  ),
+);
+
 void main() {
   testWidgets('each chart page draws its own Figma examples in order', (
     tester,
@@ -399,9 +416,21 @@ void main() {
       '🌈 color=BRAND, 🚦 state=NORMAL, 🔖 example=1 · 40000541:122114',
       '🌈 color=BRAND, 🚦 state=LOADING, 🔖 example=-- · 40000541:122117',
     ]);
+    const widths = {'FULL': 709.0, 'COMPACT': 300.0};
     for (final cell in cells.take(4)) {
-      final drawn = tester.widget<StratumLineChart>(
-        inCell(cell, find.byType(StratumLineChart)),
+      final chart = inCell(cell, find.byType(StratumLineChart));
+      final drawn = tester.widget<StratumLineChart>(chart);
+      final named = variantValues(cell);
+      final falls = named['direction'] == 'TWO';
+      expect(
+        tester.getSize(chart).width,
+        widths[named['layout']],
+        reason: cell.caption,
+      );
+      expect(
+        drawn.layout.name.toUpperCase(),
+        named['layout'],
+        reason: cell.caption,
       );
       expect(
         (drawn.from, drawn.to),
@@ -410,23 +439,48 @@ void main() {
       );
       expect(
         drawn.today,
-        cell.caption.contains('layout=FULL') ? DateTime(2025, 3, 16) : null,
+        named['layout'] == 'FULL' ? DateTime(2025, 3, 16) : null,
         reason: cell.caption,
       );
+      expect(
+        drawn.series.single.points.any((point) => point.value < 0),
+        falls,
+        reason: cell.caption,
+      );
+      expect(drawn.compareValue, isNull, reason: cell.caption);
+      expect(
+        inCell(cell, find.text(falls ? '\u221266.67%' : '+200.00%')),
+        findsOneWidget,
+        reason: cell.caption,
+      );
+      expect(_arrowIn(cell), findsOneWidget, reason: cell.caption);
     }
     for (final cell in cells.skip(4)) {
       final chart = inCell(cell, find.byType(StratumLineChart));
       final drawn = tester.widget<StratumLineChart>(chart);
+      final named = variantValues(cell);
+      final loading = named['state'] == 'LOADING';
       expect(tester.getSize(chart), const Size(370, 100), reason: cell.caption);
+      expect(
+        drawn.series.single.color,
+        _figmaColors[named['color']],
+        reason: cell.caption,
+      );
       expect(drawn.series.single.showArea, isTrue, reason: cell.caption);
+      expect(drawn.loading, loading, reason: cell.caption);
       expect(drawn.showTopDates, isFalse, reason: cell.caption);
-      if (cell.caption.contains('NORMAL')) {
-        expect(
-          inCell(cell, find.text('+1.54%')),
-          findsOneWidget,
-          reason: cell.caption,
-        );
-      }
+      expect(drawn.compareValue, isNull, reason: cell.caption);
+      // 12 to 40, the first value of the mock line to its last.
+      expect(
+        inCell(cell, find.text('+233.33%')),
+        loading ? findsNothing : findsOneWidget,
+        reason: cell.caption,
+      );
+      expect(
+        _arrowIn(cell),
+        loading ? findsNothing : findsOneWidget,
+        reason: cell.caption,
+      );
     }
     await tester.pumpWidget(const SizedBox());
   });
@@ -527,9 +581,21 @@ void main() {
         ...[60, 80, 50, 70, 65, 85, 60, 90, 70, 85, 80, 95],
       ],
     };
+    const widths = {'FULL': 709.0, 'COMPACT': 300.0};
     for (final cell in cells.take(4)) {
-      final drawn = tester.widget<StratumBarChart>(
-        inCell(cell, find.byType(StratumBarChart)),
+      final chart = inCell(cell, find.byType(StratumBarChart));
+      final drawn = tester.widget<StratumBarChart>(chart);
+      final named = variantValues(cell);
+      final falls = named['direction'] == 'TWO';
+      expect(
+        tester.getSize(chart).width,
+        widths[named['layout']],
+        reason: cell.caption,
+      );
+      expect(
+        drawn.layout.name.toUpperCase(),
+        named['layout'],
+        reason: cell.caption,
       );
       expect(
         (drawn.from, drawn.to),
@@ -538,7 +604,12 @@ void main() {
       );
       expect(
         drawn.today,
-        cell.caption.contains('layout=FULL') ? DateTime(2025, 3, 16) : null,
+        named['layout'] == 'FULL' ? DateTime(2025, 3, 16) : null,
+        reason: cell.caption,
+      );
+      expect(
+        drawn.bars.any((bar) => bar.value < 0),
+        falls,
         reason: cell.caption,
       );
     }
@@ -554,8 +625,28 @@ void main() {
         mock[count],
         reason: cell.caption,
       );
+      expect(
+        drawn.color,
+        _figmaColors[variantValues(cell)['color']],
+        reason: cell.caption,
+      );
       expect(drawn.showNumbers, isFalse, reason: cell.caption);
     }
+    // The track is a boolean in Figma, not a variant, so one plain cell has it.
+    expect(
+      [
+        for (final section
+            in tester.widget<VariantsGrid>(find.byType(VariantsGrid)).sections)
+          for (final cell in section.cells)
+            if (tester
+                .widget<StratumBarChart>(
+                  inCell(cell, find.byType(StratumBarChart)),
+                )
+                .showBackground)
+              cell.caption,
+      ],
+      ['with track'],
+    );
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -571,7 +662,15 @@ void main() {
     ]);
     for (final cell in cells) {
       final chart = inCell(cell, find.byType(StratumPieChart));
+      final drawn = tester.widget<StratumPieChart>(chart);
+      final state = variantValues(cell)['state'];
       expect(tester.getSize(chart), const Size(350, 350), reason: cell.caption);
+      expect(drawn.loading, state == 'LOADING', reason: cell.caption);
+      expect(
+        drawn.slices.every((slice) => slice.value == 0),
+        state == 'EMPTY',
+        reason: cell.caption,
+      );
     }
     final five = tester.widget<StratumPieChart>(
       inCell(cells.first, find.byType(StratumPieChart)),
@@ -642,7 +741,12 @@ void main() {
     for (final cell in cells) {
       final bar = inCell(cell, find.byType(StratumChartBarItem));
       final drawn = tester.widget<StratumChartBarItem>(bar);
+      final named = variantValues(cell);
       expect(tester.getSize(bar), const Size(12, 100), reason: cell.caption);
+      expect(drawn.percent, int.parse(named['percent']!), reason: cell.caption);
+      expect(drawn.color, _figmaColors[named['color']], reason: cell.caption);
+      expect(drawn.selected, named['selected'] == 'True', reason: cell.caption);
+      expect(drawn.loading, named['state'] == 'LOADING', reason: cell.caption);
       expect(drawn.showBackground, isTrue, reason: cell.caption);
     }
     await tester.pumpWidget(const SizedBox());
@@ -659,13 +763,25 @@ void main() {
     expect(cells.map((cell) => cell.caption), [
       '🌈 color=🟢 POSITIVE · 40000541:4086',
       '🌈 color=🔴 NEGATIVE · 40000541:4092',
+      '🌈 color=🟢 POSITIVE · 40000541:4086',
+      '🌈 color=🔴 NEGATIVE · 40000541:4092',
     ]);
+    final grid = tester.getRect(find.byType(VariantsGrid));
     for (final cell in cells) {
       final diff = inCell(cell, find.byType(StratumChartArrowDiff));
+      final percent = tester.widget<StratumChartArrowDiff>(diff).percent;
       expect(tester.getSize(diff).width, 6, reason: cell.caption);
+      expect(
+        percent > 0,
+        variantValues(cell)['color'] == '🟢 POSITIVE',
+        reason: cell.caption,
+      );
+      // The percent spills past the 6 px marker and must stay on the page.
+      final text = tester.getRect(inCell(cell, find.byType(Text)));
+      expect(text.left, greaterThanOrEqualTo(grid.left), reason: cell.caption);
     }
     expect(inCell(cells.first, find.text('+1.54%')), findsOneWidget);
-    expect(inCell(cells.last, find.text('\u22121.54%')), findsOneWidget);
+    expect(inCell(cells[1], find.text('\u22121.54%')), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

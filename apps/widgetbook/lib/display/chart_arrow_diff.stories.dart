@@ -131,30 +131,42 @@ final $Playground = _Story(
   ),
 );
 
-/// The width of the marker Figma draws, in px; its percent spills past it.
+/// The width of the marker Figma draws, in px.
 const _variantWidth = 6.0;
 
+/// The room at each side of the marker for the percent, which spills past it,
+/// in px at text scale 1.
+const _percentRoom = 48.0;
+
+/// Figma's two variants; the percent itself is text a designer types.
+const _riseVariant = '🌈 color=🟢 POSITIVE · 40000541:4086';
+const _fallVariant = '🌈 color=🔴 NEGATIVE · 40000541:4092';
+
+/// A marker at its Figma width, with room for its percent.
+VariantCell _figmaCell(String caption, double percent) => VariantCell(
+  caption: caption,
+  child: Builder(
+    builder: (context) => Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: MediaQuery.textScalerOf(context).scale(_percentRoom),
+      ),
+      child: SizedBox(
+        width: _variantWidth,
+        child: StratumChartArrowDiff(percent: percent),
+      ),
+    ),
+  ),
+);
+
 /// The Variants story: a rise, a fall, and no change.
-Widget _variantsGrid() => const VariantsGrid(
+Widget _variantsGrid() => VariantsGrid(
   sections: [
     VariantSection(
       title: 'direction',
       cells: [
-        VariantCell(
-          caption: '🌈 color=🟢 POSITIVE · 40000541:4086',
-          child: SizedBox(
-            width: _variantWidth,
-            child: StratumChartArrowDiff(percent: 1.54),
-          ),
-        ),
-        VariantCell(
-          caption: '🌈 color=🔴 NEGATIVE · 40000541:4092',
-          child: SizedBox(
-            width: _variantWidth,
-            child: StratumChartArrowDiff(percent: -1.54),
-          ),
-        ),
-        VariantCell(
+        _figmaCell(_riseVariant, 1.54),
+        _figmaCell(_fallVariant, -1.54),
+        const VariantCell(
           caption: 'no change',
           child: StratumChartArrowDiff(percent: 0),
         ),
@@ -163,14 +175,8 @@ Widget _variantsGrid() => const VariantsGrid(
     VariantSection(
       title: 'size',
       cells: [
-        VariantCell(
-          caption: 'large rise',
-          child: StratumChartArrowDiff(percent: 1234.5),
-        ),
-        VariantCell(
-          caption: 'small fall',
-          child: StratumChartArrowDiff(percent: -0.07),
-        ),
+        _figmaCell(_riseVariant, 1234.5),
+        _figmaCell(_fallVariant, -0.07),
       ],
     ),
   ],
