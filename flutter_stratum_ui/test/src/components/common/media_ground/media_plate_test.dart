@@ -1984,6 +1984,47 @@ void main() {
       }
     });
 
+    for (final reducedMotion in [false, true]) {
+      testWidgets('runs the underline thickness to twice over the fast '
+          'duration and back, reduced motion $reducedMotion', (tester) async {
+        await _show(
+          tester,
+          _scene(
+            MediaPlate(child: _links()),
+            picture: solidPicture(_black),
+            reducedMotion: reducedMotion,
+          ),
+        );
+        final rest = await _gapUnderline(tester);
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        addTearDown(mouse.removePointer);
+
+        double thickness() =>
+            _drawnStyle(tester, _linkWord).decorationThickness ?? 1;
+
+        await mouse.moveTo(tester.getCenter(find.text(_linkWord)));
+        await tester.pump();
+        expect(thickness(), 1);
+        await tester.pump(_fast ~/ 2);
+        expect(thickness(), allOf(greaterThan(1), lessThan(2)));
+        expect(
+          await _gapUnderline(tester),
+          allOf(greaterThan(rest * 1.1), lessThan(rest * 1.9)),
+        );
+        expect(_drawnStyle(tester, _linkWord).decorationColor, _white);
+        await tester.pump(_fast);
+        expect(thickness(), 2);
+
+        await mouse.moveTo(Offset.zero);
+        await tester.pump();
+        await tester.pump(_fast ~/ 2);
+        expect(thickness(), allOf(greaterThan(1), lessThan(2)));
+        await tester.pumpAndSettle();
+        expect(thickness(), 1);
+      });
+    }
+
     testWidgets('keeps its thickness off a plate while hovered', (
       tester,
     ) async {

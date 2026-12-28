@@ -192,31 +192,39 @@ class _LinkSurfaceState extends State<LinkSurface> {
                 ink: ink,
                 disabled: disabled,
               );
-              return TweenAnimationBuilder<Color?>(
-                tween: ColorTween(end: look.text),
-                duration: colorDuration,
+              // Runs over the duration in a plate too: no ink drives it.
+              return TweenAnimationBuilder<double>(
+                tween: Tween(end: look.isThick ? _plateThickening : 1),
+                duration: duration,
                 curve: curve,
-                builder: (context, text, _) => TweenAnimationBuilder<Color?>(
-                  tween: ColorTween(end: look.underline),
-                  duration: colorDuration,
-                  curve: curve,
-                  builder: (context, underline, _) => _content(
-                    theme: theme,
-                    metrics: metrics,
-                    iconColor: text,
-                    words: wordsStyle.copyWith(
-                      color: text,
-                      decoration: widget.underlined
-                          ? TextDecoration.underline
-                          : TextDecoration.none,
-                      decorationColor: underline,
-                      decorationThickness: look.isThick
-                          ? (wordsStyle.decorationThickness ?? 1) *
-                                _plateThickening
-                          : null,
+                builder: (context, thickening, _) =>
+                    TweenAnimationBuilder<Color?>(
+                      tween: ColorTween(end: look.text),
+                      duration: colorDuration,
+                      curve: curve,
+                      builder: (context, text, _) =>
+                          TweenAnimationBuilder<Color?>(
+                            tween: ColorTween(end: look.underline),
+                            duration: colorDuration,
+                            curve: curve,
+                            builder: (context, underline, _) => _content(
+                              theme: theme,
+                              metrics: metrics,
+                              iconColor: text,
+                              words: wordsStyle.copyWith(
+                                color: text,
+                                decoration: widget.underlined
+                                    ? TextDecoration.underline
+                                    : TextDecoration.none,
+                                decorationColor: underline,
+                                decorationThickness: thickening == 1
+                                    ? null
+                                    : (wordsStyle.decorationThickness ?? 1) *
+                                          thickening,
+                              ),
+                            ),
+                          ),
                     ),
-                  ),
-                ),
               );
             },
           ),
