@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/exclude_selection.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/overflow_tooltip.dart';
 
 /// The text with [kept] characters left; the whole text at the most.
@@ -61,6 +62,7 @@ class CutText extends StatelessWidget {
     required this.most,
     required this.spanOf,
     this.isAlwaysCut = false,
+    this.isSelectableWhenCut = true,
     this.style,
     this.textDirection,
     this.semanticsLabel,
@@ -77,6 +79,9 @@ class CutText extends StatelessWidget {
 
   /// Whether the span at [most] already leaves some of [text] out.
   final bool isAlwaysCut;
+
+  /// Whether a cut text joins the text selection around it.
+  final bool isSelectableWhenCut;
 
   /// The text style over the inherited one.
   final TextStyle? style;
@@ -115,7 +120,10 @@ class CutText extends StatelessWidget {
           return OverflowTooltip(
             text: text,
             isCut: isCut,
-            child: _buildText(spanOf(kept), isCut: isCut),
+            child: ExcludeSelection(
+              excluding: isCut && !isSelectableWhenCut,
+              child: _buildText(spanOf(kept), isCut: isCut),
+            ),
           );
         },
       ),

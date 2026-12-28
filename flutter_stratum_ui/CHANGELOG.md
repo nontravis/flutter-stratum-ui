@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New `StratumAddressText`, which shows a long code such as a wallet address on one line with its ends strong:
+  `0x6885…4123` in the `short` layout, or the whole code in the `full` one of `StratumAddressTextLayout`, cut just
+  before its end when it does not fit. A cut code shows whole in a tooltip and joins no text selection.
 - The number type of the default theme has sizes 48 and 56, with lines of 64 and 72 px. Before, they took the line
   space of size 36 and printed a debug warning.
 - Fixed: the error box of `StratumQrCode` is 80% of the card's side, 160 px on a card of 200, up from 75%.

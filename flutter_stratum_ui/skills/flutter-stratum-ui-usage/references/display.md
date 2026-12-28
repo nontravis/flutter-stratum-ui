@@ -1035,6 +1035,43 @@ one text node, and a slot child keeps its own semantics.
 
 **Catalog path:** Display / Divider
 
+## AddressText
+
+**When to use and not:** Show a long code that people check by its ends or compare, such as a wallet address, a bank
+account number, a parcel number, or a transaction code. Not for an amount, nor for source code or a command. Do not
+shorten a code on the screen that confirms a transfer, since two addresses can share both ends.
+
+**Short example:** `const StratumAddressText('0x6885f05b7DD75c45812Bb8828c0F3E5592a74123', prefix: '0x', name: 'Wallet
+address')` shows `0x6885…4123`; `const StratumAddressText('123-4-56789-0', startLength: 0, endLength: 6, layout:
+StratumAddressTextLayout.full)` shows the whole number.
+
+**Key props:**
+
+- **`code`** — the whole code, the first argument. An empty one stops a debug build and draws nothing in release.
+- **`layout`** — a `StratumAddressTextLayout`: `short` (default) shows the prefix, the start, `…`, and the end; `full`
+  shows the whole code on one line and, with too little room, puts `…` just before the end. A code with nothing left to
+  cut shows whole. With less room than the short form, the start is cut next, then the prefix; the end is never cut.
+- **`fontSize`** — `FontSize.s10`, `s12`, `s14`, or `s16` (default). Any other size stops a debug build; release takes
+  the nearest.
+- **`prefix`** — the part drawn light in front, such as `0x`; not drawn apart when the code does not start with it.
+- **`startLength`**, **`endLength`** — how many characters are strong at each end, 4 by default. A start of 0 draws no
+  strong start; the end is at least 1.
+- **`name`** — what the code is, read before it.
+- **`customStyle`** — a `WidgetStyle` laid over the box around the code.
+
+**Variants:** `layout` short and full; `fontSize` the four sizes.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** The screen reader reads the name, then the whole code, however little shows. A cut code shows whole
+in a tooltip on a pointer rest, a long press, or the keyboard focus of the control above it, which needs an `Overlay`
+above. A cut code joins no text selection, so a selection never copies the short form; a whole one does. In
+right-to-left text the code still runs left to right and stands at the start edge.
+
+**Related:** `StratumFile` shortens a file name and keeps its extension.
+
 ## File
 
 **When to use and not:** Show an attachment or a download as a mark beside its name, such as a row in an upload list;
