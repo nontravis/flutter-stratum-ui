@@ -343,7 +343,7 @@ the controller.
   final _changes = UnsavedChangesController();
   late String _name = widget.name;
   // Null while a save runs, and after one that failed: either name may be stored.
-  late String? _savedName = _name;
+  late String? _savedName = widget.name;
 
   void _compare() => _changes.hasUnsavedChanges = _name != _savedName;
 
