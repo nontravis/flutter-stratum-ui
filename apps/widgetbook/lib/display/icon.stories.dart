@@ -184,12 +184,58 @@ Widget _tile(
   StratumIconContent? content,
   StratumIconStyle style = StratumIconStyle.subtle,
   WidgetSize size = WidgetSize.large,
+  SampleText label = _notifications,
 }) => StratumIcon(
   content: content ?? StratumIconContent.icon(PhosphorIconsRegular.bell),
-  label: _notifications.of(context),
+  label: label.of(context),
   style: style,
   size: size,
 );
+
+/// The words a screen reader reads for the tile of a variant.
+const _circle = SampleText(th: 'วงกลม', en: 'Circle');
+
+/// The glyph, emoji, and initials Figma writes in its variants.
+const _variantGlyph = StratumIconContent.icon(
+  PhosphorIconsRegular.circle,
+  filled: PhosphorIconsFill.circle,
+);
+const _variantEmoji = '💰';
+const _variantInitials = 'BR';
+
+/// The tile of a Figma variant.
+Widget _variantTile(
+  BuildContext context, {
+  StratumIconContent content = _variantGlyph,
+  StratumIconStyle style = StratumIconStyle.subtle,
+  WidgetSize size = WidgetSize.large,
+}) =>
+    _tile(context, content: content, style: style, size: size, label: _circle);
+
+/// The node id of the subtle glyph variant at each size.
+const _sizeNodes = {
+  WidgetSize.tiny: '4077:8221',
+  WidgetSize.small: '40002403:350152',
+  WidgetSize.medium: '4077:8203',
+  WidgetSize.large: '4077:8211',
+  WidgetSize.huge: '4077:8215',
+  WidgetSize.extraHuge: '40002403:354031',
+};
+
+/// The node id of the large glyph variant at each style.
+const _styleNodes = {
+  StratumIconStyle.ghost: '3349:5829',
+  StratumIconStyle.subtle: '4077:8211',
+  StratumIconStyle.filled: '4077:11382',
+};
+
+/// Figma's name of the large subtle variant of [content] at [node].
+String _contentCaption(String content, String node) =>
+    '📐 size=LARGE, 🕶️ style=SUBTLE, 🏞️ content=$content · $node';
+
+/// Figma's name of [size], such as `EXTRA_HUGE`.
+String _figmaSize(WidgetSize size) =>
+    size == WidgetSize.extraHuge ? 'EXTRA_HUGE' : size.name.toUpperCase();
 
 Widget _variantsGrid(BuildContext context) => VariantsGrid(
   sections: [
@@ -198,8 +244,10 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       cells: [
         for (final size in StratumIconMetrics.drawnSteps)
           VariantCell(
-            caption: size.name,
-            child: _tile(context, size: size),
+            caption:
+                '📐 size=${_figmaSize(size)}, 🕶️ style=SUBTLE, '
+                '🏞️ content=ICON · ${_sizeNodes[size]}',
+            child: _variantTile(context, size: size),
           ),
       ],
     ),
@@ -208,38 +256,43 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       cells: [
         for (final style in StratumIconStyle.values)
           VariantCell(
-            caption: style.name,
-            child: _tile(
-              context,
-              style: style,
-              content: StratumIconContent.icon(
-                PhosphorIconsRegular.bell,
-                filled: PhosphorIconsFill.bell,
-              ),
-            ),
+            caption:
+                '📐 size=LARGE, 🕶️ style=${style.name.toUpperCase()}, '
+                '🏞️ content=ICON · ${_styleNodes[style]}',
+            child: _variantTile(context, style: style),
           ),
       ],
     ),
     VariantSection(
       title: 'content',
       cells: [
-        VariantCell(caption: 'glyph', child: _tile(context)),
         VariantCell(
-          caption: 'emoji',
-          child: _tile(context, content: StratumIconContent.emoji('🎉')),
+          caption: _contentCaption('ICON', '4077:8211'),
+          child: _variantTile(context),
         ),
         VariantCell(
-          caption: 'square avatar',
-          child: _tile(
+          caption: _contentCaption('EMOJI', '4077:8207'),
+          child: _variantTile(
             context,
-            content: StratumIconContent.squareAvatar(initials: 'TH'),
+            content: const StratumIconContent.emoji(_variantEmoji),
           ),
         ),
         VariantCell(
-          caption: 'circle avatar',
-          child: _tile(
+          caption: _contentCaption('SQUARE_AVATAR', '4077:8213'),
+          child: _variantTile(
             context,
-            content: StratumIconContent.circleAvatar(initials: 'TH'),
+            content: const StratumIconContent.squareAvatar(
+              initials: _variantInitials,
+            ),
+          ),
+        ),
+        VariantCell(
+          caption: _contentCaption('CIRCLE_AVATAR', '40002400:41240'),
+          child: _variantTile(
+            context,
+            content: const StratumIconContent.circleAvatar(
+              initials: _variantInitials,
+            ),
           ),
         ),
       ],
@@ -249,11 +302,13 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       cells: [
         for (final color in StratumBadgeColor.values)
           VariantCell(
-            caption: color.name,
-            child: _tile(
+            caption: color == StratumBadgeColor.blue
+                ? _contentCaption('SQUARE_AVATAR', '4077:8213')
+                : color.name,
+            child: _variantTile(
               context,
               content: StratumIconContent.squareAvatar(
-                initials: 'TH',
+                initials: _variantInitials,
                 color: color,
               ),
             ),

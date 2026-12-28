@@ -1,3 +1,5 @@
+import '../kit/figma_variant.dart';
+
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/illustration/stratum_illustration_name.dart';
@@ -70,7 +72,7 @@ final componentMeta = ComponentMeta(
   ),
 );
 
-/// The width every Variants and example frame draws at, in px.
+/// The width the pair and every example scene draws at, in px.
 const _variantWidth = 200.0;
 
 const _cartScenario = 'E-commerce: empty cart';
@@ -136,25 +138,35 @@ StratumIllustration _frameChild(
   IllustrationKnobsArgs args,
 ) => const StratumIllustration.decorative(IllustrationPlaceholders.flat);
 
-/// The labelled placeholder of each kind: flat, multi-color, and a light and
-/// dark pair that follows the toolbar's theme mode.
+/// The width of the Figma variants, in px.
+const _figmaWidth = 256.0;
+
+/// The labelled placeholder of each kind: flat and multi-color, each under the
+/// name of a Figma variant, and a light and dark pair that follows the
+/// toolbar's theme mode.
 Widget _variantsGrid() => const VariantsGrid(
   sections: [
     VariantSection(
       title: 'kind',
       cells: [
         VariantCell(
-          caption: 'flat',
-          child: StratumIllustration.decorative(
-            IllustrationPlaceholders.flat,
-            width: _variantWidth,
+          caption: '🏞️ image=LIST_IS_EMPTY · 56191:105296',
+          child: FigmaFrame(
+            width: _figmaWidth,
+            child: StratumIllustration.decorative(
+              IllustrationPlaceholders.flat,
+              width: _figmaWidth,
+            ),
           ),
         ),
         VariantCell(
-          caption: 'multi-color',
-          child: StratumIllustration.decorative(
-            IllustrationPlaceholders.multiColor,
-            width: _variantWidth,
+          caption: '🏞️ image=DONE · 56191:105314',
+          child: FigmaFrame(
+            width: _figmaWidth,
+            child: StratumIllustration.decorative(
+              IllustrationPlaceholders.multiColor,
+              width: _figmaWidth,
+            ),
           ),
         ),
         VariantCell(

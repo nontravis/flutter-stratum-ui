@@ -1,3 +1,5 @@
+import '../kit/figma_variant.dart';
+
 import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_step_status.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_step_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_steps_metrics.dart';
@@ -329,52 +331,116 @@ final $Playground = _Story(
   ),
 );
 
-/// The size and style pairs Figma draws, each with its caption: a number or
-/// an icon in a soft disc when large, an outline icon or a dot when medium
-/// or small.
-const _looks = <(String, WidgetSize, StratumStepStyle)>[
-  ('large number', WidgetSize.large, StratumStepStyle.number),
-  ('large icon in a disc', WidgetSize.large, StratumStepStyle.icon),
-  ('medium icon', WidgetSize.medium, StratumStepStyle.icon),
-  ('medium dot', WidgetSize.medium, StratumStepStyle.dot),
-  ('small dot', WidgetSize.small, StratumStepStyle.dot),
-  ('small icon', WidgetSize.small, StratumStepStyle.icon),
+/// The words Figma writes on every step of a variant.
+const _variantTitle = SampleText(th: 'ชื่อขั้นตอน', en: 'Step title');
+const _variantDescription = SampleText(
+  th: 'คำอธิบายขั้นตอน',
+  en: 'Step description',
+);
+
+/// The width of a horizontal and of a vertical variant, in px.
+const _horizontalVariantWidth = 540.0;
+const _verticalVariantWidth = 280.0;
+
+/// A size and style pair Figma draws, with the node id of its three-step
+/// variant on each axis.
+final class _Look {
+  const _Look(
+    this.size,
+    this.style, {
+    required this.horizontalNode,
+    required this.verticalNode,
+  });
+
+  final WidgetSize size;
+  final StratumStepStyle style;
+  final String horizontalNode;
+  final String verticalNode;
+
+  /// The Figma variant name on [axis]; a vertical set names its styles in the
+  /// plural.
+  String captionOn(Axis axis) {
+    final horizontal = axis == Axis.horizontal;
+    return '🕶️ style=${style.name.toUpperCase()}${horizontal ? '' : 'S'}, '
+        '📐 size=${size.name.toUpperCase()}, 🔢 step=3 · '
+        '${horizontal ? horizontalNode : verticalNode}';
+  }
+}
+
+/// The looks Figma draws: a number or an icon in a soft disc when large, an
+/// outline icon or a dot when medium or small.
+const _looks = [
+  _Look(
+    WidgetSize.large,
+    StratumStepStyle.number,
+    horizontalNode: '56561:14940',
+    verticalNode: '56555:12601',
+  ),
+  _Look(
+    WidgetSize.large,
+    StratumStepStyle.icon,
+    horizontalNode: '56561:14946',
+    verticalNode: '56561:12747',
+  ),
+  _Look(
+    WidgetSize.medium,
+    StratumStepStyle.icon,
+    horizontalNode: '56561:14952',
+    verticalNode: '56561:13474',
+  ),
+  _Look(
+    WidgetSize.medium,
+    StratumStepStyle.dot,
+    horizontalNode: '56561:14958',
+    verticalNode: '56561:13468',
+  ),
+  _Look(
+    WidgetSize.small,
+    StratumStepStyle.dot,
+    horizontalNode: '56561:14964',
+    verticalNode: '56561:14156',
+  ),
+  _Look(
+    WidgetSize.small,
+    StratumStepStyle.icon,
+    horizontalNode: '56561:14970',
+    verticalNode: '56561:14162',
+  ),
 ];
 
-/// Three steps, each with a short description: one done, one current, one
-/// still to come.
-List<StratumStep> _describedSteps(BuildContext context) => [
-  StratumStep(
-    title: _cart.of(context),
-    status: StratumStepStatus.completed,
-    description: '3 items in your bag',
-  ),
-  StratumStep(
-    title: _address.of(context),
-    status: StratumStepStatus.current,
-    description: 'Where the parcel goes',
-  ),
-  StratumStep(title: _payment.of(context), description: 'Pick a card'),
+/// The three steps of a variant: the first current, the others to come.
+List<StratumStep> _variantSteps(BuildContext context) => [
+  for (var index = 0; index < 3; index++)
+    StratumStep(
+      title: _variantTitle.of(context),
+      status: index == 0
+          ? StratumStepStatus.current
+          : StratumStepStatus.incomplete,
+      description: _variantDescription.of(context),
+      icon: const Icon(PhosphorIconsRegular.chatCircleText),
+    ),
 ];
 
-/// The Variants story: every size and style on each axis, with a current
-/// step and a description under each title.
+/// The Variants story: every size and style on each axis.
 Widget _variantsGrid() => VariantsGrid(
   sections: [
     for (final axis in Axis.values)
       VariantSection(
         title: 'axis: ${axis.name}',
         cells: [
-          for (final (caption, size, style) in _looks)
+          for (final look in _looks)
             VariantCell(
-              caption: caption,
-              child: Builder(
-                builder: (context) => _inStage(
-                  StratumSteps(
+              caption: look.captionOn(axis),
+              child: FigmaFrame(
+                width: axis == Axis.horizontal
+                    ? _horizontalVariantWidth
+                    : _verticalVariantWidth,
+                child: Builder(
+                  builder: (context) => StratumSteps(
                     axis: axis,
-                    size: size,
-                    style: style,
-                    steps: _describedSteps(context),
+                    size: look.size,
+                    style: look.style,
+                    steps: _variantSteps(context),
                   ),
                 ),
               ),

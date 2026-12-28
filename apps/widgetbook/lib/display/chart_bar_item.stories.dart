@@ -1,3 +1,5 @@
+import '../kit/figma_variant.dart';
+
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_bar_item.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
@@ -105,8 +107,65 @@ final $Playground = _Story(
   ),
 );
 
-/// Every fifth percent from 0 to 100.
-final _percents = [for (var percent = 0; percent <= 100; percent += 5) percent];
+/// The node id of the brand variant at every fifth percent from 0 to 100.
+const _percentNodes = {
+  0: '40000541:13458',
+  5: '40000541:13442',
+  10: '40000541:13470',
+  15: '40000541:13486',
+  20: '40000541:13502',
+  25: '40000541:13518',
+  30: '40000541:13534',
+  35: '40000541:13550',
+  40: '40000541:13566',
+  45: '40000541:13582',
+  50: '40000541:13598',
+  55: '40000541:13614',
+  60: '40000541:13630',
+  65: '40000541:13646',
+  70: '40000541:13662',
+  75: '40000541:13678',
+  80: '40000541:13694',
+  85: '40000541:13710',
+  90: '40000541:13726',
+  95: '40000541:13742',
+  100: '40000541:13758',
+};
+
+/// The node id of the variant at 60 percent of each color.
+const _colorNodes = {
+  ColorEnum.gray: '40001394:315820',
+  ColorEnum.brand: '40000541:13630',
+  ColorEnum.blue: '40000541:12974',
+  ColorEnum.red: '40000541:12318',
+  ColorEnum.green: '40000541:8544',
+  ColorEnum.amber: '40000541:14286',
+  ColorEnum.violet: '40000541:15598',
+  ColorEnum.teal: '40000541:14942',
+  ColorEnum.orange: '40001394:312212',
+  ColorEnum.yellow: '40001394:312540',
+  ColorEnum.lime: '40001394:312868',
+  ColorEnum.emerald: '40001394:313196',
+  ColorEnum.cyan: '40001394:313524',
+  ColorEnum.sky: '40001394:313852',
+  ColorEnum.indigo: '40001394:314180',
+  ColorEnum.purple: '40001394:314508',
+  ColorEnum.fuchsia: '40001394:314836',
+  ColorEnum.pink: '40001394:315164',
+  ColorEnum.rose: '40001394:315492',
+};
+
+/// Figma's name of a variant; the percent reads `05` for 5.
+String _variantCaption(
+  String node, {
+  int percent = 60,
+  ColorEnum color = ColorEnum.brand,
+  String state = 'NORMAL',
+  bool selected = false,
+}) =>
+    '🌈 color=${figmaColorName(color)}, 🚦 state=$state, '
+    '✅ selected=${selected ? 'True' : 'False'}, '
+    '🔖 percent=${percent == 5 ? '05' : percent} · $node';
 
 /// The Variants story: each percent, each hue, and each look.
 Widget _variantsGrid() => VariantsGrid(
@@ -114,9 +173,9 @@ Widget _variantsGrid() => VariantsGrid(
     VariantSection(
       title: 'percent',
       cells: [
-        for (final percent in _percents)
+        for (final MapEntry(key: percent, value: node) in _percentNodes.entries)
           VariantCell(
-            caption: '$percent',
+            caption: _variantCaption(node, percent: percent),
             child: StratumChartBarItem(percent: percent),
           ),
       ],
@@ -126,26 +185,29 @@ Widget _variantsGrid() => VariantsGrid(
       cells: [
         for (final color in ColorEnum.values)
           VariantCell(
-            caption: color.name,
+            caption: _variantCaption(_colorNodes[color]!, color: color),
             child: StratumChartBarItem(percent: 60, color: color),
           ),
       ],
     ),
-    const VariantSection(
+    VariantSection(
       title: 'look',
       cells: [
-        VariantCell(caption: 'track', child: StratumChartBarItem(percent: 60)),
         VariantCell(
+          caption: _variantCaption('40000541:13630'),
+          child: const StratumChartBarItem(percent: 60),
+        ),
+        const VariantCell(
           caption: 'no track',
           child: StratumChartBarItem(percent: 60, showBackground: false),
         ),
         VariantCell(
-          caption: 'selected',
-          child: StratumChartBarItem(percent: 60, selected: true),
+          caption: _variantCaption('40000541:13642', selected: true),
+          child: const StratumChartBarItem(percent: 60, selected: true),
         ),
         VariantCell(
-          caption: 'loading',
-          child: StratumChartBarItem(percent: 60, loading: true),
+          caption: _variantCaption('40000541:13634', state: 'LOADING'),
+          child: const StratumChartBarItem(percent: 60, loading: true),
         ),
       ],
     ),

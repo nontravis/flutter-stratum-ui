@@ -1,8 +1,7 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import '../kit/figma_variant.dart';
+
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
@@ -210,11 +209,6 @@ Widget _small(List<StratumBar> bars, {ColorEnum color = ColorEnum.brand}) =>
       ),
     );
 
-/// [count] values that rise and fall between 12 and 56, the same every run.
-List<num> _densityValues(int count) => [
-  for (var index = 0; index < count; index++) 12 + (index * 17) % 45,
-];
-
 /// A chart of [values] at its default height.
 StratumBarChart _atDefaultHeight(
   List<num> values, {
@@ -226,21 +220,65 @@ StratumBarChart _atDefaultHeight(
   layout: layout,
 );
 
-/// [chart] at the width of the Figma variant [caption] names, scrolling
-/// sideways in a narrower window.
+/// [chart] at the width of the Figma variant [caption] names.
 VariantCell _figmaCell(String caption, Widget chart, {double width = 709}) =>
     VariantCell(
       caption: caption,
-      child: RowLayout(
-        scroll: const Scroll(),
-        children: [
-          ContainerLayout(
-            style: WidgetStyle(width: width),
-            child: chart,
-          ),
-        ],
-      ),
+      child: FigmaFrame(width: width, child: chart),
     );
+
+/// The node id of the 7-bar mock variant of each color.
+const _mockNodes = {
+  ColorEnum.gray: '40001394:331436',
+  ColorEnum.brand: '40001321:298030',
+  ColorEnum.blue: '40001321:298059',
+  ColorEnum.red: '40001321:298117',
+  ColorEnum.green: '40001321:298088',
+  ColorEnum.amber: '40001321:298146',
+  ColorEnum.violet: '40001321:298204',
+  ColorEnum.teal: '40001321:298175',
+  ColorEnum.orange: '40001394:316344',
+  ColorEnum.yellow: '40001394:317716',
+  ColorEnum.lime: '40001394:319088',
+  ColorEnum.emerald: '40001394:320460',
+  ColorEnum.cyan: '40001394:321832',
+  ColorEnum.sky: '40001394:323204',
+  ColorEnum.indigo: '40001394:324576',
+  ColorEnum.purple: '40001394:325948',
+  ColorEnum.fuchsia: '40001394:327320',
+  ColorEnum.pink: '40001394:328692',
+  ColorEnum.rose: '40001394:330064',
+};
+
+/// The heights Figma draws in its mock variants of 7, 12, and 24 bars.
+const _mockValues = <int, List<num>>{
+  7: [40, 65, 50, 80, 60, 90, 75],
+  12: [40, 55, 35, 70, 60, 85, 50, 75, 65, 90, 80, 95],
+  24: [
+    ...[30, 45, 35, 55, 40, 60, 50, 70, 45, 65, 55, 75],
+    ...[60, 80, 50, 70, 65, 85, 60, 90, 70, 85, 80, 95],
+  ],
+};
+
+/// A cell of the mock variant of [count] bars in [color] at [node]: the bars
+/// alone.
+VariantCell _mockCell(int count, ColorEnum color, String node) => _figmaCell(
+  '🌈 color=${figmaColorName(color)}, 🔢 bar=$count, ➡️ direction=UP, '
+  '🔖 example=1 · $node',
+  StratumBarChart(
+    bars: _bars(_mockValues[count]!),
+    from: _start,
+    to: _end,
+    color: color,
+    showNumbers: false,
+    showGridRows: false,
+    showBaseRow: false,
+    showTopDates: false,
+    showBottomDates: false,
+    customHeight: 100,
+  ),
+  width: 370,
+);
 
 /// The Variants story: each hue, and each look.
 Widget _variantsGrid() => VariantsGrid(
@@ -284,29 +322,21 @@ Widget _variantsGrid() => VariantsGrid(
       title: 'color',
       cells: [
         for (final color in ColorEnum.values)
-          VariantCell(
-            caption: color.name,
-            child: _small(_bars([12, 30, 24, 40]), color: color),
-          ),
+          _mockCell(7, color, _mockNodes[color]!),
       ],
     ),
     VariantSection(
       title: 'bar count',
       cells: [
-        for (final count in const [7, 12, 24])
-          VariantCell(
-            caption: '$count bars',
-            child: _small(_bars(_densityValues(count))),
-          ),
+        _mockCell(7, ColorEnum.brand, _mockNodes[ColorEnum.brand]!),
+        _mockCell(12, ColorEnum.brand, '40001321:297677'),
+        _mockCell(24, ColorEnum.brand, '40001321:298527'),
       ],
     ),
     VariantSection(
       title: 'look',
       cells: [
-        VariantCell(
-          caption: 'one color',
-          child: _small(_bars([12, 30, 24, 40, 36])),
-        ),
+        _mockCell(7, ColorEnum.brand, _mockNodes[ColorEnum.brand]!),
         VariantCell(
           caption: 'own colors',
           child: _small(const [

@@ -133,6 +133,9 @@ final $Playground = _Story(
   ),
 );
 
+/// Figma's name of the legend variant that draws a green dot.
+const _normalVariant = '🚦 state=NORMAL · 40000541:4124';
+
 /// The Variants story: each hue, and each look.
 Widget _variantsGrid() => VariantsGrid(
   sections: [
@@ -141,7 +144,7 @@ Widget _variantsGrid() => VariantsGrid(
       cells: [
         for (final color in ColorEnum.values)
           VariantCell(
-            caption: color.name,
+            caption: color == ColorEnum.green ? _normalVariant : color.name,
             child: StratumChartLegend(
               color: color,
               label: 'Legend',
@@ -154,16 +157,25 @@ Widget _variantsGrid() => VariantsGrid(
       title: 'look',
       cells: [
         VariantCell(
-          caption: 'label and value',
-          child: StratumChartLegend(label: 'Legend', value: '30%'),
+          caption: _normalVariant,
+          child: StratumChartLegend(
+            color: ColorEnum.green,
+            label: 'Legend',
+            value: '30%',
+          ),
         ),
         VariantCell(
           caption: 'label only',
           child: StratumChartLegend(label: 'Legend'),
         ),
         VariantCell(
-          caption: 'loading',
-          child: StratumChartLegend(label: 'Legend', loading: true),
+          caption: '🚦 state=LOADING · 40000541:4128',
+          child: StratumChartLegend(
+            color: ColorEnum.green,
+            label: 'Legend',
+            value: '30%',
+            loading: true,
+          ),
         ),
       ],
     ),

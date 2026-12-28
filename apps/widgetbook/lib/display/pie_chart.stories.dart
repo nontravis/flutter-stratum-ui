@@ -1,3 +1,5 @@
+import '../kit/figma_variant.dart';
+
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_slice.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
@@ -166,6 +168,28 @@ Widget _small(List<StratumPieSlice> slices, {bool loading = false}) =>
 ColorEnum _partner(ColorEnum color) =>
     color == ColorEnum.gray ? ColorEnum.brand : ColorEnum.gray;
 
+/// The hues of the five arcs Figma draws, in order.
+const _figmaHues = [
+  ColorEnum.red,
+  ColorEnum.green,
+  ColorEnum.amber,
+  ColorEnum.blue,
+  ColorEnum.teal,
+];
+
+/// A cell of a Figma variant, at its 350 px side.
+VariantCell _figmaCell(
+  String caption,
+  List<StratumPieSlice> slices, {
+  bool loading = false,
+}) => VariantCell(
+  caption: caption,
+  child: FigmaFrame(
+    width: 350,
+    child: StratumPieChart(slices: slices, customSize: 350, loading: loading),
+  ),
+);
+
 /// The Variants story: each hue, and each look.
 Widget _variantsGrid() => VariantsGrid(
   sections: [
@@ -182,19 +206,23 @@ Widget _variantsGrid() => VariantsGrid(
     VariantSection(
       title: 'look',
       cells: [
-        VariantCell(
-          caption: 'five slices',
-          child: _small(_slices([28, 22, 18, 17, 15], _hues)),
+        _figmaCell(
+          '🚦 state=NORMAL, 🔖 example=1 · 40000548:331',
+          _slices([20, 20, 20, 20, 20], _figmaHues),
         ),
         VariantCell(caption: 'one slice', child: _small(_slices([100], _hues))),
         VariantCell(
           caption: 'a zero slice',
           child: _small(_slices([50, 0, 30, 20], _hues)),
         ),
-        VariantCell(caption: 'empty', child: _small(_slices([0, 0], _hues))),
-        VariantCell(
-          caption: 'loading',
-          child: _small(_slices([1, 2], _hues), loading: true),
+        _figmaCell(
+          '🚦 state=EMPTY, 🔖 example=-- · 40000541:16425',
+          _slices([0, 0], _figmaHues),
+        ),
+        _figmaCell(
+          '🚦 state=LOADING, 🔖 example=-- · 40000541:123393',
+          _slices([1, 2], _figmaHues),
+          loading: true,
         ),
       ],
     ),

@@ -21,6 +21,7 @@ import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
+import '../support/variant_cells.dart';
 
 Future<void> _openGallery<T extends Widget>(
   WidgetTester tester,
@@ -352,5 +353,249 @@ void main() {
 
     expect(find.text('+8.31%'), findsOneWidget);
     expect(find.text('−3.20%'), findsOneWidget);
+  });
+
+  testWidgets('each line chart Variants cell draws its Figma variant', (
+    tester,
+  ) async {
+    final cells = await openFigmaCells(tester, line.StratumLineChartComponent);
+
+    expect(cells.map((cell) => cell.caption), [
+      '⬒ layout=FULL, ➡️ direction=ONE · 40000541:122485',
+      '⬒ layout=FULL, ➡️ direction=TWO · 40000541:122894',
+      '⬒ layout=COMPACT, ➡️ direction=ONE · 40000541:124054',
+      '⬒ layout=COMPACT, ➡️ direction=TWO · 40000541:124116',
+      '🌈 color=GRAY, 🚦 state=NORMAL, 🔖 example=1 · 40001394:316312',
+      '🌈 color=BRAND, 🚦 state=NORMAL, 🔖 example=1 · 40000541:122114',
+      '🌈 color=BLUE, 🚦 state=NORMAL, 🔖 example=1 · 40000541:122231',
+      '🌈 color=🔴 NEGATIVE, 🚦 state=NORMAL, 🔖 example=1 · 40000541:122225',
+      '🌈 color=🟢 POSITIVE, 🚦 state=NORMAL, 🔖 example=1 · 40000541:19332',
+      '🌈 color=🟡 WARNING, 🚦 state=NORMAL, 🔖 example=1 · 40000541:122237',
+      '🌈 color=VIOLET, 🚦 state=NORMAL, 🔖 example=1 · 40000541:122249',
+      '🌈 color=TEAL, 🚦 state=NORMAL, 🔖 example=1 · 40000541:122243',
+      '🌈 color=ORANGE, 🚦 state=NORMAL, 🔖 example=1 · 40001394:315960',
+      '🌈 color=YELLOW, 🚦 state=NORMAL, 🔖 example=1 · 40001394:315992',
+      '🌈 color=LIME, 🚦 state=NORMAL, 🔖 example=1 · 40001394:316024',
+      '🌈 color=EMERALD, 🚦 state=NORMAL, 🔖 example=1 · 40001394:316056',
+      '🌈 color=CYAN, 🚦 state=NORMAL, 🔖 example=1 · 40001394:316088',
+      '🌈 color=SKY, 🚦 state=NORMAL, 🔖 example=1 · 40001394:316120',
+      '🌈 color=INDIGO, 🚦 state=NORMAL, 🔖 example=1 · 40001394:316152',
+      '🌈 color=PURPLE, 🚦 state=NORMAL, 🔖 example=1 · 40001394:316184',
+      '🌈 color=FUCHSIA, 🚦 state=NORMAL, 🔖 example=1 · 40001394:316216',
+      '🌈 color=PINK, 🚦 state=NORMAL, 🔖 example=1 · 40001394:316248',
+      '🌈 color=ROSE, 🚦 state=NORMAL, 🔖 example=1 · 40001394:316280',
+      '🌈 color=BRAND, 🚦 state=NORMAL, 🔖 example=1 · 40000541:122114',
+      '🌈 color=BRAND, 🚦 state=LOADING, 🔖 example=-- · 40000541:122117',
+    ]);
+    for (final cell in cells.skip(4)) {
+      final chart = inCell(cell, find.byType(StratumLineChart));
+      final drawn = tester.widget<StratumLineChart>(chart);
+      expect(tester.getSize(chart), const Size(370, 100), reason: cell.caption);
+      expect(drawn.series.single.showArea, isTrue, reason: cell.caption);
+      expect(drawn.showTopDates, isFalse, reason: cell.caption);
+      if (cell.caption.contains('NORMAL')) {
+        expect(
+          inCell(cell, find.text('+1.54%')),
+          findsOneWidget,
+          reason: cell.caption,
+        );
+      }
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('each bar chart Variants cell draws its Figma variant', (
+    tester,
+  ) async {
+    final cells = await openFigmaCells(tester, bar.StratumBarChartComponent);
+
+    expect(cells.map((cell) => cell.caption), [
+      '⬒ layout=FULL, ➡️ direction=ONE · 40000541:122485',
+      '⬒ layout=FULL, ➡️ direction=TWO · 40000541:122894',
+      '⬒ layout=COMPACT, ➡️ direction=ONE · 40000541:124054',
+      '⬒ layout=COMPACT, ➡️ direction=TWO · 40000541:124116',
+      '🌈 color=GRAY, 🔢 bar=7, ➡️ direction=UP, 🔖 example=1 · 40001394:331436',
+      '🌈 color=BRAND, 🔢 bar=7, ➡️ direction=UP, 🔖 example=1 · 40001321:298030',
+      '🌈 color=BLUE, 🔢 bar=7, ➡️ direction=UP, 🔖 example=1 · 40001321:298059',
+      '🌈 color=🔴 NEGATIVE, 🔢 bar=7, ➡️ direction=UP, 🔖 example=1 · 40001321:298117',
+      '🌈 color=🟢 POSITIVE, 🔢 bar=7, ➡️ direction=UP, 🔖 example=1 · 40001321:298088',
+      '🌈 color=🟡 WARNING, 🔢 bar=7, ➡️ direction=UP, 🔖 example=1 · 40001321:298146',
+      '🌈 color=VIOLET, 🔢 bar=7, ➡️ direction=UP, 🔖 example=1 · 40001321:298204',
+      '🌈 color=TEAL, 🔢 bar=7, ➡️ direction=UP, 🔖 example=1 · 40001321:298175',
+      '🌈 color=ORANGE, 🔢 bar=7, ➡️ direction=UP, 🔖 example=1 · 40001394:316344',
+      '🌈 color=YELLOW, 🔢 bar=7, ➡️ direction=UP, 🔖 example=1 · 40001394:317716',
+      '🌈 color=LIME, 🔢 bar=7, ➡️ direction=UP, 🔖 example=1 · 40001394:319088',
+      '🌈 color=EMERALD, 🔢 bar=7, ➡️ direction=UP, 🔖 example=1 · 40001394:320460',
+      '🌈 color=CYAN, 🔢 bar=7, ➡️ direction=UP, 🔖 example=1 · 40001394:321832',
+      '🌈 color=SKY, 🔢 bar=7, ➡️ direction=UP, 🔖 example=1 · 40001394:323204',
+      '🌈 color=INDIGO, 🔢 bar=7, ➡️ direction=UP, 🔖 example=1 · 40001394:324576',
+      '🌈 color=PURPLE, 🔢 bar=7, ➡️ direction=UP, 🔖 example=1 · 40001394:325948',
+      '🌈 color=FUCHSIA, 🔢 bar=7, ➡️ direction=UP, 🔖 example=1 · 40001394:327320',
+      '🌈 color=PINK, 🔢 bar=7, ➡️ direction=UP, 🔖 example=1 · 40001394:328692',
+      '🌈 color=ROSE, 🔢 bar=7, ➡️ direction=UP, 🔖 example=1 · 40001394:330064',
+      '🌈 color=BRAND, 🔢 bar=7, ➡️ direction=UP, 🔖 example=1 · 40001321:298030',
+      '🌈 color=BRAND, 🔢 bar=12, ➡️ direction=UP, 🔖 example=1 · 40001321:297677',
+      '🌈 color=BRAND, 🔢 bar=24, ➡️ direction=UP, 🔖 example=1 · 40001321:298527',
+      '🌈 color=BRAND, 🔢 bar=7, ➡️ direction=UP, 🔖 example=1 · 40001321:298030',
+    ]);
+    const mock = {
+      7: [40, 65, 50, 80, 60, 90, 75],
+      12: [40, 55, 35, 70, 60, 85, 50, 75, 65, 90, 80, 95],
+      24: [
+        ...[30, 45, 35, 55, 40, 60, 50, 70, 45, 65, 55, 75],
+        ...[60, 80, 50, 70, 65, 85, 60, 90, 70, 85, 80, 95],
+      ],
+    };
+    for (final cell in cells.skip(4)) {
+      final chart = inCell(cell, find.byType(StratumBarChart));
+      final drawn = tester.widget<StratumBarChart>(chart);
+      final count = int.parse(
+        RegExp(r'bar=(\d+)').firstMatch(cell.caption)![1]!,
+      );
+      expect(tester.getSize(chart), const Size(370, 100), reason: cell.caption);
+      expect(
+        drawn.bars.map((bar) => bar.value),
+        mock[count],
+        reason: cell.caption,
+      );
+      expect(drawn.showNumbers, isFalse, reason: cell.caption);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('each pie chart Variants cell draws its Figma variant', (
+    tester,
+  ) async {
+    final cells = await openFigmaCells(tester, pie.StratumPieChartComponent);
+
+    expect(cells.map((cell) => cell.caption), [
+      '🚦 state=NORMAL, 🔖 example=1 · 40000548:331',
+      '🚦 state=EMPTY, 🔖 example=-- · 40000541:16425',
+      '🚦 state=LOADING, 🔖 example=-- · 40000541:123393',
+    ]);
+    for (final cell in cells) {
+      final chart = inCell(cell, find.byType(StratumPieChart));
+      expect(tester.getSize(chart), const Size(350, 350), reason: cell.caption);
+    }
+    final five = tester.widget<StratumPieChart>(
+      inCell(cells.first, find.byType(StratumPieChart)),
+    );
+    expect(five.slices.map((slice) => (slice.value, slice.color)), const [
+      (20, ColorEnum.red),
+      (20, ColorEnum.green),
+      (20, ColorEnum.amber),
+      (20, ColorEnum.blue),
+      (20, ColorEnum.teal),
+    ]);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('each bar item Variants cell draws its Figma variant', (
+    tester,
+  ) async {
+    final cells = await openFigmaCells(
+      tester,
+      item.StratumChartBarItemComponent,
+    );
+
+    expect(cells.map((cell) => cell.caption), [
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=0 · 40000541:13458',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=05 · 40000541:13442',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=10 · 40000541:13470',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=15 · 40000541:13486',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=20 · 40000541:13502',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=25 · 40000541:13518',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=30 · 40000541:13534',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=35 · 40000541:13550',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=40 · 40000541:13566',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=45 · 40000541:13582',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=50 · 40000541:13598',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=55 · 40000541:13614',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=60 · 40000541:13630',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=65 · 40000541:13646',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=70 · 40000541:13662',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=75 · 40000541:13678',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=80 · 40000541:13694',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=85 · 40000541:13710',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=90 · 40000541:13726',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=95 · 40000541:13742',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=100 · 40000541:13758',
+      '🌈 color=GRAY, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=60 · 40001394:315820',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=60 · 40000541:13630',
+      '🌈 color=BLUE, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=60 · 40000541:12974',
+      '🌈 color=🔴 NEGATIVE, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=60 · 40000541:12318',
+      '🌈 color=🟢 POSITIVE, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=60 · 40000541:8544',
+      '🌈 color=🟡 WARNING, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=60 · 40000541:14286',
+      '🌈 color=VIOLET, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=60 · 40000541:15598',
+      '🌈 color=TEAL, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=60 · 40000541:14942',
+      '🌈 color=ORANGE, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=60 · 40001394:312212',
+      '🌈 color=YELLOW, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=60 · 40001394:312540',
+      '🌈 color=LIME, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=60 · 40001394:312868',
+      '🌈 color=EMERALD, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=60 · 40001394:313196',
+      '🌈 color=CYAN, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=60 · 40001394:313524',
+      '🌈 color=SKY, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=60 · 40001394:313852',
+      '🌈 color=INDIGO, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=60 · 40001394:314180',
+      '🌈 color=PURPLE, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=60 · 40001394:314508',
+      '🌈 color=FUCHSIA, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=60 · 40001394:314836',
+      '🌈 color=PINK, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=60 · 40001394:315164',
+      '🌈 color=ROSE, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=60 · 40001394:315492',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=False, 🔖 percent=60 · 40000541:13630',
+      '🌈 color=BRAND, 🚦 state=NORMAL, ✅ selected=True, 🔖 percent=60 · 40000541:13642',
+      '🌈 color=BRAND, 🚦 state=LOADING, ✅ selected=False, 🔖 percent=60 · 40000541:13634',
+    ]);
+    for (final cell in cells) {
+      final bar = inCell(cell, find.byType(StratumChartBarItem));
+      final drawn = tester.widget<StratumChartBarItem>(bar);
+      expect(tester.getSize(bar), const Size(12, 100), reason: cell.caption);
+      expect(drawn.showBackground, isTrue, reason: cell.caption);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('each arrow diff Variants cell draws its Figma variant', (
+    tester,
+  ) async {
+    final cells = await openFigmaCells(
+      tester,
+      arrow.StratumChartArrowDiffComponent,
+    );
+
+    expect(cells.map((cell) => cell.caption), [
+      '🌈 color=🟢 POSITIVE · 40000541:4086',
+      '🌈 color=🔴 NEGATIVE · 40000541:4092',
+    ]);
+    for (final cell in cells) {
+      final diff = inCell(cell, find.byType(StratumChartArrowDiff));
+      expect(tester.getSize(diff).width, 6, reason: cell.caption);
+    }
+    expect(inCell(cells.first, find.text('+1.54%')), findsOneWidget);
+    expect(inCell(cells.last, find.text('\u22121.54%')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('each legend Variants cell draws its Figma variant', (
+    tester,
+  ) async {
+    final cells = await openFigmaCells(
+      tester,
+      legend.StratumChartLegendComponent,
+    );
+
+    expect(cells.map((cell) => cell.caption), [
+      '🚦 state=NORMAL · 40000541:4124',
+      '🚦 state=NORMAL · 40000541:4124',
+      '🚦 state=LOADING · 40000541:4128',
+    ]);
+    for (final cell in cells) {
+      final drawn = tester.widget<StratumChartLegend>(
+        inCell(cell, find.byType(StratumChartLegend)),
+      );
+      expect(
+        (drawn.color, drawn.label, drawn.value),
+        (ColorEnum.green, 'Legend', '30%'),
+        reason: cell.caption,
+      );
+    }
+    await tester.pumpWidget(const SizedBox());
   });
 }

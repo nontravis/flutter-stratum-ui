@@ -9,6 +9,7 @@ import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 
 import '../support/open_story.dart';
+import '../support/variant_cells.dart';
 
 final _page = stories.StratumDividerComponent;
 
@@ -136,5 +137,44 @@ void main() {
         reason: 'after $label',
       );
     }
+  });
+
+  testWidgets('each Variants cell names its Figma variant and draws it', (
+    tester,
+  ) async {
+    final cells = await openFigmaCells(tester, _page);
+
+    expect(cells.map((cell) => cell.caption), [
+      '🔖 addon=NONE · 55609:36521',
+      '🔖 addon=TEXT_START · 55609:36526',
+      '🔖 addon=TEXT_CENTER · 55609:36527',
+      '🔖 addon=TEXT_END · 55609:36522',
+      '🔖 addon=BUTTON · 55609:36539',
+      '🔖 addon=NONE · 55609:36760',
+      '🔖 addon=TEXT_TOP · 55609:36734',
+      '🔖 addon=TEXT_CENTER · 55609:36718',
+      '🔖 addon=TEXT_BOTTOM · 55609:36740',
+      '🔖 addon=BUTTON · 55609:36726',
+    ]);
+
+    for (final (index, cell) in cells.indexed) {
+      final line = inCell(cell, find.byType(StratumDivider));
+      final addon = cell.caption.split(' · ').first.split('=').last;
+      final size = tester.getSize(line);
+      index < 5
+          ? expect(size.width, 280, reason: cell.caption)
+          : expect(size.height, 280, reason: cell.caption);
+      expect(
+        inCell(cell, find.text('Text')),
+        addon.startsWith('TEXT') ? findsOneWidget : findsNothing,
+        reason: cell.caption,
+      );
+      expect(
+        inCell(cell, find.widgetWithText(StratumButton, 'Button')),
+        addon == 'BUTTON' ? findsOneWidget : findsNothing,
+        reason: cell.caption,
+      );
+    }
+    await tester.pumpWidget(const SizedBox());
   });
 }

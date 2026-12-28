@@ -14,6 +14,7 @@ import 'package:widgetbook/widgetbook.dart' show ComposerDocBlock, QueryGroup;
 
 import '../support/open_catalog_path.dart';
 import '../support/open_story.dart';
+import '../support/variant_cells.dart';
 
 final _page = stories.StratumBarcodeComponent;
 final _catalog = [_page];
@@ -200,5 +201,55 @@ void main() {
         ('SAVE-2026-0417', StratumBarcodeType.code128),
       ],
     );
+  });
+
+  testWidgets('each Variants cell names its Figma variant and draws it', (
+    tester,
+  ) async {
+    final cells = await openFigmaCells(tester, _page);
+
+    expect(cells.map((cell) => cell.caption), [
+      '🔖 type=CODE_128, 🚦 state=CODE · 40002391:349640',
+      '🔖 type=EAN_13, 🚦 state=CODE · 40002391:349719',
+      '🔖 type=EAN_8, 🚦 state=CODE · 40002391:349798',
+      '🔖 type=UPC_A, 🚦 state=CODE · 40002391:349877',
+      '🔖 type=UPC_E, 🚦 state=CODE · 40002391:349956',
+      '🔖 type=CODE_39, 🚦 state=CODE · 40002391:350035',
+      '🔖 type=CODE_93, 🚦 state=CODE · 40002391:350114',
+      '🔖 type=ITF, 🚦 state=CODE · 40002391:350193',
+      '🔖 type=ITF_14, 🚦 state=CODE · 40002391:350272',
+      '🔖 type=CODABAR, 🚦 state=CODE · 40002391:350351',
+      '🔖 type=CODE_128, 🚦 state=CODE · 40002391:349640',
+      '🔖 type=CODE_128, 🚦 state=LOADING · 40002391:349646',
+      '🔖 type=CODE_128, 🚦 state=EXPIRED · 40002391:349663',
+      '🔖 type=CODE_128, 🚦 state=ERROR · 40002391:349653',
+    ]);
+
+    final samples = [
+      'STRATUM-2026',
+      '5901234123457',
+      '96385074',
+      '036000291452',
+      '01234565',
+      'STRATUM 39',
+      'STRATUM93',
+      '12345678',
+      '15400141288763',
+      '40156',
+    ];
+    for (final (index, cell) in cells.indexed) {
+      final code = inCell(cell, find.byType(StratumBarcode));
+      expect(tester.getSize(code).width, 320, reason: cell.caption);
+      if (index < samples.length) {
+        expect(
+          tester.widget<StratumBarcode>(code).data,
+          samples[index],
+          reason: cell.caption,
+        );
+        expect(tester.getSize(code).height, 120, reason: cell.caption);
+        expect(inCell(cell, find.text("Can't show code")), findsNothing);
+      }
+    }
+    await tester.pumpWidget(const SizedBox());
   });
 }

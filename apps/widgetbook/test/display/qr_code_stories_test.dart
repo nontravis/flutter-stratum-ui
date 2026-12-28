@@ -14,6 +14,7 @@ import 'package:widgetbook/widgetbook.dart' show ComposerDocBlock, QueryGroup;
 
 import '../support/open_catalog_path.dart';
 import '../support/open_story.dart';
+import '../support/variant_cells.dart';
 
 final _page = stories.StratumQrCodeComponent;
 final _catalog = [_page];
@@ -195,5 +196,41 @@ void main() {
         ('https://example.com/pass/DP-88213', null),
       ],
     );
+  });
+
+  testWidgets('each Variants cell names its Figma variant and draws it', (
+    tester,
+  ) async {
+    final cells = await openFigmaCells(tester, _page);
+
+    expect(cells.map((cell) => cell.caption), [
+      '🚦 state=CODE, 🔘 logo=False · 40002391:349501',
+      '🚦 state=LOADING, 🔘 logo=False · 40002391:349505',
+      '🚦 state=EXPIRED, 🔘 logo=False · 40002391:349514',
+      '🚦 state=ERROR, 🔘 logo=False · 40002391:349508',
+      '🚦 state=CODE, 🔘 logo=False · 40002391:349501',
+      '🚦 state=CODE, 🔘 logo=True · 40002391:349568',
+    ]);
+
+    for (final cell in cells) {
+      final code = inCell(cell, find.byType(StratumQrCode));
+      expect(tester.getSize(code), const Size(200, 200), reason: cell.caption);
+      final drawn = tester.widget<StratumQrCode>(code);
+      expect(
+        drawn.logo != null,
+        cell.caption.contains('logo=True'),
+        reason: cell.caption,
+      );
+      if (cell.caption.contains('EXPIRED')) {
+        expect(inCell(cell, find.text('Code expired')), findsOneWidget);
+        expect(inCell(cell, find.text('Refresh')), findsOneWidget);
+      }
+      expect(
+        inCell(cell, find.text("Can't show code")),
+        cell.caption.contains('ERROR') ? findsOneWidget : findsNothing,
+        reason: cell.caption,
+      );
+    }
+    await tester.pumpWidget(const SizedBox());
   });
 }

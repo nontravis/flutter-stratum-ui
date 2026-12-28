@@ -149,33 +149,36 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       title: 'state',
       cells: [
         const VariantCell(
-          caption: 'code',
+          caption: '🚦 state=CODE, 🔘 logo=False · 40002391:349501',
           child: StratumQrCode(data: _ticketLink),
         ),
         const VariantCell(
-          caption: 'loading',
+          caption: '🚦 state=LOADING, 🔘 logo=False · 40002391:349505',
           child: StratumQrCode(data: _ticketLink, loading: true),
         ),
         VariantCell(
-          caption: 'expired',
+          caption: '🚦 state=EXPIRED, 🔘 logo=False · 40002391:349514',
           child: StratumQrCode(
             data: _ticketLink,
             expired: true,
             onRefreshPressed: () {},
           ),
         ),
-        const VariantCell(caption: 'error', child: StratumQrCode()),
+        const VariantCell(
+          caption: '🚦 state=ERROR, 🔘 logo=False · 40002391:349508',
+          child: StratumQrCode(),
+        ),
       ],
     ),
     const VariantSection(
       title: 'logo',
       cells: [
         VariantCell(
-          caption: 'none',
+          caption: '🚦 state=CODE, 🔘 logo=False · 40002391:349501',
           child: StratumQrCode(data: _ticketLink),
         ),
         VariantCell(
-          caption: 'logo',
+          caption: '🚦 state=CODE, 🔘 logo=True · 40002391:349568',
           child: StratumQrCode(
             data: _ticketLink,
             logo: AssetImage(samplePicturePath),

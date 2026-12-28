@@ -15,6 +15,7 @@ import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
 import 'package:yaml/yaml.dart';
 
 import '../support/open_story.dart';
+import '../support/variant_cells.dart';
 
 final _page = '${CatalogSection.display.label}/Illustration';
 final _catalog = [StratumIllustrationComponent];
@@ -314,5 +315,23 @@ void main() {
       (pubspec['flutter'] as YamlMap)['assets'],
       containsAll(['assets/themes/default/', '$_artFolder/']),
     );
+  });
+
+  testWidgets('each Variants cell names its Figma variant and draws it', (
+    tester,
+  ) async {
+    final cells = await openFigmaCells(tester, StratumIllustrationComponent);
+
+    expect(cells.map((cell) => cell.caption), [
+      '🏞️ image=LIST_IS_EMPTY · 56191:105296',
+      '🏞️ image=DONE · 56191:105314',
+    ]);
+    await _settleArt(tester);
+
+    for (final cell in cells) {
+      final art = inCell(cell, find.byType(StratumIllustration));
+      expect(tester.getSize(art).width, 256, reason: cell.caption);
+    }
+    await tester.pumpWidget(const SizedBox());
   });
 }

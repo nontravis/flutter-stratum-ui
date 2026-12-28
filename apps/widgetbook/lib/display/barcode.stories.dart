@@ -1,3 +1,5 @@
+import '../kit/figma_variant.dart';
+
 import 'package:flutter_stratum_ui/src/components/common/model/qr_code_and_barcode/stratum_barcode_type.dart';
 import 'package:flutter_stratum_ui/src/components/display/qr_code_and_barcode/barcode.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -150,25 +152,75 @@ final $Playground = _Story(
 );
 
 /// The width of one barcode of the Variants story, in px.
-const _variantWidth = 240.0;
+const _variantWidth = 320.0;
 
 /// A barcode of the Variants story at [_variantWidth].
 Widget _cell(StratumBarcode barcode) =>
-    SizedBox(width: _variantWidth, child: barcode);
+    FigmaFrame(width: _variantWidth, child: barcode);
 
-/// The sample number each symbology of the Variants story holds.
-const _typeData = <StratumBarcodeType, String>{
-  StratumBarcodeType.code128: 'SAVE-2026-0417',
-  StratumBarcodeType.ean13: '8850999320106',
-  StratumBarcodeType.ean8: '96385074',
-  StratumBarcodeType.upcA: '036000291452',
-  StratumBarcodeType.upcE: '01234565',
-  StratumBarcodeType.code39: 'PARCEL-0032',
-  StratumBarcodeType.code93: 'PARCEL0032',
-  StratumBarcodeType.itf: '0123456789',
-  StratumBarcodeType.itf14: '10012345000017',
-  StratumBarcodeType.codabar: '123456',
+/// The sample code Figma draws in its Code 128 variants.
+const _variantCode = 'STRATUM-2026';
+
+/// The Figma variant of each symbology in its code state.
+const _typeVariants = <StratumBarcodeType, _BarcodeVariant>{
+  StratumBarcodeType.code128: _BarcodeVariant(
+    'CODE_128',
+    '40002391:349640',
+    _variantCode,
+  ),
+  StratumBarcodeType.ean13: _BarcodeVariant(
+    'EAN_13',
+    '40002391:349719',
+    '5901234123457',
+  ),
+  StratumBarcodeType.ean8: _BarcodeVariant(
+    'EAN_8',
+    '40002391:349798',
+    '96385074',
+  ),
+  StratumBarcodeType.upcA: _BarcodeVariant(
+    'UPC_A',
+    '40002391:349877',
+    '036000291452',
+  ),
+  StratumBarcodeType.upcE: _BarcodeVariant(
+    'UPC_E',
+    '40002391:349956',
+    '01234565',
+  ),
+  StratumBarcodeType.code39: _BarcodeVariant(
+    'CODE_39',
+    '40002391:350035',
+    'STRATUM 39',
+  ),
+  StratumBarcodeType.code93: _BarcodeVariant(
+    'CODE_93',
+    '40002391:350114',
+    'STRATUM93',
+  ),
+  StratumBarcodeType.itf: _BarcodeVariant('ITF', '40002391:350193', '12345678'),
+  StratumBarcodeType.itf14: _BarcodeVariant(
+    'ITF_14',
+    '40002391:350272',
+    '15400141288763',
+  ),
+  StratumBarcodeType.codabar: _BarcodeVariant(
+    'CODABAR',
+    '40002391:350351',
+    '40156',
+  ),
 };
+
+/// A code-state Figma variant: its type value, node id, and sample code.
+final class _BarcodeVariant {
+  const _BarcodeVariant(this.type, this.node, this.data);
+
+  final String type;
+  final String node;
+  final String data;
+
+  String get caption => '🔖 type=$type, 🚦 state=CODE · $node';
+}
 
 /// Every symbology, state, and text and height choice, each labelled with
 /// the value it shows.
@@ -177,10 +229,10 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
     VariantSection(
       title: 'type',
       cells: [
-        for (final MapEntry(:key, :value) in _typeData.entries)
+        for (final MapEntry(:key, :value) in _typeVariants.entries)
           VariantCell(
-            caption: key.name,
-            child: _cell(StratumBarcode(data: value, type: key)),
+            caption: value.caption,
+            child: _cell(StratumBarcode(data: value.data, type: key)),
           ),
       ],
     ),
@@ -188,24 +240,27 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       title: 'state',
       cells: [
         VariantCell(
-          caption: 'code',
-          child: _cell(const StratumBarcode(data: _couponCode)),
+          caption: '🔖 type=CODE_128, 🚦 state=CODE · 40002391:349640',
+          child: _cell(const StratumBarcode(data: _variantCode)),
         ),
         VariantCell(
-          caption: 'loading',
+          caption: '🔖 type=CODE_128, 🚦 state=LOADING · 40002391:349646',
           child: _cell(const StratumBarcode(loading: true)),
         ),
         VariantCell(
-          caption: 'expired',
+          caption: '🔖 type=CODE_128, 🚦 state=EXPIRED · 40002391:349663',
           child: _cell(
             StratumBarcode(
-              data: _couponCode,
+              data: _variantCode,
               expired: true,
               onRefreshPressed: () {},
             ),
           ),
         ),
-        VariantCell(caption: 'error', child: _cell(const StratumBarcode())),
+        VariantCell(
+          caption: '🔖 type=CODE_128, 🚦 state=ERROR · 40002391:349653',
+          child: _cell(const StratumBarcode()),
+        ),
       ],
     ),
     VariantSection(

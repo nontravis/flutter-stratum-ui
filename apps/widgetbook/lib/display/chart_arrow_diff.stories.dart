@@ -131,6 +131,9 @@ final $Playground = _Story(
   ),
 );
 
+/// The width of the marker Figma draws, in px; its percent spills past it.
+const _variantWidth = 6.0;
+
 /// The Variants story: a rise, a fall, and no change.
 Widget _variantsGrid() => const VariantsGrid(
   sections: [
@@ -138,12 +141,18 @@ Widget _variantsGrid() => const VariantsGrid(
       title: 'direction',
       cells: [
         VariantCell(
-          caption: 'rise',
-          child: StratumChartArrowDiff(percent: 1.54),
+          caption: '🌈 color=🟢 POSITIVE · 40000541:4086',
+          child: SizedBox(
+            width: _variantWidth,
+            child: StratumChartArrowDiff(percent: 1.54),
+          ),
         ),
         VariantCell(
-          caption: 'fall',
-          child: StratumChartArrowDiff(percent: -1.54),
+          caption: '🌈 color=🔴 NEGATIVE · 40000541:4092',
+          child: SizedBox(
+            width: _variantWidth,
+            child: StratumChartArrowDiff(percent: -1.54),
+          ),
         ),
         VariantCell(
           caption: 'no change',

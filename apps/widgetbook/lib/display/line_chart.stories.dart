@@ -1,9 +1,8 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import '../kit/figma_variant.dart';
+
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
@@ -299,21 +298,64 @@ StratumLineChart _atDefaultHeight(
   layout: layout,
 );
 
-/// [chart] at the width of the Figma variant [caption] names, scrolling
-/// sideways in a narrower window.
+/// [chart] at the width of the Figma variant [caption] names.
 VariantCell _figmaCell(String caption, Widget chart, {double width = 709}) =>
     VariantCell(
       caption: caption,
-      child: RowLayout(
-        scroll: const Scroll(),
-        children: [
-          ContainerLayout(
-            style: WidgetStyle(width: width),
-            child: chart,
-          ),
-        ],
-      ),
+      child: FigmaFrame(width: width, child: chart),
     );
+
+/// The node id of the mock line variant of each color.
+const _mockNodes = {
+  ColorEnum.gray: '40001394:316312',
+  ColorEnum.brand: '40000541:122114',
+  ColorEnum.blue: '40000541:122231',
+  ColorEnum.red: '40000541:122225',
+  ColorEnum.green: '40000541:19332',
+  ColorEnum.amber: '40000541:122237',
+  ColorEnum.violet: '40000541:122249',
+  ColorEnum.teal: '40000541:122243',
+  ColorEnum.orange: '40001394:315960',
+  ColorEnum.yellow: '40001394:315992',
+  ColorEnum.lime: '40001394:316024',
+  ColorEnum.emerald: '40001394:316056',
+  ColorEnum.cyan: '40001394:316088',
+  ColorEnum.sky: '40001394:316120',
+  ColorEnum.indigo: '40001394:316152',
+  ColorEnum.purple: '40001394:316184',
+  ColorEnum.fuchsia: '40001394:316216',
+  ColorEnum.pink: '40001394:316248',
+  ColorEnum.rose: '40001394:316280',
+};
+
+/// The values of a mock variant, and the value its `+1.54%` marker compares
+/// the last one with.
+const _mockValues = <num>[12, 30, 24, 40];
+const _mockCompareValue = 39.394;
+
+String _mockCaption(ColorEnum color) =>
+    '🌈 color=${figmaColorName(color)}, 🚦 state=NORMAL, 🔖 example=1 · '
+    '${_mockNodes[color]}';
+
+/// A chart as a mock variant draws it: the area line and its marker alone.
+StratumLineChart _mockChart(ColorEnum color, {bool loading = false}) =>
+    StratumLineChart(
+      series: [_line(_mockValues, color: color, showArea: true)],
+      from: _start,
+      to: _start.add(Duration(days: _mockValues.length - 1)),
+      compareValue: _mockCompareValue,
+      loading: loading,
+      showNumbers: false,
+      showGridRows: false,
+      showBaseRow: false,
+      showTopDates: false,
+      showBottomDates: false,
+      customHeight: 100,
+    );
+
+/// A cell of a mock variant.
+VariantCell _mockCell(String caption, Widget chart) =>
+    _figmaCell(caption, chart, width: 370);
 
 /// The Variants story: each hue, and each look.
 Widget _variantsGrid() => VariantsGrid(
@@ -357,19 +399,7 @@ Widget _variantsGrid() => VariantsGrid(
       title: 'color',
       cells: [
         for (final color in ColorEnum.values)
-          VariantCell(
-            caption: color.name,
-            child: _sized(
-              StratumLineChart(
-                series: [
-                  _line([12, 30, 24, 40], color: color),
-                ],
-                from: _start,
-                to: _start.add(const Duration(days: 3)),
-                customHeight: 120,
-              ),
-            ),
-          ),
+          _mockCell(_mockCaption(color), _mockChart(color)),
       ],
     ),
     VariantSection(
@@ -403,19 +433,7 @@ Widget _variantsGrid() => VariantsGrid(
             ),
           ),
         ),
-        VariantCell(
-          caption: 'area',
-          child: _sized(
-            StratumLineChart(
-              series: [
-                _line([12, 30, 24, 40, 36], showArea: true),
-              ],
-              from: _start,
-              to: _start.add(const Duration(days: 4)),
-              customHeight: 120,
-            ),
-          ),
-        ),
+        _mockCell(_mockCaption(ColorEnum.brand), _mockChart(ColorEnum.brand)),
         VariantCell(
           caption: 'two lines',
           child: _sized(
@@ -456,19 +474,9 @@ Widget _variantsGrid() => VariantsGrid(
             ),
           ),
         ),
-        VariantCell(
-          caption: 'loading',
-          child: _sized(
-            StratumLineChart(
-              series: [
-                _line([12, 30, 24, 40, 36]),
-              ],
-              from: _start,
-              to: _start.add(const Duration(days: 4)),
-              loading: true,
-              customHeight: 120,
-            ),
-          ),
+        _mockCell(
+          '🌈 color=BRAND, 🚦 state=LOADING, 🔖 example=-- · 40000541:122117',
+          _mockChart(ColorEnum.brand, loading: true),
         ),
         VariantCell(
           caption: 'no data',

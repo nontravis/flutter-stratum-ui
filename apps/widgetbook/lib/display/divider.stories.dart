@@ -1,7 +1,10 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import '../kit/figma_variant.dart';
+
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/divider/stratum_divider_addon.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/divider/stratum_divider_caption_place.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/display/divider/divider.dart';
@@ -142,69 +145,107 @@ final $Playground = _Story(
   ),
 );
 
-/// The side of the button pill a divider slot holds, in px: 68 by 32.
-const _buttonSize = Size(68, 32);
+/// The words Figma writes on a divider and on its button.
+const _variantCaption = SampleText(th: 'ข้อความ', en: 'Text');
+const _variantButton = SampleText(th: 'ปุ่ม', en: 'Button');
 
-/// A pill-shaped button on the line, as the design draws a slot addon.
-Widget _button(BuildContext context) => ContainerLayout(
-  style: WidgetStyle(
-    width: _buttonSize.width,
-    height: _buttonSize.height,
-    alignment: Alignment.center,
-    border: Border.all(color: context.theme.color.border.defaults.normal),
-    borderRadius: BorderRadius.circular(context.theme.radius.full),
-  ),
-  child: Text(
-    'Button',
-    style: StratumTextStyle.body.s14.semiBold.colorPrimary.build(context),
-  ),
-);
+/// The width of a horizontal variant and the height of a vertical one, in px.
+const _variantLength = 280.0;
 
-/// Every addon of the divider with its caption: none, a caption at each
-/// place, and a button in the slot.
-final _variantAddons = <(String, StratumDividerAddon? Function(BuildContext))>[
-  ('none', (_) => null),
-  (
-    'text start',
-    (context) => StratumDividerAddon.caption(
-      _captionText.of(context),
-      place: StratumDividerCaptionPlace.start,
-    ),
+StratumDividerAddon _variantText(
+  BuildContext context,
+  StratumDividerCaptionPlace place,
+) => StratumDividerAddon.caption(_variantCaption.of(context), place: place);
+
+StratumDividerAddon _variantSlot(BuildContext context) =>
+    StratumDividerAddon.slot(
+      StratumButton(
+        label: _variantButton.of(context),
+        style: StratumButtonStyle.outline,
+        size: WidgetSize.small,
+        onPressed: () {},
+      ),
+    );
+
+/// One Figma variant of the divider: its caption and the addon it draws.
+final class _DividerVariant {
+  const _DividerVariant(this.caption, [this.addon]);
+
+  final String caption;
+  final StratumDividerAddon? Function(BuildContext)? addon;
+}
+
+final _horizontalVariants = [
+  const _DividerVariant('🔖 addon=NONE · 55609:36521'),
+  _DividerVariant(
+    '🔖 addon=TEXT_START · 55609:36526',
+    (context) => _variantText(context, StratumDividerCaptionPlace.start),
   ),
-  (
-    'text center',
-    (context) => StratumDividerAddon.caption(
-      _captionText.of(context),
-      place: StratumDividerCaptionPlace.center,
-    ),
+  _DividerVariant(
+    '🔖 addon=TEXT_CENTER · 55609:36527',
+    (context) => _variantText(context, StratumDividerCaptionPlace.center),
   ),
-  (
-    'text end',
-    (context) => StratumDividerAddon.caption(
-      _captionText.of(context),
-      place: StratumDividerCaptionPlace.end,
-    ),
+  _DividerVariant(
+    '🔖 addon=TEXT_END · 55609:36522',
+    (context) => _variantText(context, StratumDividerCaptionPlace.end),
   ),
-  ('button', (context) => StratumDividerAddon.slot(_button(context))),
+  const _DividerVariant('🔖 addon=BUTTON · 55609:36539', _variantSlot),
+];
+
+final _verticalVariants = [
+  const _DividerVariant('🔖 addon=NONE · 55609:36760'),
+  _DividerVariant(
+    '🔖 addon=TEXT_TOP · 55609:36734',
+    (context) => _variantText(context, StratumDividerCaptionPlace.start),
+  ),
+  _DividerVariant(
+    '🔖 addon=TEXT_CENTER · 55609:36718',
+    (context) => _variantText(context, StratumDividerCaptionPlace.center),
+  ),
+  _DividerVariant(
+    '🔖 addon=TEXT_BOTTOM · 55609:36740',
+    (context) => _variantText(context, StratumDividerCaptionPlace.end),
+  ),
+  const _DividerVariant('🔖 addon=BUTTON · 55609:36726', _variantSlot),
 ];
 
 /// The Variants story: each addon on both axes.
 Widget _variantsGrid() => VariantsGrid(
   sections: [
-    for (final axis in Axis.values)
-      VariantSection(
-        title: 'axis: ${axis.name}',
-        cells: [
-          for (final (caption, addon) in _variantAddons)
-            VariantCell(
-              caption: caption,
+    VariantSection(
+      title: 'axis: ${Axis.horizontal.name}',
+      cells: [
+        for (final variant in _horizontalVariants)
+          VariantCell(
+            caption: variant.caption,
+            child: FigmaFrame(
+              width: _variantLength,
               child: Builder(
                 builder: (context) =>
-                    _inStage(StratumDivider(axis: axis, addon: addon(context))),
+                    StratumDivider(addon: variant.addon?.call(context)),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
+    ),
+    VariantSection(
+      title: 'axis: ${Axis.vertical.name}',
+      cells: [
+        for (final variant in _verticalVariants)
+          VariantCell(
+            caption: variant.caption,
+            child: SizedBox(
+              height: _variantLength,
+              child: Builder(
+                builder: (context) => StratumDivider(
+                  axis: Axis.vertical,
+                  addon: variant.addon?.call(context),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
   ],
 );
 

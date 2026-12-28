@@ -9,6 +9,7 @@ import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 
 import '../support/open_story.dart';
+import '../support/variant_cells.dart';
 
 final _page = stories.StratumStepsComponent;
 
@@ -161,6 +162,59 @@ void main() {
       ],
       ['Check your ID: loading', 'Recipients: negative', 'Payment: warning'],
     );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('each Variants cell names its Figma variant and draws it', (
+    tester,
+  ) async {
+    final cells = await openFigmaCells(tester, _page);
+
+    expect(cells.map((cell) => cell.caption), [
+      '🕶️ style=NUMBER, 📐 size=LARGE, 🔢 step=3 · 56561:14940',
+      '🕶️ style=ICON, 📐 size=LARGE, 🔢 step=3 · 56561:14946',
+      '🕶️ style=ICON, 📐 size=MEDIUM, 🔢 step=3 · 56561:14952',
+      '🕶️ style=DOT, 📐 size=MEDIUM, 🔢 step=3 · 56561:14958',
+      '🕶️ style=DOT, 📐 size=SMALL, 🔢 step=3 · 56561:14964',
+      '🕶️ style=ICON, 📐 size=SMALL, 🔢 step=3 · 56561:14970',
+      '🕶️ style=NUMBERS, 📐 size=LARGE, 🔢 step=3 · 56555:12601',
+      '🕶️ style=ICONS, 📐 size=LARGE, 🔢 step=3 · 56561:12747',
+      '🕶️ style=ICONS, 📐 size=MEDIUM, 🔢 step=3 · 56561:13474',
+      '🕶️ style=DOTS, 📐 size=MEDIUM, 🔢 step=3 · 56561:13468',
+      '🕶️ style=DOTS, 📐 size=SMALL, 🔢 step=3 · 56561:14156',
+      '🕶️ style=ICONS, 📐 size=SMALL, 🔢 step=3 · 56561:14162',
+    ]);
+
+    for (final (index, cell) in cells.indexed) {
+      final steps = inCell(cell, find.byType(StratumSteps));
+      expect(
+        tester.getSize(steps).width,
+        index < 6 ? 540 : 280,
+        reason: cell.caption,
+      );
+      expect(
+        inCell(cell, find.text('Step title')),
+        findsNWidgets(3),
+        reason: cell.caption,
+      );
+      expect(
+        inCell(cell, find.text('Step description')),
+        findsNWidgets(3),
+        reason: cell.caption,
+      );
+      expect(
+        tester.widget<StratumSteps>(steps).steps.map((step) => step.status),
+        [_current, _incomplete, _incomplete],
+        reason: cell.caption,
+      );
+      if (cell.caption.contains('style=ICON')) {
+        expect(
+          inCell(cell, find.byIcon(PhosphorIconsRegular.chatCircleText)),
+          findsNWidgets(3),
+          reason: cell.caption,
+        );
+      }
+    }
     await tester.pumpWidget(const SizedBox());
   });
 }
