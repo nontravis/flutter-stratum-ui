@@ -397,7 +397,8 @@ ImageProvider mediaViewerDetailImage(
 /// A horizontal drag that the item's bound stops goes on to the controller's
 /// [MediaViewerZoomController.handOff]; at 1× a mostly vertical drag goes to
 /// the [MediaViewerDismiss] above. With no controller, [child] stays at
-/// 1× and takes no zoom gesture, in the same widgets as a zoomable one.
+/// 1×, takes no zoom gesture, and leaves the wheel to what lies above, in the
+/// same widgets as a zoomable one.
 class MediaViewerZoom extends StatefulWidget {
   const new({
     super.key,
@@ -428,8 +429,7 @@ class MediaViewerZoom extends StatefulWidget {
 
   /// Runs when a mouse wheel burst at 1× with no Ctrl or Cmd held travels far
   /// enough to page, with 1 for the next item and -1 for the previous one in
-  /// reading direction; null leaves every wheel at 1× to the scroll view
-  /// above.
+  /// reading direction; null leaves every wheel at 1× to what lies above.
   final ValueChanged<int>? onWheelStep;
 
   @override
@@ -844,14 +844,13 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
     }
   }
 
-  /// Takes a wheel event that zooms or pans so the page view never scrolls
-  /// on it.
+  /// Takes a wheel event that zooms or pans, so nothing above pages by it.
   void _swallow(PointerSignalEvent event) {
     if (event is PointerScrollEvent) event.respond(allowPlatformDefault: false);
   }
 
-  /// Takes the wheel event so the page view never scrolls on it, and pages
-  /// by it.
+  /// Takes the wheel event, so the item's own scroll never does, and pages by
+  /// it.
   void _onBurstEvent(PointerSignalEvent event) {
     final onStep = widget.onWheelStep;
     if (event is! PointerScrollEvent || onStep == null) return;

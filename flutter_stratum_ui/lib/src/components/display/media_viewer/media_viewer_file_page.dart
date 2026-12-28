@@ -636,12 +636,8 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   }
 
   /// Holds [child] at 1x with the paging gestures of a picture.
-  Widget _fixed(Widget child) => MediaViewerZoom(
-    controller: null,
-    handOff: widget.handOff,
-    onWheelStep: widget.onWheelStep,
-    child: child,
-  );
+  Widget _fixed(Widget child) =>
+      MediaViewerZoom(controller: null, handOff: widget.handOff, child: child);
 
   /// Fades the first show of [content], the file in [held], in over the
   /// preview.

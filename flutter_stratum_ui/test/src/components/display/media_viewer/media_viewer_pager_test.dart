@@ -2058,6 +2058,141 @@ void main() {
       expect(viewer.index, 2);
     });
 
+    MediaViewerItem fileItem(String name) => MediaViewerItem.file(
+      MediaViewerFile.bytes(Uint8List.fromList([1, 2, 3]), name: name),
+    );
+
+    /// Two pictures, then a card that cannot preview, then two pictures.
+    List<MediaViewerItem> withCard() => [
+      MediaViewerItem.image(pictures[0]),
+      MediaViewerItem.image(pictures[1]),
+      fileItem('logo.svg'),
+      MediaViewerItem.image(pictures[2]),
+      MediaViewerItem.image(pictures[3]),
+    ];
+
+    testWidgets('a swipe that starts on a cannot-preview card moves to the '
+        'next item, and the counter follows', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 2, items: withCard);
+      expect(find.text('3 of 5'), findsOneWidget);
+
+      await trackpadSwipe(tester, List.filled(40, 4));
+      await lift(tester);
+
+      expect(viewer.index, 3);
+      expect(pagerOf(tester).page, 3);
+      expect(find.text('4 of 5'), findsOneWidget);
+    });
+
+    testWidgets('a long swipe on a cannot-preview card moves one page', (
+      tester,
+    ) async {
+      final viewer = await pumpViewer(tester, initialIndex: 2, items: withCard);
+      final pager = pagerOf(tester);
+      final shown = <double>[];
+
+      await trackpadSwipe(
+        tester,
+        List.filled(40, 30),
+        onFrame: () => shown.add(pager.page!),
+      );
+      await lift(tester);
+
+      expect(shown, everyElement(lessThanOrEqualTo(3)));
+      expect(viewer.index, 3);
+      expect(pager.page, 3);
+    });
+
+    testWidgets('a flick from a picture to a cannot-preview card, whose '
+        'momentum goes on over the card, stays on the card', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1, items: withCard);
+
+      await replay(tester, recordedSwipeLeft);
+      await lift(tester);
+
+      expect(viewer.index, 2);
+      expect(pagerOf(tester).page, 2);
+      expect(find.text('3 of 5'), findsOneWidget);
+    });
+
+    /// Sends a mouse wheel's sideways burst of five notches.
+    Future<void> sidewaysWheel(WidgetTester tester) async {
+      for (var i = 0; i < 5; i++) {
+        tester.binding.handlePointerEvent(
+          PointerScrollEvent(
+            timeStamp: _frame * i,
+            position: _windowCenter,
+            scrollDelta: const Offset(100, 0),
+          ),
+        );
+        await tester.pump(_frame);
+      }
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a sideways mouse wheel burst over a cannot-preview card '
+        'pages once', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 2, items: withCard);
+
+      await sidewaysWheel(tester);
+
+      expect(viewer.index, 3);
+      expect(pagerOf(tester).page, 3);
+    });
+
+    testWidgets('a swipe on a file with no preview moves to the next item', (
+      tester,
+    ) async {
+      final viewer = await pumpViewer(
+        tester,
+        items: () => [fileItem('song.mp3'), MediaViewerItem.image(pictures[0])],
+      );
+
+      await trackpadSwipe(tester, List.filled(40, 4));
+      await lift(tester);
+
+      expect(viewer.index, 1);
+      expect(pagerOf(tester).page, 1);
+    });
+
+    testWidgets('a swipe on a file still loading moves to the next item', (
+      tester,
+    ) async {
+      final viewer = await pumpViewer(
+        tester,
+        settles: false,
+        items: () => [
+          MediaViewerItem.file(
+            MediaViewerFile.load(
+              (_) => Completer<Uint8List>().future,
+              name: 'notes.txt',
+            ),
+          ),
+          MediaViewerItem.image(pictures[0]),
+        ],
+      );
+
+      await trackpadSwipe(tester, List.filled(40, 4));
+      await tester.pump(mediaViewerTrackpadLiftGap);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(viewer.index, 1);
+      expect(pagerOf(tester).page, 1);
+    });
+
+    testWidgets('a sideways Ctrl wheel over a cannot-preview card moves '
+        'nothing', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 2, items: withCard);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+
+      await sidewaysWheel(tester);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+
+      expect(viewer.index, 2);
+      expect(pagerOf(tester).page, 2);
+    });
+
     testWidgets('at the first and last item a swipe holds at the edge and '
         'rests there, as a drag does', (tester) async {
       final viewer = await pumpViewer(tester);

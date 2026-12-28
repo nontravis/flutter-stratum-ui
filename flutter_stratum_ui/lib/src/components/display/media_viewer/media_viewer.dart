@@ -776,12 +776,34 @@ class MediaViewerState extends State<MediaViewer>
   void _onViewerSignal(PointerSignalEvent event) {
     if (event is! PointerScrollEvent) return;
     _zoom.wheel.note(event.timeStamp, event.scrollDelta);
-    final keyboard = HardwareKeyboard.instance;
-    if (keyboard.isControlPressed || keyboard.isMetaPressed) return;
+    if (_isZoomKeyDown) return;
     GestureBinding.instance.pointerSignalResolver.register(
       event,
       _onFallbackWheel,
     );
+  }
+
+  static bool get _isZoomKeyDown {
+    final keyboard = HardwareKeyboard.instance;
+    return keyboard.isControlPressed || keyboard.isMetaPressed;
+  }
+
+  /// Takes a wheel event the page under the pointer left, whatever it shows,
+  /// before the pager's own scroll can: that scroll starts no drag, so it moves
+  /// any number of pages and then settles where the last drag began.
+  void _onPageSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent) return;
+    GestureBinding.instance.pointerSignalResolver.register(
+      event,
+      _isZoomKeyDown ? _holdWheel : _onFallbackWheel,
+    );
+  }
+
+  /// Takes a wheel event with a zoom key down, whose burst never pages.
+  void _holdWheel(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent) return;
+    event.respond(allowPlatformDefault: false);
+    _zoom.wheel.hold(event.timeStamp, event.scrollDelta);
   }
 
   /// Pages by a wheel event at 1× that nothing under the pointer took, and
@@ -946,30 +968,35 @@ class MediaViewerState extends State<MediaViewer>
     current: _current,
     looks: _isDetailed,
     scrubbing: _isScrubbing,
-    builder: (context, isCurrent, scrub) => MediaViewerPageGap(
-      controller: _pager,
-      index: index,
-      child: MediaViewerPage(
-        item: _items[index],
-        position: index + 1,
-        count: _items.length,
-        zoom: isCurrent ? _zoom : null,
-        handOff: _pager,
-        isDetailed: isCurrent && _isDetailed.value,
-        isScrubbing: scrub == _Scrub.scrubbing,
-        wasScrubbed: scrub != _Scrub.none,
-        onTap: _chrome.tap,
-        onDoubleTap: _chrome.doubleTapped,
-        onWheelStep: _onWheelStep,
-        customActions: isCurrent ? () => _itemActions(context) : null,
-        customActionsChanged: _zoomLimits,
-        videoBadgeLabel: widget.videoBadgeLabel,
-        positionLabelBuilder: widget.positionLabelBuilder,
-        files: _files,
-        cannotPreviewLabel: cannotPreviewLabel,
-        retryLabel: retryLabel,
-        fileFailedLabel: fileFailedLabel,
-        loadFailedLabel: loadFailedLabel,
+    builder: (context, isCurrent, scrub) => Listener(
+      // The whole slot, so the gap beside a moving page counts too.
+      behavior: HitTestBehavior.opaque,
+      onPointerSignal: _onPageSignal,
+      child: MediaViewerPageGap(
+        controller: _pager,
+        index: index,
+        child: MediaViewerPage(
+          item: _items[index],
+          position: index + 1,
+          count: _items.length,
+          zoom: isCurrent ? _zoom : null,
+          handOff: _pager,
+          isDetailed: isCurrent && _isDetailed.value,
+          isScrubbing: scrub == _Scrub.scrubbing,
+          wasScrubbed: scrub != _Scrub.none,
+          onTap: _chrome.tap,
+          onDoubleTap: _chrome.doubleTapped,
+          onWheelStep: _onWheelStep,
+          customActions: isCurrent ? () => _itemActions(context) : null,
+          customActionsChanged: _zoomLimits,
+          videoBadgeLabel: widget.videoBadgeLabel,
+          positionLabelBuilder: widget.positionLabelBuilder,
+          files: _files,
+          cannotPreviewLabel: cannotPreviewLabel,
+          retryLabel: retryLabel,
+          fileFailedLabel: fileFailedLabel,
+          loadFailedLabel: loadFailedLabel,
+        ),
       ),
     ),
   );
