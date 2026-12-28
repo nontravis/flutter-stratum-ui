@@ -3,6 +3,10 @@ import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_playback/video_playback_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_failure.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_value.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_source.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_clip_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
@@ -20,6 +24,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/message/message_annou
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/media_playback/fake_playback_controller.dart';
 import 'media_viewer_clip_host.dart';
 
 const int _overLimit = kMediaViewerMaxPreviewBytes + 1;
@@ -31,6 +36,24 @@ List<String> _told(WidgetTester tester) => [
   ))
     widget.message,
 ];
+
+/// Hands out a video that failed before the viewer got it, and stays so.
+class _FailedFactory extends FakePlaybackFactory {
+  @override
+  VideoPlaybackController createVideo(MediaSource source) => _FailedVideo();
+}
+
+class _FailedVideo extends FakeVideoPlaybackController {
+  new() {
+    value = const MediaPlaybackValue(
+      phase: MediaPlaybackPhase.failed,
+      failure: MediaPlaybackFailure(canRetry: true),
+    );
+  }
+
+  @override
+  Future<void> play() async {}
+}
 
 void main() {
   late FakePlaybackFactory factory;
@@ -272,6 +295,19 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets("a factory's controller that failed already shows the players' "
+      'failure look', (tester) async {
+    final poster = await readyPicture(tester);
+    await openClips(tester, [
+      MediaViewerItem.video(poster, source: clipSource),
+    ], factory: _FailedFactory());
+    await pressBadge(tester);
+
+    expect(find.text('Video unavailable'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(find.byType(VideoPlayBadge), findsNothing);
+  });
 
   group('a factory that throws', () {
     for (final (what, isLoaded) in [

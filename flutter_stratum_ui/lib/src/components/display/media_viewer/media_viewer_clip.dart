@@ -178,6 +178,8 @@ class MediaViewerClipSession extends ChangeNotifier {
     if (kept.speed != 1) unawaited(next.setSpeed(kept.speed));
     _controller = next..addListener(_follow);
     _hasStarted = true;
+    // One that failed before it came tells nothing more.
+    _follow();
     notifyListeners();
     // It goes first, or the start of the next one would pause it.
     waiting
