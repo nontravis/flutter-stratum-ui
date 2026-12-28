@@ -76,6 +76,7 @@ class MediaViewerFilePage extends StatefulWidget {
     this.fileFailedLabel,
     this.loadFailedLabel,
     this.onDoubleTap,
+    this.onSlippedClick,
   });
 
   /// The file item to draw.
@@ -124,6 +125,9 @@ class MediaViewerFilePage extends StatefulWidget {
 
   /// Runs when a double tap on a ready picture zooms it.
   final VoidCallback? onDoubleTap;
+
+  /// Runs for a mouse click on the page that slipped as far as a tap may.
+  final VoidCallback? onSlippedClick;
 
   /// The card's line; null reads the built-in text.
   final String? cannotPreviewLabel;
@@ -632,8 +636,12 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   }
 
   /// Holds [child] at 1x with the paging gestures of a picture.
-  Widget _fixed(Widget child) =>
-      MediaViewerZoom(controller: null, handOff: widget.handOff, child: child);
+  Widget _fixed(Widget child) => MediaViewerZoom(
+    controller: null,
+    handOff: widget.handOff,
+    onSlippedClick: widget.onSlippedClick,
+    child: child,
+  );
 
   /// Fades the first show of [content], the file in [held], in over the
   /// preview.
@@ -660,6 +668,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     scroller: scroller,
     handOff: widget.handOff,
     onDoubleTap: widget.onDoubleTap,
+    onSlippedClick: widget.onSlippedClick,
     child: SizedBox.expand(child: child),
   );
 

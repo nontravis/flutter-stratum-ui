@@ -2,7 +2,12 @@ import 'dart:async' show unawaited;
 import 'dart:math' as math show max, min;
 
 import 'package:flutter/gestures.dart'
-    show PointerEvent, VelocityTracker, VerticalDragGestureRecognizer;
+    show
+        PointerDeviceKind,
+        PointerEvent,
+        VelocityTracker,
+        VerticalDragGestureRecognizer,
+        kTouchSlop;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -514,6 +519,19 @@ class _EnabledVerticalDrag extends VerticalDragGestureRecognizer {
   @override
   bool isPointerAllowed(PointerEvent event) =>
       isEnabled() && super.isPointerAllowed(event);
+
+  /// Lets a mouse slip as far as a tap may, so a click on a control of the page
+  /// that slips a few px still presses it.
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind pointerDeviceKind,
+    double? deviceTouchSlop,
+  ) => pointerDeviceKind == PointerDeviceKind.mouse
+      ? globalDistanceMoved.abs() > kTouchSlop
+      : super.hasSufficientGlobalDistanceToAccept(
+          pointerDeviceKind,
+          deviceTouchSlop,
+        );
 }
 
 /// Marks the pose a [DragToClose] holds, so one below it that holds the same

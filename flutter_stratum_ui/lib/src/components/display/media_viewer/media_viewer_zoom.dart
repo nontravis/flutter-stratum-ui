@@ -10,7 +10,8 @@ import 'package:flutter/gestures.dart'
         PointerPanZoomStartEvent,
         PointerScrollEvent,
         PointerSignalEvent,
-        kPrimaryButton;
+        kPrimaryButton,
+        kTouchSlop;
 import 'package:flutter/rendering.dart'
     show BoxHitTestEntry, BoxHitTestResult, RenderProxyBox;
 import 'package:flutter/services.dart'
@@ -259,6 +260,7 @@ class MediaViewerZoomController extends ChangeNotifier {
 
   void _stepBy(double change) {
     if (_shownBy == null) return;
+    handOff?.land();
     final target = clampDouble(_pending + change, minScale, maxScale);
     if ((target - _pending).abs() < _tolerance) return;
     _animateTo(target);
@@ -384,6 +386,7 @@ class MediaViewerZoom extends StatefulWidget {
     this.handOff,
     this.scroller,
     this.onDoubleTap,
+    this.onSlippedClick,
   });
 
   /// The transform this widget shows; null holds [child] at 1×.
@@ -398,6 +401,10 @@ class MediaViewerZoom extends StatefulWidget {
 
   /// Runs when a double tap on the item toggles its zoom.
   final VoidCallback? onDoubleTap;
+
+  /// Runs for a mouse click that slipped no further than a tap may, which this
+  /// widget's own gesture takes from a tap handler above it.
+  final VoidCallback? onSlippedClick;
 
   /// The scroll of a [child] that scrolls; it takes the wheel, and the Up and
   /// Down keys, while it has room.
@@ -436,6 +443,9 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
 
   /// Whether a pinch ended with fingers left, so the next start is a regrip.
   bool _isRegrip = false;
+
+  /// Whether the drag is a mouse press that has not slipped past a tap's slop.
+  bool _isClick = false;
 
   /// Whether that drag moves mostly along x; null until it has moved.
   bool? _isAlongX;
@@ -512,7 +522,9 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
     _dismissing = null;
     if (!_isHandingOff) return;
     _isHandingOff = false;
-    pager?.release(0);
+    // The release moves what the controls name, which no build or unmount may
+    // rebuild.
+    WidgetsBinding.instance.addPostFrameCallback((_) => pager?.release(0));
   }
 
   void _useMotion() {
@@ -616,6 +628,11 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
 
   void _onUpdate(ScaleUpdateDetails details) {
     if (_isTaken) return;
+    if (_isClick) {
+      final slipped = details.focalPoint - _dragOrigin!;
+      _isClick = slipped.distance <= kTouchSlop;
+      if (_isClick && !(_isActive && _zoom.isZoomed)) return;
+    }
     if (!_isActive) {
       _passToPager(details);
       return;
@@ -634,6 +651,8 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
     }
     _isHandingOff = false;
     _isTaken = false;
+    if (_isClick && details.pointerCount == 0) widget.onSlippedClick?.call();
+    _isClick = false;
     if (!_isActive) return;
     _isRegrip = details.pointerCount > 0;
     _endDismiss(details);
@@ -723,6 +742,10 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
         ? press?.pointer
         : null;
     _dragOrigin = _isRegrip ? null : press?.position;
+    _isClick =
+        press?.kind == PointerDeviceKind.mouse &&
+        _handOffPointer != null &&
+        _dragOrigin != null;
     _isRegrip = false;
     _isAlongX = null;
     _hasLookedUpDismiss = false;

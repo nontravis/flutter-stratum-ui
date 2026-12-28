@@ -610,8 +610,10 @@ void main() {
       expect(holdingPage(tester), isFalse);
     });
 
-    testWidgets('a second finger landing in the middle of a drag zooms and '
-        'settles the page by the release rule', (tester) async {
+    testWidgets('a second finger that lands while the item itself pages, as '
+        'after a long first move, zooms and settles the page back', (
+      tester,
+    ) async {
       final viewer = await pumpViewer(tester);
 
       final first = await tester.startGesture(

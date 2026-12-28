@@ -417,8 +417,11 @@
 - The media viewer's counter, title, caption, actions, and strip now change as soon as a swipe, key, or button moves the
   viewer to another item. The item's file, clip, and spoken name still wait until the page rests.
 - A swipe now pages the media viewer from the side buttons, the bars, the gap between two pages, and a page that is on
-  its way out. A slider keeps its own drag, and so do the strip and a zoomed item.
+  its way out. A slider keeps its own drag, and so do the strip and a zoomed item. Zoom in and Zoom out act on
+  the item the controls name, though the page still moves to it.
 - Shift with the mouse wheel now pages the media viewer on every item, a text included.
+- A mouse click that slips a few px now still presses the control or the item under it, on the media viewer and on a
+  page inside `DragToClose`; a mouse drag there starts past 18 px, as a finger's does.
 - A disabled link draws its normal look in gray, faded; a disabled `LinkifiedText` grays only its links.
 - A disabled accordion or accordion group fades as one, with no per-part disabled look.
 - Breaking: `StratumLinkTextStyle.disabledColor` is removed; to fade a link without the gray, disable it through a

@@ -30,6 +30,10 @@ class MediaViewerFlick {
   /// that is to settle back moves at 250.
   static const double _momentumSpeed = 270;
 
+  /// The travel, in logical px, under which a native pan is a twitch of resting
+  /// fingers: the lightest recorded flick moved this far.
+  static const double _leastTravel = 6;
+
   /// How long the speed at the lift is taken over: long enough for three events
   /// at 60 Hz, short enough to leave out the slow start of a flick.
   static const Duration _speedWindow = Duration(milliseconds: 50);
@@ -77,7 +81,9 @@ class MediaViewerFlick {
     final isBack = isTrackpad
         ? _lastWay != _travel.sign
         : speed < -mediaViewerFlingSpeed;
-    if (isBack) return 0;
+    final isTwitch =
+        isTrackpad && hasMomentum == null && _travel.abs() < _leastTravel;
+    if (isBack || isTwitch) return 0;
     final isFollowed = isTrackpad && (hasMomentum ?? speed > _momentumSpeed);
     final pages =
         isFollowed ||

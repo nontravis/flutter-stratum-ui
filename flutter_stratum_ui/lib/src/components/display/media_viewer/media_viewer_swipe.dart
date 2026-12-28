@@ -28,6 +28,7 @@ class MediaViewerSwipe implements MediaViewerHandOff {
     required this.pager,
     required this.canPage,
     required this.isLeavingItem,
+    required this.landOnAim,
     required this.pageBy,
   }) {
     _stopBrowserWheel = followBrowserWheel(noteBrowserWheel);
@@ -43,6 +44,9 @@ class MediaViewerSwipe implements MediaViewerHandOff {
   /// Whether the pager heads to another item than the one in view.
   final ValueGetter<bool> isLeavingItem;
 
+  /// Makes the item the pager heads to the one in view at once.
+  final VoidCallback landOnAim;
+
   /// Pages once by 1 or -1 in reading direction for a turn of a mouse wheel;
   /// false when no item lies that way.
   final bool Function(int step) pageBy;
@@ -50,6 +54,9 @@ class MediaViewerSwipe implements MediaViewerHandOff {
   late final VoidCallback _stopBrowserWheel;
   late final _recognizer = _SwipeRecognizer(this);
   final _fingers = <int, _Finger>{};
+
+  /// The pans whose light flicks a part under them keeps.
+  final _keptPans = <int>{};
 
   /// The finger whose drag moves the pager now, else null.
   _Finger? _dragging;
@@ -98,15 +105,12 @@ class MediaViewerSwipe implements MediaViewerHandOff {
   // MARK: Fingers, a mouse drag, and a native pan
 
   void _land(int pointer, _Finger finger) {
-    final rivals = [
-      for (final MapEntry(:key, :value) in _fingers.entries)
-        if (!value.isLost) key,
-    ];
+    final others = _fingers.keys.toList();
     // Two fingers make a pinch, which is the page's, unless the first one
-    // swipes already.
-    if (_dragging == null) rivals.forEach(_giveUp);
+    // swipes already or another part holds it.
+    if (_dragging == null) others.forEach(_giveUp);
     _fingers[pointer] = finger;
-    if (rivals.isNotEmpty || !canPage()) _giveUp(pointer);
+    if (others.isNotEmpty || !canPage()) _giveUp(pointer);
   }
 
   void _giveUp(int pointer) =>
@@ -144,6 +148,7 @@ class MediaViewerSwipe implements MediaViewerHandOff {
     final isLightFlick =
         finger.kind == PointerDeviceKind.trackpad &&
         !finger.isLost &&
+        !_keptPans.contains(pointer) &&
         finger.isSideways &&
         finger.flick.wayAt(at) != 0;
     if (_dragging == null && isLightFlick) {
@@ -165,11 +170,12 @@ class MediaViewerSwipe implements MediaViewerHandOff {
   void _forget(int pointer) {
     _giveUp(pointer);
     _fingers.remove(pointer);
+    _keptPans.remove(pointer);
   }
 
   /// Starts the drag of a finger that no part under it claimed.
   void _startOwnDrag(_Finger finger) {
-    finger.withheld = finger.slop * finger.flick.travel.sign;
+    finger.withholdSlop();
     _startDrag(finger);
   }
 
@@ -189,19 +195,33 @@ class MediaViewerSwipe implements MediaViewerHandOff {
 
   void _settle(_Finger finger, int way, double speed) {
     _dragging = null;
-    finger.isLost = true;
+    finger
+      ..isLost = true
+      ..hasPaged = way != 0;
     unawaited(pager.lift(way, speed));
   }
 
   @override
   void take(int pointer, {Offset? from}) {
     final finger = _fingers[pointer];
-    if (finger == null || _dragging != null) return;
+    // One touch moves one item, whatever other fingers came and went.
+    if (finger == null || _dragging != null || finger.hasPaged) return;
     if (from != null) finger.countFrom(from);
     finger
       ..isLost = false
-      ..withheld = 0;
+      ..withheld = 0
+      ..drag = _Drag();
+    // The page let a click slip this far before it gave the mouse up.
+    if (finger.kind == PointerDeviceKind.mouse) finger.withholdSlop();
     _startDrag(finger);
+  }
+
+  @override
+  void leaveLightFlick(int pointer) => _keptPans.add(pointer);
+
+  @override
+  void land() {
+    if (isLeaving) landOnAim();
   }
 
   @override
@@ -398,14 +418,19 @@ class _Finger {
   Offset _place;
   Duration lastAt;
   late MediaViewerFlick flick = _newFlick();
-  final drag = _Drag();
+  _Drag drag = _Drag();
 
   /// The travel the pager does not follow, so it starts with no jump.
   double withheld = 0;
 
+  /// Whether this touch has moved an item.
+  bool hasPaged = false;
+
   /// Whether no other part wants the finger, and whether one claimed it.
   bool hasWon = false;
   bool isLost = false;
+
+  void withholdSlop() => withheld = slop * flick.travel.sign;
 
   MediaViewerFlick _newFlick() => kind == PointerDeviceKind.trackpad
       ? MediaViewerFlick.trackpad()
@@ -454,11 +479,12 @@ class _SwipeRecognizer extends OneSequenceGestureRecognizer {
   @override
   void addAllowedPointer(PointerDownEvent event) {
     super.addAllowedPointer(event);
-    _land(
-      event,
-      event.localPosition,
-      computeHitSlop(event.kind, gestureSettings),
-    );
+    // A mouse may slip as far as a finger inside a click, so it takes no more
+    // from a control than a finger does.
+    final slop = event.kind == PointerDeviceKind.mouse
+        ? kTouchSlop
+        : computeHitSlop(event.kind, gestureSettings);
+    _land(event, event.localPosition, slop);
   }
 
   @override

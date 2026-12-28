@@ -203,11 +203,13 @@ class MediaViewerState extends State<MediaViewer>
     pager: _pager,
     canPage: () => _canSwipe,
     isLeavingItem: () => _isLeaving,
+    landOnAim: () => _jumpTo(_aimed.value),
     pageBy: _onWheelStep,
   );
   final _chrome = MediaViewerChromeVisibility();
   final _extents = MediaViewerChromeExtents();
   final _itemFocus = FocusNode(skipTraversal: true);
+  final _isZoomed = ValueNotifier<bool>(false);
   final _canZoomIn = ValueNotifier<bool>(true);
   final _canZoomOut = ValueNotifier<bool>(false);
   final _isDetailed = ValueNotifier<bool>(false);
@@ -457,6 +459,7 @@ class MediaViewerState extends State<MediaViewer>
     _itemFocus.dispose();
     _current.dispose();
     _aimed.dispose();
+    _isZoomed.dispose();
     _canZoomIn.dispose();
     _canZoomOut.dispose();
     _isDetailed.dispose();
@@ -633,6 +636,7 @@ class MediaViewerState extends State<MediaViewer>
   void _syncZoom() {
     if (!mounted) return;
     if (_zoom.isZoomed) _isDetailed.value = true;
+    _isZoomed.value = _zoom.isZoomed;
     _canZoomIn.value = _zoom.canZoomIn;
     _canZoomOut.value = _zoom.canZoomOut;
   }
@@ -926,7 +930,7 @@ class MediaViewerState extends State<MediaViewer>
     VoidCallback? scrollBy(int step) =>
         _canPageBy(step) ? () => _pageBy(step) : null;
     return ListenableBuilder(
-      listenable: Listenable.merge([_aimed, _canZoomOut]),
+      listenable: Listenable.merge([_aimed, _current, _isZoomed]),
       builder: (context, pager) => Semantics(
         onScrollLeft: scrollBy(next),
         onScrollRight: scrollBy(-next),

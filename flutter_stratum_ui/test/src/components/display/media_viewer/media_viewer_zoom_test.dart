@@ -42,6 +42,7 @@ class _HostState extends State<_Host> with SingleTickerProviderStateMixin {
     pager: _pager,
     canPage: () => !controller.isZoomed,
     isLeavingItem: () => false,
+    landOnAim: () {},
     pageBy: (step) {
       widget.wheelSteps?.add(step);
       return true;

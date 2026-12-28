@@ -94,7 +94,10 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
   @override
   void dispose() {
     _dismissing?.cancel();
-    _releasePager(0);
+    if (_pager case final pager?) {
+      // The release moves what the controls name, which no unmount may rebuild.
+      WidgetsBinding.instance.addPostFrameCallback((_) => pager.release(0));
+    }
     super.dispose();
   }
 

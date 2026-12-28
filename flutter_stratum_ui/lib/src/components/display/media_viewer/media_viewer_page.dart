@@ -247,6 +247,7 @@ class MediaViewerPage extends StatelessWidget {
             zoom: zoom,
             handOff: handOff,
             onDoubleTap: onDoubleTap,
+            onSlippedClick: onTap,
             imageBuilder:
                 (context, held, wait, {required onDrawn, required onFailed}) =>
                     _picture(
@@ -312,6 +313,7 @@ class MediaViewerPage extends StatelessWidget {
     controller: zoom,
     handOff: handOff,
     onDoubleTap: onDoubleTap,
+    onSlippedClick: onTap,
     child: picture,
   );
 

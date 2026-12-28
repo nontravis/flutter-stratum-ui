@@ -22,6 +22,15 @@ abstract interface class MediaViewerHandOff {
   /// from its press by default.
   void take(int pointer, {Offset? from});
 
+  /// Leaves a light flick of the trackpad pan [pointer], told as it lands, to a
+  /// part under it that scrolls sideways: too short a pan for that part to win
+  /// is still its own.
+  void leaveLightFlick(int pointer);
+
+  /// Shows the item the viewer heads to at once, as a command for the item in
+  /// view is meant for the one the controls name.
+  void land();
+
   /// Moves the pager by [dx], the part of a drag's horizontal distance on the
   /// screen that a zoomed item cannot pan at its bound, and returns the part
   /// of [dx] it did not use, as the pager never crosses its page back to the

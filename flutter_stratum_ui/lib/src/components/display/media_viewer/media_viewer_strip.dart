@@ -30,6 +30,8 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_file.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_pictures.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_swipe.dart'
+    show MediaViewerSwipeArea;
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_wheel.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -524,6 +526,8 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
     final geometry = _geometry;
     final position = _position.value;
     return Listener(
+      onPointerPanZoomStart: (event) =>
+          MediaViewerSwipeArea.of(context)?.leaveLightFlick(event.pointer),
       onPointerSignal: _onWheel,
       child: ScrollViewBox(
         focusable: false,

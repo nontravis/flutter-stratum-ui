@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_counter.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
@@ -38,7 +39,7 @@ class _SliderPreviewer extends MediaViewerPreviewer {
 
   @override
   Widget build(BuildContext context, MediaViewerPreviewRequest request) =>
-      Center(child: _slider(value));
+      Center(child: SizedBox(height: 60, child: _slider(value)));
 }
 
 Widget _slider(ValueNotifier<double> value) => Material(
@@ -76,6 +77,11 @@ void main() {
         ),
       )
       .data!;
+
+  bool isChromeShown(WidgetTester tester) => tester
+      .widget<MediaViewerChromeFade>(find.byType(MediaViewerChromeFade))
+      .visibility
+      .isShown;
 
   /// The number on the counter, counted from the item a run starts on.
   int counted(WidgetTester tester) =>
@@ -510,11 +516,81 @@ void main() {
           await rig.goHome();
         }
       }
-
-      await tester.tapAt(next);
-      await rig.rest(const Duration(milliseconds: 500));
-      expect(rig.moved, 1);
     }, variant: _macOS);
+
+    testWidgets('pointer and drag: a click or a tap that slips still presses '
+        'a side button, and still hides the controls from a page', (
+      tester,
+    ) async {
+      final rig = await FlickRig.pump(tester);
+      final next = tester.getCenter(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is StratumIconButton && widget.semanticLabel == 'Next',
+        ),
+      );
+      Future<void> press(
+        Offset at,
+        PointerDeviceKind kind, {
+        Offset slip = const Offset(4, 0),
+      }) async {
+        final gesture = await tester.startGesture(at, kind: kind);
+        for (var i = 0; i < 4; i++) {
+          await gesture.moveBy(slip);
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await gesture.up();
+        await rig.rest(const Duration(milliseconds: 500));
+      }
+
+      for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+        for (final slip in const [Offset(4, 0), Offset(0, 4)]) {
+          await press(next, kind, slip: slip);
+          expect(rig.moved, 1, reason: '${kind.name} $slip');
+          await rig.goHome();
+        }
+
+        await press(rig.center, kind);
+        expect(rig.moved, 0, reason: kind.name);
+        expect(isChromeShown(tester), isFalse, reason: kind.name);
+        await press(rig.center, kind);
+        expect(isChromeShown(tester), isTrue, reason: kind.name);
+      }
+    }, variant: _macOS);
+
+    for (final page in [FlickPage.picture, FlickPage.text]) {
+      testWidgets('a second finger that touches briefly leaves the swipe of '
+          'the first on a ${page.name}, which moves one item', (tester) async {
+        final rig = await FlickRig.pump(tester, page: page, window: _phone);
+        for (final before in [60.0, 200.0]) {
+          final first = await tester.startGesture(
+            const Offset(380, 550),
+            pointer: 1,
+          );
+          await first.moveBy(const Offset(-45, 0));
+          await tester.pump(const Duration(milliseconds: 100));
+          await first.moveBy(Offset(45 - before, 0));
+          await tester.pump(const Duration(milliseconds: 100));
+
+          final second = await tester.startGesture(
+            const Offset(100, 650),
+            pointer: 2,
+          );
+          await tester.pump(const Duration(milliseconds: 50));
+          await second.up();
+          await rig.rest(const Duration(milliseconds: 400));
+          for (var i = 0; i < 9; i++) {
+            await first.moveBy(const Offset(-18, 0));
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+          await first.up();
+          await rig.rest(const Duration(milliseconds: 800));
+
+          expect(rig.moved, 1, reason: 'after $before px');
+          await rig.goHome();
+        }
+      });
+    }
 
     testWidgets('quick flicks that drift down move one item each on texts and '
         'scroll none', (tester) async {
@@ -634,6 +710,26 @@ void main() {
       expect(rig.moved, 1);
     });
 
+    testWidgets('screen reader: Zoom in, pressed while the controls name the '
+        'next item, zooms that item', (tester) async {
+      final rig = await FlickRig.pump(tester);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(rig.moved, 0);
+      expect(counted(tester), 1);
+      await tester.tap(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is StratumIconButton && widget.semanticLabel == 'Zoom in',
+        ),
+      );
+      await rig.rest(const Duration(milliseconds: 600));
+
+      expect(rig.moved, 1);
+      expect(rig.viewer.zoom.scale, 1.5);
+    });
+
     testWidgets('the counter and the strip follow each flick of a run at once, '
         'and the item in view changes as the pager rests', (tester) async {
       final rig = await FlickRig.pump(tester);
@@ -688,6 +784,86 @@ void main() {
 
       expect(rig.moved, 0);
       expect(rig.pager.page, FlickRig.home);
+    }, variant: _macOS);
+
+    testWidgets('a twitch of a native trackpad settles back', (tester) async {
+      final rig = await FlickRig.pump(tester);
+      for (final moves in const [
+        [-5.0],
+        [-2.0, -3.0],
+      ]) {
+        await rig.play(rig.pan(moves));
+        expect(rig.moved, 0, reason: '$moves');
+      }
+    }, variant: _macOS);
+
+    testWidgets('a light pan over the strip never pages', (tester) async {
+      final rig = await FlickRig.pump(tester);
+
+      await rig.play(
+        rig.pan(const [
+          -4,
+          -5,
+          -6,
+        ], over: tester.getCenter(find.byType(MediaViewerStrip))),
+      );
+
+      expect(rig.moved, 0);
+    }, variant: _macOS);
+
+    testWidgets('a finger that swipes while another drags a slider or pulls '
+        'the viewer away never pages', (tester) async {
+      final value = ValueNotifier(0.5);
+      addTearDown(value.dispose);
+      final rig = await FlickRig.pump(
+        tester,
+        page: FlickPage.pdf,
+        window: _phone,
+        previewers: [_SliderPreviewer(value)],
+      );
+      final slider = tester.getCenter(find.byType(Slider).hitTestable().first);
+      for (final (at, move) in [
+        (slider, const Offset(20, 0)),
+        (const Offset(200, 250), const Offset(0, 20)),
+      ]) {
+        final held = await tester.startGesture(at, pointer: 1);
+        for (var i = 0; i < 4; i++) {
+          await held.moveBy(move);
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+
+        await rig.play(
+          rig.drag([
+            for (final move in largeFlick) -move,
+          ], from: () => const Offset(350, 600)),
+        );
+
+        expect(rig.moved, 0, reason: '$move');
+        await held.cancel();
+        await rig.rest(const Duration(milliseconds: 500));
+      }
+      expect(value.value, greaterThan(0.5));
+    });
+
+    testWidgets('a zoomed item dragged a whole width past its bound reports no '
+        'error', (tester) async {
+      final rig = await FlickRig.pump(tester, window: _phone);
+      rig.viewer.zoom.zoomIn();
+      await rig.rest(const Duration(milliseconds: 600));
+
+      final gesture = await tester.startGesture(
+        const Offset(320, 550),
+        kind: PointerDeviceKind.mouse,
+      );
+      for (var i = 0; i < 40; i++) {
+        await gesture.moveBy(const Offset(-40, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(tester.takeException(), isNull, reason: 'move $i');
+      }
+      await gesture.up();
+      await rig.rest(const Duration(milliseconds: 600));
+
+      expect(rig.moved, 1);
     }, variant: _macOS);
 
     testWidgets('one turn of a mouse wheel that spins free for 2 s moves one '
@@ -758,6 +934,7 @@ void main() {
             pager: pager,
             canPage: () => true,
             isLeavingItem: () => false,
+            landOnAim: () {},
             pageBy: (_) => false,
           );
           addTearDown(swipe.dispose);
@@ -798,9 +975,19 @@ void main() {
     }
 
     testWidgets('screen reader: the scroll actions of the pages move one item '
-        'each', (tester) async {
+        'each, after a zoom in and out as well', (tester) async {
       final handle = tester.ensureSemantics();
       final rig = await FlickRig.pump(tester);
+      // The strip scrolls too.
+      int scrollers() =>
+          find.semantics.byAction(SemanticsAction.scrollLeft).evaluate().length;
+      final atRest = scrollers();
+      rig.viewer.zoom.zoomIn();
+      await rig.rest(const Duration(milliseconds: 500));
+      expect(scrollers(), atRest - 1);
+      rig.viewer.zoom.zoomOut();
+      await rig.rest(const Duration(milliseconds: 500));
+      expect(scrollers(), atRest);
       final pages = find.semantics.byAction(SemanticsAction.scrollLeft).first;
 
       tester.semantics.performAction(pages, SemanticsAction.scrollLeft);
