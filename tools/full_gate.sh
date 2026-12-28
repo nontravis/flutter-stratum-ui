@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Runs the full gate: lint, analyze, the VM tests through elek, and the browser
-# tests.
+# Runs the full gate: lint, analyze, the VM tests of the packages and the catalog
+# through elek, the tests of the other apps, and the browser tests.
 # Usage: tools/full_gate.sh [--no-pub] [--no-cache]
-#   --no-pub    add it to the Chrome test steps, for when `flutter pub get`
+#   --no-pub    add it to the app and Chrome test steps, for when `flutter pub get`
 #               fails on the private git dependencies.
 #   --no-cache  add it to each elek step and the lint run, as before a release.
 # An elek step skips each test file that passed last time with the same inputs,
@@ -104,11 +104,11 @@ main() {
     elek_media+=(--no-cache)
     elek_widgetbook+=(--no-cache)
   fi
-  local chrome=(flutter test)
+  local flutter_test=(flutter test)
   if [[ "${no_pub}" == true ]]; then
-    chrome+=(--no-pub)
+    flutter_test+=(--no-pub)
   fi
-  chrome+=(--platform chrome)
+  local chrome=("${flutter_test[@]}" --platform chrome)
 
   # The lint package's own checks, the lint run, and `flutter analyze` of the
   # package, the catalog, and the example app.
@@ -119,6 +119,11 @@ main() {
   run_step "${root}" "elek flutter_stratum_ui" . "${elek_main[@]}"
   run_step "${root}" "elek media_actions" . "${elek_media[@]}"
   run_step "${root}" "elek widgetbook" . "${elek_widgetbook[@]}"
+  # These apps do not depend on elek, so each run tests every file.
+  local app
+  for app in example test_app test_perf; do
+    run_step "${root}" "test ${app}" "apps/${app}" "${flutter_test[@]}"
+  done
   # test/src/animations/ has no @TestOn and runs both on the VM and here.
   run_step "${root}" "chrome flutter_stratum_ui browser-only and animations" \
     flutter_stratum_ui \
