@@ -105,6 +105,8 @@ final _loopingScenarios = <String, _Looping>{
       '${CatalogFolder.mediaViewer}/Media viewer': 'its PDF page waits, spinning, on an engine the test clock never runs',
       '${CatalogFolder.qrCodeAndBarcode}/QR code': 'its loading state shimmers',
       '${CatalogFolder.qrCodeAndBarcode}/Barcode': 'its loading state shimmers',
+      '${CatalogFolder.textAndNumber}/Number text':
+          'its loading state shimmers',
     },
   ),
 };

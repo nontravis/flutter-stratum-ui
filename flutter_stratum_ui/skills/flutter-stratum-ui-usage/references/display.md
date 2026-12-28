@@ -1665,6 +1665,8 @@ number reads "Amount hidden" and a loading one "Loading", and neither reads `sem
 
 **Related:** `StratumChartArrowDiff` marks a change inside a chart; `StratumCounter` counts items on an icon.
 
+**Catalog path:** Display / Text and Number / Number text
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).

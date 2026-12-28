@@ -91,6 +91,7 @@ import 'package:stratum_ui_widgetbook/display/large_shortcut_group.stories.dart'
 import 'package:stratum_ui_widgetbook/display/line_chart.stories.dart' as _stratum_ui_widgetbook_display_line_chart_stories;
 import 'package:stratum_ui_widgetbook/display/media_preview.stories.dart' as _stratum_ui_widgetbook_display_media_preview_stories;
 import 'package:stratum_ui_widgetbook/display/media_viewer.stories.dart' as _stratum_ui_widgetbook_display_media_viewer_stories;
+import 'package:stratum_ui_widgetbook/display/number_text.stories.dart' as _stratum_ui_widgetbook_display_number_text_stories;
 import 'package:stratum_ui_widgetbook/display/payment.stories.dart' as _stratum_ui_widgetbook_display_payment_stories;
 import 'package:stratum_ui_widgetbook/display/pie_chart.stories.dart' as _stratum_ui_widgetbook_display_pie_chart_stories;
 import 'package:stratum_ui_widgetbook/display/qr_code.stories.dart' as _stratum_ui_widgetbook_display_qr_code_stories;
@@ -265,6 +266,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_display_line_chart_stories.StratumLineChartComponent,
   _stratum_ui_widgetbook_display_media_preview_stories.StratumMediaPreviewComponent,
   _stratum_ui_widgetbook_display_media_viewer_stories.MediaViewerComponent,
+  _stratum_ui_widgetbook_display_number_text_stories.StratumNumberTextComponent,
   _stratum_ui_widgetbook_display_payment_stories.PaymentPageComponent,
   _stratum_ui_widgetbook_display_pie_chart_stories.StratumPieChartComponent,
   _stratum_ui_widgetbook_display_qr_code_stories.StratumQrCodeComponent,

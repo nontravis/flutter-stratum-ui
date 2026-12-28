@@ -84,6 +84,18 @@ void main() {
     );
   });
 
+  test('the Text and Number folder lists Number text', () {
+    final ordered = orderBySection(components);
+
+    expect(
+      [
+        for (final component in ordered)
+          if (component.path == CatalogFolder.textAndNumber) component.name,
+      ],
+      ['Number text'],
+    );
+  });
+
   test('the Avatar folder lists Circle avatar, then Squared avatar', () {
     final ordered = orderBySection(components);
 
