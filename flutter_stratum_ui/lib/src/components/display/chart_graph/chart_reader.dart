@@ -83,8 +83,14 @@ class ChartReader extends ChangeNotifier
   bool get isOwnReading =>
       _ownPlace != null && _ownPlace == _controller.highlighted;
 
-  /// The item read, else the selected one, or null for neither.
-  StratumChartHit? get shownHit => switch (_view.read ?? _view.selected) {
+  /// The index of the item to name: the one read, else the selected one.
+  ///
+  /// Null for neither, and for an item that is only selected on a chart whose
+  /// reading is off.
+  int? get shownIndex => _view.read ?? (_isReadable ? _view.selected : null);
+
+  /// The item at [shownIndex] with its values.
+  StratumChartHit? get shownHit => switch (shownIndex) {
     final index? => _map?.hitOf(index),
     null => null,
   };

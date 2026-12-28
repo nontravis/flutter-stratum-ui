@@ -50,6 +50,8 @@ Widget _line(
     curve: curve,
     threshold: threshold,
     controller: controller,
+    // The card runs a fade of its own.
+    tooltip: null,
   ),
 );
 

@@ -10,10 +10,13 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_pins.
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_tooltip.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_curve.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_card_host.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_card_placement.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_color.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
@@ -70,12 +73,13 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// true.
 ///
 /// A mouse that rests on the plot reads the date nearest to it, or in steps the
-/// last date before it: a dashed line marks the date, and a dot each line with
-/// a value there. A finger or a pen reads by a tap or a sideways drag, with a
-/// light haptic tick at each new date; a vertical drag scrolls the page. What
-/// it read stays until a press elsewhere, a scroll of the page, or data without
-/// that date. A tap reaches the app's own parent too. [showHover] turns all of
-/// this off, and [controller] sets the date from the app. It takes no focus.
+/// last date before it: a dashed line marks the date, a dot each line with a
+/// value there, and a small card names them, as [tooltip] says. A finger or a
+/// pen reads by a tap or a sideways drag, with a light haptic tick at each new
+/// date; a vertical drag scrolls the page. What it read stays until a press
+/// elsewhere, a scroll of the page, or data without that date. A tap reaches
+/// the app's own parent too. [showHover] turns all of this off, and
+/// [controller] sets the date from the app. It takes no focus.
 ///
 /// ## Use when
 ///
@@ -141,6 +145,7 @@ class StratumLineChart extends StratumStatefulWidget {
     this.downLabel,
     this.controller,
     this.showHover = true,
+    this.tooltip = const StratumChartTooltip(),
     super.customHeight,
     super.loading,
     this.onHighlightChanged,
@@ -273,7 +278,7 @@ class StratumLineChart extends StratumStatefulWidget {
   final bool showDiff;
 
   /// The start value of the marker in place of the first point, such as last
-  /// month's; alone it shows nothing without [showDiff].
+  /// month's; without [showDiff] only the change in the card counts from it.
   final num? compareValue;
 
   /// Returns the text of a value on the grid rows and in the reading, such as
@@ -304,13 +309,28 @@ class StratumLineChart extends StratumStatefulWidget {
   final StratumChartController? controller;
 
   /// Whether a mouse, a finger, or a pen reads the chart.
+  ///
+  /// With reading off no card shows but for an item the app sets as
+  /// `highlighted` on [controller].
   final bool showHover;
+
+  /// What the card by the item read shows, or null for no card.
+  ///
+  /// The card shows the date, a row for each line with a value there, and with
+  /// one line the change from [compareValue], else from the first point. The
+  /// words pinned to a point come last when the chart hides them or the card
+  /// covers them.
+  /// It stands beside the item for a mouse, and above the plot for a finger and
+  /// on a compact chart. It needs an [Overlay] above the chart, which an app
+  /// with a navigator has.
+  final StratumChartTooltip? tooltip;
 
   /// Called with the item a pointer reads, and with null when it clears.
   ///
   /// The item clears when the mouse leaves, when the finger that read it has
-  /// lifted and the reader presses elsewhere or scrolls the page, and when new
-  /// data has no such item. New values of an item call nothing.
+  /// lifted and the reader presses elsewhere or scrolls the page, when Escape
+  /// or another tooltip closes its card, and when new data has no such item.
+  /// New values of an item call nothing.
   final ValueChanged<StratumChartHit?>? onHighlightChanged;
 
   /// The chart's own style over the theme's, field by field.
@@ -360,10 +380,8 @@ class _StratumLineChartState extends State<StratumLineChart> {
 
   @override
   Widget build(BuildContext context) {
-    final motion = ChartMotion.of(
-      context,
-      StratumTheme.of(context, themeMode: widget.themeMode).animation,
-    );
+    final theme = StratumTheme.of(context, themeMode: widget.themeMode);
+    final motion = ChartMotion.of(context, theme.animation);
     final span = _span;
     final dated = _map.drawnPoints;
     final start = _startValue(dated);
@@ -415,6 +433,7 @@ class _StratumLineChartState extends State<StratumLineChart> {
         ),
     ];
     final format = ChartReadFormat.of(context, formatValue: widget.formatValue);
+    final wordDate = format.dateWordingOf(_map.dates);
     final dates = ChartDates(from: widget.from, to: widget.to);
     return ChartReading(
       label: _label(context, format, dated, percent, today, threshold),
@@ -436,6 +455,21 @@ class _StratumLineChartState extends State<StratumLineChart> {
             grid: shown,
             duration: motion.duration,
             curve: motion.curve,
+          ),
+          cardFor: (surroundings, plot) => ChartCardHost(
+            reader: _reader,
+            tooltip: widget.tooltip,
+            headOf: (hit) => switch (hit.date) {
+              final date? => wordDate(date),
+              null => null,
+            },
+            wordValue: format.value,
+            placeOf: (source) => chartCardPlaceOf(source, widget.layout),
+            anchorOf: _map.anchorOf,
+            gap: theme.space.sm,
+            surroundings: surroundings,
+            themeMode: widget.themeMode,
+            child: plot,
           ),
           grid: grid,
           overlay: _overlay(format, dated, span),

@@ -1078,9 +1078,12 @@ void main() {
     );
     int paints() =>
         boundary.debugSymmetricPaintCount + boundary.debugAsymmetricPaintCount;
-    final before = paints();
     final plot = chartPlotRect(tester);
     final mouse = await _mouse(tester);
+    // The card that opens repaints the page around the plot once.
+    await mouse.moveTo(plot.centerLeft);
+    await tester.pumpAndSettle();
+    final before = paints();
 
     final marked = <double?>{};
     for (var day = 0; day < 30; day++) {

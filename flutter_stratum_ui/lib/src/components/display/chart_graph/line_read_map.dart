@@ -44,11 +44,12 @@ class LineReadMap implements ChartReadMap {
     for (final points in _points) [for (final given in points) given.point],
   ];
 
-  late final List<DateTime> _dates = _distinctDates();
+  /// The moment of each item, earliest first.
+  late final List<DateTime> dates = _distinctDates();
 
   /// Each date's place from 0 at the period's start to 1 at its end.
   late final List<double> _positions = [
-    for (final date in _dates) xOf(date, _span.start, _span.end),
+    for (final date in dates) xOf(date, _span.start, _span.end),
   ];
 
   /// Where each date's band begins, as [_positions] counts; it runs to the
@@ -68,16 +69,16 @@ class LineReadMap implements ChartReadMap {
   bool get _isStep => _curve == StratumLineCurve.step;
 
   @override
-  int get count => _dates.length;
+  int get count => dates.length;
 
   @override
-  StratumChartPlace placeAt(int index) => StratumChartPlace.date(_dates[index]);
+  StratumChartPlace placeAt(int index) => StratumChartPlace.date(dates[index]);
 
   @override
   int? indexOf(StratumChartPlace? place) {
     if (place is! StratumChartDatePlace) return null;
-    final index = _countWhile((at) => _dates[at].isBefore(place.date));
-    final isHeld = index < count && _dates[index].isAtSameMomentAs(place.date);
+    final index = _countWhile((at) => dates[at].isBefore(place.date));
+    final isHeld = index < count && dates[index].isAtSameMomentAs(place.date);
     return isHeld ? index : null;
   }
 
@@ -99,7 +100,7 @@ class LineReadMap implements ChartReadMap {
   @override
   StratumChartHit hitOf(int index) => StratumChartHit(
     place: placeAt(index),
-    date: _dates[index],
+    date: dates[index],
     values: [
       for (final (series, readings) in _readings.indexed)
         if (readings[index] case final given?)
@@ -171,7 +172,7 @@ class LineReadMap implements ChartReadMap {
   List<_GivenPoint?> _readingsOf(List<_GivenPoint> points) {
     final readings = <_GivenPoint?>[];
     var passed = 0;
-    for (final date in _dates) {
+    for (final date in dates) {
       while (passed < points.length &&
           !points[passed].point.date.isAfter(date)) {
         passed++;

@@ -101,13 +101,12 @@ class ChartReadFormat {
   final String Function(DateTime date) dateTime;
   final String Function(num value) value;
 
-  /// The wording of the dates of [points]: with the time of day when two of
-  /// them fall on one calendar day, else the date alone.
-  String Function(DateTime date) dateWordingOf(List<StratumLinePoint> points) {
+  /// The wording of [dates]: with the time of day when two of them fall on one
+  /// calendar day, else the date alone.
+  String Function(DateTime date) dateWordingOf(Iterable<DateTime> dates) {
     final days = <(int, int, int)>{};
-    for (final point in points) {
-      final d = point.date;
-      if (!days.add((d.year, d.month, d.day))) return dateTime;
+    for (final date in dates) {
+      if (!days.add((date.year, date.month, date.day))) return dateTime;
     }
     return date;
   }
@@ -278,7 +277,7 @@ List<ChartReadingNode> _pointNodes(
   Rect band,
 ) {
   final xs = [for (final point in points) xOf(point.date, from, to)];
-  final word = format.dateWordingOf(points);
+  final word = format.dateWordingOf(points.map((point) => point.date));
   return [
     for (var i = 0; i < points.length; i++)
       ChartReadingNode(
@@ -314,7 +313,7 @@ List<ChartReadingNode> _runNodes(
   Rect band,
 ) {
   final groups = List.generate(runs, (_) => <StratumLinePoint>[]);
-  final word = format.dateWordingOf(points);
+  final word = format.dateWordingOf(points.map((point) => point.date));
   for (final point in points) {
     final slot = (xOf(point.date, from, to) * runs).floor();
     groups[slot.clamp(0, runs - 1)].add(point);

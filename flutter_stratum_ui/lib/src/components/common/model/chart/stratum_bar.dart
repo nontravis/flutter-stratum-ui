@@ -6,8 +6,8 @@ part 'generated/stratum_bar.freezed.dart';
 
 /// One bar of a bar chart.
 ///
-/// The [label] is not drawn; it leads the bar's semantics. A null [color]
-/// takes the chart's color.
+/// The [label] heads the bar's card and leads its semantics; the chart draws it
+/// nowhere else. A null [color] takes the chart's color.
 ///
 /// A [downValue] hangs a second bar from the zero line in the same place, in
 /// [downColor], else the chart's down color. Give both amounts at or above

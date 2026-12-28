@@ -51,6 +51,7 @@ export 'chart/stratum_chart_place.dart';
 export 'chart/stratum_chart_point_label.dart';
 export 'chart/stratum_chart_threshold.dart';
 export 'chart/stratum_chart_threshold_color.dart';
+export 'chart/stratum_chart_tooltip.dart';
 export 'chart/stratum_line_curve.dart';
 export 'chart/stratum_line_point.dart';
 export 'chart/stratum_line_series.dart';

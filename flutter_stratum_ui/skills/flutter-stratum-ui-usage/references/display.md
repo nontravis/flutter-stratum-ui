@@ -1169,7 +1169,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
 
 - **`StratumLineChart.series`** — the `StratumLineSeries` to draw: its `points` (each a `StratumLinePoint` with a `date`
   inside the period and a `value`), `color`, `showArea` (a fading fill under the line), and `label`, which names the
-  line to a screen reader when the chart has two or more (null reads "Series 1", "Series 2"; an empty label asserts).
+  line in the card of a date, and to a screen reader when the chart has two or more (null shows the value alone and
+  reads "Series 1", "Series 2"; an empty label asserts).
   **`from`** and **`to`** — the first and last day of the period, which runs from the start of `from` to the end of `to`: a
   point at any hour of the `to` day is inside and sits by its time of day; a point outside the period fails a debug
   assert and is left out in release. Series
@@ -1189,7 +1190,7 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   `showDiff` marker, or the today card on both sides, they hide and the dot stays; a screen reader reads them all the
   same. Words that would lie on the dot of another label move to the other side of their own when it is clear. None
   draw while loading.
-- **`StratumBarChart.bars`** — `StratumBar`s in order: `label` (not drawn; it leads the reading), `value`, and an
+- **`StratumBarChart.bars`** — `StratumBar`s in order: `label` (it heads the bar's card and leads the reading), `value`, and an
   optional `color` over the chart's **`color`** (default `brand`). **`from`** and **`to`** name the period the bars
   cover. A negative bar hangs down; a value that is not finite draws as zero. **`showBackground`** (default `false`)
   draws a gray track as tall as the plot behind each bar. Each bar takes 70% of its place, 12 px at least and
@@ -1199,7 +1200,7 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   expense under an income: `StratumBar(label: 'May 2026', value: 7000, downValue: 4000)`. Give both amounts at or
   above zero (below zero asserts, and draws as zero in release); the axis counts the lower half below zero, and one
   track stands behind both. Its color is the bar's **`downColor`**, else the chart's **`downColor`** (default
-  `red`). **`seriesLabel`** and **`downSeriesLabel`** name the two amounts to a screen reader, as "May 2026, Income
+  `red`). **`seriesLabel`** and **`downSeriesLabel`** name the two amounts in the card and to a screen reader, as "May 2026, Income
   7,000, Expense 4,000"; with null it reads the amounts alone, the up one first, and an empty text asserts.
 - **`StratumPieChart.slices`** — `StratumPieSlice`s (`label`, `value`, `color`) drawn as a donut, clockwise from three
   o'clock; a slice of zero, negative, or non-finite value draws nothing. **`customSize`** sets the side of the round
@@ -1222,7 +1223,7 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
 - **`showDiff`** (line, default `false`) — marks the change of the first series from its start value to its last value:
   a dashed arrow from the level of the one to the level of the other, so its length is the difference on the axis, and
   the signed percent at the tip end, its box starting at the tip. The start is the first point in the period, or **`compareValue`** when given (such as
-  last month's value); `compareValue` alone shows nothing. The value range takes in the start and keeps room for the
+  last month's value); without `showDiff` only the change in the card counts from `compareValue`. The value range takes in the start and keeps room for the
   percent so it crosses no line, which may add ticks, below zero too; the frame height does not change, and a chart
   with values below zero keeps its axis symmetric. When a
   line leaves the percent no room beside the tip, it sits at the foot end, so it stays at the arrow; with lines across
@@ -1250,18 +1251,33 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   on: on a line chart the nearest date (in steps, the last date before it), on a bar chart the bar whose place it is
   over. A finger or a pen reads by a tap or a sideways drag, with a light haptic tick at each new item, and what it read
   stays until a press elsewhere, a scroll of the page, or data without it. A date gets a dashed line and a dot on each
-  line with a value there; a bar gets a gray band behind it. A tap still reaches a parent's own `onTap` and a vertical
+  line with a value there; a bar gets a gray band behind it; `tooltip` adds a small card. A tap still reaches a parent's own `onTap` and a vertical
   drag scrolls the page, while a sideways drag stays with the chart, not with a swipe page around it. `false` turns all
   of this off. While `loading` and with no data nothing is read.
+- **`tooltip`** (line and bar, default `StratumChartTooltip()`) — the small card by the item read, which the chart fills
+  and places. A line chart shows the date as its axis does (with the time when two points share a day), a row for each
+  line with a value there, and with one line the change from `compareValue`, else from the first point; a bar chart shows
+  the bar's label and its value, or both amounts. Name the one line or the bars too (`StratumLineSeries.label`,
+  `seriesLabel`), or the row shows its dot and value alone. The words of a `pinnedLabel` come last when the chart hides
+  them or the card covers them. The card stands beside the item for a mouse and for an item the app sets, and above the
+  plot for a finger and on a `compact` chart; it lies over the page in the nearest `Overlay`, so no scroll view cuts it,
+  and with no `Overlay` none shows. Null shows no card, while the marks and `onHighlightChanged` work as before.
+  - **`showDate`**, **`showChange`** (default `true`) — leave out the first line or the change.
+  - **`formatDate`**, **`formatChange`** — word the date and the change in percent; the chart's `formatValue` words the
+    values.
+  - **`slotBuilder`** — a widget of your own under the values of each item, null for none:
+    `tooltip: StratumChartTooltip(slotBuilder: (context, hit) => DayDetail(day: hit.date))`. It is to look at only: no
+    pointer, no focus, and a screen reader skips it, so keep an action or a fact found nowhere else out of it. It gets
+    the card's width; wrap one that sizes itself by a `LayoutBuilder` in a `SizedBox` with a width.
 - **`onHighlightChanged`** (line and bar) — called with the `StratumChartHit` a pointer reads and with null when it clears:
   `onHighlightChanged: (hit) => setState(() => _read = hit)`. New values of the same item call nothing.
 - **`controller`** (line and bar) — a `StratumChartController`, for an app that sets the item itself
   (`controller.highlighted = StratumChartPlace.date(day)`) or gives one to two charts, which then mark the same item. A
-  place the app sets shows with `showHover: false` too and calls no `onHighlightChanged`; a place the data lacks shows
-  nothing.
+  place the app sets shows with `showHover: false` too and calls no `onHighlightChanged` until a pointer takes it over;
+  a place the data lacks shows nothing. Each of the two charts shows its own card.
 - **`StratumChartController`** — holds the `highlighted` and the `selected` item of a chart, each a `StratumChartPlace`
-  or null, and tells its listeners when one changes; make it in a `State` and dispose of it there. No chart shows
-  `selected` yet, and a pie chart takes no controller. A place is `StratumChartPlace.date(date)` on a line chart, `.bar(index)`,
+  or null, and tells its listeners when one changes; make it in a `State` and dispose of it there. A `selected` item
+  shows its card while none is read and `showHover` is on, with no mark yet, and a pie chart takes no controller. A place is `StratumChartPlace.date(date)` on a line chart, `.bar(index)`,
   `.slice(index, part: 1, subpart: 0)` (a `subpart` with no `part` asserts), or `.series(index)` for a whole line, with
   each index as the app gave the data; places with equal fields are equal. `StratumChartHit` is a place with its
   `date`, `label`, and `values`, each a `StratumChartHitValue` (`seriesIndex`, `seriesLabel`, `index`, `value`,
@@ -1293,7 +1309,8 @@ series of two or more reads its own summary node. With no data it reads the no-d
 reads "<1%"; with more than 32 drawn slices, neighboring slices share a node that reads each one in order.
 Color never carries the meaning alone: pair each series with a `StratumChartLegend` or a label beside the chart. The
 charts take no focus, a pie chart no touch or hover either, and all hold still under reduced motion. What a pointer reads
-is marked on screen and handed to the app; a screen reader reads the values from the nodes above.
+is marked and named in a card on screen and handed to the app; Escape closes that card. A screen reader skips the card
+and reads the values from the nodes above. At a large text size the names in the card wrap and it grows.
 
 **Related:** `StratumBarChart` for values side by side, `StratumLineChart` for change over time, `StratumPieChart` for
 parts of one whole, `StratumChartBarItem` for one share.

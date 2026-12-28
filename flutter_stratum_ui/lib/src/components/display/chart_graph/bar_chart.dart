@@ -11,9 +11,12 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_tooltip.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_read_map.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_bar_width.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_card_host.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_card_placement.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_color.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
@@ -57,13 +60,13 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// values over the theme's motion, at once while `context.reducesMotion` is
 /// true.
 ///
-/// A mouse that rests anywhere in a bar's place reads that bar, and a gray band
-/// marks it from behind. A finger or a pen reads by a tap or a sideways drag,
-/// with a light haptic tick at each new bar; a vertical drag scrolls the page.
-/// What it read stays until a press elsewhere, a scroll of the page, or data
-/// without that bar. A tap reaches the app's own parent too. [showHover] turns
-/// all of this off, and [controller] sets the bar from the app. It takes no
-/// focus.
+/// A mouse that rests anywhere in a bar's place reads that bar: a gray band
+/// marks it from behind, and a small card names it, as [tooltip] says. A finger
+/// or a pen reads by a tap or a sideways drag, with a light haptic tick at each
+/// new bar; a vertical drag scrolls the page. What it read stays until a press
+/// elsewhere, a scroll of the page, or data without that bar. A tap reaches the
+/// app's own parent too. [showHover] turns all of this off, and [controller]
+/// sets the bar from the app. It takes no focus.
 ///
 /// ## Use when
 ///
@@ -125,6 +128,7 @@ class StratumBarChart extends StratumStatefulWidget {
     this.semanticsLabel,
     this.controller,
     this.showHover = true,
+    this.tooltip = const StratumChartTooltip(),
     super.color = ColorEnum.brand,
     super.customHeight,
     super.loading,
@@ -206,12 +210,12 @@ class StratumBarChart extends StratumStatefulWidget {
   /// number above 0.
   final double maxBarWidth;
 
-  /// The name a screen reader reads before a bar's `value` when the bar has a
-  /// `downValue`, such as "Income"; null reads the amount alone.
+  /// The name of the bars' `value`s, such as "Income", in the card, and to a
+  /// screen reader when the bar has a `downValue`; null names neither.
   final String? seriesLabel;
 
-  /// The name read before a bar's `downValue`, such as "Expense"; null reads
-  /// the amount alone.
+  /// The name of the `downValue`s, such as "Expense", in the card and to a
+  /// screen reader; null names neither.
   final String? downSeriesLabel;
 
   /// The color of the down values whose [StratumBar] has no `downColor`.
@@ -275,13 +279,26 @@ class StratumBarChart extends StratumStatefulWidget {
   final StratumChartController? controller;
 
   /// Whether a mouse, a finger, or a pen reads the chart.
+  ///
+  /// With reading off no card shows but for an item the app sets as
+  /// `highlighted` on [controller].
   final bool showHover;
+
+  /// What the card by the item read shows, or null for no card.
+  ///
+  /// The card shows the bar's label and its value, or both amounts of a bar
+  /// with a `downValue`, each after its [seriesLabel] or [downSeriesLabel].
+  /// It stands beside the item for a mouse, and above the plot for a finger and
+  /// on a compact chart. It needs an [Overlay] above the chart, which an app
+  /// with a navigator has.
+  final StratumChartTooltip? tooltip;
 
   /// Called with the item a pointer reads, and with null when it clears.
   ///
   /// The item clears when the mouse leaves, when the finger that read it has
-  /// lifted and the reader presses elsewhere or scrolls the page, and when new
-  /// data has no such item. New values of an item call nothing.
+  /// lifted and the reader presses elsewhere or scrolls the page, when Escape
+  /// or another tooltip closes its card, and when new data has no such item.
+  /// New values of an item call nothing.
   final ValueChanged<StratumChartHit?>? onHighlightChanged;
 
   /// The chart's own style over the theme's, field by field.
@@ -400,6 +417,23 @@ class _StratumBarChartState extends State<StratumBarChart> {
             map: _map,
             maxBarWidth: widget.maxBarWidth,
             themeMode: widget.themeMode,
+          ),
+          cardFor: (surroundings, plot) => ChartCardHost(
+            reader: _reader,
+            tooltip: widget.tooltip,
+            headOf: (hit) => hit.label,
+            wordValue: format.value,
+            placeOf: (source) => chartCardPlaceOf(source, widget.layout),
+            anchorOf: (index, plot) => chartBandRect(
+              _map,
+              index,
+              plot,
+              maxBarWidth: widget.maxBarWidth,
+            ),
+            gap: theme.space.xs4,
+            surroundings: surroundings,
+            themeMode: widget.themeMode,
+            child: plot,
           ),
           grid: grid,
           overlay: _overlay(format, values, downValues),

@@ -21,6 +21,26 @@ const double _dotRadius = 5;
 /// The length of each dash and of each gap between dashes.
 const double _dashLength = 4;
 
+/// The band behind the bar at [index] on a plot of [size], from the plot's
+/// start side.
+///
+/// Internal: no barrel exports this file.
+@internal
+Rect chartBandRect(
+  BarReadMap map,
+  int index,
+  Size size, {
+  required double maxBarWidth,
+}) {
+  final place = map.anchorOf(index, size);
+  final width = chartBarWidth(place.width, maxWidth: maxBarWidth);
+  return Rect.fromCenter(
+    center: place.center,
+    width: width + _bandReach * 2,
+    height: place.height,
+  );
+}
+
 /// The band behind the bar [reader] reads, as tall as the plot it fills.
 ///
 /// Internal: no barrel exports this file.
@@ -78,15 +98,11 @@ class _BandPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final index = reader.value.read;
     if (index == null) return;
-    final place = map.anchorOf(index, size);
-    final width = chartBarWidth(place.width, maxWidth: maxBarWidth);
-    final band = Rect.fromCenter(
-      center: Offset(
-        _mirrored(place.center.dx, size, textDirection),
-        place.center.dy,
-      ),
-      width: width + _bandReach * 2,
-      height: place.height,
+    final fromStart = chartBandRect(map, index, size, maxBarWidth: maxBarWidth);
+    final center = fromStart.center.dx;
+    final band = fromStart.translate(
+      _mirrored(center, size, textDirection) - center,
+      0,
     );
     canvas.drawRRect(
       RRect.fromRectAndCorners(band, topLeft: radius, topRight: radius),

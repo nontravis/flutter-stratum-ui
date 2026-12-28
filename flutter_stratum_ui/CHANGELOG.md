@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Breaking: `StratumLineChart` draws its change marker only with `showDiff: true`; `compareValue` alone now shows
+- Breaking: `StratumLineChart` draws its change marker only with `showDiff: true`; `compareValue` alone now draws
   nothing, so add `showDiff: true` to keep a marker. The arrow is no longer 54 px: it runs from the level of the start
   value (`compareValue`, or the first point of the first series) to the level of the last value, so its length is the
   real difference on the axis. A series of one point draws a marker only against `compareValue`. The value range takes in the start
@@ -34,7 +34,11 @@
   it. Pass `showHover: false` to turn this off.
 - `StratumLineChart` and `StratumBarChart` take `onHighlightChanged`, called with the `StratumChartHit` that is read and
   with null when it clears, and `controller`, a `StratumChartController` that lets the app set the item read or two charts
-  share it. A `selected` place shows nothing yet.
+  share it. A `selected` place has no mark yet.
+- `StratumLineChart` and `StratumBarChart` show a small card by the item that is read, on by default: its date or label, a
+  row for each value, and on a chart of one line the change from the start. `tooltip` takes a `StratumChartTooltip`, which
+  words or hides the date and the change and fills a slot with a widget of your own; pass `tooltip: null` for no card.
+  The card needs an `Overlay` above the chart.
 - `StratumChartBarItem` takes `customWidth`, from 12 to 40 px; a debug build stops outside that range.
 - `StratumChartLegend` takes `size`: `WidgetSize.medium` draws a 12 px dot and 14 px text. Without it the entry
   looks as before. It also takes `customWidth` and `customHeight`.
