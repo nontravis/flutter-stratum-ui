@@ -15,6 +15,8 @@ const double _dashLength = 4;
 /// The space over the middle of the line, before the label's own padding.
 const double _lineInset = 1;
 
+final StratumTextStyle _labelStyle = StratumTextStyle.body.s12.regular;
+
 /// The box the label takes: above the line's start, or below with no room
 /// above.
 ///
@@ -34,6 +36,35 @@ Rect chartThresholdLabelRect({
     above >= 0 ? above : y + gap,
     math.min(label.width, plot.width),
     label.height,
+  );
+}
+
+/// The box the label of [threshold] takes in [plot] with its line at [y], as
+/// [chartThresholdLabelRect] places it; null with no label.
+@internal
+Rect? chartThresholdLabelBox(
+  BuildContext context,
+  StratumChartThreshold threshold, {
+  required Size plot,
+  required double y,
+  ThemeMode? themeMode,
+}) {
+  final label = threshold.label;
+  if (label == null) return null;
+  final space = StratumTheme.of(context, themeMode: themeMode).space;
+  final padding = EdgeInsets.symmetric(horizontal: space.xs4);
+  final text = chartTextLayout(
+    context,
+    text: label,
+    style: _labelStyle.build(context),
+    maxWidth: math.max(0, plot.width - padding.horizontal),
+    maxLines: 1,
+  ).size;
+  return chartThresholdLabelRect(
+    plot: plot,
+    y: y,
+    label: padding.inflateSize(text),
+    gap: space.xs5 + _lineInset,
   );
 }
 
@@ -165,9 +196,7 @@ class ChartThresholdLine extends StatelessWidget {
               _label(
                 context,
                 label,
-                StratumTextStyle.body.s12.regular
-                    .color(textColor)
-                    .build(context),
+                _labelStyle.color(textColor).build(context),
                 plot: plot,
                 y: y,
               ),
@@ -185,27 +214,21 @@ class ChartThresholdLine extends StatelessWidget {
     required double y,
   }) {
     final space = StratumTheme.of(context, themeMode: themeMode).space;
-    final padding = EdgeInsets.symmetric(horizontal: space.xs4);
-    final text = chartTextLayout(
+    final box = chartThresholdLabelBox(
       context,
-      text: label,
-      style: style,
-      maxWidth: math.max(0, plot.width - padding.horizontal),
-      maxLines: 1,
-    ).size;
-    final box = chartThresholdLabelRect(
+      threshold,
       plot: plot,
       y: y,
-      label: padding.inflateSize(text),
-      gap: space.xs5 + _lineInset,
+      themeMode: themeMode,
     );
+    if (box == null) return const SizedBox.shrink();
     return PositionedDirectional(
       start: box.left,
       top: box.top,
       width: box.width,
       height: box.height,
       child: Padding(
-        padding: padding,
+        padding: EdgeInsets.symmetric(horizontal: space.xs4),
         child: Text(
           label,
           maxLines: 1,

@@ -22,6 +22,8 @@
 - `StratumLineChart` and `StratumBarChart` take `threshold`, a `StratumChartThreshold` with a `value`, an optional
   `label`, and a `color`: a dashed line across the plot at that value, which the axis grows to take in. A screen reader
   hears its label last in the summary, or "Threshold 250" without one; `thresholdLabel` replaces that word.
+- `StratumLinePoint` takes `pinnedLabel`, a `StratumChartPointLabel` with a `text` and a `color` (`StratumTrendColor`):
+  words and a dot that stay by the point with no pointer. A screen reader hears the words after the point's value.
 - `StratumChartBarItem` takes `customWidth`, from 12 to 40 px; a debug build stops outside that range.
 - `StratumChartLegend` takes `size`: `WidgetSize.medium` draws a 12 px dot and 14 px text. Without it the entry
   looks as before. It also takes `customWidth` and `customHeight`.

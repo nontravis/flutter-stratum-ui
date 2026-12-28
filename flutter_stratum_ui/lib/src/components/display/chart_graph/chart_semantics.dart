@@ -282,16 +282,19 @@ List<ChartReadingNode> _pointNodes(
   return [
     for (var i = 0; i < points.length; i++)
       ChartReadingNode(
-        label: name == null
-            ? format.labels.chartPoint(
-                word(points[i].date),
-                format.value(points[i].value),
-              )
-            : format.labels.chartSeriesPoint(
-                name,
-                word(points[i].date),
-                format.value(points[i].value),
-              ),
+        label: _withPinned(
+          name == null
+              ? format.labels.chartPoint(
+                  word(points[i].date),
+                  format.value(points[i].value),
+                )
+              : format.labels.chartSeriesPoint(
+                  name,
+                  word(points[i].date),
+                  format.value(points[i].value),
+                ),
+          [points[i]],
+        ),
         rect: _stretch(
           i == 0 ? 0 : (xs[i - 1] + xs[i]) / 2,
           i == points.length - 1 ? 1 : (xs[i] + xs[i + 1]) / 2,
@@ -320,17 +323,26 @@ List<ChartReadingNode> _runNodes(
     for (var i = 0; i < runs; i++)
       if (groups[i].isNotEmpty)
         ChartReadingNode(
-          label: _runLabel(
-            format,
-            name,
-            word(groups[i].first.date),
-            word(groups[i].last.date),
-            [for (final point in groups[i]) point.value],
+          label: _withPinned(
+            _runLabel(
+              format,
+              name,
+              word(groups[i].first.date),
+              word(groups[i].last.date),
+              [for (final point in groups[i]) point.value],
+            ),
+            groups[i],
           ),
           rect: _stretch(i / runs, (i + 1) / runs, band),
         ),
   ];
 }
+
+/// [reading] with the words pinned to [points] after it, in their order.
+String _withPinned(String reading, List<StratumLinePoint> points) => [
+  reading,
+  for (final point in points) ?point.pinnedLabel?.text,
+].join(_partSeparator);
 
 /// The phrase of a run of [values] from [first] to [last], naming [name] when
 /// it is not null.

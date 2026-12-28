@@ -5,6 +5,8 @@ library;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_pin.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_pins.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_curve.dart';
@@ -44,6 +46,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// arrow and its percent. [threshold] draws a dashed line at a value that
 /// matters. With [curve] in steps every line holds a value until
 /// the next point, then jumps, and [showDots] puts a dot at each change.
+/// A point with a [StratumLinePoint.pinnedLabel] shows its own dot and words at
+/// all times: above the dot, or below it with no room above, inside the plot's
+/// sides. The words hide, and the dot stays, when they would meet those of an
+/// earlier point, the change marker, or the today card on both sides.
 /// While [loading] the plot is a placeholder line in the skeleton shimmer, held
 /// still while motion is reduced; with no point in the period the grid draws
 /// with no lines and reads the no-data word. Fills the parent's width at the
@@ -84,7 +90,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   of the plot, so touch lands on the point under the finger
 /// - Reads at most 32 point nodes: when the points fit each reads its date and
 ///   value, as "Mar 1, 2025, 2"; with more, each series splits the period
-///   into equal runs read as first and last date, low, high, and last value
+///   into equal runs read as first and last date, low, high, and last value;
+///   the words pinned to a point come last, shown or hidden
 /// - [chartTypeLabel] replaces the type word, [upLabel] and [downLabel]
 ///   replace the change phrase, [thresholdLabel] replaces the threshold word,
 ///   and [semanticsLabel] replaces the whole
@@ -237,7 +244,8 @@ class StratumLineChart extends StratumStatefulWidget {
 
   /// Whether to mark the change of the first series: a dashed arrow from the
   /// level of the start value to the level of its last value, with the signed
-  /// percent at the tip end.
+  /// percent at the tip end, or at the foot end when only that one is clear of
+  /// the label of [threshold].
   ///
   /// The start is [compareValue], else the first point in the period. When a
   /// line leaves the percent no room beside the tip, it sits at the foot end,
@@ -356,6 +364,7 @@ class _StratumLineChartState extends State<StratumLineChart> {
           bottomDates: widget.showBottomDates ? dates : null,
           today: today,
           threshold: threshold,
+          pins: _pins(dated, series, grid),
           compare: percent == null
               ? null
               : _compare(
@@ -371,7 +380,10 @@ class _StratumLineChartState extends State<StratumLineChart> {
                         points,
                     // The marker keeps off a line of one point as off a dot.
                     for (final (index, points) in placed.indexed)
-                      for (final dot in dots[index]) [points[dot]],
+                      for (final (place, point) in points.indexed)
+                        if (dots[index].contains(place) ||
+                            dated[index][place].pinnedLabel != null)
+                          [point],
                   ],
                 ),
           plot: _directed(context, _plot(motion, series, grid)),
@@ -492,6 +504,34 @@ class _StratumLineChartState extends State<StratumLineChart> {
   Set<int> _dotsOf(List<Offset> points) => widget.showDots
       ? chartDotIndexes([for (final point in points) point.dy], widget.curve)
       : const {};
+
+  /// The labels pinned to the points of [dated], on the lines the engine draws;
+  /// null with none.
+  ChartPins? _pins(
+    List<List<StratumLinePoint>> dated,
+    List<LinePlotSeries> series,
+    ChartGrid grid,
+  ) {
+    final pins = <ChartPin>[];
+    final lines = <List<Offset>>[];
+    for (final (index, points) in dated.indexed) {
+      // The engine draws no line for a series with no point.
+      if (points.isEmpty) continue;
+      for (final (place, point) in points.indexed) {
+        if (point.pinnedLabel case final label?) {
+          pins.add(ChartPin(line: lines.length, point: place, label: label));
+        }
+      }
+      lines.add(series[index].points);
+    }
+    if (pins.isEmpty) return null;
+    return ChartPins(
+      pins: pins,
+      lines: lines,
+      minY: grid.minY,
+      maxY: grid.maxY,
+    );
+  }
 
   /// The change marker with its head at [tip], the end of the first line.
   ChartCompare _compare(

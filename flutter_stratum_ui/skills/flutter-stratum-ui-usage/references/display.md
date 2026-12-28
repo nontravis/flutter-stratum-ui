@@ -1180,6 +1180,14 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   and the `showDiff` marker stands at that end. One point draws a level line.
 - **`StratumLineChart.showDots`** (default `false`) — a dot in the line's color at each change: in steps each point
   whose value differs from the one before, else each point but the first. None draw while loading.
+- **`StratumLinePoint.pinnedLabel`** — words that stay by one point with no pointer, for the one or two points that need
+  a reason: `StratumLinePoint(date: DateTime(2026, 3, 21), value: 1220, pinnedLabel: StratumChartPointLabel(text:
+  r'+$1,000 auto top-up', color: StratumTrendColor.positive))`. Write the signed amount, then the event, in about four
+  words; an empty `text` asserts. `color` is a `StratumTrendColor`: `positive`, `negative`, or `neutral` (the default),
+  by what the event means to the reader. The words stand above a dot of their own, or below it with no room above, on
+  one line that ends in an ellipsis when wider than the plot. When they would meet the words of an earlier point, the
+  `showDiff` marker, or the today card on both sides, they hide and the dot stays; a screen reader reads them all the
+  same. None draw while loading.
 - **`StratumBarChart.bars`** — `StratumBar`s in order: `label` (not drawn; it leads the reading), `value`, and an
   optional `color` over the chart's **`color`** (default `brand`). **`from`** and **`to`** name the period the bars
   cover. A negative bar hangs down; a value that is not finite draws as zero. **`showBackground`** (default `false`)
@@ -1231,7 +1239,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   The color says nothing by itself, so let the label name the line. The value range grows by whole ticks to take the
   value in, and a value below zero mirrors the axis. A value that is not finite, no data, and `loading` draw none. The
   summary ends with the label, or "Threshold 250" without one, where **`thresholdLabel`** replaces the word; an empty
-  text asserts. The percent of `showDiff` does not keep clear of this line.
+  text asserts. The percent of `showDiff` takes the other end of its arrow when it would lie on this label and is clear
+  there; it does not keep clear of the line itself.
 - **`loading`**, **`loadingLabel`**, **`noDataLabel`** — a shimmer plot held still under reduced motion, and the words
   read while loading and with no data; the grid still draws, empty.
 - **`chartTypeLabel`**, **`semanticsLabel`** (and **`upLabel`**, **`downLabel`** on the line chart) — replace the type
@@ -1248,8 +1257,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   and `customWidth` (12 to 40 px; unset, 12 px or the width the parent gives).
 - **`customStyle`** — a `WidgetStyle` laid over each widget's theme look.
 
-**Variants:** `color` any `ColorEnum` hue; line, area, steps, dots, and several lines; bars with a negative value or a
-`downValue`; a threshold in five colors; full and compact layout; loading and no data.
+**Variants:** `color` any `ColorEnum` hue; line, area, steps, dots, pinned labels in three colors, and several lines;
+bars with a negative value or a `downValue`; a threshold in five colors; full and compact layout; loading and no data.
 
 **Slots:** —
 
@@ -1257,9 +1266,9 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
 
 **Accessibility:** A line or bar chart reads as one image: the type word, the period, the today word with its weekday
 and day when it marks today, the latest value, the change, and the threshold, over one node per bar or point (with more than 32,
-neighboring points share a node read as first and last date, low, high, and last value); points on one day read their
-time of day, and each series of two or more reads its own summary node. With no data it reads the no-data word, then
-today when marked. A pie reads its type word over one node per drawn slice, such as "Direct, 28%", and a slice under 1%
+neighboring points share a node read as first and last date, low, high, and last value); the words pinned to a point come
+after its value, and a shared node reads all of its points' words; points on one day read their time of day, and each
+series of two or more reads its own summary node. With no data it reads the no-data word, then today when marked. A pie reads its type word over one node per drawn slice, such as "Direct, 28%", and a slice under 1%
 reads "<1%"; with more than 32 drawn slices, neighboring slices share a node that reads each one in order.
 Color never carries the meaning alone: pair each series with a `StratumChartLegend` or a label beside the chart. The
 charts take no touch, hover, or focus, and hold still under reduced motion.

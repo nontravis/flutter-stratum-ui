@@ -1,14 +1,17 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_arrow_diff.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_arrow_fit.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_percent.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_semantics.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_text_height.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_threshold_line.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_value_rows.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -72,39 +75,24 @@ class ChartCompareMarker extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final plot = constraints.biggest;
-      final column = _MarkerColumn.of(context, compare, plot.width);
-      final levelOf = _levelsOf(compare, plot.height);
-      final tip = levelOf(compare.value);
-      final foot = levelOf(compare.start);
-      final drawn =
-          roundedChartPercent(compare.percent) != 0 &&
-          (foot - tip).abs() >= _minArrowLength;
-      final top = drawn ? math.min(tip, foot) : tip;
-      // The upper end of the arrow under a percent above it, else the lower.
-      final isAtTip = !drawn || (tip < foot) == isPercentAbove;
-      final spot = column.place(
-        isAtTip ? compare.value : compare.start,
-        isAbove: isPercentAbove,
-        compare: compare,
-        height: plot.height,
+      final _MarkerBoxes(:arrow, :percent) = _MarkerBoxes.of(
+        context,
+        compare,
+        constraints.biggest,
+        isPercentAbove: isPercentAbove,
       );
-      final textTop = _inside(spot.top, 0, plot.height - column.text.height);
       return StackLayout(
         fit: StackFit.expand,
         clipBehavior: Clip.none,
         children: [
           Positioned(
-            left: column.arrowX - _arrowHalfWidth,
-            top: top,
-            width: _arrowHalfWidth * 2,
+            left: arrow.left,
+            top: arrow.top,
+            width: arrow.width,
             child: ChartArrowFit(
-              length: drawn ? (foot - tip).abs() : 0,
+              length: arrow.height,
               rises: compare.value >= compare.start,
-              textOffset: Offset(
-                column.textLeft + column.text.width / 2 - column.arrowX,
-                textTop - top,
-              ),
+              textOffset: percent.topCenter - arrow.topCenter,
               child: StratumChartArrowDiff(percent: compare.percent),
             ),
           ),
@@ -112,6 +100,81 @@ class ChartCompareMarker extends StatelessWidget {
       );
     },
   );
+}
+
+/// The box around the arrow and the percent [ChartCompareMarker] draws in
+/// [plot], in the plot's own px: x runs from the left in either direction.
+@internal
+Rect chartCompareRect(
+  BuildContext context,
+  ChartCompare compare, {
+  required Size plot,
+  required bool isPercentAbove,
+}) {
+  final boxes = _MarkerBoxes.of(
+    context,
+    compare,
+    plot,
+    isPercentAbove: isPercentAbove,
+  );
+  return boxes.arrow.isEmpty
+      ? boxes.percent
+      : boxes.arrow.expandToInclude(boxes.percent);
+}
+
+/// [box] in [plot] with its x from the left turned into one from the start
+/// edge, or back; the same box in left-to-right text.
+@internal
+Rect chartMirrored(BuildContext context, Rect box, Size plot) =>
+    Directionality.of(context) == TextDirection.rtl
+    ? Rect.fromLTWH(plot.width - box.right, box.top, box.width, box.height)
+    : box;
+
+/// Where the arrow and the percent stand in a plot, x from the left.
+///
+/// An arrow with no height is not drawn.
+class _MarkerBoxes {
+  const new({required this.arrow, required this.percent});
+
+  factory of(
+    BuildContext context,
+    ChartCompare compare,
+    Size plot, {
+    required bool isPercentAbove,
+  }) {
+    final column = _MarkerColumn.of(context, compare, plot.width);
+    final levelOf = _levelsOf(compare, plot.height);
+    final tip = levelOf(compare.value);
+    final foot = levelOf(compare.start);
+    final drawn =
+        roundedChartPercent(compare.percent) != 0 &&
+        (foot - tip).abs() >= _minArrowLength;
+    // The upper end of the arrow under a percent above it, else the lower.
+    final isAtTip = !drawn || (tip < foot) == isPercentAbove;
+    final spot = column.place(
+      isAtTip ? compare.value : compare.start,
+      isAbove: isPercentAbove,
+      compare: compare,
+      height: plot.height,
+    );
+    return _MarkerBoxes(
+      arrow: Rect.fromLTWH(
+        column.arrowX - _arrowHalfWidth,
+        drawn ? math.min(tip, foot) : tip,
+        _arrowHalfWidth * 2,
+        drawn ? (foot - tip).abs() : 0,
+      ),
+      percent:
+          Offset(
+            column.textLeft,
+            _inside(spot.top, 0, plot.height - column.text.height),
+          ) &
+          column.text,
+    );
+  }
+
+  final Rect arrow;
+  final Rect percent;
 }
 
 /// The y in px of a value in a plot [height] tall over the range of [compare].
@@ -138,16 +201,18 @@ int _sidesOf(ChartGrid grid) => grid.isMirrored ? 2 : 1;
 ///
 /// The percent takes the tip end. When a line leaves it no room there, it
 /// takes the foot end, or, with lines across both, the end it moves less from.
-/// Only the end taken widens the range, and a plot the percent would take most
-/// of keeps it.
+/// When the percent would lie on the label of [threshold] at that end, it takes
+/// the other one, if it is clear there. Only the end taken widens the range,
+/// and a plot the percent would take most of keeps it.
 ///
 /// Internal: no barrel exports this file.
 ChartMarkerRoom chartMarkerRoom(
   BuildContext context,
   ChartGrid grid,
   ChartCompare compare,
-  Size plot,
-) {
+  Size plot, {
+  StratumChartThreshold? threshold,
+}) {
   final rises =
       roundedChartPercent(compare.percent) == 0 ||
       compare.value >= compare.start;
@@ -165,16 +230,49 @@ ChartMarkerRoom chartMarkerRoom(
   );
   final levelOf = _levelsOf(compare, plot.height);
   final length = (levelOf(compare.start) - levelOf(compare.value)).abs();
-  if (atTip.move == 0 || length < _minArrowLength) return atTip.room;
-  final atFoot = _roomAt(
+  final hasArrow = length >= _minArrowLength;
+  final atOtherSide = _roomAt(
     column,
     grid,
     compare,
     plot.height,
-    end: compare.start,
+    end: hasArrow ? compare.start : compare.value,
     isAbove: !rises,
   );
-  return atFoot.move < atTip.move ? atFoot.room : atTip.room;
+  final (usual, other) = hasArrow && atOtherSide.move < atTip.move
+      ? (atOtherSide.room, atTip.room)
+      : (atTip.room, atOtherSide.room);
+  bool coversLabel(ChartMarkerRoom room) =>
+      threshold != null &&
+      _coversLabel(context, room, compare, threshold, plot);
+  return coversLabel(usual) && !coversLabel(other) ? other : usual;
+}
+
+/// Whether the percent of [compare] lies on the label of [threshold] in [room].
+bool _coversLabel(
+  BuildContext context,
+  ChartMarkerRoom room,
+  ChartCompare compare,
+  StratumChartThreshold threshold,
+  Size plot,
+) {
+  final grid = room.grid;
+  final shown = compare.copyWith(minY: grid.minY, maxY: grid.maxY);
+  final label = chartThresholdLabelBox(
+    context,
+    threshold,
+    plot: plot,
+    y: _levelsOf(shown, plot.height)(threshold.value.toDouble()),
+    themeMode: grid.themeMode,
+  );
+  if (label == null) return false;
+  final marker = _MarkerBoxes.of(
+    context,
+    shown,
+    plot,
+    isPercentAbove: room.isPercentAbove,
+  );
+  return marker.percent.overlaps(chartMirrored(context, label, plot));
 }
 
 /// The room at the end of the arrow at the value [end], with the percent above
