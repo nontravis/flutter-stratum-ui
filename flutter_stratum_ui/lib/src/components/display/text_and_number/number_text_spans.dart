@@ -153,10 +153,20 @@ TextSpan numberTextSpan(
   );
 }
 
-/// The size of the sample a loading number holds the place of, at the text
-/// scale.
+/// The room the sample of a loading number takes.
 @internal
-Size numberTextLoadingSize(
+class NumberTextSample {
+  const new({required this.size, required this.baseline});
+
+  final Size size;
+
+  /// From the top down to the alphabetic baseline.
+  final double baseline;
+}
+
+/// The sample a loading number holds the place of, at the text scale.
+@internal
+NumberTextSample numberTextLoadingSample(
   BuildContext context, {
   required FontSize fontSize,
   required bool isMono,
@@ -181,9 +191,12 @@ Size numberTextLoadingSize(
     locale: Localizations.maybeLocaleOf(context),
     maxLines: 1,
   )..layout();
-  final size = painter.size;
+  final sample = NumberTextSample(
+    size: painter.size,
+    baseline: painter.computeDistanceToActualBaseline(TextBaseline.alphabetic),
+  );
   painter.dispose();
-  return size;
+  return sample;
 }
 
 /// Keeps [parts] from trading places when one holds right-to-left letters or

@@ -1058,6 +1058,60 @@ void main() {
       });
     }
 
+    testWidgets('a loading number sits on the same baseline as its value, so '
+        'the text beside it stays', (tester) async {
+      final style = await _themeStyle(tester, FontSize.s36);
+      Future<Rect> besideOf({required bool loading}) async {
+        await tester.pumpWidget(
+          themedHost(
+            RowLayout(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text('Total', style: style),
+                StratumNumberText(
+                  10000,
+                  prefix: '฿',
+                  fontSize: FontSize.s56,
+                  loading: loading,
+                ),
+              ],
+            ),
+          ),
+        );
+        return tester.getRect(find.text('Total'));
+      }
+
+      expect(
+        await besideOf(loading: true),
+        rectMoreOrLessEquals(await besideOf(loading: false), epsilon: 0.01),
+      );
+    });
+
+    testWidgets('a loading number with too little room takes the height its '
+        'value shrinks to', (tester) async {
+      Future<Size> sizeOf({required bool loading}) => _sizeOf(
+        tester,
+        SizedBox(
+          width: 120,
+          child: StratumNumberText(
+            10000,
+            prefix: '฿',
+            fontSize: FontSize.s56,
+            loading: loading,
+          ),
+        ),
+      );
+
+      final loading = await sizeOf(loading: true);
+      expect(tester.getRect(_skeletonBar).width, closeTo(120, 0.01));
+      final value = await sizeOf(loading: false);
+
+      expect(loading.width, value.width);
+      expect(loading.height, closeTo(value.height, 0.01));
+    });
+
     testWidgets('keeps its width at the start edge of a wider place', (
       tester,
     ) async {

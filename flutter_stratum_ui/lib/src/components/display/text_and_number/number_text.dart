@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -356,7 +357,7 @@ class StratumNumberText extends StratumStatelessWidget {
   );
 
   Widget _skeleton(BuildContext context) {
-    final sample = numberTextLoadingSize(
+    final sample = numberTextLoadingSample(
       context,
       fontSize: fontSize,
       isMono: isMono,
@@ -364,16 +365,23 @@ class StratumNumberText extends StratumStatelessWidget {
     final side = fontSize.value;
     // The skeleton scales its row by the text scale, which the sample has.
     final scale = MediaQuery.textScalerOf(context).scale(side) / side;
-    return Align(
-      alignment: AlignmentDirectional.topStart,
-      widthFactor: 1,
-      heightFactor: 1,
-      child: SizedBox(
-        width: sample.width,
-        child: StratumTextSkeleton(
-          fontSize: fontSize,
-          length: StratumTextSkeletonLength.full,
-          metrics: StratumTextSkeletonMetrics(rowHeight: sample.height / scale),
+    return ShrinkToWidth(
+      child: _SampleBaseline(
+        baseline: sample.baseline,
+        child: Align(
+          alignment: AlignmentDirectional.topStart,
+          widthFactor: 1,
+          heightFactor: 1,
+          child: SizedBox(
+            width: sample.size.width,
+            child: StratumTextSkeleton(
+              fontSize: fontSize,
+              length: StratumTextSkeletonLength.full,
+              metrics: StratumTextSkeletonMetrics(
+                rowHeight: sample.size.height / scale,
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -473,4 +481,45 @@ class StratumNumberText extends StratumStatelessWidget {
       unitLabel: unitLabel,
     ).read;
   }
+}
+
+/// Gives [child], which draws no text, the baseline of the number it stands
+/// in for, so the text beside it stays put.
+class _SampleBaseline extends SingleChildRenderObjectWidget {
+  const new({required this.baseline, super.child});
+
+  final double baseline;
+
+  @override
+  _RenderSampleBaseline createRenderObject(BuildContext context) =>
+      _RenderSampleBaseline(baseline);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSampleBaseline renderObject,
+  ) {
+    renderObject.baseline = baseline;
+  }
+}
+
+class _RenderSampleBaseline extends RenderProxyBox {
+  new(this._baseline);
+
+  double _baseline;
+
+  set baseline(double value) {
+    if (_baseline == value) return;
+    _baseline = value;
+    markNeedsLayout();
+  }
+
+  @override
+  double computeDistanceToActualBaseline(TextBaseline baseline) => _baseline;
+
+  @override
+  double computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) => _baseline;
 }
