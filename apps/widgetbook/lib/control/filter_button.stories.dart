@@ -278,6 +278,7 @@ Widget _toolbar(
   children: [
     Expanded(
       child: ColumnLayout(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         gap: context.theme.space.xs2,
         children: [Text(title.of(context)), Text(info.of(context))],
@@ -327,11 +328,11 @@ Widget _filesScene(BuildContext context) => _toolbar(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _shoesScenario, scene: _shoesScene),
     ExampleScenario(name: _rolesScenario, scene: _rolesScene),
     ExampleScenario(name: _filesScenario, scene: _filesScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

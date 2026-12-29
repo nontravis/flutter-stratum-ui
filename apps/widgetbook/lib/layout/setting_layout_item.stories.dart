@@ -166,6 +166,7 @@ Widget _item(
 /// [item] on a bounded width, left aligned.
 Widget _frame(Widget item) => Align(
   alignment: AlignmentDirectional.topStart,
+  heightFactor: 1,
   child: ConstrainedBox(
     constraints: const BoxConstraints(maxWidth: _width),
     child: item,
@@ -383,11 +384,11 @@ Widget _deliveryScene(BuildContext context) => _screen([
 ]);
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _musicScenario, scene: _musicScene),
     ExampleScenario(name: _bankScenario, scene: _bankScene),
     ExampleScenario(name: _deliveryScenario, scene: _deliveryScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

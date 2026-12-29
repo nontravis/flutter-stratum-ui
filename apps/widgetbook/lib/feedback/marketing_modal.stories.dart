@@ -801,24 +801,28 @@ class _StorePageState extends State<_StorePage> {
 }
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(
       name: 'Photo app: time for an upgrade',
       scene: (_) => _offerScene(_upgradeOffer),
+      needsWholeStage: true,
     ),
     ExampleScenario(
       name: 'News: subscribe to Stratum',
       scene: (_) => _offerScene(_newsOffer),
+      needsWholeStage: true,
     ),
     ExampleScenario(
       name: 'Software: upgrade to Premium',
       scene: (_) => _offerScene(_premiumOffer),
+      needsWholeStage: true,
     ),
     ExampleScenario(
       name: 'Store: an offer card on the home page',
       scene: (_) => const _StorePage(),
+      needsWholeStage: true,
     ),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _playgroundModal,
   setup: exampleSetup,

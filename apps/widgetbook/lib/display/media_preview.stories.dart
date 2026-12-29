@@ -695,13 +695,13 @@ Widget _filesScene(BuildContext context) => ColumnLayout(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _uploadScenario, scene: _uploadScene),
     ExampleScenario(name: _launchScenario, scene: _launchScene),
     ExampleScenario(name: _contractScenario, scene: _contractScene),
     ExampleScenario(name: _teamScenario, scene: _teamScene),
     ExampleScenario(name: _filesScenario, scene: _filesScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

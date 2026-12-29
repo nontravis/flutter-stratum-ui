@@ -391,6 +391,7 @@ Widget _scene(
   required SampleText note,
   required Widget bar,
 }) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.stretch,
   gap: context.theme.space.sm,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -443,11 +444,11 @@ Widget _settingsScene(BuildContext context) => _scene(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _bankScenario, scene: _bankScene),
     ExampleScenario(name: _shopScenario, scene: _shopScene),
     ExampleScenario(name: _settingsScenario, scene: _settingsScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

@@ -15,8 +15,12 @@ typedef GalleryExample = ({String caption, WidgetBuilder build});
 /// single web path segment, so it needs no `:` or `/`.
 const figmaExamplesScenarioName = 'Figma examples';
 
+/// The name of the one scenario that draws a page's real uses together; a
+/// single web path segment, as [figmaExamplesScenarioName] is.
+const realUsesScenarioName = 'Real uses';
+
 /// The recipe of an example caption.
-final _captionStyle = StratumTextStyle.body.s12.colorTertiary;
+final _captionStyle = StratumTextStyle.body.s12.colorPrimary;
 
 /// The gap between an example and its caption.
 const _captionGap = 4.0;

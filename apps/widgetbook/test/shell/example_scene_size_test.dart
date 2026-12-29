@@ -14,6 +14,7 @@ import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
+import '../support/story_examples.dart';
 
 /// The real-use Example scenes of these pages draw their own component and
 /// follow the toolbar component size: none of them pins a size. A Figma gallery
@@ -45,7 +46,7 @@ void _followsToolbar<T extends Widget>(
   final example = page.stories.singleWhere(
     (story) => story.name == StoryNames.example,
   );
-  for (final scenario in example.scenarios) {
+  for (final scenario in storyExamples(example)) {
     if (scenario is ExampleGalleryScenario) continue;
     testWidgets('${page.name} Example "${scenario.name}" sets no size on its '
         'component, so the toolbar size reaches it', (tester) async {

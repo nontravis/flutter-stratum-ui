@@ -279,6 +279,7 @@ const _shopOrder = SampleText(
 const _finding = SampleText(th: 'กำลังหาไรเดอร์', en: 'Finding a rider');
 
 Widget _notesScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.md,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -294,6 +295,7 @@ Widget _notesScene(BuildContext context) => ColumnLayout(
 );
 
 Widget _bankScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   gap: context.theme.space.md,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
   children: [
@@ -308,6 +310,7 @@ Widget _bankScene(BuildContext context) => ColumnLayout(
 );
 
 Widget _foodScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.md,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -324,11 +327,11 @@ Widget _foodScene(BuildContext context) => ColumnLayout(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _notesScenario, scene: _notesScene),
     ExampleScenario(name: _bankScenario, scene: _bankScene),
     ExampleScenario(name: _foodScenario, scene: _foodScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

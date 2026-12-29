@@ -18,20 +18,35 @@ const recipeWindowDo =
     'Pick the tablet window size or wider in the toolbar to see the drawer '
     'slot of "Recipe - page with a drawer" in the Example story.';
 
+/// The recipes that keep the whole stage: the page with a drawer fills it.
+const wholeStageRecipes = {'Recipe - page with a drawer'};
+
 /// [recipe] on a bounded width, since the Card recipe stretches its children
-/// and needs a width to stretch to.
+/// and needs a width to stretch to, and at its own height unless it is a page.
 Widget recipeFrame(Widget recipe) => Align(
   alignment: AlignmentDirectional.topStart,
+  heightFactor: 1,
   child: ConstrainedBox(
     constraints: const BoxConstraints(maxWidth: 720),
-    child: recipe,
+    // A column gives its child no height bound, so a slot in a row stays as
+    // tall as its label; a page needs the bound.
+    child: recipe is PageWithDrawerRecipe
+        ? recipe
+        : ColumnLayout(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [recipe],
+          ),
   ),
 );
 
 /// The five recipe scenarios every Layout primitives page ends its Example
-/// story with, named by [StoryNames.recipeScenarios].
-List<ExampleScenario<W, A>>
-recipeScenarios<W extends Widget, A extends StoryArgs<W>>() => [
+/// story with, named by [StoryNames.recipeScenarios]; those named in
+/// [wholeStage] set [ExampleScenario.needsWholeStage].
+List<ExampleScenario<W, A>> recipeScenarios<
+  W extends Widget,
+  A extends StoryArgs<W>
+>({Set<String> wholeStage = const {}}) => [
   for (final (index, recipe) in const <Widget>[
     FormRowRecipe(),
     CardRecipe(),
@@ -42,6 +57,7 @@ recipeScenarios<W extends Widget, A extends StoryArgs<W>>() => [
     ExampleScenario<W, A>(
       name: StoryNames.recipeScenarios[index],
       scene: (context) => recipeFrame(recipe),
+      needsWholeStage: wholeStage.contains(StoryNames.recipeScenarios[index]),
     ),
 ];
 

@@ -548,11 +548,23 @@ Widget _foodScene(BuildContext context) => _sceneBox(
 );
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _bankScenario, scene: _bankScene),
-    ExampleScenario(name: _rideScenario, scene: _rideScene),
-    ExampleScenario(name: _foodScenario, scene: _foodScene),
-  ],
+  scenarios: exampleScenarios([
+    ExampleScenario(
+      name: _bankScenario,
+      scene: _bankScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _rideScenario,
+      scene: _rideScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _foodScenario,
+      scene: _foodScene,
+      needsWholeStage: true,
+    ),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

@@ -12,6 +12,7 @@ import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 
 import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
+import '../support/story_examples.dart';
 
 final _page = stories.StratumTagComponent;
 final _catalog = [_page];
@@ -22,7 +23,7 @@ void main() {
     final story = _page.stories.singleWhere(
       (story) => story.name == StoryNames.example,
     );
-    for (final scenario in story.scenarios) {
+    for (final scenario in storyExamples(story)) {
       await openScenario<StratumTag>(
         tester,
         '${_page.fullPath}/${StoryNames.example}',

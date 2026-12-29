@@ -270,6 +270,7 @@ class _TabbedViewsState extends State<_TabbedViews> {
 
   @override
   Widget build(BuildContext context) => ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     gap: context.theme.space.md,
     style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -396,12 +397,12 @@ Widget _musicScene(BuildContext context) => _TabbedViews(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _bankScenario, scene: _bankScene),
     ExampleScenario(name: _checkoutScenario, scene: _checkoutScene),
     ExampleScenario(name: _musicScenario, scene: _musicScene),
-    ...recipeScenarios(),
-  ],
+    ...recipeScenarios(wholeStage: wholeStageRecipes),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

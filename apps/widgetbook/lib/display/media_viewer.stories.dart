@@ -742,12 +742,28 @@ void _showFiles(
 }
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _chatScenario, scene: _chatScene),
-    ExampleScenario(name: _galleryScenario, scene: _galleryScene),
-    ExampleScenario(name: _shopScenario, scene: _shopScene),
-    ExampleScenario(name: _filesScenario, scene: _filesScene),
-  ],
+  scenarios: exampleScenarios([
+    ExampleScenario(
+      name: _chatScenario,
+      scene: _chatScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _galleryScenario,
+      scene: _galleryScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _shopScenario,
+      scene: _shopScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _filesScenario,
+      scene: _filesScene,
+      needsWholeStage: true,
+    ),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

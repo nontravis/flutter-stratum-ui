@@ -465,11 +465,11 @@ final $Accessibility = _Story(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _shopScenario, scene: _shopScene),
     ExampleScenario(name: _bankScenario, scene: _bankScene),
     ExampleScenario(name: _foodScenario, scene: _foodScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

@@ -16,6 +16,7 @@ import 'package:stratum_ui_widgetbook/navigation/top_navigation.stories.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
+import '../support/story_examples.dart';
 
 final _catalog = <Component>[StratumTopNavigationComponent];
 
@@ -509,7 +510,7 @@ void main() {
       ],
     );
     expect(
-      [for (final scenario in _page.stories.last.scenarios) scenario.name],
+      [for (final scene in storyExamples(_page.stories.last)) scene.name],
       [for (final example in _examples) example.name],
     );
   });

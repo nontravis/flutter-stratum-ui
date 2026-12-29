@@ -346,6 +346,7 @@ Widget _header(
   children: [
     Expanded(
       child: ColumnLayout(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         gap: context.theme.space.xs2,
         children: [Text(title.of(context)), Text(info.of(context))],
@@ -382,11 +383,11 @@ Widget _notesScene(BuildContext context) => _header(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _settingsScenario, scene: _settingsScene),
     ExampleScenario(name: _feedScenario, scene: _feedScene),
     ExampleScenario(name: _notesScenario, scene: _notesScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

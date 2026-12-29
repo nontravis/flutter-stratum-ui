@@ -297,6 +297,7 @@ Widget _surfaceHeader(
   children: [
     Expanded(
       child: ColumnLayout(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         gap: context.theme.space.xs2,
         children: [Text(title.of(context)), Text(subtitle.of(context))],
@@ -335,11 +336,11 @@ Widget _receiptScene(BuildContext context) => _surfaceHeader(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _viewerScenario, scene: _viewerScene),
     ExampleScenario(name: _filterScenario, scene: _filterScene),
     ExampleScenario(name: _receiptScenario, scene: _receiptScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

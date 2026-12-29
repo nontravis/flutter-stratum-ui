@@ -170,6 +170,7 @@ const _sessionScenario = 'Assistant - a new session starts with its own label';
 const _pinnedScenario = 'Team - the day label alone above a pinned message';
 
 Widget _scene(BuildContext context, List<Widget> children) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.stretch,
   gap: context.theme.space.xs,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -203,12 +204,12 @@ Widget _pinnedScene(BuildContext context) => _scene(context, [
 ]);
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _openingScenario, scene: _openingScene),
     ExampleScenario(name: _olderScenario, scene: _olderScene),
     ExampleScenario(name: _sessionScenario, scene: _sessionScene),
     ExampleScenario(name: _pinnedScenario, scene: _pinnedScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

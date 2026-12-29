@@ -1025,13 +1025,33 @@ Widget _control(BuildContext context, String label, VoidCallback onTap) =>
     );
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _cartScenario, scene: _cartScene),
-    ExampleScenario(name: _rideScenario, scene: _rideScene),
-    ExampleScenario(name: _otpScenario, scene: _otpScene),
-    ExampleScenario(name: _photoScenario, scene: _photoScene),
-    ExampleScenario(name: _cornersScenario, scene: _cornersScene),
-  ],
+  scenarios: exampleScenarios([
+    ExampleScenario(
+      name: _cartScenario,
+      scene: _cartScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _rideScenario,
+      scene: _rideScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _otpScenario,
+      scene: _otpScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _photoScenario,
+      scene: _photoScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _cornersScenario,
+      scene: _cornersScene,
+      needsWholeStage: true,
+    ),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
