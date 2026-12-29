@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/media_scr
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_volume_slider.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_controls.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_clip_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -379,6 +380,48 @@ void main() {
       }
       await thumb.up();
       await settleClips(tester);
+    });
+  }
+
+  for (final isVideo in [true, false]) {
+    testWidgets('keyboard and focus: Enter on the play control of a '
+        '${isVideo ? 'video' : 'sound'}, pressed while the counter names the '
+        'next item, starts nothing', (tester) async {
+      final poster = await readyPicture(tester);
+      await openClips(tester, [
+        if (isVideo) _video(poster) else _sound,
+        MediaViewerItem.image(poster),
+      ], factory: factory);
+      final play =
+          isVideo
+                ? tester
+                      .widgetList<MediaViewerClipPage>(
+                        find.byType(MediaViewerClipPage),
+                      )
+                      .first
+                      .session!
+                      .playNode
+                : _focusNodeOf(tester, iconButton('Play'))
+            ..requestFocus();
+      await tester.pump();
+      expect(play.hasFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      await tester.pump(_frame);
+      expect(find.text('2 of 2'), findsOneWidget);
+      expect(viewerOf(tester).index, 0);
+      expectItemFocused();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      // Tab reaches no control of the page that leaves either.
+      play.requestFocus();
+      await tester.pump(_frame);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settleClips(tester);
+
+      expect(viewerOf(tester).index, 1);
+      expect(factory.calls, 0);
+      expectItemFocused();
     });
   }
 

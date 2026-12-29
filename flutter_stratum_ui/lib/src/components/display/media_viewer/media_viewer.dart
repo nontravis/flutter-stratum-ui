@@ -721,6 +721,7 @@ class MediaViewerState extends State<MediaViewer>
     if (page == _aimed.value) return;
     // The menu's rows run on the item it opened for, so none outlasts it.
     _moreMenu.close();
+    keepFocusFromPage();
     _aimed.value = page;
     _syncControlledClip();
   }
@@ -1136,7 +1137,9 @@ class MediaViewerState extends State<MediaViewer>
       builder: (context, pager) => Semantics(
         onScrollLeft: scrollBy(next),
         onScrollRight: scrollBy(-next),
-        child: pager,
+        // A key pressed now is for the item the controls name, so the page that
+        // leaves gets none.
+        child: ExcludeFocus(excluding: _isLeaving, child: pager!),
       ),
       child: MediaViewerPager(
         controller: _pager,
