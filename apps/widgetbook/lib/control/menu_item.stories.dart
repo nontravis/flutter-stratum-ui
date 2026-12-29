@@ -1124,7 +1124,7 @@ const _searchScenario = 'Search - a search field above its results';
 const _storageScenario =
     'Storage - rows waiting for data and one not available';
 
-/// A menu of [rows] on the popover surface, centered with room around it.
+/// A menu of [rows] on the popover surface, centered and padded.
 Widget _menuScene(BuildContext context, List<Widget> rows) => Center(
   heightFactor: 1,
   child: Padding(

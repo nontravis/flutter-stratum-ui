@@ -418,7 +418,7 @@ const _editorScenario = 'Editor - edit commands with their shortcuts';
 const _toolbarScenario = 'Toolbar - a short list in a dense layout';
 const _settingsScenario = 'Settings - switching a setting in place';
 
-/// [trigger] opening a menu of [items], centered with room below it.
+/// [trigger] opening a menu of [items], centered at its own height.
 Widget _scene(
   BuildContext context, {
   required SampleText trigger,

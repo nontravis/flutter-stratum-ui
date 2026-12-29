@@ -557,11 +557,7 @@ final $Example = _Story(
     ExampleScenario(name: _menuScenario, scene: _menuScene),
     ExampleScenario(name: _helpScenario, scene: _helpScene),
     ExampleScenario(name: _closedScenario, scene: _closedScene),
-    ExampleScenario(
-      name: _tourScenario,
-      scene: _tourScene,
-      needsWholeStage: true,
-    ),
+    ExampleScenario(name: _tourScenario, scene: _tourScene),
     ExampleScenario(name: _fareScenario, scene: _fareScene),
   ]),
   args: _fixedKnobs(),
