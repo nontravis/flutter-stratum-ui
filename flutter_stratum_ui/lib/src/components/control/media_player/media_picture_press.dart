@@ -69,6 +69,13 @@ class MediaPicturePress {
     if (value.isPlaying != _wasPlaying) toggleMediaPlayback(controller);
   }
 
+  /// Drops what was read, as for another clip.
+  void reset() {
+    _forget();
+    _down = null;
+    _isSecond = false;
+  }
+
   void dispose() => _forget();
 
   // MARK: - Private Methods

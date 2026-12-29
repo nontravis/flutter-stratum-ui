@@ -112,6 +112,20 @@ void main() {
     expect(_seeksOf(controller), isEmpty);
   });
 
+  testWidgets('a click on a clip that took the place of a clicked one is the '
+      'first', (tester) async {
+    final next = readyVideo();
+    await _pump(tester, video(_playing()));
+    await _press(tester, _mouse);
+    await _pump(tester, video(next));
+
+    await _press(tester, _mouse);
+    await tester.pumpAndSettle();
+
+    expect(next.commands, ['play']);
+    expect(exitButton, findsNothing);
+  });
+
   testWidgets('a double click in full screen leaves it', (tester) async {
     final controller = _playing();
     await _pump(tester, video(controller));

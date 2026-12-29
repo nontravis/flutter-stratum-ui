@@ -419,6 +419,7 @@ class _PlayerState extends State<_Player> {
     if (old != _player.controller) {
       old.removeListener(_followClip);
       _listenToClip();
+      _press.reset();
     }
     _followBar();
   }
