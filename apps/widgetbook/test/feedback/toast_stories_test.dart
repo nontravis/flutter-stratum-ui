@@ -20,7 +20,11 @@ import 'package:stratum_ui_widgetbook/feedback/inline_toast.stories.dart'
     as inline_toast;
 import 'package:stratum_ui_widgetbook/feedback/toast.stories.dart';
 import 'package:stratum_ui_widgetbook/feedback/toast_story_parts.dart'
-    show toastExampleNotices, toastShowAgain, toastVariantNodeIds;
+    show
+        toastExampleNotices,
+        toastOneLineMessage,
+        toastShowAgain,
+        toastVariantNodeIds;
 import 'package:stratum_ui_widgetbook/kit/preset.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
@@ -428,7 +432,7 @@ void main() {
       final looks = tester.widgetList<StratumToastPlainLook>(
         find.byType(StratumToastPlainLook),
       );
-      expect(looks, hasLength(39));
+      expect(looks, hasLength(41));
       expect(looks.map((look) => look.notice.layout).toSet(), {
         StratumToastLayout.card,
       });
@@ -437,9 +441,13 @@ void main() {
           (look.notice.kind, look.notice.accent, look.notice.size),
       }, hasLength(30));
       for (final MapEntry(:key, :value) in labels.entries) {
-        // Three accents at each of two sizes, and the stacked cell's three
-        // info notices.
-        final named = key == FeedbackState.info ? 9 : 6;
+        // Three accents at each of two sizes, then the stacked cell's three
+        // info notices and the two positive cards of one line.
+        final named = switch (key) {
+          FeedbackState.info => 9,
+          FeedbackState.positive => 8,
+          _ => 6,
+        };
         expect(
           find.bySemanticsLabel(value),
           findsNWidgets(named),
@@ -468,10 +476,10 @@ void main() {
       expect(find.byType(StratumSpinnerIndeterminate), findsNWidgets(6));
       expect(find.byType(ToastStackPreview), findsOneWidget);
       expect(
-        // The medium cells, the busy cells, and the three stacked notices,
-        // which are medium.
+        // The medium cells, the busy cells, the three stacked notices, which
+        // are medium, and the medium card of one line.
         looks.where((look) => look.notice.size == WidgetSize.medium),
-        hasLength(24),
+        hasLength(25),
       );
       expect(find.text(_cardMessage), findsNWidgets(39));
       // Both buttons of every card carry the same label.
@@ -479,9 +487,38 @@ void main() {
 
       await tester.pump(_noticeCloseTime);
 
-      expect(find.byType(StratumToastPlainLook), findsNWidgets(39));
+      expect(find.byType(StratumToastPlainLook), findsNWidgets(41));
     } finally {
       semantics.dispose();
+    }
+  });
+
+  testWidgets('the Toast Variants draw a one-line card in both sizes, its '
+      'close button on the middle of the line', (tester) async {
+    await openStory<StratumToastPlainLook>(
+      tester,
+      '$_page/Variants',
+      catalog: _catalog,
+    );
+
+    final cards = find.ancestor(
+      of: find.text(toastOneLineMessage.en),
+      matching: find.byType(StratumToastPlainLook),
+    );
+    expect(
+      tester
+          .widgetList<StratumToastPlainLook>(cards)
+          .map((look) => look.notice.size),
+      [WidgetSize.large, WidgetSize.medium],
+    );
+    for (var index = 0; index < 2; index++) {
+      Finder on(Finder part) =>
+          find.descendant(of: cards.at(index), matching: part);
+      final line = tester.getCenter(on(find.text(toastOneLineMessage.en))).dy;
+      expect(
+        tester.getCenter(on(find.byIcon(PhosphorIconsRegular.x))).dy,
+        closeTo(line, 0.01),
+      );
     }
   });
 

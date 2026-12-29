@@ -1348,7 +1348,8 @@ when it closes.
   it in the nearest one. An empty list stops a debug build and opens nothing in a release build; an index outside the list stops a debug build and falls to the nearest valid one in a
   release build. While a viewer on the same navigator opens or closes, the call opens nothing and completes at once.
 - **`MediaViewerItem`** — `MediaViewerItem.image(picture, ...)` or `MediaViewerItem.video(poster, ...)`, each with an
-  optional `preview` (a ThumbHash or a small `ImageProvider` shown before the picture), `caption`, `title` and
+  optional `preview` (a ThumbHash or a small `ImageProvider` shown alone until the picture arrives; with none drawn
+  for 300 ms, the page shows a spinner, but not while it holds a picture flown from the opener), `caption`, `title` and
   `subtitle` (plain strings, such as a sender and a send time), `semanticLabel`, `tag`, and `pictureSize`. Items take any
   `ImageProvider`; for a picture from a web address, pass `StratumNetworkImage(url)`, which keeps its own copy.
   `MediaViewerItem.file(file, cover: ...)` is a file item with the same optional parts; with no `cover` it has no
@@ -1380,8 +1381,9 @@ when it closes.
   that are not UTF-8 show the cannot-preview card. A `video` or `audio` file shows its file mark and plays nothing; with
   a `cover` it shows the cover. A `pdf` file shows its pages when `previewers` lists a PDF previewer. Every other file, and a `pdf` with no previewer, shows the cannot-preview card: the file mark, the
   name, the size when known, and "Cannot preview" (`cannotPreviewLabel`). Only an image, a text file, or a file a
-  previewer takes loads for its page, once the pager rests or stands still. A spinner shows from the page's first frame, over
-  the item's `cover` when it has one, and draws the loader's progress when it reports one; the card shows at once and calls no loader. The zoom
+  previewer takes loads for its page, once the pager rests or stands still. The page shows the item's `cover`, else its `preview`,
+  from its first frame. Once a load has run for 300 ms, a spinner shows over the `cover`, or on black when neither has drawn, never over a `preview`; it
+  draws the loader's progress when it reports one, and a screen reader hears once that the file loads. A load that ends sooner shows and tells nothing; the card shows at once and calls no loader. The zoom
   commands are off on the card, on a file mark, and while a file loads. A load that fails shows the card with "Couldn't load
   the file. Try again." and a Retry button. Each
   failed load is also reported once through `FlutterError.reportError`, marked `silent`; none of the thrown text
@@ -1391,7 +1393,8 @@ when it closes.
   first whose `canPreview(kind)` is true shows the file. For a PDF, list `MediaViewerPdfPreviewer()` from the opt-in
   package `flutter_stratum_ui_media_actions`: `previewers: const [MediaViewerPdfPreviewer()]`. It shows the pages in one
   vertical scroll and runs no script, form action, or link of the file. A page reads "Page 2 of 9"
-  (`pdfPageLabelBuilder`), and shows that phrase until it has drawn. A locked, broken, or empty PDF shows the card with
+  (`pdfPageLabelBuilder`), and a later page shows that phrase until it has drawn; until the first has, the item's `preview`
+  stays, as wide as that page and at its top, or the spinner with no `preview`. A locked, broken, or empty PDF shows the card with
   its failure line and no Retry. A file built to stall the PDF engine shows the card after 15 seconds, and then no PDF
   opens until the engine finishes or the app restarts. Its memory can grow meanwhile until a phone's system ends the
   app, so check a stranger's PDF on a server first. PDFium reads the file inside the app with no sandbox, so keep
@@ -1402,9 +1405,21 @@ when it closes.
   either throws, the viewer shows the card and reports the error through `FlutterError.reportError`. The
   `MediaViewerPreviewRequest` holds `bytes`, `file`, `isInView`, `view` (notifies as the pages move or zoom),
   `pageLabel(page, count)`, `loading()`, and `cannotPreview(error)`, which shows the
-  card and reports the error once, marked `silent`, so report it nowhere else. Its `pages(count:, aspectRatioOf:, pageBuilder:)`,
+  card and reports the error once, marked `silent`, so report it nowhere else. Its `pages(count:, aspectRatioOf:, pageBuilder:, ready:)`,
   a `MediaViewerPageScroll`, builds the viewer's own page scroll with its zoom, keys, scrollbar, and drag to close;
-  `aspectRatioOf(index)` is width over height, and your `pageBuilder` only fills each page's box.
+  `aspectRatioOf(index)` is width over height, and your `pageBuilder` only fills each page's box. Pass `ready`, a `Future<void>` that ends when the first page has drawn
+  or cannot, to keep the item's `preview`, or the spinner with none, up until then (the pages are laid out but not painted, so do not end it
+  from a painter); without it the pages show at once. Optionally call
+  `offerThumbnail((box) async => image)` once the file is open to give the strip a small `ui.Image` that covers `box`
+  device pixels: the viewer runs the draw while the page is mounted, keeps the picture until it closes, and disposes it.
+  Return a picture of its own on each call, or null for none.
+- **Thumbnails that load** — until its image, poster, or `cover` loads, a thumbnail shows the item's `preview`, or, with
+  none or until that loads, a picture, film strip, or music note icon on a gray ground. Build nothing for it.
+- **Thumbnails of file items** — a file item with a `cover` shows it in the strip. With none, the strip shows the file's
+  own small picture once there is one, else the item's `preview` (a ThumbHash), else the file mark. An `image` file in
+  memory or at a path gives its picture once the viewer has opened; one behind a loader gives it once its page or an
+  action has loaded it, since the strip never calls a loader, so pass a `preview` for those. A PDF gives its first page
+  once its own page has opened it. A `video` or `audio` file keeps its `preview` or mark.
 - **Picture size limit** — a picture whose header declares a decoded size over 256 MiB (width × height × 4 bytes), or
   whose header the engine cannot read, decodes nothing: an image item shows the failed look, and a file shows the
   cannot-preview card with no Retry. An in-memory picture, such as a file, is checked first by reading its PNG, JPEG,
@@ -1418,8 +1433,11 @@ when it closes.
   viewer enlarge from it, on the picture that widget already draws, and shrink back to the item in view. The flight
   starts from that widget's look, which a Stratum picture component gives it (else set `borderRadius` and `fit` on the
   `SharedElement`), and morphs to the contained picture with square corners on a straight line; the close lasts as
-  long as the open. The black ground and the controls fade in and out around the item; with no tag, or no such widget,
-  the item shows at once on open and fades on close. The viewer needs no router setup. The flight rules are in
+  long as the open. A file with no cover flies its mark only while the viewer's page shows that mark: on the
+  cannot-preview card, and on a video or audio file's page. The black ground and the controls fade in and out around
+  the item; with no tag or no such widget, the item shows at once on open and fades on close. A file page with no cover
+  that no mark flies to, such as one that shows the file's content, fades in with the ground and out on close. The viewer needs no router setup. The
+  flight rules are in
   [style.md](style.md) (Fly one element between two pages).
 - **`pictureSize`** — the real picture's size in logical px, so the flight aims at the picture's rect from its first
   frame; left null, the flight reads the size once the picture has decoded.
@@ -1439,16 +1457,19 @@ when it closes.
   throws one. The top bar
   hides an action the item in view cannot take (it needs a file the item lacks, or `canRun` is false), with no gap,
   never disabled, and counts the first two it can take, so the bar changes as the page settles.
+  List the ready actions as Download, Share, Copy, Open with, then your own, with Delete last, so Download and Share take
+  the bar's two places on every item whose file they can run on.
   `MediaViewerAction.ready` makes a `MediaViewerReadyEntry`; `role` is a `MediaViewerReadyRole`:
   `delete` removes the item from the viewer on success, `openWith` also draws a button on the page, and `share` adds
   nothing. While a ready action
   runs, its button, or its More row, shows a spinner and reads as busy, and a second press does nothing. When it
-  ends, a Toast (the medium look on a phone, else the theme's default size) tells the outcome: the action's own
-`successText` with a check icon, else "Saved" (`savedLabel`) for a
+  ends, a Toast (the medium look on a phone, else the theme's default size) tells the outcome: the action's
+  own `successText` with a check icon, else "Saved" (`savedLabel`) for a
   `download` role and "Copied" (`copiedLabel`) for a `copy` role, and none for any other role; "Download failed. Try
   again." with Retry for `failed()`, "Download doesn't work with this file." with no Retry for `unsupported()`,
-  and "No app opens this file" for `noApp()`; `cancelled()` shows nothing. A `copy` role's success shows as the compact
-  notice (`StratumToastLayout.compact`); every other outcome shows as the card. A `StratumToastHost` must sit above the
+  and "No app opens this file" for `noApp()`; `cancelled()` shows nothing. A success shows as the compact
+  notice (`StratumToastLayout.compact`), with no close button, so keep a `successText` to a few words (a longer one
+  wraps); every other outcome shows as the inline row. A `StratumToastHost` must sit above the
   viewer, which `StratumApplication` installs by default; without one the action still runs with no Toast, and a debug build
   reports the missing host.
   `item.file` reads the item's file, null on an image or video item with none; `builtInLabel` and `successText` get
@@ -1459,6 +1480,15 @@ when it closes.
   item with a file, and `label` replaces "Download". It cleans the file's name, adds the right extension to a picture,
   video, audio, or PDF file that carries one of another kind, and marks a file saved on Windows as downloaded. Its README lists the
   iOS, Android, and macOS setup.
+- **`MediaViewerActions.share()`** — from the same package: opens the platform's share sheet with a copy of the item's
+  file, at the pressed button, or at More when Share sits in the menu. It hides on Linux and for a file the browser
+  says it cannot share, and shows for every other file, programs and names with no extension included, since a sheet runs
+  nothing. Chrome may say it can share a type and then refuse it, and Windows before 10 version 1809 shares no files: there
+  Share shows and ends in the "Share doesn't work with this file." Toast.
+  A shared file and a closed sheet show no Toast. On the web a file that loads for longer than the browser counts the
+  press ends in the error Toast, whose Retry shares the file already loaded; it never becomes a download. `label`
+  replaces "Share". The copy stays for the receiving app, so `MediaViewerActions.removeOpenedCopies()` removes it as
+  well; do not call that right after a share. Its README lists the iOS key.
 - **`MediaViewerActions.copy()`** — from the same package: copies a picture file as a picture (PNG on every
   platform; Android and iOS copy one over 16 megapixels smaller, and
   off the web no side passes 8192 pixels) and a UTF-8 text file as text, up to 256 KiB on
@@ -1482,15 +1512,6 @@ when it closes.
   that button. Its name is its own `label`, else `openWithLabel`, else "Open with". What the reader edits in the other
   app does not come back. Its README lists the Android permissions to remove. The opened copy outlives its item, so call
   `MediaViewerActions.removeOpenedCopies()` at app start, at sign-out, and after a delete.
-- **`MediaViewerActions.share()`** — from the same package: opens the platform's share sheet with a copy of the item's
-  file, at the pressed button, or at More when Share sits in the menu. It hides on Linux and for a file the browser
-  says it cannot share, and shows for every other file, programs and names with no extension included, since a sheet runs
-  nothing. Chrome may say it can share a type and then refuse it, and Windows before 10 version 1809 shares no files: there
-  Share shows and ends in the "Share doesn't work with this file." Toast.
-  A shared file and a closed sheet show no Toast. On the web a file that loads for longer than the browser counts the
-  press ends in the error Toast, whose Retry shares the file already loaded; it never becomes a download. `label`
-  replaces "Share". The copy stays for the receiving app, so `MediaViewerActions.removeOpenedCopies()` removes it as
-  well; do not call that right after a share. Its README lists the iOS key.
 - **`MediaViewerDeleteAction`** — the ready Delete action:
   `MediaViewerAction.ready(MediaViewerDeleteAction(onDelete: (item) async => await remove(item)))`. `onDelete` deletes
   the item in your data and returns true when it did. With `confirm` on (the default) the press first opens a modal
@@ -1516,13 +1537,19 @@ while it can work. Your actions and the ready ones are not among them: they stay
 button or key, and Esc closes it. On a text page Up and Down scroll the text; on a PDF page they scroll too, and
 PageUp and PageDown step to the previous and next page. When the wait for a file in view ends, a screen reader hears
 the item's name, or the card's lines when there is nothing to show. At 1x a trackpad swipe moves the item
-with the fingers and, once they lift, settles back unless it travelled 50 logical px and ended moving the same way, or
-flung past 650 logical px per second (a mostly vertical swipe moves no item), and a mouse wheel burst moves one item
-once it travels about 50 logical px; the counter, title, and strip change once the page rests; a zoomed item pans on
-the wheel or trackpad, and a long caption or the strip takes the wheel over it. The strip keeps the current thumbnail
+with the fingers and, once they lift, moves one item when it travelled 50 logical px and ended moving the same way, went
+past 650 logical px per second, or is a flick that momentum follows; else it settles back, and a mostly vertical swipe
+moves no item. Quick swipes move one item each, by trackpad, touch, or mouse drag. A swipe pages wherever it starts, the
+side buttons and bars included; a slider you put in a previewer or among the actions keeps its own drag. One turn of a
+mouse wheel moves one item, however many notches it has, and Shift with the wheel pages on a text too. The
+counter, title, caption, actions, and strip change as soon as the viewer heads to an item; its file, clip, and spoken
+name wait until the page rests. A zoomed item pans on the wheel or trackpad, and a long caption or the strip takes the
+wheel over it. The strip keeps the current thumbnail
 at the middle of the viewer; dragging it (a finger, a stylus, or the mouse's primary button), flinging it, or wheeling
 it makes the thumbnail under the middle the item in view at once, and on release it settles on the nearest thumbnail.
-Every gap between two thumbnails is 6 px, the current one's included. The chrome draws in the dark theme on black
+Every gap between two thumbnails is 6 px, the current one's included. The previous and next buttons keep one inset and a
+dark round ground on every item, clear of a scrollbar. The pointer keeps the arrow over the item, whose tap hides or
+shows the chrome; the buttons and the thumbnails show the clickable pointer. The chrome draws in the dark theme on black
 whatever the app's theme mode, and reduced motion opens with the item in place as the ground and controls fade, and
 jumps paging, zoom, and the strip.
 
@@ -1561,7 +1588,8 @@ StratumMediaPreview(
   `customWidth` and `customHeight` replace those sides, and with both set the preview fills that box.
 - **`semanticLabel`** — what the preview shows, in words.
 - **A press** — an item and nothing more is the default use: a tap, a click, Enter, or Space opens the viewer on that
-  one item, and an item with no `tag` still enlarges from the preview, a file with no picture included.
+  one item, and an item with no `tag` still enlarges from the preview when both draw the same thing: its picture, or
+  its file mark. A text file, an audio file with no cover, and a file mark whose page shows content fade instead.
 - **`onPressed`** — runs in place of the viewer. Pass it for a PDF, viewer actions, or several items: a PDF needs
   `showMediaViewer(context, items: [item], previewers: const [MediaViewerPdfPreviewer()])`, from
   `flutter_stratum_ui_media_actions`. Set the item's `tag` there, so it still enlarges from the preview.

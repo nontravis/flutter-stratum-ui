@@ -102,6 +102,12 @@ class MediaViewerRoute extends PageRoute<void> {
   static bool hasSourceOf(BuildContext context, Object tag) =>
       _scope(context)?.route._hasSource(tag) ?? false;
 
+  /// Whether the open has not moved yet, so that a flight can still pair with
+  /// an element built now. Read from the controller, since the animation reads
+  /// complete while the route lays out offstage. False outside this route.
+  static bool isAtStartOf(BuildContext context) =>
+      _scope(context)?.route.controller?.value == 0;
+
   /// Whether a viewer route on [navigator] is opening or closing, from the
   /// moment it is pushed.
   static bool isAnimatingOn(NavigatorState navigator) =>

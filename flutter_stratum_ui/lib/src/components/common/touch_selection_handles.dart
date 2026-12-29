@@ -7,12 +7,16 @@ import 'package:flutter/widgets.dart'
         EditableTextState,
         FocusNode,
         GlobalKey,
+        HitTestBehavior,
+        Key,
         SelectionChangedCause,
         State,
         StatefulWidget,
         TextEditingController,
         TextSelectionGestureDetectorBuilder,
-        TextSelectionGestureDetectorBuilderDelegate;
+        TextSelectionGestureDetectorBuilderDelegate,
+        Widget;
+import 'package:flutter_stratum_ui/src/animations/shared_element/click_watch.dart';
 
 /// Owns a text editor's selection gestures and when its touch selection
 /// handles show.
@@ -153,10 +157,22 @@ mixin TouchSelectionHandles<T extends StatefulWidget> on State<T>
   }
 }
 
-/// Opens the selection menu on a right click at the caret of an editor whose
+/// Keeps a mouse click that slips on the editor from the drags of its page, and
+/// opens the selection menu on a right click at the caret of an editor whose
 /// selection has not changed since it took focus, such as one focused by code.
 class _SelectionGestures extends TextSelectionGestureDetectorBuilder {
   new({required super.delegate});
+
+  @override
+  Widget buildGestureDetector({
+    Key? key,
+    HitTestBehavior? behavior,
+    required Widget child,
+  }) => ClickSurface(
+    key: key,
+    takesDrags: true,
+    child: super.buildGestureDetector(behavior: behavior, child: child),
+  );
 
   @override
   void onSecondaryTap() {

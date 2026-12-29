@@ -110,4 +110,7 @@ the recipe resolves; use the fluent getters (`size`, `color*`) instead to change
   `ContainerTransformPage`: the page follows the finger, a release past a sixth of the height or a fast fling along
   the drag pops it along the flight it arrived by, and any other release settles back. A scroll view inside moves the page only for a
   drag that starts at its scroll edge. On a plain page, wrap its whole content in `DragToClose(direction:, child:)`
-  instead; it fades no ground. Set one of the two, never both on a page. The page keeps its own back or close button.
+  instead; it fades no ground. Set one of the two, never both on a page. The page keeps its own back or close button. A mouse press on a control of the
+  page stays a click for 18 px; a control of your own must offer its tap to a screen reader or show the click pointer for that.
+  A mouse drag that starts on a Stratum text field selects its text and never pulls the page; one from a PIN input,
+  which selects nothing, pulls it past 18 px.

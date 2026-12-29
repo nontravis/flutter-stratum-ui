@@ -2,9 +2,10 @@ import 'dart:async';
 import 'dart:typed_data' show ByteData, Uint8List;
 import 'dart:ui' as ui;
 
-import 'package:flutter/painting.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
-import 'package:flutter_test/flutter_test.dart' show createTestImage;
+import 'package:flutter_test/flutter_test.dart'
+    show Finder, createTestImage, find;
 
 final List<int> _crcTable = List<int>.generate(256, (n) {
   var c = n;
@@ -344,3 +345,13 @@ Future<Uint8List> realPng(int width, int height) async {
   final data = await image.toByteData(format: ui.ImageByteFormat.png);
   return Uint8List.sublistView(data ?? ByteData(0));
 }
+
+/// The decoded pictures drawn from a source that [isWanted], never one that
+/// stands in for it inside the same [Image].
+Finder drawnFrom(bool Function(ImageProvider source) isWanted) =>
+    find.byElementPredicate((element) {
+      final widget = element.widget;
+      if (widget is! RawImage || widget.image == null) return false;
+      final image = element.findAncestorWidgetOfExactType<Image>();
+      return image != null && isWanted(sourceOf(image.image));
+    });

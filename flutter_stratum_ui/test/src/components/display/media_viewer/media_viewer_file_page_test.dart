@@ -1,11 +1,16 @@
 import 'dart:async';
+import 'dart:convert' show utf8;
+import 'dart:math' as math;
 import 'dart:typed_data' show ByteData, Uint8List;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart'
     show ValueChanged, debugDefaultTargetPlatformOverride;
-import 'package:flutter/rendering.dart' show RenderParagraph;
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter/rendering.dart' show RenderImage, RenderParagraph;
+import 'package:flutter/semantics.dart' show SemanticsNode;
+import 'package:flutter/services.dart'
+    show LogicalKeyboardKey, SystemMouseCursors;
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_kind.dart';
@@ -13,6 +18,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action_outcome.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_type.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
@@ -20,6 +27,7 @@ import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_butto
 import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_announcement.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
@@ -34,6 +42,7 @@ import 'package:flutter_svg/flutter_svg.dart' show SvgPicture;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart' show cursorAt;
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
 import 'fake_open_with_action.dart';
@@ -54,6 +63,102 @@ Finder cardMark() => find.descendant(
   of: find.byType(MediaViewerCannotPreview),
   matching: find.byType(FileMark),
 );
+
+/// Shows one page in the viewer's own scroll, held back until [ready] when it
+/// is given.
+class _OnePagePreviewer extends MediaViewerPreviewer {
+  const new({this.ready, this.page = const SizedBox()});
+
+  final Future<void>? ready;
+  final Widget page;
+
+  @override
+  bool canPreview(MediaViewerPreviewKind kind) =>
+      kind == MediaViewerPreviewKind.pdf;
+
+  @override
+  Widget build(BuildContext context, MediaViewerPreviewRequest request) =>
+      request.pages(
+        count: 1,
+        aspectRatioOf: (_) => 1,
+        pageBuilder: (_, index) =>
+            SizedBox(key: ValueKey('page $index'), child: page),
+        ready: ready,
+      );
+}
+
+/// Shows one page that waits for the future in [ready], which may change.
+class _ReloadingPreviewer extends MediaViewerPreviewer {
+  new(Future<void> first) : ready = ValueNotifier(first);
+
+  final ValueNotifier<Future<void>> ready;
+
+  @override
+  bool canPreview(MediaViewerPreviewKind kind) =>
+      kind == MediaViewerPreviewKind.pdf;
+
+  @override
+  Widget build(BuildContext context, MediaViewerPreviewRequest request) =>
+      ValueListenableBuilder(
+        valueListenable: ready,
+        builder: (context, ready, _) =>
+            _OnePagePreviewer(ready: ready).build(context, request),
+      );
+}
+
+/// Shows one page whose own box still waits, under the viewer's loading look.
+class _PageLoadingPreviewer extends MediaViewerPreviewer {
+  const new();
+
+  @override
+  bool canPreview(MediaViewerPreviewKind kind) =>
+      kind == MediaViewerPreviewKind.pdf;
+
+  @override
+  Widget build(BuildContext context, MediaViewerPreviewRequest request) =>
+      request.pages(
+        count: 1,
+        aspectRatioOf: (_) => 1,
+        pageBuilder: (_, _) => request.loading(),
+      );
+}
+
+/// Shows an empty box of its own, then the loading look, then one page.
+class _LatePagesPreviewer extends MediaViewerPreviewer {
+  final step = ValueNotifier<int>(0);
+
+  @override
+  bool canPreview(MediaViewerPreviewKind kind) =>
+      kind == MediaViewerPreviewKind.pdf;
+
+  @override
+  Widget build(BuildContext context, MediaViewerPreviewRequest request) =>
+      ValueListenableBuilder(
+        valueListenable: step,
+        builder: (context, step, _) => switch (step) {
+          0 => const SizedBox(),
+          1 => request.loading(),
+          _ => const _OnePagePreviewer().build(context, request),
+        },
+      );
+}
+
+/// Shows the viewer's loading look, then a text of its own and no pages.
+class _OwnLookPreviewer extends MediaViewerPreviewer {
+  final isLoading = ValueNotifier<bool>(true);
+
+  @override
+  bool canPreview(MediaViewerPreviewKind kind) =>
+      kind == MediaViewerPreviewKind.pdf;
+
+  @override
+  Widget build(BuildContext context, MediaViewerPreviewRequest request) =>
+      ValueListenableBuilder(
+        valueListenable: isLoading,
+        builder: (context, isLoading, _) =>
+            isLoading ? request.loading() : const Text('own look'),
+      );
+}
 
 /// Moves the viewer past several items without a rest.
 typedef _PassBy = Future<void> Function(WidgetTester tester);
@@ -118,6 +223,8 @@ void main() {
     String? openWithLabel,
     FakeOpenWithAction? openWith,
     TargetPlatform platform = TargetPlatform.macOS,
+    List<MediaViewerPreviewer> previewers = const [],
+    bool settles = true,
   }) async {
     tester.view.physicalSize = window;
     tester.view.devicePixelRatio = devicePixelRatio;
@@ -155,6 +262,7 @@ void main() {
           for (final file in files) MediaViewerItem.file(file),
           ...rest,
         ],
+        previewers: previewers,
         cannotPreviewLabel: cannotPreviewLabel,
         retryLabel: retryLabel,
         loadFailedLabel: loadFailedLabel,
@@ -162,7 +270,15 @@ void main() {
         actions: [if (openWith != null) MediaViewerAction.ready(openWith)],
       ),
     );
-    await tester.pumpAndSettle();
+    if (settles) {
+      await tester.pumpAndSettle();
+    } else {
+      // A spinner may still turn.
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+    }
   }
 
   /// Pages to the item at [index] and lets the page settle, without waiting
@@ -212,6 +328,24 @@ void main() {
   );
 
   group('load a file only when needed', () {
+    testWidgets('mouse cursor: a page that loads keeps the arrow', (
+      tester,
+    ) async {
+      final (file, completer, _) = pending();
+      await open(tester, [file]);
+      await showItem(tester, 1);
+
+      for (final at in [_phone.center(Offset.zero), const Offset(195, 200)]) {
+        expect(
+          await cursorAt(tester, at),
+          SystemMouseCursors.basic,
+          reason: '$at',
+        );
+      }
+      completer.complete(_notText(1));
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('a loader runs only when its page shows', (tester) async {
       final calls = <int>[];
       final (file, completer, _) = pending(calls: calls);
@@ -305,8 +439,8 @@ void main() {
     });
 
     for (final hasCover in [true, false]) {
-      testWidgets('a page swiped into view shows the loading look before it '
-          'loads, ${hasCover ? 'over its cover' : 'alone with no cover'}', (
+      testWidgets('a page swiped into view shows the loading look '
+          '${hasCover ? 'over its cover' : 'alone with no cover'}', (
         tester,
       ) async {
         final calls = <int>[];
@@ -325,7 +459,10 @@ void main() {
           of: find.byType(MediaViewerFilePage),
           matching: find.byType(type),
         );
-        void expectLook() {
+        Future<void> expectLook() async {
+          // The load may have begun in the frame before.
+          await tester.pump(const Duration(milliseconds: 300));
+          await tester.pump();
           expect(onPage(StratumSpinnerIndeterminate), findsOneWidget);
           expect(onPage(Image), hasCover ? findsOneWidget : findsNothing);
         }
@@ -336,14 +473,14 @@ void main() {
           await tester.pump(const Duration(milliseconds: 16));
         }
         expect(calls, isEmpty);
-        expectLook();
+        await expectLook();
         await finger.up();
         await tester.pump(const Duration(milliseconds: 16));
-        expectLook();
+        await expectLook();
         await tester.pump(const Duration(seconds: 1));
         await tester.pump();
         expect(calls, hasLength(1));
-        expectLook();
+        await expectLook();
 
         completer.complete(_notText(1));
         await tester.pumpAndSettle();
@@ -1113,12 +1250,33 @@ void main() {
     ].join().codeUnits,
   );
 
-  /// Lets the real async work of an image or SVG load finish.
-  Future<void> settleLoad(WidgetTester tester) async {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+  /// Whether a file page shows its card, or every picture it draws has
+  /// decoded.
+  bool hasLanded(WidgetTester tester) {
+    final page = find.byType(MediaViewerFilePage);
+    final card = find.byType(MediaViewerCannotPreview);
+    if (find.descendant(of: page, matching: card).evaluate().isNotEmpty) {
+      return true;
+    }
+    final pictures = tester.widgetList<RawImage>(
+      find.descendant(of: page, matching: find.byType(RawImage)),
     );
-    await tester.pump();
+    return pictures.isNotEmpty && pictures.every((raw) => raw.image != null);
+  }
+
+  /// Lets the real async work of an image or SVG load finish, until [isDone],
+  /// else until the file page has landed on its look.
+  Future<void> settleLoad(
+    WidgetTester tester, {
+    bool Function()? isDone,
+  }) async {
+    final isSettled = isDone ?? () => hasLanded(tester);
+    for (var i = 0; i < 10 || (i < 500 && !isSettled()); i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
     await tester.pump(const Duration(seconds: 1));
   }
 
@@ -1248,7 +1406,7 @@ void main() {
       expect(held.bytes, isNotNull);
       expect(held.liveCodecs, 1);
       await tester.pump();
-      await settleLoad(tester);
+      await settleLoad(tester, isDone: () => held.liveCodecs == 0);
       expect(tester.takeException(), isNull);
       expect(held.bytes, isNull);
       expect(held.liveCodecs, 0);
@@ -1396,7 +1554,7 @@ void main() {
 
       await showItem(tester, 2);
       await showItem(tester, 3);
-      await settleLoad(tester);
+      await settleLoad(tester, isDone: () => held.liveCodecs == 0);
 
       expect(tester.takeException(), isNull);
       expect(held.bytes, isNull);
@@ -1408,6 +1566,10 @@ void main() {
       await showItem(tester, 1);
       await settleLoad(tester);
       final held = heldOf(decodesOf(tester).single);
+      // The strip opens a codec of its own until its thumbnail is made.
+      for (var i = 0; i < 50 && held.liveCodecs != 1; i++) {
+        await settleLoad(tester);
+      }
       expect(held.liveCodecs, 1);
 
       Navigator.of(tester.element(find.byType(MediaViewer))).pop();
@@ -1432,8 +1594,14 @@ void main() {
       addTearDown(first.dispose);
 
       await cache.bytesOf(MediaViewerItem.file(big()));
-      await settleLoad(tester);
-      await settleLoad(tester);
+      bool hasMovedOn() {
+        final frame = frameOf(tester);
+        final isSame = frame.isCloneOf(first);
+        frame.dispose();
+        return !isSame;
+      }
+
+      await settleLoad(tester, isDone: hasMovedOn);
 
       final later = frameOf(tester);
       addTearDown(later.dispose);
@@ -1475,10 +1643,14 @@ void main() {
       await open(tester, [good, bad]);
       Future<List<String>> heardOf(int index, void Function() arrive) async {
         await showItem(tester, index);
+        // A load is told, and so is its end, once it has run for 300 ms.
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump();
         tester.takeAnnouncements();
         arrive();
         await settleLoad(tester);
         await settleLoad(tester);
+        await tester.pumpAndSettle();
         return [
           for (final announcement in tester.takeAnnouncements())
             announcement.message,
@@ -1574,7 +1746,8 @@ void main() {
       final item = MediaViewerItem.file(imageFile(png));
 
       await pumpPage(tester, item, cache, isScrubbing: true);
-      await settleLoad(tester);
+      // Nothing marks the end of a load that never starts.
+      await settleLoad(tester, isDone: () => true);
       expect(
         find.descendant(
           of: find.byType(MediaViewerFilePage),
@@ -1769,7 +1942,10 @@ void main() {
         expect(tester.widget<MediaViewerZoom>(pageZoom()).controller, isNull);
 
         await tester.tap(retryButton());
-        await settleLoad(tester);
+        await settleLoad(
+          tester,
+          isDone: () => decodesOf(tester).isNotEmpty && hasLanded(tester),
+        );
 
         expect(calls, 2);
         expect(find.text('Cannot preview'), findsNothing);
@@ -1810,6 +1986,700 @@ void main() {
       expect(shownAs(pending), findsOneWidget);
       expect(shownAs(preview), findsNothing);
       expect(find.byType(MediaViewerFilePage), findsNothing);
+    });
+  });
+
+  group('a page that loads shows its preview', () {
+    late ReadyPicture preview;
+
+    Future<void> makePreview(
+      WidgetTester tester, {
+      int width = 8,
+      int height = 6,
+    }) async => preview = ReadyPicture(
+      (await tester.runAsync(
+        () => createTestImage(width: width, height: height),
+      ))!,
+    );
+
+    Finder shown() => find.descendant(
+      of: find.byType(MediaViewerFilePage),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is Image && sourceOf(widget.image) == preview,
+      ),
+    );
+
+    MediaViewerItem withPreview(MediaViewerFile file) =>
+        MediaViewerItem.file(file, preview: preview);
+
+    /// Opens the viewer on [item] alone and lets the route land.
+    Future<void> openOn(
+      WidgetTester tester,
+      MediaViewerItem item, {
+      List<MediaViewerItem> rest = const [],
+      bool disableAnimations = false,
+      List<MediaViewerPreviewer> previewers = const [],
+      TargetPlatform platform = TargetPlatform.macOS,
+      Size window = _phone,
+    }) async {
+      await open(
+        tester,
+        const [],
+        window: window,
+        first: item,
+        rest: rest,
+        disableAnimations: disableAnimations,
+        previewers: previewers,
+        platform: platform,
+        settles: false,
+      );
+    }
+
+    /// How strongly the strongest of [content] paints, from 0 to 1; 0 when
+    /// none is mounted.
+    double strengthOf(WidgetTester tester, Finder content) {
+      var strongest = 0.0;
+      for (final element in content.evaluate()) {
+        var strength = 1.0;
+        element.visitAncestorElements((ancestor) {
+          strength *= switch (ancestor.widget) {
+            Opacity(:final opacity) => opacity,
+            FadeTransition(:final opacity) => opacity.value,
+            _ => 1,
+          };
+          return true;
+        });
+        strongest = math.max(strongest, strength);
+      }
+      return strongest;
+    }
+
+    /// How strongly a spinner of either kind paints, from 0 to 1.
+    double spinnerStrength(WidgetTester tester) => math.max(
+      strengthOf(tester, find.byType(StratumSpinner)),
+      strengthOf(tester, find.byType(StratumSpinnerIndeterminate)),
+    );
+
+    /// Runs real decodes for 24 frames of 50 ms, and on until the preview has
+    /// gone, and tells in how many the
+    /// preview stood together with [other]. Each frame holds the preview or
+    /// [other] at full strength.
+    Future<int> overlaps(WidgetTester tester, Finder other) async {
+      final picture = find.descendant(
+        of: shown(),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is RawImage && widget.image != null,
+        ),
+      );
+      var both = 0;
+      for (
+        var i = 0;
+        i < 24 || (i < 500 && shown().evaluate().isNotEmpty);
+        i++
+      ) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+        final hasPreview = strengthOf(tester, picture) == 1;
+        final strength = strengthOf(tester, other);
+        expect(hasPreview || strength == 1, isTrue, reason: 'frame $i');
+        if (hasPreview && strength > 0) both++;
+      }
+      return both;
+    }
+
+    for (final isReduced in [false, true]) {
+      testWidgets(
+        '${isReduced ? 'reduced motion: ' : ''}an image page holds it '
+        'where the picture will show, with no spinner, and the picture '
+        '${isReduced ? 'takes its place at once' : 'fades in over it'}',
+        (tester) async {
+          await makePreview(tester);
+          final png = await pngOf(tester, width: 64, height: 48);
+          final (file, completer, reports) = pending(name: 'a.png');
+          await openOn(tester, withPreview(file), disableAnimations: isReduced);
+
+          final spinner = find.byType(StratumSpinner);
+          expect(shown(), findsOneWidget);
+          expect(tester.widget<Image>(shown()).fit, BoxFit.contain);
+          final place = tester.getRect(shown());
+          expect(place, Offset.zero & _phone);
+          expect(spinnerStrength(tester), 0);
+          reports.single(0.4);
+          await tester.pump();
+          expect(spinnerStrength(tester), 0);
+          // A screen reader still reads how far the load is.
+          expect(tester.widget<StratumSpinner>(spinner).value, 0.4);
+          expect(shown(), findsOneWidget);
+
+          completer.complete(png);
+          final picture = find.byWidgetPredicate(
+            (widget) =>
+                widget is Image &&
+                sourceOf(widget.image) is MediaViewerHeldImage,
+          );
+          final both = await overlaps(
+            tester,
+            find.descendant(
+              of: find.byType(MediaViewerFilePage),
+              matching: drawnFrom((source) => source is MediaViewerHeldImage),
+            ),
+          );
+
+          expect(both, isReduced ? lessThanOrEqualTo(1) : greaterThan(1));
+          expect(shown(), findsNothing);
+          expect(spinner, findsNothing);
+          expect(tester.getRect(picture), place);
+        },
+      );
+
+      testWidgets(
+        '${isReduced ? 'reduced motion: ' : ''}a text and pages from a '
+        'previewer ${isReduced ? 'take its place' : 'fade in over it'}',
+        (tester) async {
+          await makePreview(tester);
+          for (final (name, content) in [
+            ('a.txt', find.textContaining('hello')),
+            ('a.pdf', find.byKey(const ValueKey('page 0'))),
+          ]) {
+            final (file, completer, _) = pending(name: name);
+            await openOn(
+              tester,
+              withPreview(file),
+              disableAnimations: isReduced,
+              previewers: const [_OnePagePreviewer()],
+            );
+            expect(shown(), findsOneWidget, reason: name);
+            expect(content, findsNothing);
+
+            completer.complete(utf8.encode('hello'));
+            final both = await overlaps(tester, content);
+
+            expect(
+              both,
+              isReduced ? lessThanOrEqualTo(1) : greaterThan(1),
+              reason: name,
+            );
+            expect(content, findsOneWidget);
+            expect(shown(), findsNothing, reason: name);
+            await tester.pumpWidget(const SizedBox());
+          }
+        },
+      );
+    }
+
+    for (final (name, hasPreview, end) in [
+      ('has drawn', true, (Completer<void> drawn) => drawn.complete()),
+      ('has drawn', false, (Completer<void> drawn) => drawn.complete()),
+      (
+        'ends in an error',
+        true,
+        (Completer<void> drawn) => drawn.completeError(StateError('undrawn')),
+      ),
+    ]) {
+      testWidgets('pages wait unseen and unread until the first $name, under '
+          '${hasPreview ? 'the preview alone' : 'the spinner on black'}', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await makePreview(tester);
+        final drawn = Completer<void>();
+        final file = MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf');
+        await openOn(
+          tester,
+          hasPreview ? withPreview(file) : MediaViewerItem.file(file),
+          previewers: [_OnePagePreviewer(ready: drawn.future)],
+        );
+        await tester.pump(const Duration(seconds: 20));
+
+        final content = find.byKey(const ValueKey('page 0'));
+        final label = find.semantics.byLabel('Page 1 of 1');
+        expect(content, findsOneWidget);
+        expect(strengthOf(tester, content), 0);
+        expect(label, findsNothing);
+        expect(spinnerStrength(tester), hasPreview ? 0 : 1);
+        expect(find.semantics.byLabel(RegExp('Loading')), findsOne);
+        expect(shown(), hasPreview ? findsOneWidget : findsNothing);
+
+        final reports = <FlutterErrorDetails>[];
+        final onError = FlutterError.onError;
+        FlutterError.onError = reports.add;
+        end(drawn);
+        await tester.pump();
+        await tester.pump();
+        FlutterError.onError = onError;
+
+        expect(find.byType(StratumSpinner), findsNothing);
+        expect(shown(), hasPreview ? findsOneWidget : findsNothing);
+        await tester.pumpAndSettle();
+        expect(strengthOf(tester, content), 1);
+        expect(label, findsOne);
+        expect(shown(), findsNothing);
+        expect([
+          for (final report in reports) report.silent,
+        ], name == 'has drawn' ? isEmpty : [true]);
+        handle.dispose();
+      });
+    }
+
+    for (final (name, end) in [
+      ('ends', (Completer<void> first) => first.complete()),
+      (
+        'fails',
+        (Completer<void> first) => first.completeError(StateError('undrawn')),
+      ),
+    ]) {
+      testWidgets('a wait that another one replaced shows no page when it '
+          '$name', (tester) async {
+        final first = Completer<void>();
+        final second = Completer<void>();
+        final previewer = _ReloadingPreviewer(first.future);
+        await openOn(
+          tester,
+          MediaViewerItem.file(
+            MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf'),
+          ),
+          previewers: [previewer],
+        );
+        previewer.ready.value = second.future;
+        await tester.pump();
+
+        end(first);
+        await tester.pump();
+        await tester.pump();
+        final content = find.byKey(const ValueKey('page 0'));
+        expect(tester.takeException(), isNull);
+        expect(strengthOf(tester, content), 0);
+        expect(find.byType(StratumSpinner), findsOneWidget);
+
+        second.complete();
+        await tester.pumpAndSettle();
+        expect(strengthOf(tester, content), 1);
+      });
+    }
+
+    testWidgets('keyboard and focus: Tab reaches a control in a page only once '
+        'the page shows', (tester) async {
+      final drawn = Completer<void>();
+      final control = FocusNode();
+      addTearDown(control.dispose);
+      await openOn(
+        tester,
+        MediaViewerItem.file(
+          MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf'),
+        ),
+        previewers: [
+          _OnePagePreviewer(
+            ready: drawn.future,
+            page: Focus(focusNode: control, child: const SizedBox.expand()),
+          ),
+        ],
+      );
+      Future<bool> tabReachesIt() async {
+        for (var i = 0; i < 12; i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          if (control.hasFocus) return true;
+        }
+        return false;
+      }
+
+      expect(await tabReachesIt(), isFalse);
+      drawn.complete();
+      await tester.pumpAndSettle();
+      expect(await tabReachesIt(), isTrue);
+    });
+
+    testWidgets('an exception that ends the wait is reported with its stack', (
+      tester,
+    ) async {
+      final drawn = Completer<void>();
+      await openOn(
+        tester,
+        MediaViewerItem.file(
+          MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf'),
+        ),
+        previewers: [_OnePagePreviewer(ready: drawn.future)],
+      );
+      final stack = StackTrace.fromString('from the previewer');
+      final reports = <FlutterErrorDetails>[];
+      final onError = FlutterError.onError;
+      FlutterError.onError = reports.add;
+      drawn.completeError(Exception('undrawn'), stack);
+      await tester.pump();
+      FlutterError.onError = onError;
+
+      expect(reports.single.stack, same(stack));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('pages left before their first has drawn end quietly', (
+      tester,
+    ) async {
+      final drawn = Completer<void>();
+      await openOn(
+        tester,
+        MediaViewerItem.file(
+          MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf'),
+        ),
+        previewers: [_OnePagePreviewer(ready: drawn.future)],
+      );
+      await tester.pumpWidget(const SizedBox());
+
+      drawn.completeError(StateError('undrawn'));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('screen reader: pages after a second wait end it in the name '
+        'of the file', (tester) async {
+      final previewer = _LatePagesPreviewer();
+      await openOn(
+        tester,
+        MediaViewerItem.file(
+          MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf'),
+          semanticLabel: 'My file',
+        ),
+        previewers: [previewer],
+      );
+      await tester.pump();
+      final before = tester
+          .widgetList<MediaViewerAnnouncement>(
+            find.byType(MediaViewerAnnouncement),
+          )
+          .map((told) => told.key)
+          .toList();
+
+      previewer.step.value = 1;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      previewer.step.value = 2;
+      await tester.pumpAndSettle();
+
+      final told = tester.widget<MediaViewerAnnouncement>(
+        find.byType(MediaViewerAnnouncement),
+      );
+      expect(told.message, 'My file');
+      expect(before, isNot(contains(told.key)));
+    });
+
+    testWidgets('a previewed file holds it where the first page will be, as '
+        'wide as the page and in its own shape', (tester) async {
+      await makePreview(tester);
+      for (final window in [_phone, const Size(1600, 900)]) {
+        final drawn = Completer<void>();
+        await openOn(
+          tester,
+          withPreview(MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf')),
+          previewers: [_OnePagePreviewer(ready: drawn.future)],
+          window: window,
+        );
+        final place = tester.getRect(shown());
+        final page = tester.getRect(find.byKey(const ValueKey('page 0')));
+
+        expect(place.topLeft, page.topLeft);
+        expect(place.width, page.width);
+        expect(place.height, closeTo(page.width * 6 / 8, 1));
+        drawn.complete();
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('a preview taller than the room below the bar shows its top '
+        'over the top of the first page, in full width', (tester) async {
+      // The shape of an A4 sheet.
+      await makePreview(tester, width: 595, height: 842);
+      for (final window in [const Size(1600, 900), const Size(844, 390)]) {
+        final drawn = Completer<void>();
+        await openOn(
+          tester,
+          withPreview(MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf')),
+          previewers: [_OnePagePreviewer(ready: drawn.future)],
+          window: window,
+        );
+        final place = tester.getRect(shown());
+        final page = tester.getRect(find.byKey(const ValueKey('page 0')));
+        final picture = tester.renderObject<RenderImage>(
+          find.descendant(of: shown(), matching: find.byType(RawImage)),
+        );
+        final full = Size(
+          picture.image!.width.toDouble(),
+          picture.image!.height.toDouble(),
+        );
+        final drawnPart = (picture.alignment as Alignment).inscribe(
+          applyBoxFit(picture.fit!, full, picture.size).source,
+          Offset.zero & full,
+        );
+
+        expect(place.topLeft, page.topLeft);
+        expect(place.width, page.width);
+        expect(drawnPart.height, lessThan(full.height));
+        expect(drawnPart.topLeft, Offset.zero);
+        expect(drawnPart.width, full.width);
+        drawn.complete();
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('a previewer keeps it under its own loading look, and what it '
+        'draws in place of pages takes it away', (tester) async {
+      await makePreview(tester);
+      final previewer = _OwnLookPreviewer();
+      await openOn(
+        tester,
+        withPreview(MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf')),
+        previewers: [previewer],
+      );
+      expect(spinnerStrength(tester), 0);
+      expect(find.byType(StratumSpinner), findsOneWidget);
+      expect(shown(), findsOneWidget);
+
+      previewer.isLoading.value = false;
+      await tester.pumpAndSettle();
+      expect(find.text('own look'), findsOneWidget);
+      expect(shown(), findsNothing);
+
+      // Nothing stands under a second wait.
+      previewer.isLoading.value = true;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(shown(), findsNothing);
+      expect(spinnerStrength(tester), 1);
+
+      previewer.isLoading.value = false;
+      await tester.pumpAndSettle();
+      expect(spinnerStrength(tester), 0);
+    });
+
+    testWidgets('a page of a previewer that still waits shows the spinner once '
+        'the preview has gone', (tester) async {
+      await makePreview(tester);
+      await openOn(
+        tester,
+        withPreview(MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf')),
+        previewers: const [_PageLoadingPreviewer()],
+      );
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(shown(), findsNothing);
+      expect(spinnerStrength(tester), 1);
+    });
+
+    testFailedLoads('a load that fails drops it for the card, and Retry shows '
+        'it again', (tester) async {
+      await makePreview(tester);
+      var calls = 0;
+      final second = Completer<Uint8List>();
+      final item = withPreview(
+        MediaViewerFile.load(
+          (_) => calls++ == 0
+              ? Future.error(StateError('no network'))
+              : second.future,
+          name: 'a.png',
+        ),
+      );
+      await openOn(tester, item);
+      expect(find.byType(MediaViewerCannotPreview), findsOneWidget);
+      expect(shown(), findsNothing);
+
+      await tester.tap(retryButton());
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      expect(shown(), findsOneWidget);
+      expect(spinnerStrength(tester), 0);
+      expect(find.byType(StratumSpinner), findsOneWidget);
+      second.complete(_notText(1));
+      await overlaps(tester, find.byType(MediaViewerCannotPreview));
+      expect(shown(), findsNothing);
+    });
+
+    testWidgets('a file that cannot show never has its card over it', (
+      tester,
+    ) async {
+      await makePreview(tester);
+      final card = find.byType(MediaViewerCannotPreview);
+      for (final (name, length, byteSize) in [
+        ('a.txt', 8, null),
+        ('a.png', 8, null),
+        ('a.png', 8, kMediaViewerMaxPreviewBytes + 1),
+        ('a.zip', 8, null),
+      ]) {
+        await openOn(
+          tester,
+          withPreview(
+            MediaViewerFile.load(
+              (_) async => _notText(length),
+              name: name,
+              byteSize: byteSize,
+            ),
+          ),
+        );
+        for (
+          var i = 0;
+          i < 24 || (i < 500 && shown().evaluate().isNotEmpty);
+          i++
+        ) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 10)),
+          );
+          await tester.pump(const Duration(milliseconds: 50));
+          if (card.evaluate().isEmpty || shown().evaluate().isEmpty) continue;
+          // The frame that finds the bytes do not draw hides it by a ground.
+          final grounds = tester
+              .widgetList<ColoredBox>(
+                find.ancestor(of: card, matching: find.byType(ColoredBox)),
+              )
+              .map((box) => box.color.a);
+          expect(grounds, contains(1), reason: name);
+        }
+        expect(shown(), findsNothing, reason: name);
+        expect(card, findsOneWidget, reason: name);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('a page swiped to in mid-load and one the strip scrubs past '
+        'show it', (tester) async {
+      await makePreview(tester);
+      final (file, completer, _) = pending(name: 'a.png');
+      final cache = MediaViewerFileCache();
+      addTearDown(cache.dispose);
+      await pumpPage(tester, withPreview(file), cache, isScrubbing: true);
+      expect(shown(), findsOneWidget);
+      expect(find.byType(FileMark), findsNothing);
+      await pumpPage(tester, withPreview(file), cache);
+      expect(shown(), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+
+      await openOn(
+        tester,
+        MediaViewerItem.image(preview),
+        rest: [withPreview(file)],
+        platform: TargetPlatform.iOS,
+      );
+      final finger = await tester.startGesture(_phone.center(Offset.zero));
+      for (var i = 0; i < 5; i++) {
+        await finger.moveBy(const Offset(-40, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(shown(), findsOneWidget);
+      expect(spinnerStrength(tester), 0);
+      await finger.up();
+      await tester.pump(const Duration(seconds: 1));
+      expect(shown(), findsOneWidget);
+      completer.complete(_notText(1));
+      await tester.pumpAndSettle();
+    });
+
+    for (final decodes in [true, false]) {
+      testWidgets('the spinner under a preview that is late '
+          '${decodes ? 'goes once it decodes' : 'stays when it fails'}, and '
+          'the load is told once', (tester) async {
+        final handle = tester.ensureSemantics();
+        await makePreview(tester);
+        final late = PendingPicture();
+        final (file, completer, _) = pending(name: 'a.png');
+        await openOn(tester, MediaViewerItem.file(file, preview: late));
+        expect(spinnerStrength(tester), 1);
+
+        if (decodes) {
+          late.arrive(preview.image);
+        } else {
+          late.fail();
+        }
+        for (var i = 0; i < 5; i++) {
+          await tester.pump();
+        }
+        expect(spinnerStrength(tester), decodes ? 0 : 1);
+        expect(find.semantics.byLabel(RegExp('Loading')), findsOne);
+        expect([
+          for (final told in tester.takeAnnouncements())
+            if (told.message.startsWith('Loading')) told.message,
+        ], hasLength(1));
+        completer.complete(_notText(1));
+        await tester.pumpAndSettle();
+        handle.dispose();
+      });
+    }
+
+    testWidgets('screen reader: it adds no node, and the loading words stay', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await makePreview(tester);
+      Future<List<String>> nodes(MediaViewerItem item) async {
+        await openOn(tester, item);
+        final found = <String>[];
+        bool visit(SemanticsNode node) {
+          final data = node.getSemanticsData();
+          found.add('${data.label}|${data.flagsCollection.isImage}');
+          node.visitChildren(visit);
+          return true;
+        }
+
+        visit(tester.getSemantics(find.byType(MediaViewerFilePage).first));
+        await tester.pumpWidget(const SizedBox());
+        return found;
+      }
+
+      MediaViewerFile file() => pending(name: 'a.png').$1;
+      final bare = await nodes(MediaViewerItem.file(file()));
+      expect(await nodes(withPreview(file())), bare);
+      expect(bare.join(), contains('Loading'));
+      handle.dispose();
+    });
+
+    testWidgets('contrast and labels: the spinner reads over a light and a '
+        'dark cover', (tester) async {
+      await makePreview(tester);
+      final (file, _, reports) = pending(name: 'a.png');
+      await openOn(tester, MediaViewerItem.file(file, cover: preview));
+      final spinner = find.byType(StratumSpinner);
+
+      void expectContrast() {
+        final ground = tester
+            .widget<ContainerLayout>(
+              find
+                  .ancestor(of: spinner, matching: find.byType(ContainerLayout))
+                  .first,
+            )
+            .style!
+            .backgroundColor!;
+        final arc = tester
+            .widget<CircularProgressIndicator>(
+              find.descendant(
+                of: spinner,
+                matching: find.byType(CircularProgressIndicator),
+              ),
+            )
+            .valueColor!
+            .value!;
+        for (final under in [
+          const Color(0xFFFFFFFF),
+          const Color(0xFF000000),
+        ]) {
+          final back = Color.alphaBlend(ground, under).computeLuminance();
+          final front = Color.alphaBlend(
+            arc,
+            Color.alphaBlend(ground, under),
+          ).computeLuminance();
+          expect(
+            (front + 0.05) / (back + 0.05),
+            greaterThanOrEqualTo(3),
+            reason: '$under',
+          );
+        }
+      }
+
+      expectContrast();
+      reports.single(0.4);
+      await tester.pump();
+      expectContrast();
     });
   });
 

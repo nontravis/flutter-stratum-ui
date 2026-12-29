@@ -9,7 +9,7 @@ import 'package:flutter/gestures.dart'
         PointerDeviceKind,
         kDoubleTapSlop,
         kDoubleTapTimeout,
-        kPrecisePointerHitSlop,
+        kPrecisePointerPanSlop,
         kPrimaryButton;
 import 'package:flutter/rendering.dart'
     show
@@ -22,12 +22,15 @@ import 'package:flutter/rendering.dart'
         SelectionEventType,
         SelectionResult;
 import 'package:flutter/services.dart' show HardwareKeyboard;
+import 'package:flutter_stratum_ui/src/animations/shared_element/click_watch.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/mouse_gate.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_hand_off.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scroll_gestures.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -84,7 +87,7 @@ class MediaViewerTextPage extends StatefulWidget {
   /// The zoom around the page; null on a page that is not in view.
   final MediaViewerZoomController? zoom;
 
-  /// The pager a sideways drag on the text goes to.
+  /// The viewer's swipe, which a sideways drag on the text goes to.
   final MediaViewerHandOff? handOff;
 
   /// Runs on a tap on the text, which the selection would else keep.
@@ -120,11 +123,12 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage>
 
   /// The last mouse press, and how many came in a row at one spot.
   PointerDownEvent? _click;
+
   int _clicks = 0;
 
-  /// The pointer that last pressed the button after the text, whose click is
-  /// no click on the text.
-  int? _buttonPress;
+  /// How far the mouse went since that press, whichever way, by which the
+  /// selection tells a drag; null once it slipped too far for a click.
+  double? _slip;
 
   /// Whether a mouse made the last press, so it selects from the ground too.
   bool _isMousePress = false;
@@ -180,15 +184,27 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage>
           onPointerDown: _onPageDown,
           onPointerUp: (_) => widget.zoom?.isSelecting = false,
           onPointerCancel: (_) => widget.zoom?.isSelecting = false,
-          child: SelectionArea(
-            key: _selection,
-            focusNode: _selectionFocus,
-            child: SelectionContainer(
-              delegate: _joined,
-              child: touches(
-                context,
-                onTap: _onTap,
-                child: _list(context, theme),
+          // Keeps a click the selection leaves from the page's own tap, since
+          // [_endClick] reads every click.
+          child: GestureDetector(
+            excludeFromSemantics: true,
+            supportedDevices: const {PointerDeviceKind.mouse},
+            onTap: () {},
+            // The button after the text and the scrollbar keep a click that
+            // slips.
+            child: MouseGate(
+              isShut: (position) => isOnControl || isOnBar(position),
+              child: SelectionArea(
+                key: _selection,
+                focusNode: _selectionFocus,
+                child: SelectionContainer(
+                  delegate: _joined,
+                  child: touches(
+                    context,
+                    onTap: _onTap,
+                    child: _list(context, theme),
+                  ),
+                ),
               ),
             ),
           ),
@@ -251,11 +267,7 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage>
             ),
           ),
         ),
-        if (openWith != null)
-          Listener(
-            onPointerDown: (event) => _buttonPress = event.pointer,
-            child: SelectionContainer.disabled(child: openWith),
-          ),
+        if (openWith != null) SelectionContainer.disabled(child: openWith),
       ],
     );
   }
@@ -305,6 +317,9 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage>
     return joined.toString();
   }
 
+  bool get _hasSelection =>
+      _joined.getSelectedContent()?.plainText.isNotEmpty ?? false;
+
   void _clearSelection() =>
       _selection.currentState?.selectableRegion.clearSelection();
 
@@ -324,8 +339,7 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage>
   @override
   void onOtherPointerDown(PointerDownEvent event) {
     if (event.kind != PointerDeviceKind.mouse) return;
-    final isOnButton = event.pointer == _buttonPress;
-    if (!isOnButton && !isOnBar(event.position)) _countClick(event);
+    if (!isOnControl && !isOnBar(event.position)) _countClick(event);
   }
 
   @override
@@ -339,6 +353,7 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage>
         (event.position - last.position).distance <= kDoubleTapSlop;
     _clicks = isNext ? _clicks + 1 : 1;
     _click = event;
+    _slip = 0;
     GestureBinding.instance.pointerRouter.addRoute(event.pointer, _endClick);
   }
 
@@ -346,25 +361,32 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage>
   /// triple, and shift click, so no recognizer here may compete for it. The
   /// route runs after every listener, so the viewer has heard the release.
   void _endClick(PointerEvent event) {
+    final press = _click;
+    final slip = _slip;
+    if (slip != null) {
+      final isClick = clickAt(event.position, press) != null;
+      _slip = isClick ? slip + event.delta.distance : null;
+    }
     if (event is! PointerUpEvent && event is! PointerCancelEvent) return;
     GestureBinding.instance.pointerRouter.removeRoute(event.pointer, _endClick);
     if (!mounted || event is PointerCancelEvent) return;
-    final press = _click;
-    if (press == null || press.buttons != kPrimaryButton) return;
-    if ((event.position - press.position).distance > kPrecisePointerHitSlop) {
+    if (press == null || press.buttons != kPrimaryButton || slip == null) {
       return;
     }
     if (_clicks > 1) {
       widget.onMultiClick?.call();
-    } else if (!HardwareKeyboard.instance.isShiftPressed) {
-      widget.onTap?.call();
+      return;
     }
+    // A slip that selected some text is a drag.
+    final isSelection = slip > kPrecisePointerPanSlop && _hasSelection;
+    if (isSelection || HardwareKeyboard.instance.isShiftPressed) return;
+    widget.onTap?.call();
   }
 
   /// A mouse drag on the page selects its text, so it closes nothing.
   void _onPageDown(PointerDownEvent event) {
     _isMousePress = event.kind == PointerDeviceKind.mouse;
-    if (_isMousePress) widget.zoom?.isSelecting = true;
+    if (_isMousePress && !isOnControl) widget.zoom?.isSelecting = true;
   }
 }
 

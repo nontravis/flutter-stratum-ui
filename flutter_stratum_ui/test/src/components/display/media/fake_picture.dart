@@ -115,3 +115,19 @@ class BrokenKeyPicture extends ImageProvider<BrokenKeyPicture> {
     ImageDecoderCallback decode,
   ) => throw StateError('unreachable');
 }
+
+/// A picture whose provider throws when asked for its key, before it gives a
+/// future.
+class ThrowingKeyPicture extends ImageProvider<ThrowingKeyPicture> {
+  const new();
+
+  @override
+  Future<ThrowingKeyPicture> obtainKey(ImageConfiguration configuration) =>
+      throw StateError('no key');
+
+  @override
+  ImageStreamCompleter loadImage(
+    ThrowingKeyPicture key,
+    ImageDecoderCallback decode,
+  ) => throw StateError('unreachable');
+}

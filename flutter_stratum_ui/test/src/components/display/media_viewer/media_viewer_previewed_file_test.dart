@@ -4,7 +4,8 @@ import 'dart:typed_data' show Uint8List;
 import 'package:flutter/foundation.dart'
     show FlutterError, FlutterErrorDetails, debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter/services.dart'
+    show LogicalKeyboardKey, SystemMouseCursors;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
@@ -15,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_block_list.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
@@ -222,13 +224,13 @@ void main() {
     });
   }
 
-  for (final (width, hasGround) in [
+  for (final (width, isOverPage) in [
     (390.0, true),
     (800.0, true),
     (1200.0, false),
   ]) {
     testWidgets('contrast and labels: the next button '
-        '${hasGround ? 'over a white page has' : 'beside the pages needs no'} '
+        '${isOverPage ? 'over a white page' : 'beside the pages'} keeps its '
         'dark ground in a $width px window', (tester) async {
       await open(
         tester,
@@ -241,10 +243,13 @@ void main() {
             widget is StratumIconButton && widget.semanticLabel == 'Next',
       );
 
-      expect(tester.getRect(next).overlaps(tester.getRect(page(0))), hasGround);
+      expect(
+        tester.getRect(next).overlaps(tester.getRect(page(0))),
+        isOverPage,
+      );
       expect(
         tester.widget<StratumIconButton>(next).customStyle?.background,
-        hasGround ? isNotNull : isNull,
+        isNotNull,
       );
     });
   }
@@ -263,18 +268,24 @@ void main() {
     expect(tester.getTopLeft(page(0)).dy, closeTo(before - 200, 25));
   });
 
-  testWidgets('mouse cursor: a page shows the cursor of a tap surface', (
+  testWidgets('mouse cursor: a page and the black around it keep the arrow', (
     tester,
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-    final plain = await plainInkWellCursor(tester, themedHost);
     await open(
       tester,
       _PagesPreviewer(9, (_) => 0.7),
       platform: TargetPlatform.macOS,
     );
 
-    expect(await cursorAt(tester, _phone.center(Offset.zero)), plain);
+    final sheet = tester.getRect(page(0));
+    for (final at in [sheet.center, sheet.topCenter - const Offset(0, 4)]) {
+      expect(
+        await cursorAt(tester, at),
+        SystemMouseCursors.basic,
+        reason: '$at',
+      );
+    }
   });
 
   testWidgets('pages longer than the screen show the scrollbar', (
@@ -430,6 +441,41 @@ void main() {
           tester.getTopLeft(page(0)).dy < before - 200,
       isTrue,
     );
+  });
+
+  testWidgets('a mouse click that slips on the scrollbar track scrolls the '
+      'pages as far as one that does not', (tester) async {
+    await open(
+      tester,
+      _PagesPreviewer(9, (_) => 0.7),
+      platform: TargetPlatform.macOS,
+    );
+    final track = tester.getRect(find.byType(StratumScrollbar).first);
+    final at = track.bottomRight - const Offset(5, 40);
+    final list = find.descendant(
+      of: find.byType(MediaViewerBlockList),
+      matching: find.byType(Scrollable),
+    );
+    final position = tester.state<ScrollableState>(list.first).position;
+
+    final scrolled = <double>[];
+    for (final slip in [0.0, 3.0, 15.0]) {
+      position.jumpTo(0);
+      await tester.pumpAndSettle();
+      final mouse = await tester.startGesture(
+        at,
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.moveBy(Offset(0, slip / 2));
+      await mouse.moveBy(Offset(0, slip / 2));
+      await mouse.up();
+      await mouse.removePointer();
+      await tester.pumpAndSettle();
+      scrolled.add(position.pixels);
+    }
+
+    expect(scrolled.first, greaterThan(0));
+    expect(scrolled, everyElement(scrolled.first));
   });
 
   testWidgets('a kind the viewer shows itself never goes to a previewer', (

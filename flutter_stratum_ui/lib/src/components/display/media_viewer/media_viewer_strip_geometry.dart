@@ -15,8 +15,13 @@ const double stripThumbnailGap = 6;
 /// of the viewer's controls hold.
 const double stripMinTarget = 44;
 
-/// The least the current thumbnail grows to, in times the width of the
-/// others, and the width it takes before its picture loads.
+/// The aspect, width over height, of the current thumbnail while its item has
+/// no picture to take a shape from: a file mark, a failed one, or one still
+/// loading.
+const double stripUnknownAspect = 8 / 7;
+
+/// The least the current thumbnail grows to for its picture, in times the
+/// width of the others.
 const double stripMinGrowth = 1.25;
 
 /// The most the current thumbnail grows to, in times the width of the others,

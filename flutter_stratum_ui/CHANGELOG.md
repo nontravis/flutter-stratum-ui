@@ -98,6 +98,8 @@
 - Fixed: the slices of `StratumPieChart` keep their rounded corners beside the gap, which cut them off and left
   square, jagged ends. With very many slices the gap narrows, so a thin slice no longer vanishes.
 - A vertical `StratumTabs` bar that scrolls draws no scrollbar on web and desktop, as a horizontal one already does.
+- The previous and next buttons of the media viewer keep a dark round ground on every item, so they stay visible on a
+  white picture or video.
 - New `MediaGround`, which lays content over a picture and reads the pixels under each spot, and
   `MediaGround.maybeOf(context)`, which gives a widget the `MediaGroundLook` for its own box: faint with black content
   on a bright part, strong with white content on any other part. A component that appears on it stays unseen, yet takes
@@ -162,17 +164,25 @@
   does nothing.
 - The `outline` mark of `StratumFile` and `StratumFileIcon` is a white page in every theme, with the light theme's
   border, label, and glyph colors. A dark theme drew it on the page color. The media viewer's file mark follows.
+- Changed: a file with no cover flies its mark into and out of the media viewer only while the viewer's page shows
+  that mark, as on the cannot-preview card and on a video or audio file's page. A text file, a previewed PDF, a picture
+  file with no cover, and a preview of an audio file fade instead, and a text preview or an audio preview no longer
+  sends a mark or glyph across the screen. A file page that no mark flies to, and that has no cover, now fades in with
+  the black ground instead of showing at full strength from the first frame.
 - Fixed: the plain glyph of a file whose kind is unknown was drawn at half its color's opacity.
 - Changed: the marks and glyphs of video and document files (`MP4`, `DOCX`) take the theme's blue, not its brand
   color, so an app's own brand color no longer changes what they say.
 - Fixed: a loading `StratumFile` draws the page with its cut corner and bars of the name's and details' own text
   sizes. The row now keeps its height when loading ends.
-- When a copy action in the media viewer succeeds, "Copied", or the action's own success text, shows as the compact
-  notice. Every other outcome still shows as a card.
+- Fixed: a sideways trackpad swipe or mouse wheel in the media viewer that began on a page with no zoom, such as a file
+  that cannot preview or one still loading, moved any number of pages and then came back. It moves one page, as it does
+  on a picture.
+- When an action in the media viewer succeeds, "Copied", "Saved", or the action's own success text shows as the compact
+  notice. Every other outcome shows as the inline row.
 - New `StratumToastLayout.compact`: a short notice drawn as a pill as wide as its icon and message. With a title, a
   button, a link, or a solid placement it draws as the inline row. A compact notice that is not busy draws no close
   button and takes no swipe. Your own `StratumToastHost.builder` look now gets `compact` too, from the media viewer's
-  copy among others, so an exhaustive `switch` on `notice.layout` needs the new case.
+  success notices among others, so an exhaustive `switch` on `notice.layout` needs the new case.
 - Breaking: `StratumAlert`, `StratumInlineAlert`, `StratumCallout`, `StratumInlineCallout`, and the Toast draw two new
   size steps. `WidgetSize.medium`, the usual default, and every smaller size draw Figma's medium look: a 20 px icon, a
   14 px title, `radius.md` corners, and in the cards the icon centered on the first line, buttons 32 px high, not 40,
@@ -490,6 +500,11 @@
 - The media viewer's thumbnail strip now follows Telegram Android: the current thumbnail sits at the middle of the
   viewer whatever the item count, every other thumbnail is a 3:4 portrait crop with the theme's smallest corner radius,
   and the current one keeps the height and widens to its picture, at least 1.25 and at most 2 times the others' width.
+  With no picture to take a shape from (a file mark, a failed picture, or one still loading) it is 8 to 7, 64 by 56 px
+  in the default theme, and eases to its picture's shape when that arrives.
+  A thumbnail whose picture still loads, with no `preview` that has loaded, shows an icon on a gray ground (a picture, a
+  film strip for a video, a music note for a sound), and the picture fades in over it. After a delete, each thumbnail
+  keeps its own picture, and none shows the deleted one's.
   Dragging the strip by finger, stylus, or the mouse's primary button, flinging it, or wheeling it makes the thumbnail
   under the middle the item in view at once, the pager jumping with no move animation and every thumbnail drawn at one
   width until the strip rests; on release, or when a wheel burst ends, it settles on the nearest thumbnail. A page the
@@ -499,14 +514,39 @@
 - A picture that loads after the placeholder it replaces now fades in over the placeholder, which stays fully opaque until
   the fade ends, instead of both fading on one curve, so the black ground no longer shows through mid-fade and the media
   viewer's first open no longer blinks. A picture that replaces a shown one dissolves the old one away over the new one.
-- At 1x a trackpad swipe on the media viewer, on the web as well as a native pan, now moves the page with the fingers
-  and, once they lift, settles back unless it travelled 50 logical px and ended moving the same way, or flung past 650
-  logical px per second, at any viewer width, so a slow swipe no longer settles back on a wide viewer; the momentum
-  after the lift moves nothing. A touch, stylus, or mouse drag keeps the third of the width. A mostly vertical trackpad
-  swipe at 1x moves no page. A native pan no longer lands on the next page however short it is. A mouse wheel now
-  moves one page per burst only once the burst travels about 50 logical px, in the way it travels, and a burst that
-  moves no page, such as one toward the first item, leaves the rest of its travel free to page. A browser that reports
-  a trackpad as a mouse, such as Firefox, pages as a mouse wheel does.
+- At 1x a trackpad swipe on the media viewer, on the web as well as a native pan, now moves the page with the fingers.
+  Once they lift it moves one item when it travelled 50 logical px and ended moving the same way, went past 650 logical
+  px per second, or is a flick, light or hard, that momentum follows; otherwise it settles back. That holds at any
+  viewer width, so a slow swipe no longer settles back on a wide viewer, and the momentum after the lift moves nothing. A
+  touch, stylus, or mouse drag keeps the third of the width. A mostly vertical trackpad swipe at 1x moves no page. A
+  turn of a mouse wheel, however many notches it has, moves one page once it travels about 50 logical px or turns half a
+  notch, in the way it travels, so one notch pages on every system and screen; one that moves no page, such as one toward the first item, leaves the rest of its travel free to page.
+- Quick swipes on the media viewer now move one item each, however fast they follow each other, on a trackpad, by
+  touch, and by a mouse drag. Each counts from the item the viewer is already heading to, and a swipe is heard while a
+  key, a button, a thumbnail, or a wheel notch still moves the page. In browsers that say whether a wheel event is
+  momentum, the viewer goes by that; in the others it tells a new swipe from the momentum of the last one by its pause
+  and speed, where a light swipe right after another can still go unheard. A trackpad in Firefox, and in Chrome or Edge
+  on Windows and Linux, now swipes like any other, and the page follows the fingers one to one on a scaled screen too.
+- The media viewer's counter, title, caption, actions, and strip now change as soon as a swipe, key, or button moves the
+  viewer to another item. The item's file, clip, and spoken name still wait until the page rests.
+- A swipe now pages the media viewer from the side buttons, the bars, the gap between two pages, and a page that is on
+  its way out. A slider keeps its own drag, and so do the strip and a zoomed item. Zoom in and Zoom out act on
+  the item the controls name, though the page still moves to it.
+- Shift with the mouse wheel now pages the media viewer on every item, a text included.
+- A mouse click that slips up to 18 px now still presses the control, the link, or the item under it, where the pointer
+  is, on the media viewer and on a page inside `DragToClose`, a button of an app's own previewer included. A drag that
+  starts on a control starts past those 18 px, as a finger's does; any other starts as early as before. A control is what
+  offers a screen reader a tap or a value to change, shows the click pointer, or is the track of a scrollbar. A mouse
+  drag down or up on the media viewer's card for a file with no preview now closes the viewer however fast it starts.
+- A mouse click that slips on a text field of the library inside `DragToClose` now focuses the field, on every platform.
+  A mouse drag that starts on a text input, a tag input, a text area, a combobox, or a number input selects its text and
+  no longer pulls the page, however slow it starts; one from a PIN input, which selects nothing, still does. A mouse
+  that slides on the arrow of a Windows scrollbar no longer pulls the page either.
+- While `StratumWebZoom` is not zoomed in, a mouse press stays with the app, so a click that slips a few px presses its
+  button, in place of being taken for a pan.
+- A media viewer title too tall for the top bar now scrolls through the bar's padding to both its edges, and a long
+  caption with no strip below it scrolls through the safe area to the edge of the screen, in place of being cut short of
+  them. The thumbnail strip scrolls to both sides of the screen past a notch the same way.
 - A disabled link draws its normal look in gray, faded; a disabled `LinkifiedText` grays only its links.
 - A disabled accordion or accordion group fades as one, with no per-part disabled look.
 - Breaking: `StratumLinkTextStyle.disabledColor` is removed; to fade a link without the gray, disable it through a

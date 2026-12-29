@@ -104,7 +104,8 @@ show one busy notice and end it with its outcome.
 the app's own.
 
 - **`StratumToastLayout`** — `card` (the Figma Toast: the icon beside the title above the message, the buttons and the
-  link under the text, the close button at the top end) or `inline` (the Figma InlineToast: one row of the icon, the
+  link under the text, the close button at the top end; a message of one line with no title, button, or link sits on
+  the card's middle with the icon and the close button) or `inline` (the Figma InlineToast: one row of the icon, the
   title before the message, the link and the buttons, then the close button). An inline row that does not fit wraps the
   message and moves the buttons under the text, as the inline alert does; no text is cut. `compact` (the Figma
   CompactToast) is a pill as wide as its icon and message, for a two to four word confirmation such as "Copied". With
@@ -161,7 +162,7 @@ the app's own.
   timers stay right, and label the close button with `notice.closeLabel` and the kind's icon with `notice.kindLabel`,
   the same names the announcement speaks. Merge `notice.pageSnack` then `notice.customStyle` over your own style to
   keep the style order. A compact notice that is not busy takes no swipe under a `builder` either. Your look gets
-  `notice.layout` as `compact` even when the app never asks for it, from the media viewer's copy among others, so an
+  `notice.layout` as `compact` even when the app never asks for it, from the media viewer's success notices among others, so an
   exhaustive `switch` on the layout needs that case.
 
 **Responsive props:** An omitted `placement` follows the window size, and the notice width is capped by the window (see

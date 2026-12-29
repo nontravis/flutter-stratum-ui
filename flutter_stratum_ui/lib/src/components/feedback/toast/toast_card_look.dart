@@ -9,7 +9,7 @@ import 'package:flutter/rendering.dart'
         PaintingContext,
         RenderBoxContainerDefaultsMixin;
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_line_row.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// A tolerance for the fit check, so a text column of exactly its least width
@@ -27,7 +27,8 @@ const Key _bodyKey = ValueKey('body');
 /// The parts come built; this only places them. The text wraps and the card
 /// grows taller, and the buttons wrap onto more runs when they do not fit.
 /// The icon moves above the text once the text column would be narrower than
-/// [textLeastWidth] beside it.
+/// [textLeastWidth] beside it. With no title and no actions, a message of one
+/// line beside its icon sits on one middle with the icon and the close button.
 class ToastCardLook extends StatelessWidget {
   const new({
     super.key,
@@ -42,6 +43,7 @@ class ToastCardLook extends StatelessWidget {
     required this.textGap,
     required this.textLeastWidth,
     this.iconLineHeight,
+    this.lineSlack = 0,
   });
 
   /// Null draws no icon and no gap for one.
@@ -76,6 +78,10 @@ class ToastCardLook extends StatelessWidget {
   /// keeps the icon at the top.
   final double? iconLineHeight;
 
+  /// The height a card of a message alone adds under its parts, shared by the
+  /// two sides of one line.
+  final double lineSlack;
+
   @override
   Widget build(BuildContext context) {
     final actions = this.actions;
@@ -87,8 +93,9 @@ class ToastCardLook extends StatelessWidget {
       gap: textGap,
       children: [?title, message],
     );
-    return RowLayout(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    // One row for every content, so an update keeps each part's element.
+    return ToastLineRow(
+      slack: lineSlack,
       gap: closeGap,
       children: [
         Expanded(
@@ -97,6 +104,7 @@ class ToastCardLook extends StatelessWidget {
             gap: iconGap,
             bodyLeastWidth: textLeastWidth,
             iconLineHeight: iconLineHeight,
+            isMessageAlone: title == null && actions == null,
             textDirection: Directionality.of(context),
             children: [
               ?icon,
@@ -123,6 +131,8 @@ class ToastCardLook extends StatelessWidget {
 /// The icon at the start of the body, or above it once the body would be
 /// narrower than [bodyLeastWidth] beside it.
 ///
+/// A message alone of one line beside the icon centers with it on one middle.
+///
 /// One render object places both, so the switch moves no element, and it
 /// answers every intrinsic and dry layout query.
 class _IconAndBody extends MultiChildRenderObjectWidget {
@@ -131,6 +141,7 @@ class _IconAndBody extends MultiChildRenderObjectWidget {
     required this.gap,
     required this.bodyLeastWidth,
     required this.iconLineHeight,
+    required this.isMessageAlone,
     required this.textDirection,
     required super.children,
   });
@@ -139,6 +150,7 @@ class _IconAndBody extends MultiChildRenderObjectWidget {
   final double gap;
   final double bodyLeastWidth;
   final double? iconLineHeight;
+  final bool isMessageAlone;
   final TextDirection textDirection;
 
   @override
@@ -147,6 +159,7 @@ class _IconAndBody extends MultiChildRenderObjectWidget {
     gap: gap,
     bodyLeastWidth: bodyLeastWidth,
     iconLineHeight: iconLineHeight,
+    isMessageAlone: isMessageAlone,
     textDirection: textDirection,
   );
 
@@ -160,6 +173,7 @@ class _IconAndBody extends MultiChildRenderObjectWidget {
       ..gap = gap
       ..bodyLeastWidth = bodyLeastWidth
       ..iconLineHeight = iconLineHeight
+      ..isMessageAlone = isMessageAlone
       ..textDirection = textDirection;
   }
 }
@@ -194,17 +208,20 @@ class _RenderIconAndBody extends RenderBox
         RenderBoxContainerDefaultsMixin<
           RenderBox,
           ContainerBoxParentData<RenderBox>
-        > {
+        >
+    implements ToastLineHolder {
   new({
     required bool hasIcon,
     required double gap,
     required double bodyLeastWidth,
     required double? iconLineHeight,
+    required bool isMessageAlone,
     required TextDirection textDirection,
   }) : _hasIcon = hasIcon,
        _gap = gap,
        _bodyLeastWidth = bodyLeastWidth,
        _iconLineHeight = iconLineHeight,
+       _isMessageAlone = isMessageAlone,
        _textDirection = textDirection;
 
   bool _hasIcon;
@@ -234,6 +251,17 @@ class _RenderIconAndBody extends RenderBox
     _iconLineHeight = value;
     markNeedsLayout();
   }
+
+  bool _isMessageAlone;
+  set isMessageAlone(bool value) {
+    if (_isMessageAlone == value) return;
+    _isMessageAlone = value;
+    markNeedsLayout();
+  }
+
+  @override
+  bool get isOneLine => _isOneLine;
+  bool _isOneLine = false;
 
   TextDirection _textDirection;
   set textDirection(TextDirection value) {
@@ -298,8 +326,14 @@ class _RenderIconAndBody extends RenderBox
       return child.size;
     });
     size = placing.size;
-    for (final (index, child) in _parts.indexed) {
-      final offset = placing.offsets[index];
+    final parts = _parts;
+    final isStacked = _hasIcon && placing.offsets.last.dy > 0;
+    _isOneLine = _isMessageAlone && !isStacked && isOneLineOfText(parts.last);
+    for (final (index, child) in parts.indexed) {
+      final placed = placing.offsets[index];
+      final offset = _isOneLine
+          ? Offset(placed.dx, (size.height - child.size.height) / 2)
+          : placed;
       final dx = switch (_textDirection) {
         TextDirection.ltr => offset.dx,
         TextDirection.rtl => size.width - offset.dx - child.size.width,

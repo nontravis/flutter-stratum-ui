@@ -383,6 +383,21 @@ void main() {
       test('a file within the limit is read', () async {
         expect(await previewed(onDisk(10)), isA<MediaViewerFileReady>());
       });
+
+      test('a file is lent only within the limit, and the cache keeps nothing '
+          'of it', () async {
+        final item = onDisk(10);
+        MediaViewerHeldBytes? lent;
+        final length = await cache.lend(item, (held) async {
+          lent = held;
+          return held.bytes!.length;
+        });
+        expect(length, 10);
+        expect(lent!.bytes, isNull);
+        expect(isIdle(item), isTrue);
+
+        expect(await cache.lend(onDisk(over), (_) async => 1), isNull);
+      });
     });
   });
 
