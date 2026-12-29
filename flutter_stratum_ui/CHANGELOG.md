@@ -99,6 +99,8 @@
   to 40%. With `StratumChartPlace.series(index)` the entry lights a whole line and fades the others. When the chart has
   an `onSelectionChanged`, the entry is a button that selects the item, calls that callback, and takes at least the
   tap size of the platform. Without the two parameters the entry looks and acts as before.
+- A chart that gets another `controller` while a pick made on it stands calls `onSelectionChanged` with null, unless the
+  new one has the same item selected.
 - New data without the item that is read or selected clears it only once no chart on the `controller` has it any more.
 - Breaking: `StratumBarChart` draws no gray track behind its bars by default. Pass `showBackground: true` to keep the
   old look.

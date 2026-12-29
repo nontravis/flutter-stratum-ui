@@ -888,6 +888,61 @@ void main() {
     });
   });
 
+  group('a pick on a chart whose app swaps its controller', () {
+    const swapped = Key('swapped');
+    const other = Key('other');
+
+    testWidgets('ends, and the app hears null once, while the old controller '
+        'keeps it for its other chart', (tester) async {
+      final picked = _Heard();
+      final first = _controller();
+      final second = _controller(selected: _date(5));
+      Widget host(StratumChartController controller) => _app(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _line(key: swapped, controller: controller, onPicked: picked.call),
+            _line(key: other, controller: first),
+          ],
+        ),
+      );
+      await tester.pumpWidget(host(first));
+      await _tap(tester, 3, chart: find.byKey(swapped));
+      await tester.pumpWidget(host(second));
+      await tester.pump();
+      expect(picked.places, [_date(3), null]);
+      expect(second.selected, _date(5));
+      expect(_pickedDay(tester, chart: find.byKey(other)), _isDay(3));
+    });
+
+    testWidgets('stays when the new controller holds the same item, and the '
+        'app hears null once another chart clears it there', (tester) async {
+      final picked = _Heard();
+      final second = _controller(selected: _date(3));
+      Widget host(StratumChartController? controller) => _app(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _line(key: swapped, controller: controller, onPicked: picked.call),
+            _line(key: other, controller: second, onPicked: (_) {}),
+          ],
+        ),
+      );
+      await tester.pumpWidget(host(null));
+      await _tap(tester, 3, chart: find.byKey(swapped));
+      await tester.pumpWidget(host(second));
+      await tester.pump();
+      expect(picked.places, [_date(3)]);
+
+      await _tap(tester, 3, chart: find.byKey(other));
+      expect(picked.places, [_date(3), null]);
+
+      await tester.pumpWidget(host(null));
+      await tester.pump();
+      expect(_pickedDay(tester, chart: find.byKey(swapped)), isNull);
+    });
+  });
+
   group('an item one of two charts lost', () {
     const losing = Key('losing');
     const holding = Key('holding');

@@ -122,6 +122,15 @@ class StratumChartController extends ChangeNotifier {
     onCleared();
   }
 
+  /// Whether the chart that gave [onCleared] made the pick that stands.
+  @internal
+  bool isPickOf(VoidCallback onCleared) => _onPickCleared == onCleared;
+
+  /// Has [onCleared] called once [selected] clears, unless another chart
+  /// picked it.
+  @internal
+  void adoptPick(VoidCallback onCleared) => _onPickCleared ??= onCleared;
+
   /// Makes one chart's own input the reader of [highlighted]. [onReadingEnded]
   /// is called when another chart takes over, or ends the reading.
   @internal
