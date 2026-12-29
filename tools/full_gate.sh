@@ -12,7 +12,8 @@
 # An elek step skips each test file that passed last time with the same inputs,
 # so an unchanged tree reruns only the files in tools/elek_always_run.txt.
 # Runs every step, prints each one's exit code and duration on stderr, names
-# the failed steps at the end, and exits 1 when any failed, 2 on a bad option.
+# the failed steps at the end, and exits 1 when any failed, 2 on a bad
+# option, 3 when no step has the name --only gives.
 set -euo pipefail
 
 # shellcheck source=tools/gate_lock.sh
@@ -88,6 +89,11 @@ test_mouse_cursor_files() {
   "$@" "${files[@]}"
 }
 
+# Resolves the packages first: no other step does it for a package of its own.
+analyze_with_packages() {
+  { dart pub get || dart pub get --offline; } && dart analyze
+}
+
 main() {
   local no_pub=false no_cache=false
   while [[ $# -gt 0 ]]; do
@@ -95,7 +101,11 @@ main() {
       --no-pub) no_pub=true ;;
       --no-cache) no_cache=true ;;
       --only)
-        ONLY="${2:?${USAGE}}"
+        if [[ -z "${2:-}" ]]; then
+          echo "${USAGE}" >&2
+          return 2
+        fi
+        ONLY="$2"
         shift
         ;;
       *)
@@ -158,11 +168,11 @@ main() {
     flutter_stratum_ui_media_actions test_browser_only_files "${chrome[@]}"
   # The package analyze excludes this tool: it needs xml ^6, the package ^7.
   run_step "${root}" "analyze icons tool" \
-    flutter_stratum_ui/tools/icons dart analyze
+    flutter_stratum_ui/tools/icons analyze_with_packages
 
   if [[ "${ONLY_FOUND}" == false ]]; then
     echo "full_gate: no step is named '${ONLY}'" >&2
-    return 2
+    return 3
   fi
 
   if [[ ${#FAILED[@]} -gt 0 ]]; then

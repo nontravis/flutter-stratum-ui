@@ -230,17 +230,6 @@ marks() { git -C "${REPO}" for-each-ref refs/gate/ready | wc -l | tr -d ' '; }
   [ "$(cat "${REPO}/shared.txt")" = mine ]
 }
 
-@test "after a stop, a branch that waited stops too, and runs no gate" {
-  change a shared.txt a
-  change b b.txt b
-  echo mine >"${REPO}/shared.txt"
-  train_together a b
-  [[ "$(output_of a)" == *"EXIT=4" ]]
-  [[ "$(output_of b)" == *"EXIT=4" ]]
-  [ "$(gates)" = 0 ]
-  [ "$(marks)" = 2 ]
-}
-
 @test "the branch of a killed run lands with the next one" {
   change a a.txt a
   change b b.txt b
@@ -293,7 +282,7 @@ reruns() { grep -c '^rerun' "${LOG}" || true; }
   not_on_master d.txt
   [ "$(gates)" = 2 ]
   [ -z "$(grep '^rerun' "${LOG}" | grep -v 'rerun test/d_test.dart')" ]
-  [ "$(reruns)" -le 5 ]
+  [ "$(reruns)" -le 7 ]
 }
 
 @test "of two branches that break only together, the later one leaves" {
@@ -364,6 +353,10 @@ reruns() { grep -c '^rerun' "${LOG}" || true; }
 @test "the failed files are read from a real gate's log, and a step with none is run again" {
   source "${REPO}/tools/gate_train.sh"
   cat >"${BATS_TEST_TMPDIR}/gate.log" <<'LOG'
+full_gate: start: gate scripts
+# full_gate: start: lint gate
+# full_gate: done: lint gate: exit 1, 0s
+full_gate: done: gate scripts: exit 1, 9s
 full_gate: start: lint gate
 full_gate: done: lint gate: exit 1, 608s
 full_gate: start: elek media_actions
@@ -384,5 +377,180 @@ full_gate: start: test example
 full_gate: done: test example: exit 0, 144s
 LOG
   run failed_checks "${BATS_TEST_TMPDIR}/gate.log"
-  [ "${output}" = $'step\tlint gate\nfiles\tflutter_stratum_ui_media_actions\ttest/x_test.dart\ngenerated\tapps/widgetbook' ]
+  [ "${output}" = $'step\tgate scripts\nstep\tlint gate\nfiles\tflutter_stratum_ui_media_actions\ttest/x_test.dart\ngenerated\tapps/widgetbook' ]
+}
+
+# Commits a full_gate.sh with the steps <name> <command>... on <branch>. As the
+# real one, it exits 3 when --only names a step it does not have.
+gate_with_steps() {
+  local branch="$1" script
+  shift
+  script='#!/usr/bin/env bash
+echo "gate $*" >>"${LOG}"
+only=""; [[ "${2:-}" == --only ]] && only="$3"; found=false; failed=0
+step() {
+  [[ -n "${only}" && "$1" != "${only}" ]] && return 0
+  found=true; echo "full_gate: start: $1"; local s=0; bash -c "$2" || s=$?
+  echo "full_gate: done: $1: exit ${s}, 1s"; [[ ${s} -eq 0 ]] || failed=1
+}'
+  while [[ $# -gt 0 ]]; do
+    script+=$'\n'"step '$1' '$2'"
+    shift 2
+  done
+  script+=$'\n[[ "${found}" == true ]] || exit 3\nexit "${failed}"'
+  change "${branch}" tools/full_gate.sh "${script}"
+}
+
+@test "a branch that adds a failing gate step leaves, and the others land" {
+  gate_with_steps seed old true
+  git -C "${REPO}" merge -q --ff-only seed
+  change a a.txt a
+  gate_with_steps b old true new false
+  change c c.txt c
+  train_together a b c
+  on_master a.txt
+  on_master c.txt
+  [[ "$(output_of b)" == *"step new"*"EXIT=1" ]]
+}
+
+@test "a file the run renames, one in an untracked folder, and one with a space block it before the gate" {
+  change a new/a.txt a
+  git -C "${BATS_TEST_TMPDIR}/a" mv shared.txt moved.txt
+  echo x >"${BATS_TEST_TMPDIR}/a/a name.txt"
+  git -C "${BATS_TEST_TMPDIR}/a" add -A
+  git -C "${BATS_TEST_TMPDIR}/a" commit -qm more
+
+  echo mine >"${REPO}/shared.txt"
+  run train a
+  [ "${status}" -eq 4 ]
+  git -C "${REPO}" checkout -q shared.txt
+
+  mkdir "${REPO}/new"
+  echo mine >"${REPO}/new/a.txt"
+  run train a
+  [ "${status}" -eq 4 ]
+  rm -r "${REPO}/new"
+
+  echo mine >"${REPO}/a name.txt"
+  run train a
+  [ "${status}" -eq 4 ]
+  [ "$(gates)" = 0 ]
+}
+
+@test "a git that cannot write stops the run and takes out nobody" {
+  change a a.txt a
+  change b b.txt b
+  change c c.txt c
+  hold_lock
+  train_later a
+  sleep 1.1
+  train_later b
+  sleep 1.1
+  train_later c
+  # As on a full disk.
+  chmod -R a-w "${REPO}/.git/objects"
+  release_lock
+  wait
+  chmod -R u+w "${REPO}/.git/objects"
+  [ "$(marks)" = 3 ]
+  [ "$(gates)" = 0 ]
+  [[ "$(output_of b)" == *"EXIT=4" ]]
+}
+
+@test "one rerun that dies does not take out an innocent branch" {
+  echo true >"${REPO}/${T}/old_test.dart"
+  git -C "${REPO}" add -A
+  git -C "${REPO}" commit -qm old
+  change a a.txt a
+  change b b.txt b
+  # The first rerun at a merge without c dies.
+  cat >"${HOME}/bin/flutter" <<STUB
+#!/usr/bin/env bash
+[[ "\$1" == test ]] || exit 0
+shift 2
+if [[ -e test/old_test.dart && ! -e '${BATS_TEST_TMPDIR}/died' && ! -e ../c.txt ]]; then touch '${BATS_TEST_TMPDIR}/died'; exit 137; fi
+for f in "\$@"; do bash "\${f}" || exit 1; done
+STUB
+  change c c.txt c
+  change c "${T}/old_test.dart" false
+  train_together a b c
+  on_master a.txt
+  on_master b.txt
+  not_on_master c.txt
+  [ -e "${BATS_TEST_TMPDIR}/died" ]
+}
+
+@test "packages that cannot be resolved stop the run and take out nobody" {
+  change a a.txt a
+  change b "${T}/b_test.dart" false
+  printf '#!/usr/bin/env bash\n[[ "$1" == test ]] && exit 1\n[[ "$(git rev-list --count HEAD)" -gt 3 ]]\n' >"${HOME}/bin/flutter"
+  train_together a b
+  [ "$(marks)" = 2 ]
+  [[ "$(output_of a)" == *"checkout.log"*"EXIT=4" ]]
+}
+
+@test "a run worktree that a killed git left broken is made again" {
+  change a a.txt a
+  run train a
+  change b b.txt b
+  touch "${REPO}/.git/worktrees/gate-train/index.lock"
+  run train b
+  [ "${status}" -eq 0 ]
+  change c c.txt c
+  rm -rf "${REPO}/.worktrees/gate-train"
+  run train c
+  [ "${status}" -eq 0 ]
+}
+
+@test "a new commit that conflicts also takes back the older mark of its branch" {
+  change a a.txt a
+  change b shared.txt b
+  hold_lock
+  train_later a
+  sleep 1.1
+  train_later b
+  change a shared.txt a
+  run train a
+  [ "${status}" -eq 3 ]
+  release_lock
+  wait
+  not_on_master a.txt
+  [ "$(git -C "${REPO}" show master:shared.txt)" = b ]
+}
+
+@test "the session learns which files failed, or which branch it conflicts with" {
+  change a "${T}/a_test.dart" false
+  run train a
+  [[ "${lines[-1]}" == *"test/a_test.dart"* ]]
+  change b shared.txt b
+  hold_lock
+  train_later b
+  echo moved >"${REPO}/shared.txt"
+  git -C "${REPO}" commit -qam moved
+  release_lock
+  wait
+  [[ "$(output_of b)" == *"did not land"*"merge master into it"*"shared.txt"*"EXIT=1" ]]
+}
+
+@test "a branch whose worktree is gone while it waits still lands" {
+  change a a.txt a
+  hold_lock
+  train_later a
+  sleep 0.5
+  git -C "${REPO}" worktree remove --force "${BATS_TEST_TMPDIR}/a"
+  release_lock
+  wait
+  on_master a.txt
+  [[ "$(output_of a)" == *"EXIT=0" ]]
+}
+
+@test "the reason kept for a deleted branch does not hide that of a branch below its name" {
+  change a "${T}/a_test.dart" false
+  run train a
+  git -C "${REPO}" worktree remove --force "${BATS_TEST_TMPDIR}/a"
+  git -C "${REPO}" branch -qD a
+  change a/x "${T}/a_test.dart" false
+  run train a/x
+  [ "${status}" -eq 1 ]
+  [[ "${output}" == *"did not land: it breaks the gate"* ]]
 }

@@ -17,10 +17,12 @@ set -euo pipefail
 # shellcheck source=tools/gate_lock.sh
 source "$(dirname "${BASH_SOURCE[0]}")/gate_lock.sh"
 
-# A ready mark is a ref <READY>/<UTC time>/<branch> on the commit to land. The
-# other two refs hold their reason as a blob.
+# A ready mark is a ref <READY>/<UTC time>/<branch> on the commit to land.
+# <OUT>/<branch>/reason and <STOP> hold their reason as a blob.
 readonly READY=refs/gate/ready OUT=refs/gate/out STOP=refs/gate/stop
 readonly EXIT_OUT=1 EXIT_USAGE=2 EXIT_CONFLICT=3 EXIT_STOPPED=4
+# What full_gate.sh --only exits with when it has no step of that name.
+readonly NO_SUCH_STEP=3
 readonly MAX_FLAKY_RUNS=2
 
 MAIN_DIR="" TRAIN_DIR="" LOG_DIR=""
@@ -54,6 +56,8 @@ main() {
   TRAIN_DIR="${MAIN_DIR}/.worktrees/gate-train"
 
   mark "${branch}" "${commit}" "${stamp}" || return
+  # The session may remove its own worktree while this process waits.
+  cd "${MAIN_DIR}"
   take_gate_lock "gate_train.sh for ${branch}"
   drive "${branch}" "${commit}" "${stamp}"
 }
@@ -87,22 +91,28 @@ mark() {
     [[ -n "${ref}" && "$(branch_of "${ref}")" != "${branch}" ]] && others+=("${ref}")
   done < <(ready_refs)
   build_chain "${others[@]}"
-  local tree
-  if ! tree="$(merge_tree "${CHAIN[-1]}" "${commit}")"; then
-    say "${branch} conflicts, so it is not marked as ready:"
-    name_conflicts "${commit}" "${others[@]}"
-    return "${EXIT_CONFLICT}"
-  fi
   for ref in $(mark_of "${branch}"); do
     git update-ref -d "${ref}"
   done
-  git update-ref -d "${OUT}/${branch}"
-  git update-ref "${READY}/${stamp}/${branch}" "${commit}"
+  local status=0
+  merge_tree "${CHAIN[-1]}" "${commit}" >/dev/null || status=$?
+  if [[ "${status}" -eq 1 ]]; then
+    say "${branch} conflicts, so no commit of it is marked as ready:"
+    describe_conflicts "${commit}" "${others[@]}" >&2
+    return "${EXIT_CONFLICT}"
+  fi
+  if [[ "${status}" -ne 0 ]] ||
+    ! git update-ref "${READY}/${stamp}/${branch}" "${commit}"; then
+    say "git failed, so ${branch} is not marked as ready"
+    return "${EXIT_STOPPED}"
+  fi
+  git update-ref -d "${OUT}/${branch}/reason"
   say "${branch} is ready at ${commit:0:9}"
 }
 
-# Prints what <commit> conflicts with: master, or each of the <ready refs>.
-name_conflicts() {
+# Prints what <commit> conflicts with, of master and the <ready refs>, and the
+# files.
+describe_conflicts() {
   local commit="$1" ref files found=false
   shift
   for ref in refs/heads/master "$@"; do
@@ -110,32 +120,37 @@ name_conflicts() {
     [[ -z "${files}" ]] && continue
     found=true
     if [[ "${ref}" == refs/heads/master ]]; then
-      say "merge master into it, then run this again. Files:"
+      echo "merge master into it, then run this again. Files:"
     else
-      say "merge $(git rev-parse --short "${ref}") of $(branch_of "${ref}") into it, then run this again. Files:"
+      echo "merge $(git rev-parse --short "${ref}") of $(branch_of "${ref}") into it, then run this again. Files:"
     fi
-    echo "${files}" >&2
+    echo "${files}"
   done
   if [[ "${found}" == false ]]; then
-    say "merge every ready branch into it, then run this again:"
+    echo "merge every ready branch into it, then run this again:"
     for ref in "$@"; do
-      say "  $(git rev-parse --short "${ref}") of $(branch_of "${ref}")"
+      echo "  $(git rev-parse --short "${ref}") of $(branch_of "${ref}")"
     done
   fi
 }
 
-# Removes the mark <ref> and keeps <reason> for its session.
+# Keeps <reason> for the session of the mark <ref>, then removes the mark.
 take_out() {
   say "$(branch_of "$1") leaves the run: $2"
-  write_reason "${OUT}/$(branch_of "$1")" "$2"
+  write_reason "${OUT}/$(branch_of "$1")/reason" "$2" || git_failed
   git update-ref -d "$1"
 }
 
 # --- The chain of merges ---
 
-# Prints the merge of <a> and <b> as a tree; fails on a conflict.
+# Prints the merge of <a> and <b> as a tree. Exits 1 on a conflict, and more when
+# git could not tell.
 merge_tree() {
-  git --attr-source="$1" merge-tree --write-tree --no-messages "$1" "$2" | head -1
+  local listing status=0
+  listing="$(git --attr-source="$1" merge-tree --write-tree --no-messages "$1" "$2")" || status=$?
+  [[ -n "${listing}" ]] || return 128
+  echo "${listing%%$'\n'*}"
+  return "${status}"
 }
 
 conflict_files() {
@@ -146,26 +161,41 @@ conflict_files() {
 
 is_ancestor() { git merge-base --is-ancestor "$1" "$2"; }
 
-# Merges the commit of each <ready ref> onto master, in memory.
+# Merges the commit of each <ready ref> onto master, in memory. Skips a mark its
+# session removed meanwhile.
 build_chain() {
-  CHAIN=("$(git rev-parse refs/heads/master)")
+  local ref commit tip tree status
+  tip="$(git rev-parse refs/heads/master)" || git_failed
+  CHAIN=("${tip}")
   CHAIN_REFS=("")
   CONTAINED=()
   CONFLICTED=()
-  local ref commit tip tree
   for ref in "$@"; do
-    commit="$(git rev-parse "${ref}")"
+    commit="$(git rev-parse -q --verify "${ref}")" || continue
     tip="${CHAIN[-1]}"
     if is_ancestor "${commit}" "${tip}"; then
       CONTAINED+=("${ref}")
-    elif tree="$(merge_tree "${tip}" "${commit}")"; then
-      CHAIN+=("$(git commit-tree "${tree}" -p "${tip}" -p "${commit}" \
-        -m "Merge branch '$(branch_of "${ref}")'")")
-      CHAIN_REFS+=("${ref}")
-    else
-      CONFLICTED+=("${ref}")
+      continue
     fi
+    status=0
+    tree="$(merge_tree "${tip}" "${commit}")" || status=$?
+    case "${status}" in
+      0)
+        commit="$(git commit-tree "${tree}" -p "${tip}" -p "${commit}" \
+          -m "Merge branch '$(branch_of "${ref}")'")" || git_failed
+        CHAIN+=("${commit}")
+        CHAIN_REFS+=("${ref}")
+        ;;
+      1) CONFLICTED+=("${ref}") ;;
+      *) git_failed ;;
+    esac
   done
+}
+
+# Ends the script when git itself fails, as on a full disk: what it would say of
+# a branch from there on is not true. Every mark stays.
+git_failed() {
+  stop_run "a git command failed; see the lines above" || exit
 }
 
 # --- The run ---
@@ -181,7 +211,7 @@ drive() {
       return 0
     fi
     if ! git rev-parse -q --verify "${READY}/${stamp}/${branch}" >/dev/null; then
-      say "${branch} did not land: $(git cat-file -p "${OUT}/${branch}" 2>/dev/null || echo 'its mark was removed')"
+      say "${branch} did not land: $(git cat-file -p "${OUT}/${branch}/reason" 2>/dev/null || echo 'its mark was removed')"
       return "${EXIT_OUT}"
     fi
     # A run that stopped while this one waited would stop here again.
@@ -200,7 +230,7 @@ run_train() {
   local ref status=0
   build_chain "$@"
   for ref in "${CONFLICTED[@]}"; do
-    take_out "${ref}" "it conflicts with master or a branch marked before it; merge those and run this again"
+    take_out "${ref}" "it conflicts: $(describe_conflicts "$(git rev-parse "${ref}")" "${CHAIN_REFS[@]:1}")"
   done
   if [[ ${#CHAIN[@]} -eq 1 ]]; then
     delete_marks "${CONTAINED[@]}"
@@ -211,10 +241,7 @@ run_train() {
   mkdir -p "${LOG_DIR}"
   say "one gate for $((${#CHAIN[@]} - 1)): $(for ref in "${CHAIN_REFS[@]:1}"; do echo -n "$(branch_of "${ref}") "; done)"
   say "log: ${LOG_DIR}/gate.log"
-  checkout_at "${CHAIN[-1]}" || {
-    stop_run "the run's worktree ${TRAIN_DIR} could not be prepared; see ${LOG_DIR}/checkout.log"
-    return
-  }
+  checkout_at "${CHAIN[-1]}"
   (cd "${TRAIN_DIR}" && tools/full_gate.sh --no-pub) >"${LOG_DIR}/gate.log" 2>&1 || status=$?
   if [[ "${status}" -eq 0 ]]; then
     land
@@ -231,23 +258,43 @@ check_main_checkout() {
   fi
   local blocked
   blocked="$(comm -12 \
-    <(git diff --name-only "${CHAIN[0]}" "${CHAIN[-1]}" | sort) \
-    <(git -C "${MAIN_DIR}" status --porcelain --no-renames | cut -c4- | sort))"
+    <(git diff --name-only --no-renames -z "${CHAIN[0]}" "${CHAIN[-1]}" | tr '\0' '\n' | sort) \
+    <(git -C "${MAIN_DIR}" status --porcelain --no-renames -uall -z | tr '\0' '\n' | cut -c4- | sort))"
   [[ -z "${blocked}" ]] && return 0
   stop_run "uncommitted changes in ${MAIN_DIR} are in the way of: ${blocked//$'\n'/, }"
 }
 
 # Puts the run's own worktree at <commit>, clean, with its packages resolved.
+# Ends the script when it cannot: that is no branch's fault.
 checkout_at() {
-  {
-    [[ -e "${TRAIN_DIR}/.git" ]] || git worktree add --detach "${TRAIN_DIR}" "$1"
-    git -C "${TRAIN_DIR}" checkout --force --detach "$1" &&
-      git -C "${TRAIN_DIR}" clean -fd &&
-      pub_get "${TRAIN_DIR}"
-  } >>"${LOG_DIR}/checkout.log" 2>&1
+  if ! reset_worktree "$1" >>"${LOG_DIR}/checkout.log" 2>&1; then
+    # A git that was killed leaves its lock behind. Only the process that holds
+    # the gate lock uses this worktree, so it can be made again.
+    remake_worktree "$1" >>"${LOG_DIR}/checkout.log" 2>&1 || checkout_failed
+  fi
+  pub_get "${TRAIN_DIR}"
 }
 
-pub_get() { (cd "$1" && { flutter pub get || flutter pub get --offline; }); }
+reset_worktree() {
+  [[ -e "${TRAIN_DIR}/.git" ]] &&
+    git -C "${TRAIN_DIR}" checkout --force --detach "$1" &&
+    git -C "${TRAIN_DIR}" clean -fd
+}
+
+remake_worktree() {
+  git worktree remove --force --force "${TRAIN_DIR}" || rm -rf "${TRAIN_DIR}"
+  git worktree prune
+  git worktree add --detach "${TRAIN_DIR}" "$1"
+}
+
+pub_get() {
+  (cd "$1" && { flutter pub get || flutter pub get --offline; }) \
+    >>"${LOG_DIR}/checkout.log" 2>&1 || checkout_failed
+}
+
+checkout_failed() {
+  stop_run "the run's worktree ${TRAIN_DIR} could not be prepared; see ${LOG_DIR}/checkout.log" || exit
+}
 
 # Fast-forwards local master to the gated chain, unless master moved meanwhile:
 # the next turn of the loop then gates the marks on the new master.
@@ -274,7 +321,7 @@ delete_marks() {
 # Keeps every mark, and tells each process that waits why the run stopped.
 stop_run() {
   say "stopped: $1"
-  write_reason "${STOP}" "$(date -u +%Y%m%dT%H%M%SZ)"$'\n'"$1"
+  write_reason "${STOP}" "$(date -u +%Y%m%dT%H%M%SZ)"$'\n'"$1" || true
   return "${EXIT_STOPPED}"
 }
 
@@ -284,31 +331,32 @@ stop_run() {
 # running only what failed on the merges of the chain. The next turn of the loop
 # gates the rest; elek skips each file that passed on the same inputs.
 blame() {
-  local checks=() left=() bad ref
+  local checks=() left=() bad ref failed
   mapfile -t checks < <(failed_checks "$1")
   if [[ ${#checks[@]} -eq 0 ]]; then
     stop_run "the gate failed outside its steps; see $1"
     return
   fi
-  say "red: $(printf '%s; ' "${checks[@]//$'\t'/ }")"
+  failed="$(printf '%s; ' "${checks[@]//$'\t'/ }")"
+  say "red: ${failed}"
 
   if check_at "${CHAIN[-1]}" "${checks[@]}"; then
-    FLAKY_RUNS=$((FLAKY_RUNS + 1))
-    if [[ "${FLAKY_RUNS}" -ge "${MAX_FLAKY_RUNS}" ]]; then
-      stop_run "the gate failed ${FLAKY_RUNS} times on what passes when run again; see $1"
-      return
-    fi
-    say "all of it passes when run again, so it is flaky; gating again"
-    return 0
+    gate_again "${failed}" "$1"
+    return
   fi
   while true; do
     first_bad "${checks[@]}"
     bad="${FIRST_BAD}"
     if [[ "${bad}" -eq 0 ]]; then
-      stop_run "it fails on master without any of the branches; see $1"
+      stop_run "it fails on master without any of the branches: ${failed}see $1"
       return
     fi
-    take_out_with_dependents "${CHAIN_REFS[bad]}" "it breaks the gate; see $1"
+    # One rerun that dies would accuse the wrong branch: ask both sides again.
+    if check_at "${CHAIN[bad]}" "${checks[@]}" || ! check_at "${CHAIN[bad - 1]}" "${checks[@]}"; then
+      gate_again "${failed}" "$1"
+      return
+    fi
+    take_out_with_dependents "${CHAIN_REFS[bad]}" "it breaks the gate: ${failed}see $1"
     left=()
     for ref in "${CHAIN_REFS[@]:1}" "${CONTAINED[@]}"; do
       git rev-parse -q --verify "${ref}" >/dev/null && left+=("${ref}")
@@ -319,6 +367,17 @@ blame() {
     [[ ${#CHAIN[@]} -eq 1 ]] && return 0
     check_at "${CHAIN[-1]}" "${checks[@]}" && return 0
   done
+}
+
+# Lets the loop gate the same marks again after <failed> gave two answers on the
+# same commit, or stops the run when that happened before.
+gate_again() {
+  FLAKY_RUNS=$((FLAKY_RUNS + 1))
+  if [[ "${FLAKY_RUNS}" -ge "${MAX_FLAKY_RUNS}" ]]; then
+    stop_run "the gate is flaky, ${FLAKY_RUNS} times now: $1see $2"
+    return
+  fi
+  say "flaky, since it both failed and passed on one commit; gating again"
 }
 
 # Prints a check for each failed step of <log>, its fields split by tabs:
@@ -335,12 +394,14 @@ failed_checks() {
       else if (step ~ /^elek / && generated) print "generated\t" dir
       else print "step\t" step
     }
-    /full_gate: start: / {
-      step = $0; sub(/.*full_gate: start: /, "", step)
+    # Only at the start of a line: bats prints the output of a failed test of
+    # full_gate.sh behind a "# ".
+    /^full_gate: start: / {
+      step = $0; sub(/^full_gate: start: /, "", step)
       files = ""; generated = 0; listed = 0; split("", seen)
       next
     }
-    /full_gate: done: / { if ($0 !~ /: exit 0, [0-9]+s$/) flush_step(); step = ""; next }
+    /^full_gate: done: / { if ($0 !~ /: exit 0, [0-9]+s$/) flush_step(); step = ""; next }
     /^elek: build_runner rewrote/ { generated = 1 }
     # The list of flutter test: up to five lines, each indented by two spaces.
     /Failing tests:/ { listed = 1; next }
@@ -366,32 +427,35 @@ first_bad() {
   FIRST_BAD="${bad}"
 }
 
-# Whether <commit> passes each <check>. A test file the commit does not have
-# yet passes there.
+# Whether <commit> passes each <check>. A test file or a step the commit does not
+# have yet passes there.
 check_at() {
-  local commit="$1" check
+  local commit="$1" check dir
   shift
   say "running what failed at ${commit:0:9}"
-  if ! checkout_at "${commit}"; then
-    stop_run "the run's worktree could not be prepared; see ${LOG_DIR}/checkout.log" || exit
-  fi
+  checkout_at "${commit}"
   for check in "$@"; do
+    # The catalog has packages of its own.
+    IFS=$'\t' read -r _ dir _ <<<"${check}"
+    [[ "${check}" == files* && -e "${TRAIN_DIR}/${dir}/pubspec.lock" ]] && pub_get "${TRAIN_DIR}/${dir}"
     run_check "${check}" >>"${LOG_DIR}/blame-${commit:0:9}.log" 2>&1 || return 1
   done
 }
 
 run_check() {
-  local fields=() file files=()
+  local fields=() file files=() status=0
   IFS=$'\t' read -r -a fields <<<"$1"
   case "${fields[0]}" in
-    step) (cd "${TRAIN_DIR}" && tools/full_gate.sh --no-pub --only "${fields[1]}") ;;
+    step)
+      (cd "${TRAIN_DIR}" && tools/full_gate.sh --no-pub --only "${fields[1]}") || status=$?
+      [[ "${status}" -eq 0 || "${status}" -eq "${NO_SUCH_STEP}" ]]
+      ;;
     generated) (cd "${TRAIN_DIR}" && tools/elek_gate.sh "${fields[1]}" --generated-only) ;;
     files)
       for file in "${fields[@]:2}"; do
         [[ -e "${TRAIN_DIR}/${fields[1]}/${file}" ]] && files+=("${file}")
       done
       [[ ${#files[@]} -eq 0 ]] && return 0
-      [[ -e "${TRAIN_DIR}/${fields[1]}/pubspec.lock" ]] && pub_get "${TRAIN_DIR}/${fields[1]}"
       (cd "${TRAIN_DIR}/${fields[1]}" && flutter test --no-pub "${files[@]}")
       ;;
   esac

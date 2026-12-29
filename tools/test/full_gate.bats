@@ -9,7 +9,7 @@ setup() {
   LOG="${BATS_TEST_TMPDIR}/steps.log"
   export LOG
   unset GATE_LOCK_HELD
-  stub lint_gate.sh 'echo "lint start" >>"${LOG}"; sleep "${LINT_SECONDS:-0}"; echo "lint end" >>"${LOG}"'
+  stub lint_gate.sh 'echo "lint start" >>"${LOG}"; while [ -e "${HOLD:-/none}" ]; do sleep 0.1; done; echo "lint end" >>"${LOG}"'
   stub elek_gate.sh 'echo "elek $*" >>"${LOG}"'
 }
 
@@ -22,10 +22,10 @@ gate() {
   "${REPO}/tools/full_gate.sh" "$@"
 }
 
-wait_for_log() {
+wait_for() {
   local i
-  for ((i = 0; i < 50; i++)); do
-    [ -e "${LOG}" ] && return 0
+  for ((i = 0; i < 100; i++)); do
+    [ -e "$1" ] && return 0
     sleep 0.1
   done
   return 1
@@ -37,26 +37,55 @@ wait_for_log() {
   [ "$(cat "${LOG}")" = "elek apps/widgetbook" ]
 }
 
-@test "--only with a name no step has exits 2 and runs nothing" {
+@test "--only with a name no step has exits 3 and runs nothing" {
   run gate --only "no such step"
-  [ "${status}" -eq 2 ]
+  [ "${status}" -eq 3 ]
   [ ! -e "${LOG}" ]
 }
 
-@test "a second gate waits until the first ends" {
-  LINT_SECONDS=2 gate --only "lint gate" 3>&- &
-  wait_for_log
-  run gate --only "elek widgetbook"
+@test "--only without a name exits 2" {
+  run gate --only
+  [ "${status}" -eq 2 ]
+}
+
+# Starts a gate that holds the lock until release_gate.
+hold_gate() {
+  touch "${BATS_TEST_TMPDIR}/hold"
+  HOLD="${BATS_TEST_TMPDIR}/hold" gate --only "lint gate" 3>&- &
+  wait_for "${LOG}"
+}
+
+release_gate() { rm "${BATS_TEST_TMPDIR}/hold"; }
+
+teardown() {
+  rm -f "${BATS_TEST_TMPDIR}/hold"
   wait
-  [ "${status}" -eq 0 ]
-  [[ "${output}" == *"waiting for the gate"* ]]
+}
+
+@test "a second gate waits until the first ends" {
+  hold_gate
+  local out="${BATS_TEST_TMPDIR}/second.out"
+  gate --only "elek widgetbook" >"${out}" 2>&1 3>&- &
+  for _ in {1..100}; do
+    grep -q "waiting for the gate" "${out}" 2>/dev/null && break
+    sleep 0.1
+  done
+  grep "waiting for the gate" "${out}"
+  release_gate
+  wait
   [ "$(sed -n 2,3p "${LOG}")" = $'lint end\nelek apps/widgetbook' ]
 }
 
 @test "a gate whose caller holds the lock does not wait for it" {
-  LINT_SECONDS=2 gate --only "lint gate" 3>&- &
-  wait_for_log
+  hold_gate
   GATE_LOCK_HELD=1 gate --only "elek widgetbook"
   [ "$(sed -n 2p "${LOG}")" = "elek apps/widgetbook" ]
-  wait
+}
+
+@test "the icons tool gets its packages before it is analyzed" {
+  mkdir -p "${REPO}/flutter_stratum_ui/tools/icons" "${HOME}/bin"
+  printf '#!/usr/bin/env bash\necho "dart $*" >>"${LOG}"\n' >"${HOME}/bin/dart"
+  chmod +x "${HOME}/bin/dart"
+  PATH="${HOME}/bin:${PATH}" gate --only "analyze icons tool"
+  [ "$(cat "${LOG}")" = $'dart pub get\ndart analyze' ]
 }
