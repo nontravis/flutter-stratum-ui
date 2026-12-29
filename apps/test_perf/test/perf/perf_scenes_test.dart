@@ -290,12 +290,20 @@ void main() {
       tester,
     ) async {
       final days = <DateTime>[];
+      var cardsSeen = 0;
+      // The card is internal to the package, so it is found by its name.
+      final card = find.byWidgetPredicate(
+        (widget) => widget.runtimeType.toString() == 'ChartCard',
+      );
       await tester.pumpWidget(
         perfHost(
           ChartReading(
             kit: const CurrentKit(),
             onHighlightChanged: (hit) {
-              if (hit?.date case final date?) days.add(date);
+              if (hit?.date case final date?) {
+                days.add(date);
+                if (card.evaluate().isNotEmpty) cardsSeen++;
+              }
             },
           ),
         ),
@@ -306,6 +314,8 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(days.length, greaterThanOrEqualTo(100));
+      // The first day is told before its card is built.
+      expect(cardsSeen, greaterThanOrEqualTo(days.length - 1));
       final turn = days.indexOf(days.reduce((a, b) => a.isAfter(b) ? a : b));
       final rising = days.sublist(0, turn + 1);
       final falling = days.sublist(turn);
