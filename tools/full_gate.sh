@@ -14,6 +14,9 @@
 # the failed steps at the end, and exits 1 when any failed, 2 on a bad option.
 set -euo pipefail
 
+# shellcheck source=tools/gate_lock.sh
+source "$(dirname "${BASH_SOURCE[0]}")/gate_lock.sh"
+
 readonly USAGE="usage: full_gate.sh [--no-pub] [--no-cache] [--only <step name>]"
 # Matches the annotation of a test file that runs only in a browser.
 readonly BROWSER_ONLY="^@TestOn\(['\"][^'\"]*(browser|chrome)"
@@ -22,22 +25,6 @@ FAILED=()
 # The one step to run, or empty for every step, and whether a step had its name.
 ONLY=""
 ONLY_FOUND=false
-
-# Holds the machine-wide gate lock until the last process of this gate ends.
-# lockf locks the open descriptor, which each child inherits: `lockf <file>
-# <command>` would free it as soon as lockf itself is killed.
-take_gate_lock() {
-  [[ -n "${GATE_LOCK_HELD:-}" ]] && return 0
-  command -v lockf >/dev/null || return 0
-  local lock="${HOME}/.cache/flutter_stratum_ui/gate.lock"
-  mkdir -p "$(dirname "${lock}")"
-  exec 9>>"${lock}"
-  if ! lockf -s -t 0 9; then
-    echo "full_gate: waiting for the gate that runs now" >&2
-    lockf -s 9
-  fi
-  export GATE_LOCK_HELD=1
-}
 
 # Runs <command...> in <dir> (relative to the repo root) as the step <name>;
 # reports its exit code and duration, and records a failure.
@@ -117,7 +104,7 @@ main() {
     esac
     shift
   done
-  take_gate_lock
+  take_gate_lock "full_gate.sh in ${PWD}"
 
   local script_dir root
   script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

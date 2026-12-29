@@ -5,7 +5,7 @@ setup() {
   REPO="${BATS_TEST_TMPDIR}/a repo"
   export HOME="${BATS_TEST_TMPDIR}/home"
   mkdir -p "${REPO}/tools" "${HOME}"
-  cp "${BATS_TEST_DIRNAME}/../full_gate.sh" "${REPO}/tools/"
+  cp "${BATS_TEST_DIRNAME}/../full_gate.sh" "${BATS_TEST_DIRNAME}/../gate_lock.sh" "${REPO}/tools/"
   LOG="${BATS_TEST_TMPDIR}/steps.log"
   export LOG
   unset GATE_LOCK_HELD
