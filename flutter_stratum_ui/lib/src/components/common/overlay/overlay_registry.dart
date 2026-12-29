@@ -71,6 +71,9 @@ class OverlayRegistry {
   static final OverlayRegistry instance = OverlayRegistry();
 
   final List<OverlayParticipant> _open = [];
+
+  /// The overlays hidden with their control, which show again with it.
+  final Set<OverlayParticipant> _hidden = {};
   final Set<WaitingTooltip> _waiting = {};
   final Map<ModalRoute<Object?>, RouteBack> _backs = {};
   int _skipHolds = 0;
@@ -103,9 +106,12 @@ class OverlayRegistry {
   /// tooltips and every popover and menu it does not sit inside. While a route
   /// covers an overlay that [OverlayParticipant.staysOpenUnderRoute], an
   /// overlay opened above that route leaves it open.
+  ///
+  /// A hidden overlay it would replace closes too, and so stays away.
   void opened(OverlayParticipant overlay) {
     _open.remove(overlay);
-    for (final other in List.of(_open)) {
+    _hidden.remove(overlay);
+    for (final other in [..._open, ..._hidden]) {
       if (_replaces(overlay, other)) other.dismiss();
     }
     if (overlay.kind != OverlayKind.tooltip) {
@@ -184,9 +190,16 @@ class OverlayRegistry {
     }
   }
 
+  /// Records that [overlay] hid with its control, until [opened] or [closed].
+  void hid(OverlayParticipant overlay) {
+    closed(overlay);
+    _hidden.add(overlay);
+  }
+
   /// Forgets [overlay] once it is closed or gone.
   void closed(OverlayParticipant overlay) {
     _open.remove(overlay);
+    _hidden.remove(overlay);
     if (_open.isEmpty && !_isEscapeHeld) _stopListeningForKeys();
   }
 

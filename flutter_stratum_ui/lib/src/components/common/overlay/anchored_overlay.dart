@@ -209,15 +209,16 @@ class _AnchoredOverlayState extends State<AnchoredOverlay>
   bool get _isShownElsewhere => widget.isShownElsewhere?.call() ?? false;
 
   void _sync() {
+    final registry = OverlayRegistry.instance;
+    final isHidden = widget.controller.isOpen && !_isHostShown;
     final isOpen = widget.controller.isOpen && _isHostShown;
+    // Also where nothing shows yet, as one that closes while it is hidden.
+    if (!isOpen) isHidden ? registry.hid(this) : registry.closed(this);
     if (isOpen == _isOpen.value || (isOpen && _isShownElsewhere)) return;
     _isOpen.value = isOpen;
-    if (isOpen) {
-      if (!_portal.isShowing) _portal.show();
-      OverlayRegistry.instance.opened(this);
-    } else {
-      OverlayRegistry.instance.closed(this);
-    }
+    if (!isOpen) return;
+    if (!_portal.isShowing) _portal.show();
+    registry.opened(this);
   }
 
   void _hideWhenGone() {
