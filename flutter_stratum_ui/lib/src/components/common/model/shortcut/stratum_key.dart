@@ -153,17 +153,12 @@ sealed class StratumKey with _$StratumKey {
         _CharacterKey(:final character) => character,
       };
 
-  /// The symbol a cap draws as an icon in place of text: a modifier's, or an
-  /// arrow, return, or backspace character. Null with a label, and for every
-  /// other character.
+  /// The symbol a cap draws as an icon in place of text: a modifier, arrow,
+  /// return, or backspace symbol. Null for every other text.
   @internal
   String? iconSymbol() {
-    if (label != null) return null;
-    return switch (this) {
-      _CharacterKey(:final character) =>
-        _iconCharacters.contains(character) ? character : null,
-      _ => glyph(),
-    };
+    final text = glyph();
+    return _iconSymbols.contains(text) ? text : null;
   }
 
   /// A large cap's word: the label exactly as given, else the built-in
@@ -273,8 +268,8 @@ String? _decodePart(String part) {
 /// inside a part.
 const _codeSeparator = ':';
 
-/// The characters a cap draws as an icon.
-const _iconCharacters = {'↑', '↓', '←', '→', '↵', '⌫'};
+/// The texts a cap draws as an icon, since the default mono font has none.
+const _iconSymbols = {'⌘', '⇧', '⌥', '⌃', '↑', '↓', '←', '→', '↵', '⌫'};
 
 final _symbol = RegExp(r'^[\p{P}\p{S}]$', unicode: true);
 

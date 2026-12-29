@@ -313,12 +313,24 @@ void main() {
       ('Return', StratumKey.character('Return'), 'Return'),
       ('Enter', StratumKey.character('Enter'), 'Enter'),
       ('a letter', StratumKey.character('K'), 'K'),
-      ('a command sign typed as a character', StratumKey.character('⌘'), '⌘'),
     ]) {
       testWidgets('$name stays text', (tester) async {
         await tester.pumpWidget(themedHost(StratumShortcut(keyboardKey: key)));
 
         expect(find.text(text), findsOneWidget);
+      });
+    }
+  });
+
+  group('a symbol given as text', () {
+    for (final (name, key) in const [
+      ('typed as a character', StratumKey.character('⌘')),
+      ('given as a label', StratumKey.control(label: '⌘')),
+    ]) {
+      testWidgets('$name draws the icon', (tester) async {
+        await tester.pumpWidget(themedHost(StratumShortcut(keyboardKey: key)));
+
+        _expectNoSymbolText();
       });
     }
   });
