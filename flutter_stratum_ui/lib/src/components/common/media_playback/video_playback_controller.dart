@@ -14,6 +14,7 @@ abstract class VideoPlaybackController extends MediaPlaybackController {
   /// before the value that reports the clip ready, since it tells no listener.
   Size? get pictureSize;
 
-  /// Builds the moving picture, which fills the box it is given.
+  /// Builds the moving picture, which fills the box it is given. The view gets
+  /// no pointer: the player takes every press on the picture.
   Widget buildView(BuildContext context);
 }

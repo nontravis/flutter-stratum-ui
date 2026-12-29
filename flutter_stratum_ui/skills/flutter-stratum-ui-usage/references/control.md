@@ -3341,7 +3341,7 @@ void initState() {
   `AudioFileController` for a source and opens no engine until a play. Pass it as `playbackFactory` of
   `showMediaViewer`.
 - **`VideoPlaybackController`** — a `MediaPlaybackController` with a picture: `pictureSize`, null until it is known, and
-  `buildView(context)`, the moving picture.
+  `buildView(context)`, the moving picture. The view gets no pointer: the player takes every press on the picture.
 - **`MediaSource`** — what to play: `MediaSource.network(uri, headers: {...}, isLive: false)`, `.file(path)`,
   `.asset(name, package: ...)`, or `.bytes(bytes, mimeType: ...)`. Set `isLive: true` for a web address that is a live
   stream: a player then shows no past time and no length, its scrubber is an empty rail that takes no input, the video
