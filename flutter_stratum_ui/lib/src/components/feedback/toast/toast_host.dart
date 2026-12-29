@@ -787,6 +787,7 @@ class StratumToastHostState extends State<StratumToastHost> {
     late final _OpenNotice notice;
     final item = toastification.showCustom(
       context: context,
+      overlayState: _ownOverlay(),
       alignment: alignment,
       autoCloseDuration: _closeTimeOf(context, request),
       // A float notice's own item draws nothing, so its list motion moves
@@ -839,6 +840,31 @@ class StratumToastHostState extends State<StratumToastHost> {
     );
   }
 
+  /// The overlay of the navigator this host wraps, so a notice sits under the
+  /// host and reads the page areas and the theme the host provides.
+  ///
+  /// With null, `toastification` takes the nearest overlay above the host when
+  /// there is one, as for a host inside a page; right only for a host with no
+  /// navigator of its own, or one under another host.
+  OverlayState? _ownOverlay() {
+    if (context.findAncestorWidgetOfExactType<ToastificationWrapper>() !=
+        null) {
+      return null;
+    }
+    NavigatorState? navigator;
+    void visit(Element element) {
+      if (navigator != null) return;
+      if (element case StatefulElement(:final NavigatorState state)) {
+        navigator = state;
+      } else {
+        element.visitChildElements(visit);
+      }
+    }
+
+    context.visitChildElements(visit);
+    return navigator?.overlay;
+  }
+
   /// Adds no motion and no layer: the corner runs every float motion.
   static Widget _asIs(
     BuildContext _,
@@ -857,6 +883,7 @@ class StratumToastHostState extends State<StratumToastHost> {
     final stack = _stackAt(alignment);
     _corners[alignment] = toastification.showCustom(
       context: context,
+      overlayState: _ownOverlay(),
       alignment: alignment,
       // Lands whole at once: the corner runs every enter itself.
       animationDuration: Duration.zero,

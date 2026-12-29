@@ -979,6 +979,47 @@ void main() {
     expect(tester.getRect(_fill('Wide')).width, greaterThan(narrowWidth));
   });
 
+  testWidgets('a host inside a page rests a notice above the footer of the '
+      'page it wraps', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (_, child) => StratumThemeApplication(
+          themes: StratumThemeSet(light: fakeTheme),
+          themeMode: ThemeMode.light,
+          child: child!,
+        ),
+        home: StratumToastHost(
+          child: Navigator(
+            onDidRemovePage: (_) {},
+            pages: const [
+              MaterialPage<void>(
+                child: PageLayout(
+                  body: Text('body'),
+                  footer: SizedBox(height: 100, child: Text('footer')),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    tester
+        .element(find.text('body'))
+        .showToast(
+          message: 'Saved',
+          placement: const StratumToastPlacement.float(
+            StratumToastCorner.bottomCenter,
+          ),
+        );
+    await tester.pumpAndSettle();
+
+    final footerTop =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio - 100;
+    expect(tester.getRect(toastSurface('Saved')).bottom, lessThan(footerTop));
+  });
+
   testWidgets('a nested host dispose does not freeze the outer host', (
     tester,
   ) async {
