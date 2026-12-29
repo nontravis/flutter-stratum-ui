@@ -51,11 +51,8 @@ const double _textInset = 6;
 /// How far from the top the fade behind a name on a page starts.
 const double _pageFadeTop = 48;
 
-/// The name's space over a picture, whose fade starts above the text.
-const EdgeInsets _overlayNamePadding = EdgeInsets.fromLTRB(6, 10, 6, 4);
-
-/// The name's space over a file or text page, whose fade has its own height.
-const EdgeInsets _pageNamePadding = EdgeInsets.fromLTRB(6, 0, 6, 4);
+/// The space above the name over a picture, whose fade starts above the text.
+const double _overlayNameTop = 10;
 
 /// The space around the loading bar, from the left, right, and bottom.
 const double _barInset = 10;
@@ -439,6 +436,13 @@ class MediaPreviewSurface extends StatelessWidget {
     );
   }
 
+  /// The space around the name. Over a file or text page the fade has its own
+  /// height, so the name needs none above it.
+  EdgeInsets _namePadding(StratumTheme theme, {double top = 0}) {
+    final side = theme.space.xs3;
+    return EdgeInsets.fromLTRB(side, top, side, side);
+  }
+
   /// Whether [name] leaves the glyph its smallest side above it in [box].
   bool _leavesGlyphRoom(
     BuildContext context,
@@ -454,7 +458,7 @@ class MediaPreviewSurface extends StatelessWidget {
           maxWidth: double.infinity,
           maxLines: 1,
         ) +
-        _overlayNamePadding.vertical;
+        _namePadding(StratumTheme.of(context), top: _overlayNameTop).vertical;
     return box.height - nameHeight >= math.min(_minGlyphSize, box.shortestSide);
   }
 
@@ -491,7 +495,7 @@ class MediaPreviewSurface extends StatelessWidget {
           LayoutId(
             id: _FailedPart.name,
             child: Padding(
-              padding: _overlayNamePadding,
+              padding: _namePadding(theme, top: _overlayNameTop),
               child: Center(
                 heightFactor: 1,
                 child: MiddleEllipsisText(name, style: nameStyle),
@@ -632,7 +636,7 @@ class MediaPreviewSurface extends StatelessWidget {
         colors: _isLightAudio(context, theme)
             ? _pageFadeColors(theme)
             : [black.p0, black.p25, black.p50, black.p60],
-        padding: _overlayNamePadding,
+        padding: _namePadding(theme, top: _overlayNameTop),
         child: child,
       ),
     );
@@ -653,7 +657,7 @@ class MediaPreviewSurface extends StatelessWidget {
         right: 0,
         bottom: 0,
         child: Padding(
-          padding: _overlayNamePadding,
+          padding: _namePadding(theme, top: _overlayNameTop),
           child: Center(heightFactor: 1, child: label),
         ),
       );
@@ -670,7 +674,7 @@ class MediaPreviewSurface extends StatelessWidget {
             ),
             child: _fade(
               colors: _pageFadeColors(theme),
-              padding: _pageNamePadding,
+              padding: _namePadding(theme),
               child: label,
             ),
           ),

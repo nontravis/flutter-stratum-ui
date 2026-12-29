@@ -275,10 +275,10 @@ void main() {
     expect(ratios['cannot preview'], closeTo(1.83, 0.05));
     // figma look: text.default.primary-on-color on transparent.black fade
     // over a white picture
-    expect(ratios['image over white'], closeTo(1.83, 0.05));
-    expect(ratios['video over white'], closeTo(1.83, 0.05));
+    expect(ratios['image over white'], closeTo(1.76, 0.05));
+    expect(ratios['video over white'], closeTo(1.76, 0.05));
     // figma look: text.default.primary-on-color on transparent.black fade
-    expect(ratios['audio'], closeTo(1.93, 0.05));
+    expect(ratios['audio'], closeTo(1.85, 0.05));
     // figma look: text.default.secondary on transparent.100
     expect(ratios['file'], closeTo(3.98, 0.05));
     expect(ratios['text'], closeTo(3.98, 0.05));
@@ -325,7 +325,7 @@ void main() {
     for (final theme in ['light', 'dark', 'light high', 'dark high']) {
       for (final kind in ['image', 'video']) {
         final key = '$theme $kind over white';
-        expect(measured[key], closeTo(1.83, 0.05), reason: key);
+        expect(measured[key], closeTo(1.76, 0.05), reason: key);
       }
     }
     // figma look: text.default.tertiary on background.default.surface-light

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The file name of `StratumMediaPreview` sits 6 px above the bottom of the preview, up from 4 px.
 - Fixed: under high contrast in a light theme, `StratumMediaPreview` draws an audio file's name dark on a light fade,
   where white text was hard to read.
 - Breaking: `StratumLineChart` draws its change marker only with `showDiff: true`; `compareValue` alone now shows
