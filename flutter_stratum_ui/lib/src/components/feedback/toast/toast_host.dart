@@ -320,6 +320,9 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// notice's node holds it.
   final Map<ToastificationItem, FocusNode> _noticeTrackingNodes = {};
 
+  /// Where the overlay of the notices lies in the window.
+  final _OverlayPlaceNotifier _overlayPlace = _OverlayPlaceNotifier();
+
   /// The shortcut's bound action, created once so its enabled check reads
   /// live state from this host.
   late final _FocusNewestNoticeAction _focusNewestNoticeAction =
@@ -416,6 +419,7 @@ class StratumToastHostState extends State<StratumToastHost> {
     }
     _dropUnclosedItems();
     _endQueued();
+    _overlayPlace.dispose();
     _liveHosts.remove(this);
     if (_liveHosts.isEmpty) {
       // WORKAROUND: toastification keeps process-wide managers keyed by
@@ -1180,21 +1184,24 @@ class StratumToastHostState extends State<StratumToastHost> {
           _FocusNewestNoticeIntent: _focusNewestNoticeAction,
         },
         child: PageAreasRegistry(
-          child: ToastificationConfigProvider(
-            config: _floatConfig,
-            child: Builder(
-              key: _floatKey,
-              builder: (floatContext) => _StratumToastHostScope(
-                host: this,
-                child: ToastificationConfigProvider(
-                  config: _solidConfig,
-                  child: Builder(
-                    key: _solidKey,
-                    builder: (solidContext) => ToastLiveRegion(
-                      key: _liveRegionKey,
-                      child: _wrapWhenNoWrapperAbove(
-                        solidContext,
-                        widget.child,
+          child: _OverlayPlaceScope(
+            notifier: _overlayPlace,
+            child: ToastificationConfigProvider(
+              config: _floatConfig,
+              child: Builder(
+                key: _floatKey,
+                builder: (floatContext) => _StratumToastHostScope(
+                  host: this,
+                  child: ToastificationConfigProvider(
+                    config: _solidConfig,
+                    child: Builder(
+                      key: _solidKey,
+                      builder: (solidContext) => ToastLiveRegion(
+                        key: _liveRegionKey,
+                        child: _wrapWhenNoWrapperAbove(
+                          solidContext,
+                          widget.child,
+                        ),
                       ),
                     ),
                   ),
@@ -1265,6 +1272,7 @@ class StratumToastHostState extends State<StratumToastHost> {
     BuildContext context,
     AlignmentGeometry alignment,
   ) {
+    _OverlayPlaceNotifier.watchFrom(context);
     final viewPadding = MediaQuery.viewPaddingOf(context);
     final frame = _FloatFrame.of(
       context,
@@ -1287,27 +1295,14 @@ class StratumToastHostState extends State<StratumToastHost> {
     BuildContext context,
     AlignmentGeometry alignment,
   ) {
+    _OverlayPlaceNotifier.watchFrom(context);
     final y = alignment.resolve(Directionality.of(context)).y;
     final viewPadding = MediaQuery.viewPaddingOf(context);
     if (y < 0) return EdgeInsets.only(top: -viewPadding.top);
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    final bar = _barHeight(_currentNestOf(context), MediaQuery.sizeOf(context));
+    final box = _ToastBox.of(context);
     return EdgeInsets.only(
-      bottom: math.max(keyboard, bar) - viewPadding.bottom,
+      bottom: math.max(box.keyboard, box.bar) - viewPadding.bottom,
     );
-  }
-
-  /// How far the highest `footer` or floating `bottom` top of the pages in
-  /// [nest] sits above the screen bottom, the `bottom`'s gap under it
-  /// included; zero with none.
-  static double _barHeight(List<PageAreas> nest, Size size) {
-    var bar = 0.0;
-    for (final areas in nest) {
-      for (final top in [areas.footerTop, areas.bottomTop].nonNulls) {
-        bar = math.max(bar, size.height - top);
-      }
-    }
-    return bar;
   }
 
   /// The areas of the innermost registered page on the current route;
@@ -1362,9 +1357,10 @@ final class _FloatFrame {
   });
 
   /// [alignment]'s frame, read from [context]: the theme's notice width
-  /// and `space.lg` float margin, the window, the keyboard, and the
-  /// innermost registered page; [viewPadding] the window's system insets,
-  /// which a context inside `toastification`'s list no longer holds.
+  /// and `space.lg` float margin, the box the app is laid out in, the
+  /// keyboard, and the innermost registered page; [viewPadding] the window's
+  /// system insets, which a context inside `toastification`'s list no longer
+  /// holds.
   ///
   /// The notice keeps inside the safe area, narrowed to the page body on a
   /// desktop page, `space.lg` in from each side, at most the notice
@@ -1380,10 +1376,10 @@ final class _FloatFrame {
   }) {
     final theme = context.theme;
     final lg = theme.space.lg;
-    final size = MediaQuery.sizeOf(context);
-    final areas = StratumToastHostState._currentAreasOf(context);
+    final box = _ToastBox.of(context);
+    final size = box.size;
     final desktop = _narrowsToPageBody.resolve(WindowSize.fromSize(size));
-    final body = desktop ? areas?.body : null;
+    final body = desktop ? box.body : null;
     final from = math.max(viewPadding.left, body?.left ?? 0) + lg;
     final to =
         math.min(size.width - viewPadding.right, body?.right ?? size.width) -
@@ -1398,14 +1394,7 @@ final class _FloatFrame {
       _ => (from + to - width) / 2,
     });
     final atTop = alignment.y < 0;
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    final below = math.max(
-      math.max(viewPadding.bottom, keyboard),
-      StratumToastHostState._barHeight(
-        StratumToastHostState._currentNestOf(context),
-        size,
-      ),
-    );
+    final below = math.max(math.max(viewPadding.bottom, box.keyboard), box.bar);
     return _FloatFrame(
       left: left,
       right: math.max(0.0, size.width - left - width),
@@ -1463,8 +1452,168 @@ final class _FloatFrame {
 }
 
 /// Whether a float notice narrows to the registered page's body instead
-/// of spanning the window: only on a desktop page.
+/// of spanning the app's box: only on a desktop page.
 const Responsive<bool> _narrowsToPageBody = Responsive(false, desktop: true);
+
+/// The box the notices are laid out in, that of their overlay, and what lies
+/// in it, all from its own top left corner.
+final class _ToastBox {
+  const new({
+    required this.size,
+    required this.keyboard,
+    required this.body,
+    required this.bar,
+  });
+
+  /// Reads [context] inside the overlay. The page areas and the keyboard come
+  /// in window coordinates and turn into the box's here alone; with no
+  /// [_OverlayPlaceScope] above, the box is the window.
+  factory of(BuildContext context) {
+    final window = MediaQuery.sizeOf(context);
+    final place =
+        context
+            .dependOnInheritedWidgetOfExactType<_OverlayPlaceScope>()
+            ?.notifier
+            ?.value ??
+        _OverlayPlace.wholeWindow();
+    final size = place.sizeIn(window);
+    var bar = 0.0;
+    for (final areas in StratumToastHostState._currentNestOf(context)) {
+      for (final top in [areas.footerTop, areas.bottomTop].nonNulls) {
+        bar = math.max(bar, size.height - place.heightOf(top));
+      }
+    }
+    final body = StratumToastHostState._currentAreasOf(context)?.body;
+    final inset = MediaQuery.viewInsetsOf(context).bottom;
+    return _ToastBox(
+      size: size,
+      keyboard: inset == 0
+          ? 0
+          : math.max(0.0, size.height - place.heightOf(window.height - inset)),
+      // A page reports its body's corner in the window, its size unscaled.
+      body: body == null ? null : place.toOverlay(body.topLeft) & body.size,
+      bar: bar,
+    );
+  }
+
+  final Size size;
+
+  /// How far the keyboard covers the box from its bottom.
+  final double keyboard;
+
+  /// The current page's body; null with no page.
+  final Rect? body;
+
+  /// How far the highest `footer` or floating `bottom` top of the pages on
+  /// stage sits above the box's bottom, the `bottom`'s gap under it included;
+  /// zero with none.
+  final double bar;
+}
+
+/// Where the overlay of the notices lies in the window.
+@immutable
+final class _OverlayPlace {
+  const new({required this.fromWindow, required this.shortfall});
+
+  /// An overlay that fills the window, unscaled.
+  factory wholeWindow() =>
+      _OverlayPlace(fromWindow: Matrix4.identity(), shortfall: Offset.zero);
+
+  /// Turns window coordinates into the overlay's.
+  final Matrix4 fromWindow;
+
+  /// How much narrower and shorter than the window the overlay is, so a box
+  /// that follows the window follows a resize in the same frame.
+  final Offset shortfall;
+
+  Size sizeIn(Size window) =>
+      Size(window.width - shortfall.dx, window.height - shortfall.dy);
+
+  Offset toOverlay(Offset inWindow) =>
+      MatrixUtils.transformPoint(fromWindow, inWindow);
+
+  /// The overlay's own height at the window's [y].
+  double heightOf(double y) => toOverlay(Offset(0, y)).dy;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _OverlayPlace &&
+      other.fromWindow == fromWindow &&
+      other.shortfall == shortfall;
+
+  @override
+  int get hashCode => Object.hash(fromWindow, shortfall);
+}
+
+/// The [_OverlayPlace] of the notices, the whole window until the first
+/// report.
+class _OverlayPlaceNotifier extends ValueNotifier<_OverlayPlace> {
+  new() : super(_OverlayPlace.wholeWindow());
+
+  OverlayState? _overlay;
+  PageAreasController? _pages;
+  bool _isScheduled = false;
+  bool _isDisposed = false;
+
+  /// Follows the overlay above [context], one of its entries, under the
+  /// nearest [_OverlayPlaceScope].
+  static void watchFrom(BuildContext context) {
+    final place = context
+        .getInheritedWidgetOfExactType<_OverlayPlaceScope>()
+        ?.notifier;
+    if (place == null) return;
+    place
+      .._overlay = Overlay.maybeOf(context)
+      .._pages = PageAreasRegistry.controllerOf(context)
+      .._schedule();
+  }
+
+  /// Reports after the next frame, and every one after it. It asks for no
+  /// frame: a box that moved or resized has drawn one.
+  void _schedule() {
+    if (_isScheduled || _isDisposed) return;
+    _isScheduled = true;
+    SchedulerBinding.instance.addPostFrameCallback(_report);
+  }
+
+  void _report(Duration _) {
+    _isScheduled = false;
+    final overlay = _overlay;
+    if (_isDisposed || overlay == null || !overlay.mounted) return;
+    final box = overlay.context.findRenderObject();
+    if (box is RenderBox && box.attached && box.hasSize) {
+      final toWindow = box.getTransformTo(null);
+      _pages?.overlayRect.value = MatrixUtils.transformRect(
+        toWindow,
+        Offset.zero & box.size,
+      );
+      final fromWindow = Matrix4.tryInvert(toWindow);
+      // A box scaled to nothing has no place to read.
+      if (fromWindow != null) {
+        final window = MediaQuery.sizeOf(overlay.context);
+        value = _OverlayPlace(
+          fromWindow: fromWindow,
+          shortfall: Offset(
+            window.width - box.size.width,
+            window.height - box.size.height,
+          ),
+        );
+      }
+    }
+    _schedule();
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
+  }
+}
+
+/// Publishes the overlay's place to the margins inside it.
+class _OverlayPlaceScope extends InheritedNotifier<_OverlayPlaceNotifier> {
+  const new({required super.notifier, required super.child});
+}
 
 /// Publishes the host state to `context.showToast` callers.
 class _StratumToastHostScope extends InheritedWidget {

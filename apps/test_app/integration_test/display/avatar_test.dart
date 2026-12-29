@@ -44,28 +44,32 @@ void main() {
   testWidgets('a tap at the edge inside a tiny pressable avatar presses it, '
       'and a tap 2 px outside its box does not', (tester) async {
     await _openFixture(tester);
-    final box = tester.getRect(_tinyAvatar);
-    expect(box.size, const Size.square(16));
+    expect(tester.getSize(_tinyAvatar), const Size.square(16));
 
-    for (final at in [
-      Offset(box.left + 1, box.center.dy),
-      Offset(box.right - 1, box.center.dy),
-      Offset(box.center.dx, box.top + 1),
-      Offset(box.center.dx, box.bottom - 1),
-    ]) {
-      await tester.tapAt(at);
+    // Each press changes the count line's width, which moves the avatar, so
+    // every tap is aimed from the box as it is now.
+    Future<void> tapBeside(Offset Function(Rect box) at) async {
+      await tester.tapAt(at(tester.getRect(_tinyAvatar)));
       await tester.pump();
+    }
+
+    for (final at in <Offset Function(Rect)>[
+      (box) => Offset(box.left + 1, box.center.dy),
+      (box) => Offset(box.right - 1, box.center.dy),
+      (box) => Offset(box.center.dx, box.top + 1),
+      (box) => Offset(box.center.dx, box.bottom - 1),
+    ]) {
+      await tapBeside(at);
     }
     expect(find.text('Presses: 4'), findsOneWidget);
 
-    for (final at in [
-      Offset(box.left - 2, box.center.dy),
-      Offset(box.right + 2, box.center.dy),
-      Offset(box.center.dx, box.top - 2),
-      Offset(box.center.dx, box.bottom + 2),
+    for (final at in <Offset Function(Rect)>[
+      (box) => Offset(box.left - 2, box.center.dy),
+      (box) => Offset(box.right + 2, box.center.dy),
+      (box) => Offset(box.center.dx, box.top - 2),
+      (box) => Offset(box.center.dx, box.bottom + 2),
     ]) {
-      await tester.tapAt(at);
-      await tester.pump();
+      await tapBeside(at);
     }
     expect(find.text('Presses: 4'), findsOneWidget);
     expect(tester.takeException(), isNull);

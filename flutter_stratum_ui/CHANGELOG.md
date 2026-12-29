@@ -79,6 +79,10 @@
 - In a `MediaPlate`, a link takes the plate's black or white in place of the link color, with a whole underline that
   draws twice as thick on hover and press. An app's own link color still wins. `LinkifiedText` running text takes
   the plate's color too.
+- Fixed: a toast in an app that does not fill its window, as in a side panel or a phone preview, takes its width and
+  its place from the box it lies in, so it clears the page footer and centers in the page body there, where it could
+  show 0 px wide or cover the footer. It also clears the footer of a page under a nested `StratumToastHost`, and a
+  change of its content in an empty box throws nothing.
 - Breaking: `StratumLineChart` draws its change marker only with `showDiff: true`; `compareValue` alone now shows
   nothing, so add `showDiff: true` to keep a marker. The arrow is no longer 54 px: it runs from the level of the start
   value (`compareValue`, or the first point of the first series) to the level of the last value, so its length is the
