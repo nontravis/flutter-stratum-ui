@@ -26,6 +26,7 @@ import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_le
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_parts.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_tooltip.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/track_drag_scope.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/track_handle_scope.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -59,7 +60,8 @@ void Function(double? start, double end)? sliderReportOf(
 /// the [scale] draws at the nearer end, and every value on an unusable scale
 /// at the minimum. A [start] above [end] draws the lower of the two as the
 /// start. A new value or scale glides the handles there over the theme's
-/// `fast` level, and jumps when motion is reduced.
+/// `fast` level, and jumps when motion is reduced or a [TrackHandleScope] says
+/// so.
 ///
 /// While [onChanged] is set, the [scale] is usable, and nothing above disables
 /// it, the whole track takes a tap and a drag along the [axis], also in the
@@ -294,6 +296,9 @@ class _SliderTrackState extends State<SliderTrack>
   late SliderFractions _to;
   AnimationStyle _motion = AnimationStyle.noAnimation;
 
+  /// Whether a new value glides; see [TrackHandleScope.glides].
+  bool _glides = true;
+
   /// The spoken text of each value asked for since the widget or what it
   /// depends on last changed, so a glide words no value twice.
   final Map<double, String> _spoken = {};
@@ -362,7 +367,8 @@ class _SliderTrackState extends State<SliderTrack>
     _motion = context.reducesMotion
         ? AnimationStyle.noAnimation
         : context.theme.animation.fast;
-    if (durationOf(_motion) == Duration.zero) _glide.value = 1;
+    _glides = TrackHandleScope.maybeOf(context)?.glides ?? true;
+    if (!_glides || durationOf(_motion) == Duration.zero) _glide.value = 1;
     // The pointer block above hides the release and the exit.
     if (StratumDisabledScope.of(context)) _dropPointer();
   }
@@ -387,8 +393,8 @@ class _SliderTrackState extends State<SliderTrack>
     _from = _shown();
     _to = target;
     // A dragged handle stays under the pointer.
-    final follows = _drag != null || justLifted;
-    final duration = follows ? Duration.zero : durationOf(_motion);
+    final jumps = !_glides || _drag != null || justLifted;
+    final duration = jumps ? Duration.zero : durationOf(_motion);
     if (changesForm || duration == Duration.zero) {
       _from = target;
       _glide.value = 1;

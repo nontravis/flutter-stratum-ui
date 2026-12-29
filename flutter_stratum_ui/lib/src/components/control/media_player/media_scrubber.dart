@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stra
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_track_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_time_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_value_part.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/track_handle_scope.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/track_horizontal.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:meta/meta.dart';
@@ -44,10 +45,10 @@ final class _SeekState {
 }
 
 /// The seek track of a media player. A drag shows its time and seeks once, at
-/// the lift. It takes no input after a failure, with no length, or once the
-/// controller is disposed of, and each of these drops a drag, as a swapped
-/// controller does. On a live stream it is an empty rail that a screen reader
-/// does not meet.
+/// the lift, and the handle never glides to a new time. It takes no input after
+/// a failure, with no length, or once the controller is disposed of, and each
+/// of these drops a drag, as a swapped controller does. On a live stream it is
+/// an empty rail that a screen reader does not meet.
 ///
 /// Internal: no barrel exports this file.
 @internal
@@ -102,10 +103,13 @@ class _MediaScrubberState extends State<MediaScrubber> {
   @override
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.ltr,
-    child: MediaValuePart<_SeekState>(
-      controller: widget.controller,
-      select: _SeekState.new,
-      builder: _buildTrack,
+    child: TrackHandleScope(
+      glides: false,
+      child: MediaValuePart<_SeekState>(
+        controller: widget.controller,
+        select: _SeekState.new,
+        builder: _buildTrack,
+      ),
     ),
   );
 

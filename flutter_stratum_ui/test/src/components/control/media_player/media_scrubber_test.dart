@@ -98,6 +98,42 @@ void main() {
     expect(controller.value.position.inSeconds, closeTo(50, 2));
   });
 
+  testWidgets('a press, a key, a drag, and a new position put the handle in '
+      'its place at once', (tester) async {
+    final controller = readyController(position: const Duration(seconds: 20));
+    await tester.pumpWidget(playerHost(player(controller)));
+    final rail = tester.getRect(find.byKey(railKey));
+
+    /// Where the handle stands in the first frame, and once all has settled.
+    Future<void> expectNoGlide(String reason) async {
+      await tester.pump();
+      final first = tester.getCenter(find.byKey(handleKey)).dx;
+      await tester.pumpAndSettle();
+      final last = tester.getCenter(find.byKey(handleKey)).dx;
+      expect(first, last, reason: reason);
+    }
+
+    await tester.tapAt(rail.centerLeft + Offset(rail.width * 0.8, 0));
+    await expectNoGlide('a press');
+    expect(controller.value.position.inSeconds, closeTo(80, 2));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await expectNoGlide('a key');
+    expect(controller.value.position.inSeconds, closeTo(75, 2));
+
+    final drag = await tester.startGesture(rail.center);
+    await drag.moveBy(const Offset(-30, 0));
+    await drag.moveBy(const Offset(-30, 0));
+    await drag.up();
+    await expectNoGlide('the end of a drag');
+    await tester.pump(const Duration(seconds: 1));
+
+    controller.value = controller.value.copyWith(
+      position: const Duration(seconds: 90),
+    );
+    await expectNoGlide('a new position');
+  });
+
   testWidgets('a key seeks 5 s', (tester) async {
     final controller = readyController(position: const Duration(seconds: 20));
     await tester.pumpWidget(playerHost(player(controller)));
