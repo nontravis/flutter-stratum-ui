@@ -2,6 +2,7 @@
 /// that asks for their size, which a `LayoutBuilder` can not.
 library;
 
+import 'package:flutter/foundation.dart' show precisionErrorTolerance;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
@@ -66,18 +67,12 @@ double mediaWrappedHeight(double width, double gap, List<Size> parts) {
 /// `LayoutBuilder` below it can not, and lays its child out at that size.
 @internal
 class MediaSizedForParent extends SingleChildRenderObjectWidget {
-  new({super.key, required this.width, this.heights, required Widget child})
-    : super(
-        // Content that is on its way to another size spills, where a box
-        // held at the measured height would overflow.
-        child: heights == null
-            ? child
-            : OverflowBox(
-                alignment: Alignment.topCenter,
-                maxHeight: double.infinity,
-                child: child,
-              ),
-      );
+  const new({
+    super.key,
+    required this.width,
+    this.heights,
+    required super.child,
+  });
 
   final double width;
 
@@ -106,16 +101,29 @@ class _RenderSizedForParent extends RenderProxyBox {
     markNeedsLayout();
   }
 
-  /// With measured heights the child gets its size tight, which makes it a
-  /// relayout boundary: what changes inside it lays out nothing around the
-  /// player.
+  /// With measured heights this box takes its size from them alone, which
+  /// makes the child a relayout boundary: what changes inside it lays out
+  /// nothing around the player.
   @override
   void performLayout() {
     final heights = _heights;
     final child = this.child;
     if (heights == null || child == null) return super.performLayout();
     size = computeDryLayout(constraints);
-    child.layout(BoxConstraints.tight(size));
+    final width = constraints.hasBoundedWidth ? constraints.maxWidth : _width;
+    final isTooShort =
+        size.height < heights.heightFor(width) - precisionErrorTolerance;
+    // Content on its way to another size spills, where a box held at the
+    // measured height would overflow; a parent too short for the player does
+    // overflow, so that the app hears of it.
+    child.layout(
+      BoxConstraints(
+        minWidth: size.width,
+        maxWidth: size.width,
+        minHeight: size.height,
+        maxHeight: isTooShort ? size.height : double.infinity,
+      ),
+    );
   }
 
   @override

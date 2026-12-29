@@ -30,8 +30,10 @@ class _Neighbor extends CustomPainter {
 /// position within one second.
 Future<int> _paintsBesidePlayback(
   WidgetTester tester,
-  Widget Function(FakePlaybackController controller, Widget neighbor) around,
-) async {
+  Widget Function(FakePlaybackController controller, Widget neighbor) around, {
+  VoidCallback? afterFirstFrame,
+  double width = 480,
+}) async {
   final painter = _Neighbor();
   final controller = readyController(
     position: const Duration(milliseconds: 1010),
@@ -43,9 +45,10 @@ Future<int> _paintsBesidePlayback(
         height: 500,
         child: around(controller, CustomPaint(painter: painter)),
       ),
-      width: 480,
+      width: width,
     ),
   );
+  afterFirstFrame?.call();
   await tester.pump(const Duration(seconds: 1));
   painter.paints = 0;
   for (var frame = 1; frame <= 50; frame++) {
@@ -95,6 +98,26 @@ void main() {
 
       expect(paints, 0);
     });
+  });
+
+  testWidgets('a parent too short for the player reports its overflow, and a '
+      'playing clip still paints nothing around it', (tester) async {
+    Object? reported;
+    // Narrow, so the player stacks two lines, which can overflow.
+    final paints = await _paintsBesidePlayback(tester, width: 200, (
+      controller,
+      neighbor,
+    ) {
+      return Stack(
+        children: [
+          Positioned.fill(child: neighbor),
+          SizedBox(height: 24, child: player(controller)),
+        ],
+      );
+    }, afterFirstFrame: () => reported = tester.takeException());
+
+    expect('$reported', contains('overflowed'));
+    expect(paints, 0);
   });
 
   // A box laid out at a measured height clips what that height misses.
