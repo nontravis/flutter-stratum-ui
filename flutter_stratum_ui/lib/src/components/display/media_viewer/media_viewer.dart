@@ -246,6 +246,10 @@ class MediaViewerState extends State<MediaViewer>
   /// in view plays nothing.
   final _clip = ValueNotifier<MediaViewerClipSession?>(null);
 
+  /// The clip the bar and the media keys are for: [_clip], but none while the
+  /// viewer heads to another item, which the other controls name then.
+  final _controlledClip = ValueNotifier<MediaViewerClipSession?>(null);
+
   /// The page [_clip] belongs to.
   Key? _clipKey;
 
@@ -513,6 +517,7 @@ class MediaViewerState extends State<MediaViewer>
     _chrome.dispose();
     _clip.value?.dispose();
     _clip.dispose();
+    _controlledClip.dispose();
     _scope.dispose();
     _extents.dispose();
     _itemFocus.dispose();
@@ -530,9 +535,17 @@ class MediaViewerState extends State<MediaViewer>
     super.dispose();
   }
 
+  void _followClip() {
+    _renewClip();
+    _syncControlledClip();
+  }
+
+  void _syncControlledClip() =>
+      _controlledClip.value = _isLeaving ? null : _clip.value;
+
   /// Gives the clip in view a playback of its own, and ends the one of the
   /// item that left; the same item at another place keeps its playback.
-  void _followClip() {
+  void _renewClip() {
     final place = _current.value;
     final key = _items.isEmpty ? null : _pageKeys[place];
     if (key != null && key == _clipKey) return;
@@ -709,6 +722,7 @@ class MediaViewerState extends State<MediaViewer>
     // The menu's rows run on the item it opened for, so none outlasts it.
     _moreMenu.close();
     _aimed.value = page;
+    _syncControlledClip();
   }
 
   /// Makes [page] the item in view, returns its zoom to 1×, and drops the
@@ -979,7 +993,7 @@ class MediaViewerState extends State<MediaViewer>
               _StepIntent: _StepAction(() => _pageStepper),
             },
             child: MediaViewerClipKeys(
-              clip: _clip,
+              clip: _controlledClip,
               nameOf: _nameInView,
               labels: widget.playerLabels,
               child: MediaViewerZoomKeys(
@@ -1211,7 +1225,7 @@ class MediaViewerState extends State<MediaViewer>
 
   /// The bar of the video in view, in the page's place of the Tab order.
   Widget _clipControls() => ValueListenableBuilder<MediaViewerClipSession?>(
-    valueListenable: _clip,
+    valueListenable: _controlledClip,
     builder: (context, session, _) => session == null
         ? const SizedBox.shrink()
         : ListenableBuilder(
@@ -1230,7 +1244,9 @@ class MediaViewerState extends State<MediaViewer>
                       child: MediaViewerLeavingFocus(
                         // Where the badge comes back it takes the focus itself.
                         onLeave: () {
-                          if (session != _clip.value) _itemFocus.requestFocus();
+                          if (session != _controlledClip.value) {
+                            _itemFocus.requestFocus();
+                          }
                         },
                         child: bar,
                       ),

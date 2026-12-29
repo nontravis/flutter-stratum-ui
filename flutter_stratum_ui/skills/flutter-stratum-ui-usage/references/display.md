@@ -1572,8 +1572,8 @@ past 650 logical px per second, or is a flick that momentum follows; else it set
 moves no item. Quick swipes move one item each, by trackpad, touch, or mouse drag. A swipe pages wherever it starts, the
 side buttons and bars included; a slider you put in a previewer or among the actions keeps its own drag. One turn of a
 mouse wheel moves one item, however many notches it has, and Shift with the wheel pages on a text too. The
-counter, title, caption, actions, and strip change as soon as the viewer heads to an item; its file, clip, and spoken
-name wait until the page rests. A zoomed item pans on the wheel or trackpad, and a long caption or the strip takes the
+counter, title, caption, actions, and strip change as soon as the viewer heads to an item, and the clip it leaves stops
+and loses its bar and keys; the new item's file, clip, and spoken name wait until the page rests. A zoomed item pans on the wheel or trackpad, and a long caption or the strip takes the
 wheel over it. The strip keeps the current thumbnail
 at the middle of the viewer; dragging it (a finger, a stylus, or the mouse's primary button), flinging it, or wheeling
 it makes the thumbnail under the middle the item in view at once, and on release it settles on the nearest thumbnail.
