@@ -232,6 +232,7 @@ const _sendingText = SampleText(
 
 Widget _scene(BuildContext context, SampleText text, Widget status) =>
     ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       gap: context.theme.space.xs,
       style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -254,11 +255,11 @@ Widget _sendingScene(BuildContext context) => _scene(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _readScenario, scene: _readScene),
     ExampleScenario(name: _failedScenario, scene: _failedScene),
     ExampleScenario(name: _sendingScenario, scene: _sendingScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

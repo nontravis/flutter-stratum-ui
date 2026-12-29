@@ -362,6 +362,7 @@ Widget _header(
     ),
     Expanded(
       child: ColumnLayout(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         gap: context.theme.space.xs2,
         children: [Text(heading.of(context)), Text(summary.of(context))],
@@ -397,11 +398,11 @@ Widget _mailScene(BuildContext context) => _header(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _cartScenario, scene: _cartScene),
     ExampleScenario(name: _ordersScenario, scene: _ordersScene),
     ExampleScenario(name: _mailScenario, scene: _mailScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
