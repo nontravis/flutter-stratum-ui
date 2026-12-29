@@ -65,9 +65,8 @@ class MediaPicturePress {
       _wasEnded = value.isEnded;
       return toggleMediaPlayback(controller);
     }
+    if (_wasEnded) return controller.returnToEnd();
     if (value.isPlaying != _wasPlaying) toggleMediaPlayback(controller);
-    final duration = value.duration;
-    if (_wasEnded && duration != null) unawaited(controller.seek(duration));
   }
 
   void dispose() => _forget();

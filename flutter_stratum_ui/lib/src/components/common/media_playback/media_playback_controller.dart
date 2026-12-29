@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_turn.dart';
@@ -147,6 +149,21 @@ abstract class MediaPlaybackController extends ChangeNotifier
     _lastCaptionTrack = track ?? _lastCaptionTrack;
     _change(_value.copyWith(captionTrack: track));
     onCaptionChanged?.call(track);
+  }
+
+  /// Undoes a replay: stops the clip, and leaves it ended again. A [seek]
+  /// clears the end, which this then sets back.
+  @internal
+  void returnToEnd() {
+    final duration = value.duration;
+    unawaited(pause());
+    if (duration != null) unawaited(seek(duration));
+    if (_isDisposed) return;
+    value = value.copyWith(
+      isPlaying: false,
+      isEnded: true,
+      position: duration ?? value.position,
+    );
   }
 
   // MARK: - Lifecycle

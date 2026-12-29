@@ -96,6 +96,20 @@ void main() {
     expect(exitButton, findsOneWidget);
     expect(controller.value.isPlaying, isFalse);
     expect(controller.value.position, const Duration(seconds: 100));
+    expect(button('Replay'), findsWidgets);
+    expect(button('Play'), findsNothing);
+  });
+
+  testWidgets('a double click on a clip that ended with no length leaves it '
+      'ended', (tester) async {
+    final controller = readyVideo(duration: null);
+    controller.value = controller.value.copyWith(isEnded: true);
+    await _pump(tester, video(controller));
+
+    await _pressTwice(tester, _mouse);
+
+    expect(controller.value.isEnded, isTrue);
+    expect(_seeksOf(controller), isEmpty);
   });
 
   testWidgets('a double click in full screen leaves it', (tester) async {
