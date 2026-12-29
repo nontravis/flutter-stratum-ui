@@ -451,19 +451,27 @@ Widget _learningScene(BuildContext context) => _PageHeader(
   ),
 );
 
-Widget _propertyScene(BuildContext context) => _PageHeader(
-  width: 240,
-  items: _path(context, const [
-    SampleText(th: 'อสังหาริมทรัพย์', en: 'Properties'),
-    SampleText(th: 'กรุงเทพมหานคร', en: 'Bangkok'),
-    SampleText(th: 'เขตวัฒนา', en: 'Watthana'),
-    SampleText(
-      th: 'คอนโดมิเนียมใกล้รถไฟฟ้า',
-      en: 'Condominiums near the train',
+// Aligned, so the stage's own width does not stretch the narrow panel.
+Widget _propertyScene(BuildContext context) => Align(
+  alignment: AlignmentDirectional.topStart,
+  heightFactor: 1,
+  child: _PageHeader(
+    width: 240,
+    items: _path(context, const [
+      SampleText(th: 'อสังหาริมทรัพย์', en: 'Properties'),
+      SampleText(th: 'กรุงเทพมหานคร', en: 'Bangkok'),
+      SampleText(th: 'เขตวัฒนา', en: 'Watthana'),
+      SampleText(
+        th: 'คอนโดมิเนียมใกล้รถไฟฟ้า',
+        en: 'Condominiums near the train',
+      ),
+    ]),
+    title: const SampleText(
+      th: 'คอนโดใกล้รถไฟฟ้า',
+      en: 'Condos near the train',
     ),
-  ]),
-  title: const SampleText(th: 'คอนโดใกล้รถไฟฟ้า', en: 'Condos near the train'),
-  note: const SampleText(th: '126 รายการ', en: '126 listings'),
+    note: const SampleText(th: '126 รายการ', en: '126 listings'),
+  ),
 );
 
 final $Example = _Story(

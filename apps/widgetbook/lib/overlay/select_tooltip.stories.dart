@@ -337,25 +337,30 @@ Widget _rightClickScene(BuildContext context) => _stage(
 
 Widget _translateScene(BuildContext context) {
   final onPress = reportCallback(context, 'onPressed');
-  return _stage(
-    context,
-    width: 220,
-    text: _selectable(Text(_topTrigger.of(context))),
-    bubble: StratumSelectTooltip.items(
-      items: [
-        for (final action in [
-          StratumSelectTooltipAction.cut,
-          StratumSelectTooltipAction.copy,
-          StratumSelectTooltipAction.paste,
-          StratumSelectTooltipAction.selectAll,
-        ])
-          StratumSelectTooltipItem(action: action, onPressed: onPress),
-        StratumSelectTooltipItem(
-          action: StratumSelectTooltipAction.custom,
-          label: SelectTooltipTexts.translate.of(context),
-          onPressed: onPress,
-        ),
-      ],
+  // Aligned, so the stage's own width does not stretch the narrow page.
+  return Align(
+    alignment: AlignmentDirectional.topStart,
+    heightFactor: 1,
+    child: _stage(
+      context,
+      width: 220,
+      text: _selectable(Text(_topTrigger.of(context))),
+      bubble: StratumSelectTooltip.items(
+        items: [
+          for (final action in [
+            StratumSelectTooltipAction.cut,
+            StratumSelectTooltipAction.copy,
+            StratumSelectTooltipAction.paste,
+            StratumSelectTooltipAction.selectAll,
+          ])
+            StratumSelectTooltipItem(action: action, onPressed: onPress),
+          StratumSelectTooltipItem(
+            action: StratumSelectTooltipAction.custom,
+            label: SelectTooltipTexts.translate.of(context),
+            onPressed: onPress,
+          ),
+        ],
+      ),
     ),
   );
 }
