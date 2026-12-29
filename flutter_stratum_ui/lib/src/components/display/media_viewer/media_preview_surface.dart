@@ -148,16 +148,16 @@ class MediaPreviewSurface extends StatelessWidget {
   bool get _isOverPicture =>
       look == MediaPreviewLook.image || look == MediaPreviewLook.video;
 
-  /// Whether the name is drawn as on a page, not white on the black fade. An
-  /// audio tile has no picture under it, so a light theme under high contrast
-  /// takes the page look for its contrast.
-  bool _isOnPage(BuildContext context, StratumTheme theme) => switch (look) {
-    MediaPreviewLook.file || MediaPreviewLook.text => true,
-    MediaPreviewLook.audio =>
+  bool get _isOnPage =>
+      look == MediaPreviewLook.file || look == MediaPreviewLook.text;
+
+  /// Whether an audio name takes a page's colors on its own short fade. No
+  /// picture lies under it, so white on black reads poorly in a light theme
+  /// under high contrast, and a page's tall fade would wash out the glyph.
+  bool _isLightAudio(BuildContext context, StratumTheme theme) =>
+      look == MediaPreviewLook.audio &&
       theme.themeMode == ThemeMode.light &&
-          StratumThemeApplication.isHighContrast(context),
-    MediaPreviewLook.image || MediaPreviewLook.video => false,
-  };
+      StratumThemeApplication.isHighContrast(context);
 
   @override
   Widget build(BuildContext context) {
@@ -596,15 +596,16 @@ class MediaPreviewSurface extends StatelessWidget {
 
   TextStyle _nameStyle(BuildContext context, StratumTheme theme) {
     final style = StratumTextStyle.body.s12.medium;
-    return (_isOnPage(context, theme)
-            ? style.colorSecondary
-            : style.colorPrimaryOnColor)
-        .build(context);
+    final isDark = _isOnPage || _isLightAudio(context, theme);
+    return (isDark ? style.colorSecondary : style.colorPrimaryOnColor).build(
+      context,
+    );
   }
 
   /// The fade behind [name] over a picture, as tall as the name on it.
   Widget _pictureFade(BuildContext context, StratumTheme theme, String name) =>
       _overlayFade(
+        context,
         theme,
         child: SizedBox(
           height: chartTextHeight(
@@ -617,18 +618,30 @@ class MediaPreviewSurface extends StatelessWidget {
         ),
       );
 
-  Widget _overlayFade(StratumTheme theme, {required Widget child}) {
+  Widget _overlayFade(
+    BuildContext context,
+    StratumTheme theme, {
+    required Widget child,
+  }) {
     final black = theme.transparent.black;
     return Positioned(
       left: 0,
       right: 0,
       bottom: 0,
       child: _fade(
-        colors: [black.p0, black.p25, black.p50, black.p60],
+        colors: _isLightAudio(context, theme)
+            ? _pageFadeColors(theme)
+            : [black.p0, black.p25, black.p50, black.p60],
         padding: _overlayNamePadding,
         child: child,
       ),
     );
+  }
+
+  /// From see-through to the full page color.
+  List<Color> _pageFadeColors(StratumTheme theme) {
+    final page = theme.color.transparent;
+    return [page.p0, page.p100];
   }
 
   /// The name at the bottom, on its fade where [_picturePart] draws none.
@@ -645,8 +658,7 @@ class MediaPreviewSurface extends StatelessWidget {
         ),
       );
     }
-    if (!_isOnPage(context, theme)) return _overlayFade(theme, child: label);
-    final page = theme.color.transparent;
+    if (!_isOnPage) return _overlayFade(context, theme, child: label);
     return Positioned.fill(
       child: LayoutBuilder(
         // At least from the fade's top, and taller for a name that needs it.
@@ -657,7 +669,7 @@ class MediaPreviewSurface extends StatelessWidget {
               minHeight: math.max(0, constraints.maxHeight - _pageFadeTop),
             ),
             child: _fade(
-              colors: [page.p0, page.p100],
+              colors: _pageFadeColors(theme),
               padding: _pageNamePadding,
               child: label,
             ),

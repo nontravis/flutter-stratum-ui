@@ -215,6 +215,34 @@ List<Color> _outlines(WidgetTester tester, Finder ring) {
   return colors;
 }
 
+/// A preview of [file] named `a.bin`, [width] wide, in an app of [mode] and
+/// [highContrast].
+Future<void> _pumpInApp(
+  WidgetTester tester,
+  String file, {
+  required ThemeMode mode,
+  required StratumHighContrastMode highContrast,
+  double width = 100,
+}) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pumpWidget(
+    StratumThemeApplication(
+      themes: defaultThemeSet,
+      themeMode: mode,
+      highContrast: highContrast,
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: SizedBox(
+            width: width,
+            child: StratumMediaPreview(item: _file(file), fileName: 'a.bin'),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 bool _hasFocus(Finder control) => find
     .descendant(
       of: control,
@@ -304,48 +332,39 @@ void main() {
     expect(measured['dark cannot preview'], closeTo(2.19, 0.05));
   });
 
-  testWidgets('contrast in every theme: an audio name is drawn as a file name '
-      'only in light under high contrast', (tester) async {
-    Future<(Color, List<Color>)> drawn(
+  testWidgets('contrast in every theme: an audio name takes a file name color '
+      'on its own short fade only in light under high contrast', (
+    tester,
+  ) async {
+    Future<(Color, List<Color>, Rect)> drawn(
       String file,
       ThemeMode mode,
       StratumHighContrastMode highContrast,
     ) async {
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpWidget(
-        StratumThemeApplication(
-          themes: defaultThemeSet,
-          themeMode: mode,
-          highContrast: highContrast,
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: Center(
-              child: SizedBox(
-                width: 100,
-                child: StratumMediaPreview(
-                  item: _file(file),
-                  fileName: 'a.bin',
-                ),
-              ),
-            ),
-          ),
-        ),
+      await _pumpInApp(tester, file, mode: mode, highContrast: highContrast);
+      return (
+        _textColor(tester, 'a.bin'),
+        _fadeColors(tester),
+        tester.getRect(_fade),
       );
-      return (_textColor(tester, 'a.bin'), _fadeColors(tester));
     }
 
     const on = StratumHighContrastMode.on;
+    const off = StratumHighContrastMode.off;
     final fileName = await drawn('report.pdf', ThemeMode.light, on);
     final audioName = await drawn('song.mp3', ThemeMode.light, on);
+    final plainName = await drawn('song.mp3', ThemeMode.light, off);
     expect(audioName.$1, fileName.$1);
-    expect(audioName.$2, fileName.$2);
+    expect(audioName.$2.first.a, 0);
+    expect(audioName.$2.last, fileName.$2.last);
+    expect(audioName.$3, plainName.$3);
 
     for (final (mode, highContrast) in [
       (ThemeMode.dark, on),
-      (ThemeMode.light, StratumHighContrastMode.off),
-      (ThemeMode.dark, StratumHighContrastMode.off),
+      (ThemeMode.light, off),
+      (ThemeMode.dark, off),
     ]) {
-      final (text, fade) = await drawn('song.mp3', mode, highContrast);
+      final (text, fade, _) = await drawn('song.mp3', mode, highContrast);
       final reason = '$mode $highContrast';
       expect(text, const Color(0xFFFFFFFF), reason: reason);
       expect(
@@ -353,6 +372,33 @@ void main() {
         const Color(0xFF000000),
         reason: reason,
       );
+    }
+  });
+
+  testWidgets('contrast in every theme: the music glyph of a named audio file '
+      'holds 3:1 in light under high contrast', (tester) async {
+    final theme = defaultThemeSet.highContrastLight!;
+    for (final side in [100.0, 160.0, 240.0, 400.0]) {
+      await _pumpInApp(
+        tester,
+        'song.mp3',
+        mode: ThemeMode.light,
+        highContrast: StratumHighContrastMode.on,
+        width: side,
+      );
+
+      // The glyph's foot lies deepest in the fade, which covers it and the
+      // surface alike.
+      final foot = tester.getRect(
+        find.byIcon(PhosphorIconsFill.musicNotesSimple),
+      );
+      final veil = _fadeAt(tester, foot.bottom);
+      final ground = Color.alphaBlend(
+        veil,
+        theme.color.background.defaults.surfaceLight,
+      );
+      final glyph = Color.alphaBlend(veil, theme.color.icon.defaults.tertiary);
+      expect(_ratio(glyph, ground), greaterThanOrEqualTo(3), reason: '$side');
     }
   });
 
