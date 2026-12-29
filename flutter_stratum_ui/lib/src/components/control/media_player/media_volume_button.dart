@@ -23,12 +23,11 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registr
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart'
     show tooltipLeaveDelay;
 import 'package:flutter_stratum_ui/src/components/common/tap_target_room.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_key_focus.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_value_part.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_volume_slider.dart';
-import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:meta/meta.dart';
@@ -109,6 +108,8 @@ class _MediaVolumeButtonState extends State<MediaVolumeButton> {
     skipTraversal: true,
   );
 
+  late final MediaKeyFocus _keyFocus = MediaKeyFocus(_partNode);
+
   Timer? _leave;
   bool _isOverButton = false;
   bool _isOverSlider = false;
@@ -132,7 +133,7 @@ class _MediaVolumeButtonState extends State<MediaVolumeButton> {
   @override
   void initState() {
     super.initState();
-    FocusVisibility.instance.addListener(_sync);
+    _keyFocus.addListener(_sync);
     _overlay.addListener(_handleOverlay);
     _listenTo(widget.controller);
   }
@@ -158,7 +159,7 @@ class _MediaVolumeButtonState extends State<MediaVolumeButton> {
   @override
   void dispose() {
     _leave?.cancel();
-    FocusVisibility.instance.removeListener(_sync);
+    _keyFocus.dispose();
     widget.controller.removeListener(_sync);
     widget.onSliderChanged?.call(false);
     _overlay.dispose();
@@ -368,11 +369,8 @@ class _MediaVolumeButtonState extends State<MediaVolumeButton> {
   /// back before it closes; a change of the clip leaves that moment running.
   void _sync() {
     if (!mounted) return;
-    final hasKeyboardFocus =
-        _isFocused &&
-        FocusVisibility.instance.showsRing(FocusType.focusedVisible);
     final mayShow = _canOpen && !_isDismissed;
-    if (mayShow && !_isHovered && !hasKeyboardFocus) {
+    if (mayShow && !_isHovered && !_keyFocus.isOn) {
       if (_overlay.isOpen && !(_leave?.isActive ?? false)) {
         _leave = Timer(tooltipLeaveDelay, _close);
       }

@@ -194,6 +194,29 @@ void main() {
     variant: TargetPlatformVariant.only(_desktop),
   );
 
+  testWidgets('a slider that a click left the focus under closes once the '
+      'mouse is gone, also after a key', (tester) async {
+    final controller = readyController();
+    await tester.pumpWidget(playerHost(player(controller)));
+    final mouse = await _mouse(tester);
+    await mouse.moveTo(tester.getCenter(button('Mute')));
+    await tester.pumpAndSettle();
+    await tester.tapAt(
+      tester.getCenter(_slider),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pumpAndSettle();
+    expect(controller.value.volume, closeTo(0.55, 0.01));
+
+    await mouse.moveTo(Offset.zero);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(_slider, findsNothing);
+  }, variant: TargetPlatformVariant.only(_desktop));
+
   testWidgets(
     'after a drag down to 0, Unmute brings back the volume from before it',
     (tester) async {

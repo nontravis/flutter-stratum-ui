@@ -307,6 +307,41 @@ void main() {
     expect(_isShown(tester), isTrue);
   });
 
+  testWidgets('keyboard focus that comes back from the settings menu keeps '
+      'them', (tester) async {
+    await _pumpPlayer(tester, _playing());
+    for (var stop = 0; stop < 4; stop++) {
+      await _key(tester, LogicalKeyboardKey.tab);
+    }
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(find.text('1.5'), findsOneWidget);
+
+    await _key(tester, LogicalKeyboardKey.escape);
+    expect(find.text('1.5'), findsNothing);
+    await _wait(tester);
+
+    expect(_isShown(tester), isTrue);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
+  testWidgets('keyboard focus that the bar came under keeps them until a '
+      'press', (tester) async {
+    final controller = readyVideo(wasPlayed: false);
+    await _pumpPlayer(tester, controller);
+    await _key(tester, LogicalKeyboardKey.tab);
+    // The button spins until the clip moves, so nothing settles.
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    controller.reportPosition(const Duration(seconds: 1));
+    await _wait(tester);
+    expect(controller.value.isPlaying, isTrue);
+    expect(_isShown(tester), isTrue);
+
+    await tester.tap(find.byType(MediaScrubber), kind: PointerDeviceKind.mouse);
+    await _wait(tester);
+
+    expect(_isShown(tester), isFalse);
+  });
+
   testWidgets('focus that a tap left behind does not keep them', (
     tester,
   ) async {
@@ -697,6 +732,37 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_isShown(tester), isTrue);
+    });
+
+    testWidgets('hides the bar after Escape closed the settings menu that a '
+        'click opened', (tester) async {
+      await _pumpPlayer(tester, _playing());
+      final settings = tester.getCenter(button('Settings'));
+      final mouse = await mouseOver(tester, settings);
+      await tester.tapAt(settings, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(find.text('1.5'), findsOneWidget);
+
+      await _key(tester, LogicalKeyboardKey.escape);
+      expect(find.text('1.5'), findsNothing);
+      await mouse.moveTo(Offset.zero);
+      await _wait(tester);
+
+      expect(_isShown(tester), isFalse);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    testWidgets('hides the bar after a click on the scrubber and an arrow key '
+        'on it', (tester) async {
+      await _pumpPlayer(tester, _playing());
+      final track = tester.getCenter(find.byType(MediaScrubber));
+      final mouse = await mouseOver(tester, track);
+      await tester.tapAt(track, kind: PointerDeviceKind.mouse);
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+
+      await mouse.moveTo(Offset.zero);
+      await _wait(tester);
+
+      expect(_isShown(tester), isFalse);
     });
 
     testWidgets('a finger that lifts hides nothing', (tester) async {

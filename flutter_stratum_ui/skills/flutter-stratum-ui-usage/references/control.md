@@ -3246,8 +3246,8 @@ void initState() {
   - **Hiding:** while the clip plays, the faded and floating bars hide after 3 s with no pointer move, tap, or key,
     and a move, a tap, or a key brings them back. A mouse that leaves the player hides them at once while the clip
     plays. Once the bar is there, they stay while it is paused, loading, failed, or ended, while the volume slider or
-    the settings menu is open or the keyboard's focus is on a control, while a screen reader runs, and on a disabled
-    player. Reduced motion shows and hides them at once.
+    the settings menu is open, while a control has the focus that keys moved there, while a screen reader runs, and on
+    a disabled player. Focus that a press left on a control keeps nothing. Reduced motion shows and hides them at once.
   - **Scrubber reach:** its pointer area is the platform's minimum target (44 px on iOS, 48 px on Android, 24 px
     elsewhere) above and below the rail, over the picture too, and takes none of a button's.
   - **Bars:** the faded style has the scrubber above play and the times; the floating one has one blurred row. Both

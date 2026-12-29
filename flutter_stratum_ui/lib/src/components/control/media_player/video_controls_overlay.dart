@@ -9,12 +9,11 @@ import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_controller.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_key_focus.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_play_glyph.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_controls_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_scrubber_reach.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
-import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
 import 'package:meta/meta.dart';
 
 /// The reasons the player holds its controls for.
@@ -72,6 +71,8 @@ class _VideoControlsOverlayState extends State<VideoControlsOverlay> {
     skipTraversal: true,
   );
 
+  late final MediaKeyFocus _keyFocus = MediaKeyFocus(_node);
+
   /// The pointers down on the bar.
   final Set<int> _pressed = {};
 
@@ -87,8 +88,7 @@ class _VideoControlsOverlayState extends State<VideoControlsOverlay> {
   @override
   void initState() {
     super.initState();
-    FocusManager.instance.addListener(_syncFocus);
-    FocusVisibility.instance.addListener(_syncFocus);
+    _keyFocus.addListener(_syncFocus);
     HardwareKeyboard.instance.addHandler(_handleKey);
     _listenTo(widget.controller);
     // The focus may come in with the node of play's place, which no focus
@@ -128,8 +128,7 @@ class _VideoControlsOverlayState extends State<VideoControlsOverlay> {
 
   @override
   void dispose() {
-    FocusManager.instance.removeListener(_syncFocus);
-    FocusVisibility.instance.removeListener(_syncFocus);
+    _keyFocus.dispose();
     HardwareKeyboard.instance.removeHandler(_handleKey);
     widget.controller.removeListener(_syncPlayback);
     for (final reason in [..._Hold.values, ..._pressed]) {
@@ -238,12 +237,7 @@ class _VideoControlsOverlayState extends State<VideoControlsOverlay> {
       _afterFrame(() => _visibility.hold(_Hold.spinner, isOn: isOn));
 
   /// Focus that a tap or a click left behind does not count.
-  void _syncFocus() => _visibility.hold(
-    _Hold.focus,
-    isOn:
-        _node.hasFocus &&
-        FocusVisibility.instance.showsRing(FocusType.focusedVisible),
-  );
+  void _syncFocus() => _visibility.hold(_Hold.focus, isOn: _keyFocus.isOn);
 
   bool _handleKey(KeyEvent event) {
     assert(mounted, 'The key handler outlived its bar.');

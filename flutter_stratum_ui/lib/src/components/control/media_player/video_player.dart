@@ -73,10 +73,10 @@ import 'package:meta/meta.dart';
 /// While the clip plays, the controls hide after 3 s with no pointer move,
 /// tap, or key, or at once as the mouse leaves the player, and a move, a tap,
 /// or a key brings them back. Once there, they stay while the clip does not
-/// play, while the volume slider or the settings menu is open or the keyboard's
-/// focus is on one of them, while a screen reader runs, and on a disabled
-/// player. The scrubber takes the platform's minimum
-/// target above and below its rail.
+/// play, while the volume slider or the settings menu is open, while a control
+/// has the focus that keys moved there, while a screen reader runs, and on a
+/// disabled player. The scrubber takes the platform's minimum target above and
+/// below its rail.
 ///
 /// The app needs a `StratumApplication`, or a `HitOnlyRegion` of its own,
 /// above the player: a debug build stops on an assertion without one, and a
