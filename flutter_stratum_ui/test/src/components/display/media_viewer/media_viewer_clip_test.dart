@@ -417,7 +417,9 @@ void main() {
       expect(find.byType(VideoPlayerControls), findsNothing);
     });
 
-    testWidgets('another item deleted leaves the clip playing', (tester) async {
+    testWidgets('another item deleted leaves the clip playing, with its bar', (
+      tester,
+    ) async {
       final poster = await readyPicture(tester);
       final first = MediaViewerItem.image(poster);
       await openClips(
@@ -428,6 +430,7 @@ void main() {
       );
       await pressBadge(tester);
       final video = factory.videos.single;
+      await moveOn(tester, video);
       final viewer = viewerOf(tester);
       await viewer.runReady(
         MediaViewerDeleteAction(onDelete: (_) async => true, confirm: false),
@@ -439,6 +442,7 @@ void main() {
       expect(viewer.index, 0);
       expect(video.isDisposed, isFalse);
       expect(video.value.isPlaying, isTrue);
+      expect(find.byType(VideoPlayerControls), findsOneWidget);
     });
 
     testWidgets('closing the viewer stops it', (tester) async {
