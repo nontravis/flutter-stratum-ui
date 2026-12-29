@@ -11,10 +11,16 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:meta/meta.dart';
 
+/// Where the gradient leaves clear, and where it is whole at the large and the
+/// small step, as shares of the bar's height in Figma.
+const double _kShadeStart = 0.131;
+const double _kLargeShadeEnd = 0.374;
+const double _kSmallShadeEnd = 0.433;
+
 /// The controls of the faded style: the scrubber above the buttons, on a
-/// gradient that is [color] from the scrubber's row down and fades out above
-/// it. A press above the parts goes through to the picture; one between them
-/// does not.
+/// gradient that is [color] from the scrubber's row down at the latest, and
+/// fades out above it. A press above the parts goes through to the picture;
+/// one between them does not.
 ///
 /// Internal: no barrel exports this file.
 @internal
@@ -46,23 +52,28 @@ class VideoFadedBar extends StatelessWidget {
         child: IgnorePointer(
           // One box, so no edge shows where the fade ends.
           child: LayoutBuilder(
-            builder: (context, constraints) => ContainerLayout(
-              style: WidgetStyle(
-                backgroundGradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [color.withValues(alpha: 0), color, color],
-                  stops: [
-                    0,
-                    math.min(
-                      1,
-                      metrics.fadedBarPadding.top / constraints.maxHeight,
-                    ),
-                    1,
-                  ],
+            builder: (context, constraints) {
+              // Never below the top of the controls, however tall the bar.
+              final end = math.min(
+                metrics.step == WidgetSize.large
+                    ? _kLargeShadeEnd
+                    : _kSmallShadeEnd,
+                math.min(
+                  1.0,
+                  metrics.fadedBarPadding.top / constraints.maxHeight,
                 ),
-              ),
-            ),
+              );
+              return ContainerLayout(
+                style: WidgetStyle(
+                  backgroundGradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [color.withValues(alpha: 0), color, color],
+                    stops: [math.min(_kShadeStart, end), end, 1],
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ),

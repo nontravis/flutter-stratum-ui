@@ -193,7 +193,7 @@ void main() {
     await _answer(tester);
 
     expect(find.text('Over it'), findsOneWidget);
-    expect(find.byIcon(PhosphorIconsFill.cornersIn), findsNothing);
+    expect(find.byIcon(PhosphorIconsRegular.cornersIn), findsNothing);
   });
 
   testWidgets('the root navigator going gives the browser’s full screen '

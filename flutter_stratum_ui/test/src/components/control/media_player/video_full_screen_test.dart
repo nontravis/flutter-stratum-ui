@@ -125,12 +125,12 @@ void main() {
   testWidgets('color-only meaning: the button’s icon says what the next press '
       'does', (tester) async {
     await _pump(tester, video(_playing()));
-    expect(find.byIcon(PhosphorIconsFill.cornersOut), findsOneWidget);
+    expect(find.byIcon(PhosphorIconsRegular.cornersOut), findsOneWidget);
 
     await enterFullScreen(tester);
 
-    expect(find.byIcon(PhosphorIconsFill.cornersIn), findsOneWidget);
-    expect(find.byIcon(PhosphorIconsFill.cornersOut), findsNothing);
+    expect(find.byIcon(PhosphorIconsRegular.cornersIn), findsOneWidget);
+    expect(find.byIcon(PhosphorIconsRegular.cornersOut), findsNothing);
   });
 
   testWidgets('the view is mounted once at any time', (tester) async {
@@ -848,11 +848,11 @@ void main() {
     );
     Color? colorOf(IconData icon) =>
         tester.widget<Icon>(find.byIcon(icon).last).color;
-    expect(colorOf(PhosphorIconsFill.cornersOut), own);
+    expect(colorOf(PhosphorIconsRegular.cornersOut), own);
 
     await enterFullScreen(tester);
 
-    expect(colorOf(PhosphorIconsFill.cornersIn), own);
+    expect(colorOf(PhosphorIconsRegular.cornersIn), own);
   });
 
   testWidgets('the button reads the dark theme, as the other buttons do', (
@@ -863,7 +863,7 @@ void main() {
         tester.widget<Icon>(find.byIcon(icon).last).color;
 
     expect(
-      colorOf(PhosphorIconsFill.cornersOut),
+      colorOf(PhosphorIconsRegular.cornersOut),
       colorOf(PhosphorIconsFill.gear),
     );
   });

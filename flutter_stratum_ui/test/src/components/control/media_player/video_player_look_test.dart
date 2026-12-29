@@ -11,11 +11,13 @@ import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stra
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_scrubber.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_play_badge.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_controls.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_float_bar.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_parts.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/track_horizontal.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
@@ -267,7 +269,7 @@ const List<IconData> _buttonIcons = [
   PhosphorIconsFill.play,
   PhosphorIconsFill.speakerSimpleHigh,
   PhosphorIconsFill.gear,
-  PhosphorIconsFill.cornersOut,
+  PhosphorIconsRegular.cornersOut,
 ];
 
 void _expectBox(WidgetTester tester, Size size, String reason) {
@@ -286,16 +288,24 @@ void _expectBox(WidgetTester tester, Size size, String reason) {
     BorderRadius.circular(theme.radius.md),
     reason: reason,
   );
-  // The clip of the picture and of what lies over it.
+  // The clip of the picture and of what lies over it; the floating bar has
+  // one of its own.
+  final ofBar = find
+      .descendant(
+        of: find.byType(VideoFloatBar),
+        matching: find.byType(ClipRRect),
+      )
+      .evaluate()
+      .toSet();
   expect(
-    tester
-        .widgetList<ClipRRect>(
-          find.descendant(
-            of: find.byType(StratumVideoPlayer),
-            matching: find.byType(ClipRRect),
-          ),
+    find
+        .descendant(
+          of: find.byType(StratumVideoPlayer),
+          matching: find.byType(ClipRRect),
         )
-        .map((clip) => clip.borderRadius),
+        .evaluate()
+        .where((element) => !ofBar.contains(element))
+        .map((element) => (element.widget as ClipRRect).borderRadius),
     everyElement(BorderRadius.circular(theme.radius.md)),
     reason: reason,
   );
@@ -430,7 +440,11 @@ void _expectFadedBar(WidgetTester tester, _Drawn drawn, String reason) {
   ], reason: reason);
   expect(scrubber.height, 2, reason: reason);
   final height = drawn.fadedHeight;
-  expect(gradient.stops, [0, moreOrLessEquals(40 / height), 1], reason: reason);
+  expect(gradient.stops, [
+    0.131,
+    moreOrLessEquals(drawn.size == WidgetSize.large ? 40 / height : 0.433),
+    1,
+  ], reason: reason);
   expect(box.bottom - scrubber.top, height - 40, reason: reason);
 
   // The scrubber on its own row.
@@ -502,7 +516,9 @@ void _expectFloatBar(WidgetTester tester, _Drawn drawn, String reason) {
   );
   expect(
     style.borderRadius,
-    BorderRadius.circular(theme.radius.md),
+    BorderRadius.circular(
+      drawn.size == WidgetSize.large ? theme.radius.lg : theme.radius.md,
+    ),
     reason: reason,
   );
   expect(style.backgroundBlur!.sigmaX, 12, reason: reason);
@@ -850,13 +866,170 @@ void main() {
         final panel = _styles(tester).firstWhere(
           (style) => style.backgroundColor == theme.transparent.black.p80,
         );
-        expect(panel.padding, EdgeInsets.all(theme.space.xs2), reason: reason);
+        expect(
+          panel.padding,
+          EdgeInsetsDirectional.fromSTEB(
+            theme.space.md,
+            theme.space.xs2,
+            theme.space.xs2,
+            theme.space.xs2,
+          ),
+          reason: reason,
+        );
         expect(
           panel.borderRadius,
-          BorderRadius.circular(theme.radius.md),
+          BorderRadius.circular(
+            drawn.size == WidgetSize.small ? theme.radius.md : theme.radius.lg,
+          ),
           reason: reason,
         );
         expect(find.byType(VideoPlayBadge), findsNothing, reason: reason);
+        final dim = find.ancestor(
+          of: find.byType(VideoBareFailure),
+          matching: find.byType(ColoredBox),
+        );
+        expect(
+          tester.widget<ColoredBox>(dim.first).color,
+          theme.transparent.black.p30,
+          reason: reason,
+        );
+        expect(tester.getSize(dim.first), drawn.box, reason: reason);
+        // The message starts 16 px inside the panel.
+        expect(
+          tester.getRect(find.text('Video unavailable')).left -
+              tester
+                  .getRect(
+                    find
+                        .ancestor(
+                          of: find.byType(VideoBareFailure),
+                          matching: find.byType(ContainerLayout),
+                        )
+                        .first,
+                  )
+                  .left,
+          16,
+          reason: reason,
+        );
+      }
+    }
+  });
+
+  testWidgets('before the first play and through the load, a video with a bar '
+      'keeps its picture light under the badge', (tester) async {
+    await _useDesignTextAndWindow(tester);
+    for (final style in [
+      StratumVideoPlayerStyle.faded,
+      StratumVideoPlayerStyle.float,
+    ]) {
+      final controller = idleVideo();
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, controller, size: _large.size, style: style);
+      final shade = find.descendant(
+        of: find.byType(VideoPlayBadge),
+        matching: find.byType(ColoredBox),
+      );
+      expect(find.byType(VideoPlayBadge), findsOneWidget, reason: style.name);
+      expect(shade, findsNothing, reason: style.name);
+
+      controller.value = controller.value.copyWith(
+        phase: MediaPlaybackPhase.loading,
+      );
+      await tester.pump();
+
+      expect(shade, findsNothing, reason: '${style.name} loading');
+    }
+  });
+
+  testWidgets("Retry takes the app's theme mode in every bar, so it is the "
+      "blue of the page's primary buttons", (tester) async {
+    await _useDesignTextAndWindow(tester);
+    for (final mode in modes) {
+      for (final style in StratumVideoPlayerStyle.values) {
+        final reason = '${mode.name} ${style.name}';
+        final controller = _paused();
+        await tester.pumpWidget(const SizedBox());
+        await _pump(
+          tester,
+          controller,
+          size: _large.size,
+          style: style,
+          themeMode: mode,
+        );
+        controller.value = controller.value.copyWith(
+          phase: MediaPlaybackPhase.failed,
+          failure: const MediaPlaybackFailure(canRetry: true),
+        );
+        await tester.pumpAndSettle();
+
+        final context = tester.element(find.byType(StratumVideoPlayer));
+        final fill = tester
+            .widgetList<ContainerLayout>(
+              find.descendant(
+                of: find.byType(StratumButton),
+                matching: find.byType(ContainerLayout),
+              ),
+            )
+            .map((layout) => layout.style?.backgroundColor)
+            .nonNulls
+            .first;
+        expect(
+          fill,
+          StratumTheme.of(context, themeMode: mode).color.button.primary.normal,
+          reason: reason,
+        );
+        expect(
+          tester.widget<Text>(find.text('Video unavailable')).style!.color,
+          _dark(tester).color.text.defaults.primaryOnColor,
+          reason: reason,
+        );
+      }
+    }
+  });
+
+  testWidgets('the faded shade begins where Figma begins it, with a bar and '
+      'with a failure line, and is whole behind the controls', (tester) async {
+    await _useDesignTextAndWindow(tester);
+    // Above the foot of the picture, in the Figma frames.
+    for (final (drawn, played, failed) in [
+      (_large, 95.6, 83.4),
+      (_small, 78.2, 69.4),
+    ]) {
+      final controller = _paused();
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, controller, size: drawn.size);
+
+      for (final (state, begins) in [('played', played), ('failed', failed)]) {
+        final reason = '${drawn.size.name} $state';
+        if (state == 'failed') {
+          controller.value = controller.value.copyWith(
+            phase: MediaPlaybackPhase.failed,
+            failure: const MediaPlaybackFailure(canRetry: true),
+          );
+          await tester.pumpAndSettle();
+        }
+        final shade = find.byWidgetPredicate(
+          (widget) =>
+              widget is ContainerLayout &&
+              widget.style?.backgroundGradient != null,
+        );
+        final gradient =
+            tester.widget<ContainerLayout>(shade).style!.backgroundGradient!
+                as LinearGradient;
+        final height = tester.getSize(shade).height;
+
+        expect(
+          height * (1 - gradient.stops![0]),
+          closeTo(begins, 0.5),
+          reason: reason,
+        );
+        // The controls start 40 px below the top of the bar.
+        expect(
+          height * gradient.stops![1],
+          lessThanOrEqualTo(40),
+          reason: reason,
+        );
+        expect(gradient.colors[1], _dark(tester).transparent.black.p80);
+        expect(gradient.colors[2], gradient.colors[1]);
       }
     }
   });
