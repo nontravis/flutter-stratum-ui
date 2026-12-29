@@ -81,9 +81,9 @@ class ChartThresholdMarker extends ImplicitlyAnimatedWidget {
     required this.threshold,
     required this.minY,
     required this.maxY,
-    this.themeMode,
     required super.duration,
     super.curve,
+    this.themeMode,
   });
 
   final StratumChartThreshold threshold;

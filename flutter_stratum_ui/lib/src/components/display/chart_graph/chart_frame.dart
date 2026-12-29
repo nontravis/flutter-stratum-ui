@@ -187,9 +187,9 @@ class ChartFrame extends StatelessWidget {
               threshold: threshold,
               minY: shown.minY,
               maxY: shown.maxY,
-              themeMode: shown.themeMode,
               duration: motion.duration,
               curve: motion.curve,
+              themeMode: shown.themeMode,
             ),
           if (!loading && today != null)
             ChartTodayMarker(
