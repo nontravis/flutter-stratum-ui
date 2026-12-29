@@ -237,6 +237,24 @@ void main() {
       expect(playing.value.isPlaying, isFalse);
     });
   }
+
+  testWidgets('a controller disposed in the build that played it is told of '
+      'the end once, and of nothing after', (tester) async {
+    final controller = FakePlaybackController();
+    await controller.load();
+    final told = <bool>[];
+    controller.addListener(() => told.add(controller.isDisposed));
+
+    await tester.pumpWidget(
+      _Starter(() {
+        unawaited(controller.play());
+        controller.dispose();
+      }),
+    );
+    await tester.pump();
+
+    expect(told, [true]);
+  });
 }
 
 /// Takes a pause, and goes on reporting that it plays, as an engine does
