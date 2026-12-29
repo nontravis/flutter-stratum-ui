@@ -1401,6 +1401,7 @@ void main() {
         (
           'line',
           _line(
+            // Off both ends, where an item has half a band, too narrow here.
             series: [
               _series(const [2, 5, 8]),
             ],

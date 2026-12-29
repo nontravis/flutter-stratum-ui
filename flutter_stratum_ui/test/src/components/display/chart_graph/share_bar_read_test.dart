@@ -12,6 +12,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_sha
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_card.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_read_layer.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/share_bar.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -837,6 +838,15 @@ void main() {
     await tester.pumpWidget(_app(_bar(onPicked: (_) {})));
     final mouse = await _mouse(tester);
     await _rest(tester, mouse, _over(tester, 1));
+    final region = tester.widget<MouseRegion>(
+      find
+          .descendant(
+            of: find.byType(ChartReadLayer),
+            matching: find.byType(MouseRegion),
+          )
+          .first,
+    );
+    expect(region.cursor, WidgetStateMouseCursor.adaptiveClickable);
     expect(
       cursor(),
       WidgetStateMouseCursor.adaptiveClickable.resolve(const {}),

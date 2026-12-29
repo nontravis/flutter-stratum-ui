@@ -1298,6 +1298,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
     `tooltip` and an `Overlay`, or shorten the values with `formatValue`. A size you set stays, even where a value is
     cut.
   - **`showPercent`** (default `true`) — shows the share; the small size never does.
+  - Stack no words of your own in the hole: the chart draws there too. Move them to `center`, or set
+    `detail: StratumPieDetail.tooltip`.
   - **`slotBuilder`** — a widget of your own in place of the lines, for each slice and, with a null hit, at rest;
     return null to keep the lines, or the card where they have no room: `slotBuilder: (context, hit) => hit == null ?
     null : SliceDetail(place: hit.place)`. It is to look at only: no pointer, no focus, and a screen reader skips it. It
@@ -1352,8 +1354,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   stays until a press elsewhere, a scroll of the page, or data without it. A date gets a dashed line and a dot on each
   line with a value there; a bar gets a gray band behind it; `tooltip` adds a small card. A tap still reaches a parent's own `onTap` and a vertical
   drag scrolls the page, while a sideways drag stays with the chart, not with a swipe page around it. The keys read too,
-  as under Accessibility. `false` turns all
-  of this off. While `loading` and with no data nothing is read.
+  as under Accessibility, and a mouse on a tied `StratumChartLegend` entry reads its item. `false` turns all of this
+  off, the legend entry too. A chart that only reads shows the arrow cursor, also inside a card that shows the hand. While `loading` and with no data nothing is read.
 - **`tooltip`** (line and bar, default `StratumChartTooltip()`) — the small card by the item read, which the chart fills
   and places. A line chart shows the date as its axis does (with the time when two points share a day), a row for each
   line with a value there, and with one line the change from `compareValue`, else from the first point; a bar chart shows
@@ -1371,16 +1373,20 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
     the card's width; wrap one that sizes itself by a `LayoutBuilder` in a `SizedBox` with a width.
 - **`onHighlightChanged`** (line and bar) — called with the `StratumChartHit` a pointer, a key, or a screen reader reads and with null when it clears:
   `onHighlightChanged: (hit) => setState(() => _read = hit)`. New values of the same item call nothing. Of two charts on
-  one `controller`, the one that read hears null when the other one reads instead or Escape clears the item.
+  one `controller`, the one that read hears null when the other one reads instead or Escape clears the item. Escape
+  on an item the app set calls with null too. A chart that leaves the page calls nothing.
 - **`onSelectionChanged`** (line and bar) — lets the user pick an item, and is called with its `StratumChartHit`, or with
   null when the pick clears: `onSelectionChanged: (hit) => setState(() => _picked = hit)`, then show your own detail of
   `_picked`. A click, a tap, Enter, Space, or a screen reader's double tap picks; the same again, Escape, or data without
   the item clears. A picked date has a solid line and a ring around each dot; a picked bar has a stronger band and the
   other bars fade to 40%. The card names the picked item while no other one is read. With the callback the chart takes
   the tap, so a parent's own `onTap` does not run; leave it null inside a card that opens on a tap. With
-  `showHover: false` a tap still picks and the keys still move the mark, with no card and no `onHighlightChanged`.
+  `showHover: false` a tap still picks and the keys still move the mark, with no card and no `onHighlightChanged`. A
+  chart that leaves the page, as behind a "Chart / Table" switch, calls nothing and forgets its pick: give it a
+  `controller` to keep `_picked` and the chart the same.
 - **`controller`** (line and bar) — a `StratumChartController`, for an app that sets the item itself
-  (`controller.highlighted = StratumChartPlace.date(day)`) or gives one to two charts, which then mark the same item,
+  (`controller.highlighted = StratumChartPlace.date(point.date)`, the exact moment of a point: with points at 14:30 the
+  day alone shows nothing) or gives one to two charts, which then mark the same item,
   or to a chart and its `StratumChartLegend` entries. An item that new data takes from one of two charts stays while the other has it. A
   place the app sets shows with `showHover: false` too and calls no `onHighlightChanged` until a pointer, a key, or a screen reader takes it over;
   a place the data lacks shows nothing. Each of the two charts shows its own card. `controller.selected` picks an item the
@@ -1392,7 +1398,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   `.slice(index, part: 1, subpart: 0)` (a `subpart` with no `part` asserts), or `.series(index)` for a whole line, with
   each index as the app gave the data; places with equal fields are equal. `StratumChartHit` is a place with its
   `date`, `label`, and `values`, each a `StratumChartHitValue` (`seriesIndex`, `seriesLabel`, `index`, `value`,
-  `color`, `change` in percent, `share` from 0 to 1).
+  `color`, `change` in percent, `share` from 0 to 1). For a part of a slice or a share `index` is its index among the
+  parts it stands with, and `color` its category's, not the shade it draws in.
 - **`StratumChartLegend`** — `label`, an optional `value` text you format, `color`, `size`, `loading`: a dot in the
   series color, the label, and the value; one per series beside the chart. `size` is `WidgetSize.small` (the default,
   12 px text) or `WidgetSize.medium` (14 px text and a 12 px dot), for a large chart or reading from farther away.

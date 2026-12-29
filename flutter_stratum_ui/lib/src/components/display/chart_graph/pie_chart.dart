@@ -252,9 +252,11 @@ class StratumPieChart extends StratumStatefulWidget {
   /// legend entry reads, and with null when it clears.
   ///
   /// It clears when the mouse leaves, on a press elsewhere or a scroll of the
-  /// page, when the focus leaves, on Escape, when another chart on the same
-  /// [controller] reads instead, and when no chart of the [controller] has the
-  /// slice any more. A new value of a slice calls nothing.
+  /// page, when the focus leaves, on Escape, also for a slice the app set, when
+  /// another chart on the same [controller] reads instead, when the app swaps
+  /// the [controller], and when no chart of it has the slice any more. A new
+  /// value of a slice calls nothing, nor does a chart that leaves the page,
+  /// while its [controller] drops the slice it read.
   final ValueChanged<StratumChartHit?>? onHighlightChanged;
 
   /// Called with the slice a click, a tap, Enter, Space, or a screen reader's
@@ -264,7 +266,10 @@ class StratumPieChart extends StratumStatefulWidget {
   /// selects on.
   ///
   /// The chart then takes a tap for itself, so a parent's own `onTap` does not
-  /// run. A slice the app sets as `selected` on [controller] calls none.
+  /// run. A slice the app sets as `selected` on [controller] calls none. A
+  /// [controller] swapped for one without the slice calls with null. A chart
+  /// that leaves the page calls nothing; give it a [controller] to keep the
+  /// pick.
   final ValueChanged<StratumChartHit?>? onSelectionChanged;
 
   /// The chart's own style over the theme's, field by field.

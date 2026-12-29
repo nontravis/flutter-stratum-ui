@@ -7,9 +7,9 @@ part 'generated/stratum_share.freezed.dart';
 
 /// One main category of a share bar.
 ///
-/// The [label] is not drawn; it leads the share's semantics. The share takes
-/// the part of the bar that [value] holds of the sum of every share, in
-/// [color].
+/// The [label] names the share in the bar's card, and to a screen reader. The
+/// share takes the part of the bar that [value] holds of the sum of every
+/// share, in [color].
 @valueModel
 class StratumShare with _$StratumShare {
   const new({

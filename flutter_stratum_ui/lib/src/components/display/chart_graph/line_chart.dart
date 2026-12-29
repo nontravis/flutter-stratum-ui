@@ -347,12 +347,14 @@ class StratumLineChart extends StratumStatefulWidget {
   /// Holds the item the chart reads, for an app that sets it or shares it with
   /// another chart or a [StratumChartLegend]; null keeps it in the chart.
   ///
+  /// A date is `StratumChartPlace.date` with the exact moment of a point, not
+  /// its day alone, and the line at index 1 as given is `.series(1)`.
   /// An item the app sets as `highlighted` or `selected` shows with [showHover]
   /// off too and calls no callback. One the data does not have shows nothing.
   final StratumChartController? controller;
 
-  /// Whether a mouse, a finger, a pen, a key, or a screen reader's swipe reads
-  /// the chart, item by item.
+  /// Whether a mouse, a finger, a pen, a key, a screen reader's swipe, or a
+  /// legend entry reads the chart, item by item.
   ///
   /// With reading off no card shows but for an item the app sets as
   /// `highlighted` on [controller]. With [onSelectionChanged] the chart still
@@ -378,9 +380,11 @@ class StratumLineChart extends StratumStatefulWidget {
   /// lifted and the reader presses elsewhere or scrolls the page, when the
   /// focus leaves or the reader presses elsewhere after a key or a screen
   /// reader read it, when Escape or another tooltip closes its card, when
-  /// another chart on the same [controller] reads instead, and when new data
-  /// has no such item, on this and on every other chart of the [controller].
-  /// New values of an item call nothing.
+  /// another chart on the same [controller] reads instead, when the app swaps
+  /// the [controller], and when new data has no such item, on this and on every
+  /// other chart of the [controller]. Escape on an item the app set calls with
+  /// null too. New values of an item call nothing, nor does a chart that leaves
+  /// the page, while its [controller] drops the item it read.
   final ValueChanged<StratumChartHit?>? onHighlightChanged;
 
   /// Called with the item a click, a tap, Enter, Space, or a screen reader's
@@ -393,7 +397,10 @@ class StratumLineChart extends StratumStatefulWidget {
   /// `selected` on [controller] shows with no callback too, and calls none. Of
   /// two charts on one [controller] only the one it was selected on calls, with
   /// null too when the other one clears it or selects another item. A legend
-  /// entry selects on the first one that has this callback and the item.
+  /// entry selects on the first one that has this callback and the item. A
+  /// [controller] swapped for one without the item calls with null. A chart
+  /// that leaves the page calls nothing; give it a [controller] to keep the
+  /// pick.
   final ValueChanged<StratumChartHit?>? onSelectionChanged;
 
   /// The chart's own style over the theme's, field by field.

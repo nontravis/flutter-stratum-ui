@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_card
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_marks.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_read_layer.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/donut_plot.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/pie_chart.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
@@ -514,6 +515,15 @@ void main() {
       await tester.pumpWidget(_app(_pie(onPicked: (_) {})));
       final mouse = await _mouse(tester);
       await _rest(tester, mouse, _over(tester, 1));
+      final region = tester.widget<MouseRegion>(
+        find
+            .descendant(
+              of: find.byType(ChartReadLayer),
+              matching: find.byType(MouseRegion),
+            )
+            .first,
+      );
+      expect(region.cursor, WidgetStateMouseCursor.adaptiveClickable);
       expect(
         cursor(),
         WidgetStateMouseCursor.adaptiveClickable.resolve(const {}),

@@ -7,6 +7,9 @@ part 'generated/stratum_chart_place.freezed.dart';
 @valueModel
 sealed class StratumChartPlace with _$StratumChartPlace {
   /// The moment [date] on a line chart, read across all its lines.
+  ///
+  /// - [date]: the exact moment of a point; its day alone finds only a point at
+  ///   midnight
   const factory date(DateTime date) = StratumChartDatePlace;
 
   /// The bar at [index] in the order the app gave.
