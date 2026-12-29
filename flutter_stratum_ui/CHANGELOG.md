@@ -18,6 +18,9 @@
   button, which shows on hover and focus while a mouse is connected, and `copiesOnPress: false` leaves the copy to it.
 - `StratumLabels.mediaViewerCopied` is now `copiedLabel`, as the address text reads it too. New `copyItemLabel` and
   `copyFailedLabel`.
+- `StratumLabels.chartNoData` is now `noDataLabel`, as the number text reads it too. New `numberMinusLabel`,
+  `numberPlusLabel`, `numberUpLabel`, `numberDownLabel`, `numberAboutLabel`, `numberRangeLabel`, `numberPercentLabel`,
+  and `amountHiddenLabel`.
 - The number type of the default theme has sizes 48 and 56, with lines of 64 and 72 px. Before, they took the line
   space of size 36 and printed a debug warning.
 - Fixed: the error box of `StratumQrCode` is 80% of the card's side, 160 px on a card of 200, up from 75%.
