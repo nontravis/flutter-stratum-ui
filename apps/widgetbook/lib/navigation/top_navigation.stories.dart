@@ -954,7 +954,7 @@ final $Accessibility = _Story(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(
       name: 'Marketplace: a centred desktop bar',
       scene: _centredScene,
@@ -999,7 +999,7 @@ final $Example = _Story(
       name: 'Account: a modal page header',
       scene: _modalHeaderScene,
     ),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
