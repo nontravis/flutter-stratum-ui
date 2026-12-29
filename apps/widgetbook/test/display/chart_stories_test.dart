@@ -157,6 +157,30 @@ const _pieExamples = [
 num _total(StratumPieChart chart) =>
     chart.slices.fold<num>(0, (sum, slice) => sum + slice.value);
 
+/// The parts of each slice of [chart], each as its label and value.
+List<List<String>> _partValues(StratumPieChart chart) => [
+  for (final slice in chart.slices)
+    [for (final part in slice.parts) '${part.label} ${part.value}'],
+];
+
+/// How many rings [chart] draws.
+int _depth(StratumPieChart chart) {
+  final parts = chart.slices.expand((slice) => slice.parts);
+  if (parts.isEmpty) return 1;
+  return parts.any((part) => part.parts.isNotEmpty) ? 3 : 2;
+}
+
+/// The caption of each Figma variant with more than one ring.
+const _ringCaptions = [
+  '🚦 state=NORMAL, 🔖 example=1, 🔢 ring=2 · 40002796:73395',
+  '🚦 state=HOVERED, 🔖 example=1, 🔖 slice=1, 🔢 ring=2 · 40002796:73432',
+  '🚦 state=SELECTED, 🔖 example=1, 🔖 slice=1, 🔢 ring=2 · 40002796:73469',
+  '🚦 state=NORMAL, 🔖 example=2, 🔢 ring=2 · 40002796:73506',
+  '🚦 state=HOVERED, 🔖 example=2, 🔖 slice=2, 🔢 ring=2 · 40002796:73545',
+  '🚦 state=SELECTED, 🔖 example=2, 🔖 slice=2, 🔢 ring=2 · 40002796:73584',
+  '🚦 state=NORMAL, 🔖 example=1, 🔢 ring=3 · 40002796:73623',
+];
+
 /// How opaque each legend entry tied to [controller] draws, in entry order.
 List<double> _entryOpacities(
   WidgetTester tester,
@@ -684,6 +708,8 @@ void main() {
       'Spending by category',
       'Spending on one category',
       'Traffic from one source',
+      'Spending by category, in three levels',
+      'Spending by category and detail',
     ]);
 
     await _openGallery<StratumChartBarItem>(
@@ -1008,8 +1034,79 @@ void main() {
           (2480, ColorEnum.red),
           (1860, ColorEnum.blue),
         ],
+        for (var nested = 0; nested < 2; nested++)
+          [
+            (12000, ColorEnum.blue),
+            (7200, ColorEnum.teal),
+            (4800, ColorEnum.violet),
+          ],
       ],
     );
+  });
+
+  testWidgets('the two nested examples draw one set of data, two and three '
+      'levels deep', (tester) async {
+    await _openGallery<StratumPieChart>(tester, pie.StratumPieChartComponent);
+    final [three, two] = tester
+        .widgetList<StratumPieChart>(find.byType(StratumPieChart))
+        .skip(4)
+        .toList();
+
+    expect(_partValues(two), [
+      ['Groceries 6000', 'Eating out 4080', 'Coffee 1920'],
+      ['Fuel 4320', 'Train 2880'],
+      ['Rent 2880', 'Phone 1920'],
+    ]);
+    expect((_depth(two), _depth(three)), (2, 3));
+    expect(_partValues(three), _partValues(two));
+    expect(
+      [
+        for (final slice in three.slices)
+          for (final part in slice.parts)
+            [for (final inner in part.parts) inner.value],
+      ],
+      [
+        [3600, 2400],
+        [2400, 1680],
+        [1920],
+        [2640, 1680],
+        [2880],
+        [2880],
+        [1920],
+      ],
+    );
+  });
+
+  testWidgets('the two-ring example names Eating out in the center and lights '
+      'Food in the legend', (tester) async {
+    await _openGallery<StratumPieChart>(tester, pie.StratumPieChartComponent);
+    final finder = find.byType(StratumPieChart).at(5);
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+
+    final chart = tester.widget<StratumPieChart>(finder);
+    expect(
+      chart.controller?.highlighted,
+      const StratumChartPlace.slice(0, part: 1),
+    );
+    for (final word in const ['Eating out', '4,080', '17%']) {
+      expect(
+        find.descendant(of: finder, matching: find.text(word)),
+        findsOneWidget,
+        reason: word,
+      );
+    }
+    expect(_entryOpacities(tester, chart.controller!), [1, 0.4, 0.4]);
+
+    final threeRings = find.byType(StratumPieChart).at(4);
+    // Three rings leave room for the small center alone, which has no share.
+    for (final word in const ['Food', '12,000']) {
+      expect(
+        find.descendant(of: threeRings, matching: find.text(word)),
+        findsOneWidget,
+        reason: word,
+      );
+    }
   });
 
   testWidgets('a switch of the pie chart controller knob hands the chart the '
@@ -1108,7 +1205,7 @@ void main() {
     await mouse.addPointer(location: Offset.zero);
     addTearDown(mouse.removePointer);
 
-    expect(charts, hasLength(2));
+    expect(charts, hasLength(4));
     for (final chart in charts) {
       final place = chart.controller!.highlighted;
       await tester.ensureVisible(find.byWidget(chart));
@@ -1542,6 +1639,7 @@ void main() {
             '🚦 state=$state, 🔖 example=${example.number}, '
                 '🔖 slice=${index + 1} · $node',
       ],
+      ..._ringCaptions,
       '📐 size=LARGE · 40002783:491957',
       '📐 size=MEDIUM · 40002783:492646',
       '📐 size=SMALL · 40002783:492653',
@@ -1563,6 +1661,24 @@ void main() {
         expect(
           drawn.controller?.highlighted,
           const StratumChartPlace.slice(0),
+          reason: cell.caption,
+        );
+        continue;
+      }
+      if (named['ring'] case final ring?) {
+        final picked = int.tryParse(named['slice'] ?? '');
+        final place = switch ((named['example'], picked)) {
+          (_, null) => null,
+          ('2', final slice?) => StratumChartPlace.slice(0, part: slice - 1),
+          (_, final slice?) => StratumChartPlace.slice(slice - 1),
+        };
+        expect(_depth(drawn), int.parse(ring), reason: cell.caption);
+        expect(
+          (drawn.controller?.highlighted, drawn.controller?.selected),
+          (
+            state == 'HOVERED' ? place : null,
+            state == 'SELECTED' ? place : null,
+          ),
           reason: cell.caption,
         );
         continue;

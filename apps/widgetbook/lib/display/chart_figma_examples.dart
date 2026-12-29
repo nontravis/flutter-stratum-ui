@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart'
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_part.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
@@ -170,6 +171,16 @@ final List<GalleryExample> pieChartExamples = [
       ),
     ),
   ),
+  _nested(
+    'Spending by category, in three levels',
+    const StratumChartPlace.slice(0),
+    depth: 3,
+  ),
+  _nested(
+    'Spending by category and detail',
+    const StratumChartPlace.slice(0, part: 1),
+    depth: 2,
+  ),
 ];
 
 /// The Figma examples of the share bar, in Figma order.
@@ -285,6 +296,57 @@ const _monthSpending = [
   (SampleText(th: 'อาหาร', en: 'Food'), 20, ColorEnum.blue),
   (SampleText(th: 'เดินทาง', en: 'Travel'), 15, ColorEnum.teal),
 ];
+
+/// The parts of each category of [_spending], in its order, each with its
+/// own parts, in percent of the whole.
+const _spendingParts = [
+  [
+    (
+      SampleText(th: 'ของใช้ในบ้าน', en: 'Groceries'),
+      [
+        (SampleText(th: 'ของสด', en: 'Fresh food'), 15),
+        (SampleText(th: 'ของแห้ง', en: 'Dry goods'), 10),
+      ],
+    ),
+    (
+      SampleText(th: 'กินนอกบ้าน', en: 'Eating out'),
+      [
+        (SampleText(th: 'ร้านอาหาร', en: 'Restaurants'), 10),
+        (SampleText(th: 'เดลิเวอรี', en: 'Delivery'), 7),
+      ],
+    ),
+    (
+      SampleText(th: 'กาแฟ', en: 'Coffee'),
+      [(SampleText(th: 'ร้านกาแฟ', en: 'Cafés'), 8)],
+    ),
+  ],
+  [
+    (
+      SampleText(th: 'น้ำมัน', en: 'Fuel'),
+      [
+        (SampleText(th: 'รถยนต์', en: 'Car'), 11),
+        (SampleText(th: 'มอเตอร์ไซค์', en: 'Motorbike'), 7),
+      ],
+    ),
+    (
+      SampleText(th: 'รถไฟ', en: 'Train'),
+      [(SampleText(th: 'ไปทำงาน', en: 'Commute'), 12)],
+    ),
+  ],
+  [
+    (
+      SampleText(th: 'ค่าเช่า', en: 'Rent'),
+      [(SampleText(th: 'ห้องพัก', en: 'Flat'), 12)],
+    ),
+    (
+      SampleText(th: 'โทรศัพท์', en: 'Phone'),
+      [(SampleText(th: 'มือถือ', en: 'Mobile'), 8)],
+    ),
+  ],
+];
+
+/// The side of the nested rings in Figma, in px.
+const _nestedSize = 300.0;
 
 /// What one percent of the month's spending is in baht.
 const _bahtPerPercent = 240;
@@ -751,6 +813,62 @@ List<StratumPieSlice> _slices(
       color: color,
     ),
 ];
+
+/// The spending of one month in baht, by category and what each is made of,
+/// down to [depth] levels from 1 to 3; the nested charts share it.
+List<StratumPieSlice> nestedSpending(BuildContext context, {int depth = 3}) => [
+  for (final (index, (label, share, color)) in _spending.indexed)
+    StratumPieSlice(
+      label: label.of(context),
+      value: share * _bahtPerPercent,
+      color: color,
+      parts: [
+        if (depth > 1)
+          for (final (name, inner) in _spendingParts[index])
+            StratumChartPart(
+              label: name.of(context),
+              value: _bahtOf(inner),
+              parts: [
+                if (depth > 2)
+                  for (final (leaf, percent) in inner)
+                    StratumChartPart(
+                      label: leaf.of(context),
+                      value: percent * _bahtPerPercent,
+                    ),
+              ],
+            ),
+      ],
+    ),
+];
+
+int _bahtOf(List<(SampleText, int)> parts) =>
+    parts.fold(0, (sum, part) => sum + part.$2) * _bahtPerPercent;
+
+/// An example of [depth] rings with the item at [place] read, over the legend
+/// of its categories.
+GalleryExample _nested(
+  String caption,
+  StratumChartPlace place, {
+  required int depth,
+}) => _read(
+  caption,
+  place,
+  (context, controller) => _charted(
+    context,
+    width: _fullWidth,
+    chart: StratumPieChart(
+      slices: nestedSpending(context, depth: depth),
+      controller: controller,
+      customSize: _nestedSize,
+    ),
+    legend: (context) => _shareLegend(
+      context,
+      _spending,
+      gap: _wideEntryGap,
+      controller: controller,
+    ),
+  ),
+);
 
 /// The spending by category in baht, its food with the icon Figma gives it.
 List<StratumPieSlice> spendingPieSlices(BuildContext context) {

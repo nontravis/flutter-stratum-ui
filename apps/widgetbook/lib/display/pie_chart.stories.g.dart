@@ -37,11 +37,12 @@ motion, at once while `context.reducesMotion` is true.
 A slice's `parts` stand in a second ring, inside exactly its angles, in
 shades of its color, and their own parts in a third one; a slice with none
 leaves its place there empty. Each ring is then 8% of the side thick, and
-the center has less room. New data with more or fewer rings shows at once.
-The least share a slice draws goes to each item with no parts, so a slice of
-many tiny parts takes more of the ring than its value; its share is still
-named as it is. A debug build stops on a fourth level and on parts that do
-not add up to their item's value.
+the center has less room. While the pie has more than one ring, or takes or
+loses one, new data with another shape, such as a part more or less, shows
+at once. The least share a slice draws goes to each item with no parts, so a
+slice of many tiny parts takes more of the ring than its value; its share is
+still named as it is. A debug build stops on a fourth level and on parts
+that do not add up to their item's value.
 
 A mouse that rests on the ring reads the slice at its angle: the others fade
 to 40%, and the ring's [center] shows its icon, name, value, and share. With
@@ -51,9 +52,10 @@ says. A finger or a pen reads by a tap or a sideways drag, with a light
 haptic tick at each new slice; a vertical drag scrolls the page. The hole
 and the corners around the ring read nothing. What a finger read stays until
 a press elsewhere, a scroll of the page, or data without that slice. A tap
-reaches the app's own parent too. A part that is read keeps its slice and its
-own parts full too, and the chart names the part alone. [showHover] turns all of this off, and
-[controller] sets the slice from the app or ties the chart to its legend.
+reaches the app's own parent too. A part reads and selects as a slice does:
+the slice it belongs to and its own parts stay full with it, and the chart
+names the part alone. [showHover] turns all of this off, and [controller]
+sets the slice from the app or ties the chart to its legend.
 With [onSelectionChanged] a click or a tap selects the slice, and the parent
 hears no tap: the slice stays full and thicker toward the center until the
 same again clears it.

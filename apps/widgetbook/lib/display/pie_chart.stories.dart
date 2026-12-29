@@ -80,6 +80,10 @@ final _docs = CatalogDocs(
     'Keep to a few slices, each with a distinct `label`; the chart reads '
         'each label and share aloud.',
     'Make the slices add up to the whole the reader expects.',
+    'To show what each category is made of, give its slice `parts`. The outer '
+        'ring holds the main categories, and each ring inward holds the parts '
+        'of the ring outside it, inside the same angles. A usual sunburst '
+        'chart has its categories inside; this chart has them outside.',
     'Pair each slice with a `StratumChartLegend` entry or a text label, '
         'since the angles carry no numbers, and tie the legend to the chart '
         'by one `StratumChartController`.',
@@ -97,9 +101,14 @@ final _docs = CatalogDocs(
         'such as `Food, 12,000, 50%`, formatted for the locale.',
     'A loading chart reads `Loading`, or its `loadingLabel`; an empty ring '
         'reads `No data`, or its `noDataLabel`.',
-    'Every slice meets 3:1 against the page in every bundled theme.',
-    'Tab stops once at the chart. Left, Right, Home, and End read a slice, '
-        'and Escape clears it.',
+    'A part reads the names from its category down, such as `Food, Eating '
+        'out, 4,080, 17%`.',
+    'Every main category color meets 3:1 against the page in every bundled '
+        'theme. The lighter shades of parts fall under it, so the center or '
+        'the card names each part.',
+    'Tab stops once at the chart. Left, Right, Home, and End read a slice on '
+        'one ring, Down reads a part and Up its category, and Escape clears '
+        'it.',
     'A mouse reads the slice it rests on, and a finger reads it with a tap '
         'or a sideways drag.',
     'The slices move and fade at once, and the loading shimmer stops, while '
@@ -134,6 +143,8 @@ final _slicesPresets = <RequiredPreset<List<StratumPieSlice>>>[
   RequiredPreset('All zero', (context) => _slices(context, [0, 0, 0], _hues)),
   RequiredPreset('No slices', (context) => const []),
   RequiredPreset('With an icon', spendingPieSlices),
+  RequiredPreset('Two rings', (context) => nestedSpending(context, depth: 2)),
+  RequiredPreset('Three rings', nestedSpending),
 ];
 
 final _styles = <Preset<WidgetStyle>>[
@@ -383,6 +394,53 @@ const _examples = [
   ),
 ];
 
+/// One Figma variant with more than one ring. Example 1 picks a category, and
+/// example 2 a part of the first one.
+class _RingVariant {
+  const _RingVariant(
+    this.state,
+    this.example,
+    this.slice,
+    this.ring,
+    this.nodeId,
+  );
+
+  final String state;
+  final int example;
+
+  /// The number of the picked item, or null for a look with none.
+  final int? slice;
+  final int ring;
+  final String nodeId;
+
+  VariantCell cell() {
+    final place = switch (slice) {
+      null => null,
+      final slice when example == 1 => StratumChartPlace.slice(slice - 1),
+      final slice => StratumChartPlace.slice(0, part: slice - 1),
+    };
+    final picked = slice == null ? '' : '🔖 slice=$slice, ';
+    return _figmaCell(
+      '🚦 state=$state, 🔖 example=$example, $picked🔢 ring=$ring · $nodeId',
+      _HeldPie(
+        slices: (context) => nestedSpending(context, depth: ring),
+        place: place,
+        selected: state == 'SELECTED',
+      ),
+    );
+  }
+}
+
+const _ringVariants = <_RingVariant>[
+  _RingVariant('NORMAL', 1, null, 2, '40002796:73395'),
+  _RingVariant('HOVERED', 1, 1, 2, '40002796:73432'),
+  _RingVariant('SELECTED', 1, 1, 2, '40002796:73469'),
+  _RingVariant('NORMAL', 2, null, 2, '40002796:73506'),
+  _RingVariant('HOVERED', 2, 2, 2, '40002796:73545'),
+  _RingVariant('SELECTED', 2, 2, 2, '40002796:73584'),
+  _RingVariant('NORMAL', 1, null, 3, '40002796:73623'),
+];
+
 /// The node of each size of the Figma `ChartPieCenter` set.
 const _centerNodes = {
   WidgetSize.large: '40002783:491957',
@@ -390,7 +448,8 @@ const _centerNodes = {
   WidgetSize.small: '40002783:492653',
 };
 
-/// A 350 px chart that holds the slice at [place] read, or selected.
+/// A 350 px chart that holds the item at [place] read, or selected; null
+/// holds none.
 class _HeldPie extends StatefulWidget {
   const _HeldPie({
     required this.slices,
@@ -400,7 +459,7 @@ class _HeldPie extends StatefulWidget {
   });
 
   final List<StratumPieSlice> Function(BuildContext context) slices;
-  final StratumChartPlace place;
+  final StratumChartPlace? place;
   final bool selected;
   final StratumPieCenter center;
 
@@ -468,6 +527,10 @@ Widget _variantsGrid() {
           title: 'example ${example.number}',
           cells: [example.normalCell(), ...example.heldCells()],
         ),
+      VariantSection(
+        title: 'rings',
+        cells: [for (final variant in _ringVariants) variant.cell()],
+      ),
       VariantSection(
         title: 'center size',
         cells: [
