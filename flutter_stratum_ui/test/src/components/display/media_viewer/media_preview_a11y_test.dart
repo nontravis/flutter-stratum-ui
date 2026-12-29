@@ -98,18 +98,21 @@ double _ratio(Color text, Color fill) {
 Color _textColor(WidgetTester tester, String text) =>
     tester.widget<Text>(find.text(text)).style!.color!;
 
+Finder get _fade => find.byWidgetPredicate(
+  (widget) =>
+      widget is ContainerLayout && widget.style?.backgroundGradient != null,
+);
+
+List<Color> _fadeColors(WidgetTester tester) =>
+    (tester.widget<ContainerLayout>(_fade).style!.backgroundGradient!
+            as LinearGradient)
+        .colors;
+
 /// The color of the name's fade at [y], or its last stop with no [y].
 Color _fadeAt(WidgetTester tester, double? y) {
-  final fade = find.byWidgetPredicate(
-    (widget) =>
-        widget is ContainerLayout && widget.style?.backgroundGradient != null,
-  );
-  final colors =
-      (tester.widget<ContainerLayout>(fade).style!.backgroundGradient!
-              as LinearGradient)
-          .colors;
+  final colors = _fadeColors(tester);
   if (y == null) return colors.last;
-  final box = tester.getRect(fade);
+  final box = tester.getRect(_fade);
   final at = ((y - box.top) / box.height).clamp(0.0, 1.0) * (colors.length - 1);
   final below = math.min(at.floor(), colors.length - 2);
   return Color.lerp(colors[below], colors[below + 1], at - below)!;
@@ -258,6 +261,7 @@ void main() {
 
   testWidgets('contrast in every theme: the texts hold the floor but for the '
       'Figma look', (tester) async {
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final picture = ReadyPicture(await pictureOf(tester));
     final kept = {
       'light cannot preview',
@@ -265,7 +269,6 @@ void main() {
       'light file',
       'light text',
       'light failed name',
-      'light high audio',
       'dark cannot preview',
       for (final theme in ['light', 'dark', 'light high', 'dark high'])
         for (final kind in ['image', 'video']) '$theme $kind over white',
@@ -277,6 +280,8 @@ void main() {
       ('light high', defaultThemeSet.highContrastLight),
       ('dark high', defaultThemeSet.highContrastDark),
     ]) {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          FakeAccessibilityFeatures(highContrast: name.endsWith('high'));
       final ratios = await _drawnRatios(tester, theme!, picture);
       for (final MapEntry(:key, :value) in ratios.entries) {
         measured['$name $key'] = value;
@@ -297,8 +302,58 @@ void main() {
     }
     // figma look: text.default.tertiary on background.default.surface-light
     expect(measured['dark cannot preview'], closeTo(2.19, 0.05));
-    // figma look: text.default.primary-on-color on transparent.black fade
-    expect(measured['light high audio'], closeTo(1.93, 0.05));
+  });
+
+  testWidgets('contrast in every theme: an audio name is drawn as a file name '
+      'only in light under high contrast', (tester) async {
+    Future<(Color, List<Color>)> drawn(
+      String file,
+      ThemeMode mode,
+      StratumHighContrastMode highContrast,
+    ) async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(
+        StratumThemeApplication(
+          themes: defaultThemeSet,
+          themeMode: mode,
+          highContrast: highContrast,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: SizedBox(
+                width: 100,
+                child: StratumMediaPreview(
+                  item: _file(file),
+                  fileName: 'a.bin',
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      return (_textColor(tester, 'a.bin'), _fadeColors(tester));
+    }
+
+    const on = StratumHighContrastMode.on;
+    final fileName = await drawn('report.pdf', ThemeMode.light, on);
+    final audioName = await drawn('song.mp3', ThemeMode.light, on);
+    expect(audioName.$1, fileName.$1);
+    expect(audioName.$2, fileName.$2);
+
+    for (final (mode, highContrast) in [
+      (ThemeMode.dark, on),
+      (ThemeMode.light, StratumHighContrastMode.off),
+      (ThemeMode.dark, StratumHighContrastMode.off),
+    ]) {
+      final (text, fade) = await drawn('song.mp3', mode, highContrast);
+      final reason = '$mode $highContrast';
+      expect(text, const Color(0xFFFFFFFF), reason: reason);
+      expect(
+        fade.last.withValues(alpha: 1),
+        const Color(0xFF000000),
+        reason: reason,
+      );
+    }
   });
 
   testWidgets('keyboard and focus: the preview and the remove button paint a '

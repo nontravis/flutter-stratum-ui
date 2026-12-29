@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: under high contrast in a light theme, `StratumMediaPreview` draws an audio file's name dark on the page fade,
+  as a file's name, where white text was hard to read.
 - Breaking: `StratumLineChart` draws its change marker only with `showDiff: true`; `compareValue` alone now shows
   nothing, so add `showDiff: true` to keep a marker. The arrow is no longer 54 px: it runs from the level of the start
   value (`compareValue`, or the first point of the first series) to the level of the last value, so its length is the
