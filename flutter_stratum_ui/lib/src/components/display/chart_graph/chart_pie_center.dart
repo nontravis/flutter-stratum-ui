@@ -73,12 +73,12 @@ class ChartPieCenter extends StatelessWidget {
     super.key,
     required this.reader,
     required this.center,
-    required this.size,
     required this.hole,
     required this.wordValue,
     required this.wordShare,
     required this.iconOf,
     required this.markColorOf,
+    required this.size,
     this.themeMode,
   });
 
