@@ -103,6 +103,8 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
   ChartLegendKnobsArgs({
     required Arg<RequiredPreset<String>> label,
     required Arg<Preset<String>> value,
+    required Arg<Preset<StratumChartController>> controller,
+    required Arg<Preset<StratumChartPlace>> place,
     Arg<ColorEnum>? color,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
@@ -111,6 +113,8 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
     required Arg<Preset<WidgetStyle>> customStyle,
   }) : this.labelArg = $initArg('label', label, null)!,
        this.valueArg = $initArg('value', value, null)!,
+       this.controllerArg = $initArg('controller', controller, null)!,
+       this.placeArg = $initArg('place', place, null)!,
        this.colorArg = $initArg(
          'color',
          color,
@@ -129,6 +133,8 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
   ChartLegendKnobsArgs.fixed({
     required RequiredPreset<String> label,
     required Preset<String> value,
+    required Preset<StratumChartController> controller,
+    required Preset<StratumChartPlace> place,
     ColorEnum color = ColorEnum.brand,
     WidgetSize? size = null,
     required Preset<double> customWidth,
@@ -137,6 +143,12 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
     required Preset<WidgetStyle> customStyle,
   }) : this.labelArg = $initArg('label', Arg.fixed(label), null)!,
        this.valueArg = $initArg('value', Arg.fixed(value), null)!,
+       this.controllerArg = $initArg(
+         'controller',
+         Arg.fixed(controller),
+         null,
+       )!,
+       this.placeArg = $initArg('place', Arg.fixed(place), null)!,
        this.colorArg = $initArg('color', Arg.fixed(color), null)!,
        this.sizeArg = $initArg(
          'size',
@@ -164,6 +176,10 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
 
   final Arg<Preset<String>> valueArg;
 
+  final Arg<Preset<StratumChartController>> controllerArg;
+
+  final Arg<Preset<StratumChartPlace>> placeArg;
+
   final Arg<ColorEnum> colorArg;
 
   final Arg<WidgetSize?>? sizeArg;
@@ -179,6 +195,10 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
   RequiredPreset<String> get label => labelArg.value;
 
   Preset<String> get value => valueArg.value;
+
+  Preset<StratumChartController> get controller => controllerArg.value;
+
+  Preset<StratumChartPlace> get place => placeArg.value;
 
   ColorEnum get color => colorArg.value;
 
@@ -196,6 +216,8 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
   List<Arg?> get list => [
     labelArg,
     valueArg,
+    controllerArg,
+    placeArg,
     colorArg,
     sizeArg,
     customWidthArg,

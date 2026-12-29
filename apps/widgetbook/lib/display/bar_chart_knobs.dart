@@ -49,6 +49,7 @@ class BarChartKnobs {
     required this.customHeight,
     this.loading = false,
     required this.customStyle,
+    this.selectable = false,
   });
 
   final RequiredPreset<List<StratumBar>> bars;
@@ -82,6 +83,9 @@ class BarChartKnobs {
   final Preset<double> customHeight;
   final bool loading;
   final Preset<WidgetStyle> customStyle;
+
+  /// Sets `onSelectionChanged`, which lets a tap or Enter pick.
+  final bool selectable;
 }
 
 /// The `tooltip` presets of the bar chart: the shared ones without `Own

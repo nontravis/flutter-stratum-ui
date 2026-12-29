@@ -242,6 +242,9 @@ final $Playground = _Story(
     tooltip: args.tooltip.build(context),
     customHeight: args.customHeight.build(context),
     onHighlightChanged: reportValue(context, 'onHighlightChanged'),
+    onSelectionChanged: args.selectable
+        ? reportValue(context, 'onSelectionChanged')
+        : null,
     customStyle: args.customStyle.build(context),
   ),
 );

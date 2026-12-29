@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
@@ -18,6 +19,7 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_arrow_diff.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_bar_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_semantics.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
@@ -37,15 +39,7 @@ import '../kit/sample_text.dart';
 
 /// The Figma examples of the line charts, in Figma order.
 final List<GalleryExample> lineChartExamples = [
-  (
-    caption: _revenueCaption,
-    build: (context) => _charted(
-      context,
-      width: _compactWidth,
-      chart: _revenueChart(),
-      legend: _revenueLegend,
-    ),
-  ),
+  (caption: _revenueCaption, build: (context) => const _TiedRevenue()),
   (
     caption: 'Visits this month, up to today',
     build: (context) => SizedBox(width: _fullWidth, child: _visitsChart()),
@@ -59,6 +53,11 @@ final List<GalleryExample> lineChartExamples = [
     'Revenue on one day',
     StratumChartPlace.date(DateTime(2026, 3, 21)),
     _revenueDayChart,
+  ),
+  _read(
+    'A day with its own detail',
+    StratumChartPlace.date(DateTime(2026, 3, 13)),
+    (context, controller) => _DayChart(controller: controller),
   ),
   _read(
     'Reading with a finger',
@@ -176,6 +175,9 @@ const _expense = SampleText(th: 'รายจ่าย', en: 'Expense');
 const _visits = SampleText(th: 'การเข้าชม', en: 'Visits');
 const _balance = SampleText(th: 'ยอดคงเหลือ', en: 'Balance');
 const _costs = SampleText(th: 'ค่าใช้จ่าย', en: 'Costs');
+const _daySales = SampleText(th: 'ยอดขาย', en: 'Sales');
+const _latte = SampleText(th: 'ลาเต้', en: 'Latte');
+const _croissant = SampleText(th: 'ครัวซองต์', en: 'Croissant');
 const _baht = SampleText(th: 'บาท', en: 'baht');
 const _year2026 = SampleText(th: '2569', en: '2026');
 const _topUpWords = SampleText(
@@ -298,6 +300,16 @@ const _revenueByDay = <int, num>{
 /// The revenue with the value the reading with a finger stands on, a day the
 /// month's own data skips.
 const _revenueUnderFinger = <int, num>{..._revenueByDay, 22: 4.5};
+
+/// The revenue as a day with its own detail draws it, a touch higher on the
+/// day it reads.
+final _salesByDay = <int, num>{..._revenueByDay}..[13] = 5.9;
+
+/// The cups and pieces sold on the day Figma reads, when its sales were
+/// [_detailSales]; another day's counts follow its own sales.
+const _detailSales = 5.9;
+const _detailCups = 38;
+const _detailPieces = 21;
 
 /// The visits of 1 to 16 March 2026, one value a day: the revenue's line in
 /// half the days.
@@ -524,9 +536,41 @@ Widget _legend(List<StratumChartLegend> entries, {double? gap}) => WrapLayout(
   children: entries,
 );
 
-/// Its value is the change the revenue chart marks, read from the same data.
-Widget _revenueLegend(BuildContext context) => _legend([
+/// The revenue chart with its legend tied to it by one controller.
+class _TiedRevenue extends StatefulWidget {
+  const _TiedRevenue();
+
+  @override
+  State<_TiedRevenue> createState() => _TiedRevenueState();
+}
+
+class _TiedRevenueState extends State<_TiedRevenue> {
+  final StratumChartController _controller = StratumChartController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _charted(
+    context,
+    width: _compactWidth,
+    chart: _revenueChart(_controller),
+    legend: (context) => _revenueLegend(context, _controller),
+  );
+}
+
+/// Its value is the change the revenue chart marks, read from the same data;
+/// with a [controller] the entry is tied to the chart's line.
+Widget _revenueLegend(
+  BuildContext context, [
+  StratumChartController? controller,
+]) => _legend([
   StratumChartLegend(
+    controller: controller,
+    place: controller == null ? null : const StratumChartPlace.series(0),
     color: ColorEnum.blue,
     label: _revenue.of(context),
     value: chartDiffText(
@@ -566,7 +610,10 @@ List<StratumPieSlice> _slices(
     StratumPieSlice(label: label.of(context), value: share, color: color),
 ];
 
-Widget _revenueChart() => StratumLineChart(
+/// The chart takes a selection, so a tap on its legend entry picks the line.
+Widget _revenueChart(StratumChartController controller) => StratumLineChart(
+  controller: controller,
+  onSelectionChanged: (_) {},
   layout: StratumChartLayout.compact,
   series: [
     StratumLineSeries(
@@ -649,14 +696,15 @@ class _ReadChartState extends State<_ReadChart> {
   );
 }
 
-/// The revenue of March 2026 by the day of [revenue], as the two revenue
-/// readings draw it.
+/// The line of March 2026 by the day of [revenue], named [label], as the
+/// readings of one day draw it.
 List<StratumLineSeries> _revenueLines(
-  BuildContext context, [
+  BuildContext context, {
   Map<int, num> revenue = _revenueByDay,
-]) => [
+  SampleText label = _revenue,
+}) => [
   StratumLineSeries(
-    label: _revenue.of(context),
+    label: label.of(context),
     color: ColorEnum.blue,
     showArea: true,
     points: [
@@ -677,11 +725,101 @@ Widget _revenueDayChart(
   controller: controller,
 );
 
+/// A day's sales, whose card holds the app's own detail; a picked day shows
+/// the same detail under the chart.
+class _DayChart extends StatefulWidget {
+  const _DayChart({required this.controller});
+
+  final StratumChartController controller;
+
+  @override
+  State<_DayChart> createState() => _DayChartState();
+}
+
+class _DayChartState extends State<_DayChart> {
+  StratumChartHit? _picked;
+
+  @override
+  Widget build(BuildContext context) => ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
+    gap: context.theme.space.sm,
+    children: [
+      StratumLineChart(
+        series: _revenueLines(context, revenue: _salesByDay, label: _daySales),
+        from: DateTime(2026, 3),
+        to: DateTime(2026, 3, 31),
+        controller: widget.controller,
+        tooltip: StratumChartTooltip(
+          showChange: false,
+          slotBuilder: (context, hit) =>
+              _soldOn(context, hit.values.single.value),
+        ),
+        onSelectionChanged: (hit) => setState(() => _picked = hit),
+      ),
+      if (_picked case StratumChartHit(:final date?, :final values))
+        ColumnLayout(
+          key: const ValueKey('day-detail'),
+          mainAxisSize: MainAxisSize.min,
+          gap: context.theme.space.xs4,
+          children: [
+            Text(
+              chartDateLabel(date, Localizations.localeOf(context)),
+              style: StratumTextStyle.body.s14.colorSecondary.build(context),
+            ),
+            _soldOn(context, values.single.value),
+          ],
+        ),
+    ],
+  );
+}
+
+/// What was sold on a day whose sales are [sales].
+Widget _soldOn(BuildContext context, num sales) {
+  String count(int onDetailDay) =>
+      '${(sales * onDetailDay / _detailSales).round()}';
+  return ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
+    gap: context.theme.space.xs4,
+    children: [
+      for (final (name, amount) in [
+        (
+          _latte,
+          SampleText(
+            th: '${count(_detailCups)} แก้ว',
+            en: '${count(_detailCups)} cups',
+          ),
+        ),
+        (
+          _croissant,
+          SampleText(
+            th: '${count(_detailPieces)} ชิ้น',
+            en: '${count(_detailPieces)} pcs',
+          ),
+        ),
+      ])
+        RowLayout(
+          mainAxisSize: MainAxisSize.min,
+          gap: context.theme.space.sm,
+          children: [
+            Text(
+              name.of(context),
+              style: StratumTextStyle.body.s12.colorSecondary.build(context),
+            ),
+            Text(
+              amount.of(context),
+              style: StratumTextStyle.body.s12.build(context),
+            ),
+          ],
+        ),
+    ],
+  );
+}
+
 /// A compact chart puts its card above the plot, where a finger does not cover
 /// it.
 Widget _fingerChart(BuildContext context, StratumChartController controller) =>
     StratumLineChart(
-      series: _revenueLines(context, _revenueUnderFinger),
+      series: _revenueLines(context, revenue: _revenueUnderFinger),
       from: DateTime(2026, 3),
       to: DateTime(2026, 3, 31),
       layout: StratumChartLayout.compact,

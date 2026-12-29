@@ -1,3 +1,4 @@
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_tooltip.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_curve.dart';
@@ -140,6 +141,25 @@ Future<void> _expectHighlightReport<T extends Widget>(
   expect(find.text('onHighlightChanged called'), findsOneWidget);
 }
 
+/// Taps the Playground's chart with the helper knob `selectable` on and expects
+/// the report of the callback.
+Future<void> _expectSelectionReport<T extends Widget>(
+  WidgetTester tester,
+  Component page,
+) async {
+  await openStory<T>(
+    tester,
+    '${page.fullPath}/${StoryNames.playground}',
+    knobs: {'selectable': 'true'},
+    catalog: [page],
+  );
+
+  await tester.tapAt(tester.getCenter(find.byType(T)));
+  await tester.pumpAndSettle();
+
+  expect(find.textContaining('onSelectionChanged called'), findsOneWidget);
+}
+
 void main() {
   testWidgets("each line example shows its item's card with Figma's words", (
     tester,
@@ -151,16 +171,32 @@ void main() {
 
     final cards = await _cardsInTurn<StratumLineChart>(
       tester,
-      (chart) => chart.controller,
+      // The revenue chart has a controller for its legend, and reads nothing.
+      (chart) =>
+          chart.controller?.highlighted == null ? null : chart.controller,
     );
 
-    expect(cards, hasLength(3));
+    expect(cards, hasLength(4));
     expect(
       cards[0],
       contains(equals(['Mar 21, 2026', 'Revenue', '4.4', '+33.33%'])),
     );
-    expect(cards[1], contains(equals(['Mar 22, 2026', 'Revenue', '4.5'])));
-    expect(cards[2], contains(equals(['Mar 18, 2026', 'Balance', r'$500'])));
+    expect(
+      cards[1],
+      contains(
+        equals([
+          'Mar 13, 2026',
+          'Sales',
+          '5.9',
+          'Latte',
+          '38 cups',
+          'Croissant',
+          '21 pcs',
+        ]),
+      ),
+    );
+    expect(cards[2], contains(equals(['Mar 22, 2026', 'Revenue', '4.5'])));
+    expect(cards[3], contains(equals(['Mar 18, 2026', 'Balance', r'$500'])));
   });
 
   testWidgets("the bar example shows its bar's card with Figma's words", (
@@ -233,23 +269,164 @@ void main() {
       tester,
       line.StratumLineChartComponent,
     );
-    final chart = tester
+    final charts = tester
         .widgetList<StratumLineChart>(find.byType(StratumLineChart))
-        .firstWhere((chart) => chart.controller?.highlighted != null);
-    final place = chart.controller!.highlighted;
-    await tester.ensureVisible(find.byWidget(chart));
-    await tester.pumpAndSettle();
-
+        .where((chart) => chart.controller?.highlighted != null)
+        .toList();
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
     addTearDown(mouse.removePointer);
-    await mouse.moveTo(tester.getCenter(find.byWidget(chart)));
+
+    expect(charts, hasLength(4));
+    for (final chart in charts) {
+      final place = chart.controller!.highlighted;
+      await tester.ensureVisible(find.byWidget(chart));
+      await tester.pumpAndSettle();
+      // Near the left end, a date none of the examples starts on.
+      final rect = tester.getRect(find.byWidget(chart));
+      await mouse.moveTo(Offset(rect.left + rect.width / 5, rect.center.dy));
+      await tester.pumpAndSettle();
+      expect(chart.controller!.highlighted, isNot(place));
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+
+      expect(chart.controller!.highlighted, place);
+    }
+  });
+
+  testWidgets("picking a day shows that day's detail under the chart", (
+    tester,
+  ) async {
+    await _openGallery<StratumLineChart>(
+      tester,
+      line.StratumLineChartComponent,
+    );
+    // A finder by place, as the pick rebuilds the chart.
+    final finder = find.byType(StratumLineChart).at(4);
+    final detail = find.byKey(const ValueKey('day-detail'));
+    await tester.ensureVisible(finder);
     await tester.pumpAndSettle();
-    expect(chart.controller!.highlighted, isNot(place));
-    await mouse.moveTo(Offset.zero);
+    expect(detail, findsNothing);
+
+    await tester.tapAt(tester.getCenter(finder));
     await tester.pumpAndSettle();
 
-    expect(chart.controller!.highlighted, place);
+    final chart = tester.widget<StratumLineChart>(finder);
+    final picked = (chart.controller!.selected! as StratumChartDatePlace).date;
+    // The middle of the widget is a little left of the middle of the plot.
+    expect(picked, DateTime(2026, 3, 15));
+    for (final text in ['Mar 15, 2026', '19 cups', '11 pcs']) {
+      expect(
+        find.descendant(of: detail, matching: find.text(text)),
+        findsOneWidget,
+        reason: text,
+      );
+    }
+
+    await tester.tapAt(tester.getCenter(finder));
+    await tester.pumpAndSettle();
+    expect(detail, findsNothing);
+  });
+
+  testWidgets('a tap on the revenue legend picks its line', (tester) async {
+    await _openGallery<StratumLineChart>(
+      tester,
+      line.StratumLineChartComponent,
+    );
+    final entry = find.byType(StratumChartLegend);
+    await tester.ensureVisible(entry);
+    await tester.pumpAndSettle();
+
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+
+    final chart = tester
+        .widgetList<StratumLineChart>(find.byType(StratumLineChart))
+        .first;
+    expect(chart.controller?.selected, const StratumChartPlace.series(0));
+  });
+
+  testWidgets('the line chart Playground reports onSelectionChanged once '
+      'selectable is on', (tester) async {
+    await _expectSelectionReport<StratumLineChart>(
+      tester,
+      line.StratumLineChartComponent,
+    );
+  });
+
+  testWidgets('the bar chart Playground reports onSelectionChanged once '
+      'selectable is on', (tester) async {
+    await _expectSelectionReport<StratumBarChart>(
+      tester,
+      bar.StratumBarChartComponent,
+    );
+  });
+
+  testWidgets('the legend Playground ties the entry to a live chart', (
+    tester,
+  ) async {
+    final page = legend.StratumChartLegendComponent;
+    await openStory<StratumChartLegend>(
+      tester,
+      '${page.fullPath}/${StoryNames.playground}',
+      knobs: {'controller': 'Live chart', 'place': 'First line'},
+      catalog: [page],
+    );
+
+    await tester.tap(find.byType(StratumChartLegend));
+    await tester.pumpAndSettle();
+
+    final chart = tester.widget<StratumLineChart>(
+      find.byType(StratumLineChart),
+    );
+    expect(chart.controller?.selected, const StratumChartPlace.series(0));
+  });
+
+  testWidgets('the legend Variants draw each state at each size', (
+    tester,
+  ) async {
+    await openStory<VariantsGrid>(
+      tester,
+      '${legend.StratumChartLegendComponent.fullPath}/${StoryNames.variants}',
+      catalog: [legend.StratumChartLegendComponent],
+    );
+    final cells = [
+      for (final section
+          in tester.widget<VariantsGrid>(find.byType(VariantsGrid)).sections)
+        ...section.cells,
+    ];
+
+    for (final (size, medium) in const [('SMALL', false), ('MEDIUM', true)]) {
+      for (final state in const ['HOVERED', 'SELECTED', 'FADED']) {
+        final caption = '📐 size=$size, 🚦 state=$state';
+        final cell = cells.singleWhere((cell) => cell.caption == caption);
+        final entry = tester.widget<StratumChartLegend>(
+          inCell(
+            cell,
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is StratumChartLegend && widget.label == 'Legend',
+            ),
+          ),
+        );
+        final controller = entry.controller!;
+        expect(
+          (entry.size == WidgetSize.medium, entry.place),
+          (medium, const StratumChartPlace.bar(0)),
+          reason: caption,
+        );
+        expect(
+          (controller.highlighted, controller.selected),
+          switch (state) {
+            'HOVERED' => (const StratumChartPlace.bar(0), null),
+            'SELECTED' => (null, const StratumChartPlace.bar(0)),
+            _ => (const StratumChartPlace.bar(1), null),
+          },
+          reason: caption,
+        );
+      }
+    }
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('each chart page draws its own Figma examples in order', (
@@ -264,6 +441,7 @@ void main() {
       'Visits this month, up to today',
       'Balance with auto top-up',
       'Revenue on one day',
+      'A day with its own detail',
       'Reading with a finger',
       'Balance on one day',
     ]);
@@ -402,7 +580,7 @@ void main() {
         },
       ),
     ];
-    expect(charts, hasLength(expected.length + 4));
+    expect(charts, hasLength(expected.length + 5));
     for (var index = 0; index < expected.length; index++) {
       final (:color, :from, :to, :today, :points) = expected[index];
       final chart = charts[index];

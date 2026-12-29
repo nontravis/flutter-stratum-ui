@@ -410,6 +410,8 @@ const Map<String, (String component, String constructor)> catalogWrappers =
 const Map<String, (String helper, String callback)> helperKnobs =
     <String, (String helper, String callback)>{
       'StratumAvatarGroup': ('pressable', 'onPressed'),
+      'StratumBarChart': ('selectable', 'onSelectionChanged'),
+      'StratumLineChart': ('selectable', 'onSelectionChanged'),
       'StratumCircleAvatar': ('pressable', 'onPressed'),
       'StratumSquaredAvatar': ('pressable', 'onPressed'),
       'StratumShortcut': ('pressable', 'onPressed'),

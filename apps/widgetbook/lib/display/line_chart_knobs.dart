@@ -50,6 +50,7 @@ class LineChartKnobs {
     required this.customHeight,
     this.loading = false,
     required this.customStyle,
+    this.selectable = false,
   });
 
   final RequiredPreset<List<StratumLineSeries>> series;
@@ -83,6 +84,9 @@ class LineChartKnobs {
   final Preset<double> customHeight;
   final bool loading;
   final Preset<WidgetStyle> customStyle;
+
+  /// Sets `onSelectionChanged`, which lets a tap or Enter pick.
+  final bool selectable;
 }
 
 /// The `customHeight` presets of the line chart: `None`, then 60, 120, 200,
