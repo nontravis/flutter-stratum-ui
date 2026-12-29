@@ -1,9 +1,7 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_trend_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_trend_mark.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_trend_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_sign.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/trend_text.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text.dart';
@@ -21,6 +19,7 @@ import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
+import '../kit/sideways_sample.dart';
 import '../kit/style_presets.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
@@ -205,30 +204,27 @@ class _Variant {
         '📐 size=${size.value.toInt()}, '
         '🌈 color=${color.name.toUpperCase()}, '
         '🚦 state=${state.figmaName} · $nodeId',
-    child: RowLayout(
-      scroll: const Scroll(),
-      children: [
-        Builder(
-          builder: (context) => StratumTrendText(
-            number: switch (color) {
-              _ when state == _State.noData => _missing,
-              StratumTrendColor.positive => _gain,
-              StratumTrendColor.negative => _loss,
-              StratumTrendColor.neutral => _zero,
-            },
-            values: switch (color) {
-              StratumTrendColor.positive => risingValues,
-              StratumTrendColor.negative => fallingValues,
-              StratumTrendColor.neutral => steadyValues,
-            },
-            note: vsLastMonth.of(context),
-            trendColor: color,
-            fontSize: size,
-            style: style,
-            loading: state == _State.loading,
-          ),
+    child: SidewaysSample(
+      child: Builder(
+        builder: (context) => StratumTrendText(
+          number: switch (color) {
+            _ when state == _State.noData => _missing,
+            StratumTrendColor.positive => _gain,
+            StratumTrendColor.negative => _loss,
+            StratumTrendColor.neutral => _zero,
+          },
+          values: switch (color) {
+            StratumTrendColor.positive => risingValues,
+            StratumTrendColor.negative => fallingValues,
+            StratumTrendColor.neutral => steadyValues,
+          },
+          note: vsLastMonth.of(context),
+          trendColor: color,
+          fontSize: size,
+          style: style,
+          loading: state == _State.loading,
         ),
-      ],
+      ),
     ),
   );
 }

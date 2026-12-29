@@ -5,7 +5,6 @@ import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart
 import 'package:flutter_stratum_ui/src/components/common/model/address_text/stratum_address_text_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_sign_display.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_text_color.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/address_text.dart';
@@ -17,6 +16,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../kit/example_gallery.dart';
 import '../kit/figma_variant.dart';
 import '../kit/sample_text.dart';
+import '../kit/sideways_sample.dart';
 import '../kit/variants_grid.dart';
 
 /// The width of the content column of the Figma Doc frame's examples.
@@ -99,7 +99,7 @@ class _Variant {
   VariantCell cell() => VariantCell(
     caption: caption,
     child: needsSign
-        ? RowLayout(scroll: const Scroll(), children: [number()])
+        ? SidewaysSample(child: number())
         : FigmaFrame(width: width, child: number()),
   );
 }
