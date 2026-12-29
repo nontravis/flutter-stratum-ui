@@ -100,6 +100,7 @@ final pieChartControllerPresets = <Preset<StratumChartController>>[
       () =>
           StratumChartController()
             ..highlighted = const StratumChartPlace.slice(1),
+      key: 'read',
     ),
   ),
   Preset(
@@ -107,6 +108,7 @@ final pieChartControllerPresets = <Preset<StratumChartController>>[
     (context) => LayoutStoryScope.held(
       context,
       () => StratumChartController(selected: const StratumChartPlace.slice(0)),
+      key: 'selected',
     ),
   ),
 ];

@@ -211,11 +211,16 @@ final $Playground = _Story(
   ),
 );
 
+/// [chart] showing one state, so no pointer or key changes it.
+Widget _still(Widget chart) => ExcludeFocus(child: IgnorePointer(child: chart));
+
 /// A 120 px chart of [values].
-Widget _small(List<num> values, List<ColorEnum> colors) => Builder(
-  builder: (context) => StratumPieChart(
-    slices: _slices(context, values, colors),
-    customSize: 120,
+Widget _small(List<num> values, List<ColorEnum> colors) => _still(
+  Builder(
+    builder: (context) => StratumPieChart(
+      slices: _slices(context, values, colors),
+      customSize: 120,
+    ),
   ),
 );
 
@@ -232,14 +237,10 @@ const _figmaHues = [
   ColorEnum.teal,
 ];
 
-/// A cell of a Figma variant, at its 350 px side. It shows one state, so no
-/// pointer or key changes it.
+/// A cell of a Figma variant, at its 350 px side.
 VariantCell _figmaCell(String caption, Widget chart) => VariantCell(
   caption: caption,
-  child: FigmaFrame(
-    width: 350,
-    child: ExcludeFocus(child: IgnorePointer(child: chart)),
-  ),
+  child: FigmaFrame(width: 350, child: _still(chart)),
 );
 
 /// A 350 px chart of [values], as a Figma variant draws it.

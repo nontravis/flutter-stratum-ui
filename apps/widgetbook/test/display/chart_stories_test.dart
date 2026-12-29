@@ -21,6 +21,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 // ignore: depend_on_referenced_packages
 import 'package:fl_chart/fl_chart.dart' show BarChart;
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/display/bar_chart.stories.dart' as bar;
@@ -1011,6 +1012,28 @@ void main() {
     );
   });
 
+  testWidgets('a switch of the pie chart controller knob hands the chart the '
+      'other controller', (tester) async {
+    final page = pie.StratumPieChartComponent;
+    await openStory<StratumPieChart>(
+      tester,
+      '${page.fullPath}/${StoryNames.playground}',
+      knobs: {'controller': 'Reads the second slice'},
+      catalog: [page],
+    );
+    StratumChartController controller() => tester
+        .widget<StratumPieChart>(find.byType(StratumPieChart))
+        .controller!;
+    expect(controller().highlighted, const StratumChartPlace.slice(1));
+
+    await pickKnob(tester, 'controller', 'Selects the first slice');
+
+    expect(
+      (controller().highlighted, controller().selected),
+      (null, const StratumChartPlace.slice(0)),
+    );
+  });
+
   testWidgets('a pie and its legend agree', (tester) async {
     await _openGallery<StratumPieChart>(tester, pie.StratumPieChartComponent);
 
@@ -1563,6 +1586,26 @@ void main() {
         (drawn.controller?.highlighted, drawn.controller?.selected),
         (state == 'HOVERED' ? place : null, state == 'SELECTED' ? place : null),
         reason: cell.caption,
+      );
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Tab reaches no pie Variants cell', (tester) async {
+    await openFigmaCells(tester, pie.StratumPieChartComponent);
+    final cells = [
+      for (final section
+          in tester.widget<VariantsGrid>(find.byType(VariantsGrid)).sections)
+        ...section.cells,
+    ];
+
+    for (var press = 0; press < cells.length; press++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump(_oneSecond);
+
+      expect(
+        primaryFocus?.context?.findAncestorWidgetOfExactType<StratumPieChart>(),
+        isNull,
       );
     }
     await tester.pumpWidget(const SizedBox());
