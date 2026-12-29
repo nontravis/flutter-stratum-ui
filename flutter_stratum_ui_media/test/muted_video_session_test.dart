@@ -405,4 +405,17 @@ void main() {
       await endVideo(tester, muted, loaded);
     });
   });
+
+  testWidgets('on iOS a clip with sound that only loads beside a muted one '
+      'leaves the mixing on', (tester) async {
+    await onPlatform(TargetPlatform.iOS, () async {
+      final muted = await mutedPlaying(tester);
+
+      final loaded = makeVideo();
+      await loaded.load();
+
+      expect(engine.mixWithOthers, isTrue);
+      await endVideo(tester, muted, loaded);
+    });
+  });
 }
