@@ -301,11 +301,11 @@ Widget _fitnessScene(BuildContext context) => _screen(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _bankScenario, scene: _bankScene),
     ExampleScenario(name: _shopScenario, scene: _shopScene),
     ExampleScenario(name: _fitnessScenario, scene: _fitnessScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

@@ -240,6 +240,7 @@ Widget _screen(
   required SampleText label,
   required SampleText helper,
 }) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.md,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -267,11 +268,11 @@ Widget _syncScene(BuildContext context) =>
     _screen(context, title: _syncTitle, label: _syncLabel, helper: _syncHelper);
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _scanScenario, scene: _scanScene),
     ExampleScenario(name: _searchScenario, scene: _searchScene),
     ExampleScenario(name: _syncScenario, scene: _syncScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

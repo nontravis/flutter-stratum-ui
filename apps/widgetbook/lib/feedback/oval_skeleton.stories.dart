@@ -163,6 +163,7 @@ Widget _avatarRow(
   required SampleText section,
   required double dimension,
 }) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.md,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -202,11 +203,11 @@ Widget _hrScene(BuildContext context) =>
     _avatarRow(context, section: _hrSection, dimension: 40);
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _socialScenario, scene: _socialScene),
     ExampleScenario(name: _chatScenario, scene: _chatScene),
     ExampleScenario(name: _hrScenario, scene: _hrScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
