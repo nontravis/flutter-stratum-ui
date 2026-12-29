@@ -84,7 +84,7 @@
 - `StratumLineChart` and `StratumBarChart` take `onSelectionChanged`: a click, a tap, Enter, Space, or a screen reader's
   double tap selects an item, and the callback hears its `StratumChartHit`; the same again, Escape, or data without the
   item clears it, and the callback hears null. Of two charts on one `controller` the one the item was picked on hears
-  both, whichever of them clears it. A selected date gets a solid line and a ring around each dot, a selected
+  both: null comes too when the other one clears it or picks another item. A selected date gets a solid line and a ring around each dot, a selected
   bar a stronger band while the other bars fade to 40%, and its card shows while no other item is read. With the callback
   the chart takes the tap, so a parent's own `onTap` does not run. With `showHover: false` too the chart is still a Tab
   stop: the keys and a screen reader move the mark alone, with no card. A place the app sets as `selected` on the

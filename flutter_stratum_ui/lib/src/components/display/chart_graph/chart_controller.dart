@@ -15,6 +15,9 @@ abstract interface class ChartControllerHost {
   /// whole series at [place].
   bool holds(StratumChartPlace place);
 
+  /// Whether [a] and [b] name one item here, as two dates of one moment do.
+  bool isSameItem(StratumChartPlace a, StratumChartPlace b);
+
   /// Reads the item at [place] for a legend entry; null clears what an entry
   /// reads here, and leaves an item that anything else read.
   void readPlace(StratumChartPlace? place);
@@ -39,6 +42,10 @@ class StratumChartController extends ChangeNotifier {
   VoidCallback? _onReadingEnded;
   VoidCallback? _onPickCleared;
 
+  /// What a chart's data lost while another chart still had it.
+  _LostItem? _lostReading;
+  _LostItem? _lostPick;
+
   /// The charts on this controller, the one attached first first.
   final List<ChartControllerHost> _hosts = [];
 
@@ -56,6 +63,7 @@ class StratumChartController extends ChangeNotifier {
   set highlighted(StratumChartPlace? place) {
     if (place == _highlighted) return;
     _highlighted = place;
+    _lostReading = null;
     _isReadByChart = false;
     _isReadByPointer = false;
     notifyListeners();
@@ -75,6 +83,7 @@ class StratumChartController extends ChangeNotifier {
   void read(StratumChartPlace place, {required bool isByPointer}) {
     _isReadByChart = true;
     if (place == _highlighted && isByPointer == _isReadByPointer) return;
+    if (place != _highlighted) _lostReading = null;
     _highlighted = place;
     _isReadByPointer = isByPointer;
     notifyListeners();
@@ -86,17 +95,22 @@ class StratumChartController extends ChangeNotifier {
   set selected(StratumChartPlace? place) {
     if (place == _selected) return;
     _selected = place;
+    _lostPick = null;
     _onPickCleared = null;
     notifyListeners();
   }
 
-  /// Sets [selected] for one chart's own input. [onCleared] is called when any
-  /// chart clears the pick.
+  /// Sets [selected] for one chart's own input, and tells the chart whose pick
+  /// it replaces. [onCleared] is called when any chart clears or replaces this
+  /// one.
   @internal
   void pick(StratumChartPlace place, VoidCallback onCleared) {
+    final before = _onPickCleared;
     _selected = place;
+    _lostPick = null;
     _onPickCleared = onCleared;
     notifyListeners();
+    if (before != onCleared) before?.call();
   }
 
   /// Clears [selected], and tells the chart that picked it, or [orElse] when
@@ -117,6 +131,11 @@ class StratumChartController extends ChangeNotifier {
     _onReadingEnded = onReadingEnded;
     before?.call();
   }
+
+  /// Whether another chart than the one of [onReadingEnded] took the reading.
+  @internal
+  bool isTakenFrom(VoidCallback onReadingEnded) =>
+      _onReadingEnded != null && _onReadingEnded != onReadingEnded;
 
   /// Clears [highlighted], and tells the chart that read it.
   @internal
@@ -148,6 +167,39 @@ class StratumChartController extends ChangeNotifier {
   void detachHost(ChartControllerHost host) {
     _hosts.remove(host);
     tellTieChange();
+    if (_lostReading == null && _lostPick == null) return;
+    SchedulerBinding.instance.addPostFrameCallback((_) => _clearLost());
+  }
+
+  /// Calls [clear] for [highlighted], which the data of [host] lost, once no
+  /// chart has it: now, or when the last one that has it leaves.
+  @internal
+  void loseReading(ChartControllerHost host, VoidCallback clear) {
+    _lostReading = _LostItem(host, clear);
+    _clearLost();
+  }
+
+  /// Does for [selected] what [loseReading] does for [highlighted].
+  @internal
+  void losePick(ChartControllerHost host, VoidCallback clear) {
+    _lostPick = _LostItem(host, clear);
+    _clearLost();
+  }
+
+  void _clearLost() {
+    if (_isDisposed) return;
+    final read = _highlighted;
+    if (read != null && !isHeld(read)) {
+      final lost = _lostReading;
+      _lostReading = null;
+      lost?.clearUnlessBack(read);
+    }
+    final picked = _selected;
+    if (picked != null && !isHeld(picked)) {
+      final lost = _lostPick;
+      _lostPick = null;
+      lost?.clearUnlessBack(picked);
+    }
   }
 
   @internal
@@ -174,14 +226,27 @@ class StratumChartController extends ChangeNotifier {
 
   /// The chart the entry of [place] reads through, chosen as [hostFor] does.
   @internal
-  ChartControllerHost? readerFor(StratumChartPlace place) => _hosts
-      .where((host) => host.takesReading && host.holds(place))
-      .firstOrNull;
+  ChartControllerHost? readerFor(StratumChartPlace place) =>
+      _hosts.where((host) => _reads(host, place)).firstOrNull;
+
+  /// Whether [host] is still on this controller and can read the item at
+  /// [place].
+  @internal
+  bool canReadThrough(ChartControllerHost host, StratumChartPlace place) =>
+      _hosts.contains(host) && _reads(host, place);
+
+  bool _reads(ChartControllerHost host, StratumChartPlace place) =>
+      host.takesReading && host.holds(place);
 
   /// Whether a chart on this controller has the item at [place].
   @internal
   bool isHeld(StratumChartPlace place) =>
       _hosts.any((host) => host.holds(place));
+
+  /// Whether [a] and [b] name one item, by what the charts here hold.
+  @internal
+  bool isSameItem(StratumChartPlace? a, StratumChartPlace b) =>
+      a == b || a != null && _hosts.any((host) => host.isSameItem(a, b));
 
   /// Whether the item read or the one selected has a legend entry of its own,
   /// so that the other entries fade.
@@ -189,13 +254,29 @@ class StratumChartController extends ChangeNotifier {
   bool get lightsEntry => _hasEntry(_highlighted) || _hasEntry(_selected);
 
   bool _hasEntry(StratumChartPlace? place) =>
-      place != null && _entryPlaces.contains(place) && isHeld(place);
+      place != null &&
+      _entryPlaces.any((entry) => isSameItem(place, entry)) &&
+      isHeld(place);
 
   @override
   void dispose() {
     _isDisposed = true;
     _tieChanges.dispose();
     super.dispose();
+  }
+}
+
+/// The item read or selected that the data of [host] lost, and how to [clear]
+/// it.
+class _LostItem {
+  const new(this.host, this.clear);
+
+  final ChartControllerHost host;
+  final VoidCallback clear;
+
+  /// Newer data may have given [host] the item at [place] back.
+  void clearUnlessBack(StratumChartPlace place) {
+    if (!host.holds(place)) clear();
   }
 }
 
