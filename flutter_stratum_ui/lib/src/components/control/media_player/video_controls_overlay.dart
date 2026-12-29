@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_host_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_key_focus.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_play_glyph.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_controls_visibility.dart';
@@ -177,7 +178,10 @@ class _VideoControlsOverlayState extends State<VideoControlsOverlay> {
                       duration: duration,
                       curve: curveOf(level),
                       alwaysIncludeSemantics: true,
-                      child: child,
+                      child: OverlayHostVisibility(
+                        isShown: _isShown,
+                        child: child!,
+                      ),
                     ),
                   ),
                 ),

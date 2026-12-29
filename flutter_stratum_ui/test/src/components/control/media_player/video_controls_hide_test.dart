@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/media_vol
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_controls_overlay.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_controls_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_controls.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -765,6 +766,62 @@ void main() {
 
       expect(_isShown(tester), isFalse);
     });
+
+    testWidgets('hides the time label with the bar, and the next arrow key '
+        'seeks on and brings both back', (tester) async {
+      final controller = _playing();
+      await _pumpPlayer(tester, controller);
+      final label = find.byType(StratumSimpleTooltip);
+      final track = tester.getCenter(find.byType(MediaScrubber));
+      final mouse = await mouseOver(tester, track);
+      await tester.tapAt(track, kind: PointerDeviceKind.mouse);
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      expect(label, findsOneWidget);
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+      expect(_isShown(tester), isFalse);
+      expect(label, findsNothing);
+
+      final before = controller.value.position;
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      expect(controller.value.position - before, const Duration(seconds: 5));
+      expect(_isShown(tester), isTrue);
+      expect(label, findsOneWidget);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    testWidgets('hides the name of a button that Escape gave the focus back '
+        'to', (tester) async {
+      await _pumpPlayer(tester, _playing());
+      final name = find.byType(StratumSimpleTooltip);
+      final settings = tester.getCenter(button('Settings'));
+      final mouse = await mouseOver(tester, settings);
+      await tester.tapAt(settings, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      await _key(tester, LogicalKeyboardKey.escape);
+      expect(name, findsOneWidget);
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+
+      expect(_isShown(tester), isFalse);
+      expect(name, findsNothing);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    testWidgets('keeps the time label of a track that Tab moved the focus to', (
+      tester,
+    ) async {
+      await _pumpPlayer(tester, _playing());
+      final mouse = await mouseOver(tester, _picture(tester));
+      await _key(tester, LogicalKeyboardKey.tab);
+      await _key(tester, LogicalKeyboardKey.tab);
+
+      await mouse.moveTo(Offset.zero);
+      await _wait(tester);
+
+      expect(_isShown(tester), isTrue);
+      expect(find.byType(StratumSimpleTooltip), findsOneWidget);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
     testWidgets('hides the bar after an arrow key in full screen that the '
         'browser then left', (tester) async {

@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_o
 import 'package:flutter_stratum_ui/src/components/common/overlay/enclosing_routes.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_fade.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_host_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_safe_area.dart';
@@ -107,6 +108,9 @@ class _AnchoredOverlayState extends State<AnchoredOverlay>
   final OverlayPortalController _portal = OverlayPortalController();
   final ValueNotifier<bool> _isOpen = ValueNotifier<bool>(false);
   bool _isCloseQueued = false;
+
+  /// Whether the control shows, and so may its overlay.
+  bool _isHostShown = true;
   List<ModalRoute<Object?>> _routes = const [];
 
   /// Counts this host's builds, so the content builds again with the host
@@ -145,6 +149,11 @@ class _AnchoredOverlayState extends State<AnchoredOverlay>
     super.didChangeDependencies();
     // Read here so Escape never looks up the tree.
     _routes = enclosingRoutesOf(context);
+    final isHostShown = OverlayHostVisibility.of(context);
+    if (isHostShown != _isHostShown) {
+      _isHostShown = isHostShown;
+      _syncAfterFrame();
+    }
     if (widget.kind == OverlayKind.menu &&
         widget.controller.isOpen &&
         !_isShownElsewhere &&
@@ -200,7 +209,7 @@ class _AnchoredOverlayState extends State<AnchoredOverlay>
   bool get _isShownElsewhere => widget.isShownElsewhere?.call() ?? false;
 
   void _sync() {
-    final isOpen = widget.controller.isOpen;
+    final isOpen = widget.controller.isOpen && _isHostShown;
     if (isOpen == _isOpen.value || (isOpen && _isShownElsewhere)) return;
     _isOpen.value = isOpen;
     if (isOpen) {

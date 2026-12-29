@@ -11,10 +11,12 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/inline_audio_player.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_scrubber.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_controls.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -133,6 +135,34 @@ void main() {
     await tester.pump();
     expectBoth(tester, shown: false);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  for (final onTrack in [true, false]) {
+    testWidgets('no label stays over the clip once the mouse is gone: '
+        '${onTrack ? 'the time track' : 'the More button'}', (tester) async {
+      await play(tester, window: const Size(390, 844));
+      final label = find.byType(StratumSimpleTooltip);
+      final control = tester.getCenter(
+        onTrack ? find.byType(MediaScrubber) : iconButton('More'),
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: control);
+      await mouse.down(control);
+      await mouse.up();
+      await settleClips(tester);
+      await tester.sendKeyEvent(
+        onTrack ? LogicalKeyboardKey.arrowRight : LogicalKeyboardKey.escape,
+      );
+      await settleClips(tester);
+      expect(label, findsOneWidget);
+
+      await mouse.moveTo(const Offset(-10, -10));
+      await settleClips(tester);
+
+      expectBoth(tester, shown: false);
+      expect(label, findsNothing);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  }
 
   testWidgets('a finger that drags over the clip is a use, and a tap late in '
       'the rest hides both', (tester) async {
