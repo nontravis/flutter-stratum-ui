@@ -1,8 +1,11 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
-import 'package:flutter/widgets.dart' show EditableText, Focus;
-import 'package:flutter_stratum_ui/flutter_stratum_ui.dart' show StratumThemeController;
+import 'package:flutter/widgets.dart' show EditableText;
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart'
+    show StratumThemeController;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_test_app/fixture_app.dart';
 
@@ -25,10 +28,12 @@ Future<void> _openFixture(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Whether the primary focus sits on [finder]'s nearest focus scope owner or
-/// inside it.
-bool _focusIsInside(Finder finder) =>
-    Focus.of(finder.evaluate().single).hasFocus;
+bool _actionIsFocused(WidgetTester tester) =>
+    tester
+        .getSemantics(find.bySemanticsLabel(_actionLabel))
+        .flagsCollection
+        .isFocused ==
+    Tristate.isTrue;
 
 bool _fieldHasFocus(WidgetTester tester) => tester
     .widget<EditableText>(find.byType(EditableText))
@@ -112,7 +117,7 @@ void main() {
         await press();
         await tester.pump();
 
-        expect(_focusIsInside(find.text(_actionLabel)), isTrue);
+        expect(_actionIsFocused(tester), isTrue);
         expect(_fieldText(tester), _typed);
         expect(find.text('Echo: $_typed'), findsOneWidget);
 
