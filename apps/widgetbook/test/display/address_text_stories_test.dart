@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/address_text.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -89,6 +90,40 @@ void main() {
         'A bank account to check in full',
       ],
     );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the address with its button and the bank account are rows, the '
+      'code at the end', (tester) async {
+    await openScenario<StratumAddressText>(
+      tester,
+      '${_page.fullPath}/${StoryNames.example}',
+      figmaExamplesScenarioName,
+      // The Thai labels leave room for the code in the wide test font.
+      toolbar: {
+        'locale': {'name': 'th'},
+      },
+      catalog: _catalog,
+    );
+
+    final codes = find.byType(StratumAddressText);
+    for (final i in [0, 2]) {
+      final row = tester.getRect(
+        find.ancestor(of: codes.at(i), matching: find.byType(WrapLayout)),
+      );
+      final code = tester.getRect(codes.at(i));
+      expect(
+        tester
+            .getSize(
+              find.ancestor(of: codes.at(i), matching: find.byType(WrapLayout)),
+            )
+            .width,
+        376,
+        reason: 'example $i',
+      );
+      expect(code.right, closeTo(row.right, 0.01), reason: 'example $i');
+      expect(code.left, greaterThan(row.left), reason: 'example $i');
+    }
     await tester.pumpWidget(const SizedBox());
   });
 

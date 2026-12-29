@@ -870,7 +870,7 @@ Widget _inColumn(Widget child) => ContainerLayout(
   child: child,
 );
 
-/// A label at the start and its number at the end, on the next line when both
+/// A label at the start and its value at the end, on the next line when both
 /// do not fit one.
 Widget _amountRow(BuildContext context, SampleText label, Widget number) =>
     WrapLayout(
@@ -936,9 +936,8 @@ Widget _coinHolding(BuildContext context) => _inColumn(
   _amountRow(
     context,
     _bitcoin,
-    const StratumNumberText(
-      1.234,
-      decimals: 3,
+    const StratumNumberText.formatted(
+      number: '1.234',
       suffix: 'BTC',
       showSuffixSpace: true,
     ),
@@ -979,6 +978,8 @@ Widget _noData(BuildContext context) =>
 
 Widget _transactions(BuildContext context) => _inColumn(
   ColumnLayout(
+    // Each row takes the column's width, so its two ends stand apart.
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     gap: context.theme.space.xs2,
     children: [
       for (final (label, value) in const [
@@ -1185,7 +1186,7 @@ const _wallet = SampleText(th: 'กระเป๋าเงิน', en: 'Wallet'
 const _bankAccount = SampleText(th: 'เลขที่บัญชี', en: 'Account number');
 
 Widget _walletWithButton(BuildContext context) => _inColumn(
-  _headline(
+  _amountRow(
     context,
     _wallet,
     const StratumAddressText(
@@ -1206,7 +1207,7 @@ Widget _walletInFull(BuildContext context) => _inColumn(
 );
 
 Widget _accountToCheck(BuildContext context) => _inColumn(
-  _headline(
+  _amountRow(
     context,
     _bankAccount,
     const StratumAddressText(

@@ -1,3 +1,4 @@
+import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_sign_display.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_text_color.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text.dart';
@@ -71,6 +72,56 @@ void main() {
         'Transactions',
       ],
     );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('each transaction row spans the column, its amount at the end', (
+    tester,
+  ) async {
+    await _openGallery(tester);
+
+    final amounts = find.byWidgetPredicate(
+      (widget) => widget is StratumNumberText && widget.isMono,
+    );
+    expect(amounts, findsNWidgets(4));
+    for (var i = 0; i < 4; i++) {
+      final row = tester.getRect(
+        find.ancestor(of: amounts.at(i), matching: find.byType(WrapLayout)),
+      );
+      expect(
+        tester
+            .getSize(
+              find.ancestor(
+                of: amounts.at(i),
+                matching: find.byType(WrapLayout),
+              ),
+            )
+            .width,
+        376,
+        reason: 'row $i',
+      );
+      expect(
+        tester.getRect(amounts.at(i)).right,
+        closeTo(row.right, 0.01),
+        reason: 'row $i',
+      );
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the coin holding shows its digits as the app wrote them', (
+    tester,
+  ) async {
+    await _openGallery(tester);
+
+    final coin = tester.widget<StratumNumberText>(
+      find.byWidgetPredicate(
+        (widget) => widget is StratumNumberText && widget.suffix == 'BTC',
+      ),
+    );
+    expect(coin.number, '1.234');
+    expect(coin.decimal, isNull);
+    expect(coin.showSuffixSpace, isTrue);
     await tester.pumpWidget(const SizedBox());
   });
 
