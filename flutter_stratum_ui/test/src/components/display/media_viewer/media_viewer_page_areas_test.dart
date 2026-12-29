@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
@@ -255,6 +257,113 @@ void main() {
     Navigator.of(viewer).pop();
     await run(tester, _normal * 2);
     expect(notice(tester).bottom, closeTo(clear, 1));
+  });
+
+  testWidgets('a notice rests above the strip of a viewer opened from a modal, '
+      'and at the screen edge under a modal the viewer opens', (tester) async {
+    await pumpPage(tester);
+    unawaited(
+      showCenterModal<void>(
+        tester.element(find.text('opener')),
+        builder: (_) => const ModalLayout(body: Text('under')),
+      ),
+    );
+    await run(tester, _normal * 2);
+    unawaited(
+      showMediaViewer(
+        tester.element(find.text('under')),
+        items: [image(), image()],
+      ),
+    );
+    await run(tester, _normal * 3);
+    await showNotice(tester);
+    final clear = tester.getRect(_bottomBand).top - gap(tester);
+    expect(notice(tester).bottom, closeTo(clear, 1));
+
+    unawaited(
+      showCenterModal<void>(
+        tester.element(find.byType(MediaViewer)),
+        builder: (_) => const ModalLayout(body: Text('over')),
+      ),
+    );
+    await run(tester, _normal * 2);
+    expect(notice(tester).bottom, closeTo(_phone.height - gap(tester), 1));
+  });
+
+  testWidgets('a notice up while a drag closes the viewer moves once, to its '
+      'place above the footer of the page under it', (tester) async {
+    await openAndNotify(tester, () => [image(), image()]);
+    final clear = notice(tester).bottom.roundToDouble();
+    final places = <double>[];
+    Future<void> frame() async {
+      await tester.pump(_frame);
+      final place = notice(tester).bottom.roundToDouble();
+      if (places.isEmpty || places.last != place) places.add(place);
+    }
+
+    final drag = await tester.startGesture(const Offset(195, 350));
+    for (var step = 0; step < 12; step++) {
+      await drag.moveBy(const Offset(0, 25));
+      await frame();
+    }
+    await drag.up();
+    for (var past = Duration.zero; past < _normal * 3; past += _frame) {
+      await frame();
+    }
+
+    expect(find.byType(MediaViewer), findsNothing);
+    final onPage = _phone.height - _pageFooterHeight - gap(tester);
+    expect(places, [clear, onPage]);
+  });
+
+  testWidgets('a notice first shown while the viewer opens comes in as it does '
+      'over the open viewer', (tester) async {
+    Future<List<double>> entry() async {
+      notify(tester.element(find.text('opener')));
+      await tester.pump(_frame);
+      final places = <double>[];
+      for (var past = Duration.zero; past < _normal; past += _frame) {
+        await tester.pump(_frame);
+        places.add(notice(tester).bottom);
+      }
+      return places;
+    }
+
+    await pumpPage(tester);
+    openViewer(tester, [image(), image()]);
+    await run(tester, _normal ~/ 4);
+    final whileOpening = await entry();
+    await tester.pumpWidget(const SizedBox());
+
+    await pumpPage(tester);
+    openViewer(tester, [image(), image()]);
+    await run(tester, _normal * 3);
+    expect(whileOpening, await entry());
+  });
+
+  testWidgets('a notice drops as the app takes a viewer out of its page with '
+      'no route change', (tester) async {
+    await pumpPage(tester);
+    final isShown = ValueNotifier(true);
+    addTearDown(isShown.dispose);
+    final viewer = MediaViewer(items: [image(), image()]);
+    Navigator.of(tester.element(find.text('opener'))).push(
+      PageRouteBuilder<void>(
+        pageBuilder: (_, _, _) => ValueListenableBuilder(
+          valueListenable: isShown,
+          builder: (_, isShown, _) => isShown ? viewer : const SizedBox(),
+        ),
+      ),
+    );
+    await run(tester, _normal * 3);
+    await showNotice(tester);
+    final edge = _phone.height - gap(tester);
+    expect(notice(tester).bottom, lessThan(edge - 1));
+
+    isShown.value = false;
+    await tester.pump();
+    await tester.pump();
+    expect(notice(tester).bottom, closeTo(edge, 1));
   });
 
   testWidgets('on a landscape phone a notice stays clear of the top bar and '
