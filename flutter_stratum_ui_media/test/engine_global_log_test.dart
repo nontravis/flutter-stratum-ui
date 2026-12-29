@@ -1,3 +1,8 @@
+// A bundled run shares its isolate with other files, whose players would be the
+// first ones. A tag keeps this file out of the bundle.
+@Tags(['own-isolate'])
+library;
+
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
