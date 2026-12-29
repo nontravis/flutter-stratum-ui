@@ -684,6 +684,23 @@ void main() {
       expectKept(tester);
     });
 
+    testWidgets('pointer and drag: a finger that drags the picture while '
+        'another holds the scrubber neither pages nor closes', (tester) async {
+      await openFull(tester);
+      final first = await tester.startGesture(
+        tester.getCenter(find.byType(MediaScrubber)),
+      );
+      await dragBy(tester, first, const Offset(8, 0));
+      for (final by in const [Offset(-50, 0), Offset(0, 50)]) {
+        final second = await tester.startGesture(_onClip);
+        await dragBy(tester, second, by);
+        await second.up();
+        await settleClips(tester);
+        expectKept(tester);
+      }
+      await first.up();
+    });
+
     testWidgets('a sideways wheel and a trackpad pan leave the viewer on its '
         'item', (tester) async {
       final video = await openFull(tester);
