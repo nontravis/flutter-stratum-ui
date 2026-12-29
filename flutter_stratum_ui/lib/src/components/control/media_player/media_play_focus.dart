@@ -32,7 +32,7 @@ class _MediaPlayFocusState extends State<MediaPlayFocus> {
   @override
   void initState() {
     super.initState();
-    widget.controller.addListener(_keepFocus);
+    _listen();
   }
 
   @override
@@ -40,7 +40,7 @@ class _MediaPlayFocusState extends State<MediaPlayFocus> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller == widget.controller) return;
     oldWidget.controller.removeListener(_keepFocus);
-    widget.controller.addListener(_keepFocus);
+    _listen();
   }
 
   @override
@@ -56,6 +56,13 @@ class _MediaPlayFocusState extends State<MediaPlayFocus> {
   Widget build(BuildContext context) => widget.builder(context, _node);
 
   // MARK: - Private Methods
+
+  void _listen() {
+    // A player may be handed a controller that is already disposed.
+    if (!widget.controller.isDisposed) {
+      widget.controller.addListener(_keepFocus);
+    }
+  }
 
   /// Heard before the player rebuilds, while the focused control still stands.
   void _keepFocus() {
