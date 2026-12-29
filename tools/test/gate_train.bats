@@ -375,6 +375,10 @@ elek: 1 failing test
   test/src/a_test.dart :: a name
 cpu_limit: test/src/slow_test.dart needs 130 s of CPU, over the limit of 120 s
 full_gate: done: elek flutter_stratum_ui: exit 1, 81s
+full_gate: start: elek flutter_stratum_ui
+elek: the tests are red
+cpu_limit: test/src/slow_test.dart needs 130 s of CPU, over the limit of 120 s
+full_gate: done: elek flutter_stratum_ui: exit 1, 81s
 full_gate: start: elek widgetbook
 elek: build_runner rewrote these generated files; run 'dart run build_runner build -d' and commit them:
 full_gate: done: elek widgetbook: exit 1, 81s
@@ -382,7 +386,7 @@ full_gate: start: test example
 full_gate: done: test example: exit 0, 144s
 LOG
   run failed_checks "${BATS_TEST_TMPDIR}/gate.log"
-  [ "${output}" = $'step\tgate scripts\nstep\tlint gate\nfiles\tflutter_stratum_ui_media_actions\ttest/x_test.dart\ncpu\tflutter_stratum_ui\ttest/src/slow_test.dart\nfiles\tflutter_stratum_ui\ttest/src/a_test.dart\ngenerated\tapps/widgetbook' ]
+  [ "${output}" = $'step\tgate scripts\nstep\tlint gate\nfiles\tflutter_stratum_ui_media_actions\ttest/x_test.dart\ncpu\tflutter_stratum_ui\ttest/src/slow_test.dart\nfiles\tflutter_stratum_ui\ttest/src/a_test.dart\ncpu\tflutter_stratum_ui\ttest/src/slow_test.dart\nstep\telek flutter_stratum_ui\ngenerated\tapps/widgetbook' ]
 }
 
 # Commits a full_gate.sh with the steps <name> <command>... on <branch>. As the
@@ -581,4 +585,22 @@ STUB
   on_master c.txt
   not_on_master "${T}/b_test.dart"
   [[ "$(output_of b)" == *"cpu flutter_stratum_ui test/b_test.dart"*"EXIT=1" ]]
+}
+
+@test "a branch that makes an unchanged test file slow leaves" {
+  cp "${BATS_TEST_DIRNAME}/../test_cpu_limit.sh" "${REPO}/tools/"
+  cat >"${HOME}/bin/flutter" <<'STUB'
+#!/usr/bin/env bash
+[[ "$1" == test ]] && echo "cpu time: $(cat speed)"
+exit 0
+STUB
+  echo "1:00.00" >"${REPO}/flutter_stratum_ui/speed"
+  perl -pi -e 's/^(  bash "\$\{f\}" .*)$/$1\n  grep -q ^9 speed \&\& { status=1; echo "cpu_limit: \${f} needs 540 s of CPU, over"; }/' "${REPO}/tools/full_gate.sh"
+  git -C "${REPO}" add -A
+  git -C "${REPO}" commit -qm limit
+  change a a.txt a
+  change b flutter_stratum_ui/speed "9:00.00"
+  train_together a b
+  on_master a.txt
+  [[ "$(output_of b)" == *"cpu flutter_stratum_ui test/base_test.dart"*"EXIT=1" ]]
 }

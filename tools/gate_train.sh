@@ -394,17 +394,18 @@ failed_checks() {
       if (over != "") print "cpu\t" dir over
       if (step ~ /^elek / && files != "") print "files\t" dir files
       else if (step ~ /^elek / && generated) print "generated\t" dir
-      else if (over == "") print "step\t" step
+      else if (over == "" || red) print "step\t" step
     }
     # Only at the start of a line: bats prints the output of a failed test of
     # full_gate.sh behind a "# ".
     /^full_gate: start: / {
       step = $0; sub(/^full_gate: start: /, "", step)
-      files = ""; over = ""; generated = 0; listed = 0; split("", seen)
+      files = ""; over = ""; red = 0; generated = 0; listed = 0; split("", seen)
       next
     }
     /^full_gate: done: / { if ($0 !~ /: exit 0, [0-9]+s$/) flush_step(); step = ""; next }
     /^elek: build_runner rewrote/ { generated = 1 }
+    /^elek: the tests are red$/ { red = 1 }
     /^cpu_limit: test\/.*_test\.dart / {
       file = $0; sub(/^cpu_limit: /, "", file); sub(/_test\.dart .*/, "_test.dart", file)
       over = over "\t" file
@@ -459,7 +460,8 @@ run_check() {
     generated) (cd "${TRAIN_DIR}" && tools/elek_gate.sh "${fields[1]}" --generated-only) ;;
     cpu)
       [[ -e "${TRAIN_DIR}/tools/test_cpu_limit.sh" ]] || return 0
-      (cd "${TRAIN_DIR}" && tools/test_cpu_limit.sh "${fields[1]}" "${LOG_DIR}" "${fields[@]:2}")
+      # A store of its own: what passed at another merge may be slow at this one.
+      (cd "${TRAIN_DIR}" && tools/test_cpu_limit.sh "${fields[1]}" "$(mktemp -d "${LOG_DIR}/cpu.XXXXXX")" "${fields[@]:2}")
       ;;
     files)
       for file in "${fields[@]:2}"; do

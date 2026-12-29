@@ -14,7 +14,8 @@ wrapper="${*: -1}"
 echo "${wrapper}" >>"${LOG}"
 measured="$(dirname "${wrapper}")/$(sed -n "s/^import '\(.*\)' as measured;/\1/p" "${wrapper}")"
 echo "00:01 +1: a test"
-sed 's/^/cpu time: /' "${measured}"
+grep -E '^[0-9:.]+$' "${measured}" | sed 's/^/cpu time: /'
+[[ -z "${TESTS_FAIL:-}" ]]
 STUB
   chmod +x "${BATS_TEST_TMPDIR}/bin/flutter"
   PATH="${BATS_TEST_TMPDIR}/bin:${PATH}"
@@ -65,4 +66,35 @@ runs() { wc -l <"${LOG}" | tr -d ' '; }
   limit
   limit test/a/none_test.dart
   [ "$(runs)" = 0 ]
+}
+
+@test "a file is measured again after a helper it imports changes, near or far" {
+  printf "import 'suite.dart';\n1:00.00\n" >"${PKG}/test/a/ok_test.dart"
+  printf "import '../far.dart'\n    show far;\n" >"${PKG}/test/a/suite.dart"
+  echo one >"${PKG}/test/far.dart"
+  limit test/a/ok_test.dart
+  limit test/a/ok_test.dart
+  [ "$(runs)" = 1 ]
+  echo two >"${PKG}/test/far.dart"
+  limit test/a/ok_test.dart
+  [ "$(runs)" = 2 ]
+}
+
+@test "a file whose tests fail is measured again" {
+  echo "1:00.00" >"${PKG}/test/a/ok_test.dart"
+  TESTS_FAIL=1 limit test/a/ok_test.dart
+  limit test/a/ok_test.dart
+  [ "$(runs)" = 2 ]
+}
+
+@test "recorded times that cannot be read fail" {
+  echo '{"a/ok_test.dart":9' >"${STORE}/durations.json"
+  run limit
+  [ "${status}" -ne 0 ]
+}
+
+@test "what a killed run left behind is removed" {
+  touch "${PKG}/test/a/cpu_limit_ok_test.dart"
+  limit
+  [ ! -e "${PKG}/test/a/cpu_limit_ok_test.dart" ]
 }

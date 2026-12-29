@@ -62,6 +62,7 @@ main() {
   if [[ "${no_cache}" == true ]]; then
     local no_cache_status=0
     dart run elek --no-cache --shards "${SHARDS}" --store "${store}" || no_cache_status=$?
+    rm -rf "${store}/cpu-limit"
     check_cpu_limit "${script_dir}" "${name}" "${store}" || no_cache_status=$?
     return "${no_cache_status}"
   fi
@@ -101,6 +102,8 @@ main() {
   if [[ ${#not_run[@]} -gt 0 ]]; then
     flutter test --no-pub "${not_run[@]}" || status=$?
   fi
+  # Tells this failure from one of the limit.
+  [[ "${status}" -eq 0 ]] || echo "elek: the tests are red"
   check_cpu_limit "${script_dir}" "${name}" "${store}" || status=$?
   return "${status}"
 }
