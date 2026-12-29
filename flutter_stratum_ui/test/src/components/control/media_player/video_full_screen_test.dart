@@ -985,4 +985,29 @@ void main() {
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );
+
+  testWidgets(
+    'screen reader: on Android a failure from before full screen is there to '
+    'read, and no live region',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final controller = readyVideo(position: const Duration(seconds: 1));
+      controller.value = controller.value.copyWith(
+        phase: MediaPlaybackPhase.failed,
+        failure: const MediaPlaybackFailure(canRetry: true),
+      );
+      await _pump(tester, video(controller));
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+      await tester.pumpAndSettle();
+
+      expect(exitButton, findsOneWidget);
+      expect(find.semantics.byLabel('Video unavailable'), findsOne);
+      expect(find.semantics.byFlag(SemanticsFlag.isLiveRegion), findsNothing);
+      semantics.dispose();
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 }
