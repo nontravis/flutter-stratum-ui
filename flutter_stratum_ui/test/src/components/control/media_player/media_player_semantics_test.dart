@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_failure.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/floated_audio_player.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/inline_audio_player.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -381,4 +382,76 @@ void main() {
     },
     variant: _announcing,
   );
+
+  // A player no person can reach must not take what one that is reached
+  // would tell. The one out of reach stands shallower, so it builds first.
+  Widget deep(Widget child) => List.generate(
+    60,
+    (_) => 0,
+  ).fold(child, (inner, _) => Center(child: inner));
+
+  Future<void> expectHeardFromTheOneInReach(
+    WidgetTester tester,
+    FakePlaybackController controller,
+  ) async {
+    final live = find.semantics.byFlag(SemanticsFlag.isLiveRegion);
+
+    controller.value = controller.value.copyWith(
+      phase: MediaPlaybackPhase.loading,
+    );
+    await tester.pump();
+    expect(live, findsOne, reason: 'the load');
+    // Not to the end, as the spinner of a load has none.
+    await tester.pump(const Duration(seconds: 1));
+
+    _fail(controller);
+    await tester.pump();
+    expect(live, findsOne, reason: 'the failure');
+  }
+
+  for (final opaque in [true, false]) {
+    testWidgets('screen reader: on Android the player of the page on top tells '
+        'over one on a covered page, opaque $opaque', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final controller = readyController();
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        playerHost(
+          Navigator(
+            key: navigator,
+            onGenerateRoute: (_) => PageRouteBuilder<void>(
+              pageBuilder: (_, _, _) => Center(child: player(controller)),
+            ),
+          ),
+        ),
+      );
+      navigator.currentState!.push(
+        PageRouteBuilder<void>(
+          opaque: opaque,
+          pageBuilder: (_, _, _) => Material(child: deep(floated(controller))),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await expectHeardFromTheOneInReach(tester, controller);
+      semantics.dispose();
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  }
+
+  testWidgets('screen reader: on Android the player of the tab in view tells '
+      'over one of a tab out of view', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final controller = readyController();
+    await tester.pumpWidget(
+      playerHost(
+        IndexedStack(
+          index: 1,
+          children: [player(controller), deep(floated(controller))],
+        ),
+      ),
+    );
+
+    await expectHeardFromTheOneInReach(tester, controller);
+    semantics.dispose();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 }

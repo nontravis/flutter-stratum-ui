@@ -159,6 +159,10 @@ class _MediaPlayerGroupState extends State<MediaPlayerGroup> {
       return isFailed ? node(liveRegion: false) : const SizedBox.shrink();
     }
     final announced = (clip, phase);
+    if (isAndroid && !widget.isCopy && !_isInReach(context)) {
+      _announced = null;
+      return node(liveRegion: false);
+    }
     if (announced != _announced) {
       _announced = announced;
       // A copy speaks for a group that a route hides, so it asks nobody.
@@ -172,4 +176,14 @@ class _MediaPlayerGroupState extends State<MediaPlayerGroup> {
       builder: (context, {required liveRegion}) => node(liveRegion: liveRegion),
     );
   }
+
+  /// Whether a screen reader can reach this player, which Android's live
+  /// region takes: its page is on top, and it is not in a hidden tab. Out of
+  /// reach it leaves the telling to another player of the clip, and asks again
+  /// once it is back.
+  bool _isInReach(BuildContext context) =>
+      (ModalRoute.isCurrentOf(context) ?? true) &&
+      // An `IndexedStack` hides a tab by one, others stop its tickers.
+      Visibility.of(context) &&
+      TickerMode.valuesOf(context).enabled;
 }
