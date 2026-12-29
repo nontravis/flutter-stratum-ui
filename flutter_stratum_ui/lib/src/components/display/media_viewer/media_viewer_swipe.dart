@@ -105,6 +105,10 @@ class MediaViewerSwipe implements MediaViewerHandOff {
   @override
   bool get isLeaving => isLeavingItem();
 
+  /// Whether two or more fingers are down on the pages and the controls, so
+  /// that none of them alone may page or close.
+  bool get hasManyFingers => _fingers.length > 1;
+
   /// Notes what the browser tells of the wheel event Flutter sends next.
   @visibleForTesting
   void noteBrowserWheel(BrowserWheelNote note) => _note = note;
@@ -228,7 +232,7 @@ class MediaViewerSwipe implements MediaViewerHandOff {
     if (finger == null || _dragging != null || finger.hasPaged) return;
     // The page hears only its own fingers, and another one may hold a control
     // above it.
-    if (_fingers.length > 1) return;
+    if (hasManyFingers) return;
     if (from != null) finger.countFrom(from);
     finger
       ..isLost = false

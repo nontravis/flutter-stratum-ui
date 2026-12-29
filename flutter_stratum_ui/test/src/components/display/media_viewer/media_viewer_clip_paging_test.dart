@@ -194,11 +194,15 @@ void main() {
     });
   });
 
-  for (final isVideo in [true, false]) {
-    testWidgets('pointer and drag: a finger that swipes the page while another '
-        'holds the scrubber of a ${isVideo ? 'video' : 'sound'} never pages', (
-      tester,
-    ) async {
+  for (final (isVideo, by) in const [
+    (true, Offset(-50, 0)),
+    (false, Offset(-50, 0)),
+    (true, Offset(0, 50)),
+    (false, Offset(0, 50)),
+  ]) {
+    testWidgets('pointer and drag: a finger that drags the page by $by while '
+        'another holds the scrubber of a ${isVideo ? 'video' : 'sound'} '
+        'neither pages nor closes', (tester) async {
       final poster = await readyPicture(tester);
       final items = [
         if (isVideo) _video(poster) else _sound,
@@ -225,17 +229,87 @@ void main() {
       }
       final swiping = await tester.startGesture(_onClip);
       for (var i = 0; i < 6; i++) {
-        await swiping.moveBy(const Offset(-50, 0));
+        await swiping.moveBy(by);
         await tester.pump(_frame);
       }
       await swiping.up();
       await holding.up();
       await settleClips(tester);
 
+      expect(find.byType(MediaViewer), findsOneWidget);
       expect(viewerOf(tester).index, 0);
       expect(factory.all.single.isDisposed, isFalse);
     });
   }
+
+  group('over the open volume slider', () {
+    Future<FakeVideoPlaybackController> openVolume(WidgetTester tester) async {
+      final poster = await readyPicture(tester);
+      final video = await openPlaying(tester, factory, [
+        _video(poster),
+        MediaViewerItem.image(poster),
+      ]);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: tester.getCenter(iconButton('Mute')));
+      await settleClips(tester);
+      expect(find.byType(MediaVolumeSlider), findsOneWidget);
+      return video;
+    }
+
+    for (final by in const [Offset(-40, 0), Offset(0, 40)]) {
+      testWidgets(
+        'pointer and drag: a second finger that drags by $by neither pages '
+        'nor closes',
+        (tester) async {
+          final video = await openVolume(tester);
+          final middle = tester.getCenter(find.byType(MediaVolumeSlider));
+          final first = await tester.startGesture(middle);
+          for (var i = 0; i < 6; i++) {
+            await first.moveBy(const Offset(0, 5));
+            await tester.pump(_frame);
+          }
+          final volume = video.value.volume;
+          expect(volume, lessThan(0.5));
+          final second = await tester.startGesture(
+            middle - const Offset(0, 10),
+          );
+          for (var i = 0; i < 8; i++) {
+            await second.moveBy(by);
+            await tester.pump(_frame);
+          }
+          await second.up();
+          await first.up();
+          await settleClips(tester);
+
+          expect(find.byType(MediaViewer), findsOneWidget);
+          expect(viewerOf(tester).index, 0);
+          expect(video.value.volume, volume);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+    }
+
+    for (final delta in const [Offset(40, 0), Offset(0, 40)]) {
+      testWidgets('a wheel turned by $delta leaves the item and the volume', (
+        tester,
+      ) async {
+        final video = await openVolume(tester);
+        final volume = video.value.volume;
+        tester.binding.handlePointerEvent(
+          PointerScrollEvent(
+            timeStamp: const Duration(seconds: 100),
+            position: tester.getCenter(find.byType(MediaVolumeSlider)),
+            scrollDelta: delta,
+          ),
+        );
+        await settleClips(tester);
+
+        expect(viewerOf(tester).index, 0);
+        expect(video.value.volume, volume);
+      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+    }
+  });
 
   group('a sideways', () {
     Future<void> wheel(WidgetTester tester, Offset over) async {

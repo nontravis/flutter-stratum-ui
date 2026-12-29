@@ -1010,6 +1010,7 @@ class MediaViewerState extends State<MediaViewer>
                           child: MediaViewerDismiss(
                             // An item that scrolls closes only from its start.
                             isEnabled: () =>
+                                !_swipe.hasManyFingers &&
                                 !_zoom.isZoomed &&
                                 !_zoom.isSelecting &&
                                 !_zoom.canScrollBy(-1),
