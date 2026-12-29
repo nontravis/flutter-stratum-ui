@@ -1126,9 +1126,13 @@ const _storageScenario =
 
 /// A menu of [rows] on the popover surface, centered with room around it.
 Widget _menuScene(BuildContext context, List<Widget> rows) => Center(
+  heightFactor: 1,
   child: Padding(
     padding: EdgeInsets.all(context.theme.space.md),
-    child: _frame(context, ColumnLayout(children: rows)),
+    child: _frame(
+      context,
+      ColumnLayout(mainAxisSize: MainAxisSize.min, children: rows),
+    ),
   ),
 );
 
@@ -1374,7 +1378,7 @@ Widget _storageScene(BuildContext context) => _menuScene(context, [
 ]);
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _editorScenario, scene: _editorScene),
     ExampleScenario(
       name: _documentsScenario,
@@ -1396,7 +1400,7 @@ final $Example = _Story(
     ),
     ExampleScenario(name: _searchScenario, scene: _searchScene),
     ExampleScenario(name: _storageScenario, scene: _storageScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
