@@ -1417,7 +1417,7 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
 - **`StratumSparkline`** — `values` (the real values, first to last: the lowest sits at the bottom, equal values or one
   value draw a flat line in the middle, a value that is not finite is left out, and no value draws nothing in the same
   box), `trendColor` (`StratumTrendColor.positive`, `negative`, or `neutral`, the default: whether the move is good, not
-  which way it goes), `size` (`WidgetSize.medium`, 32 by 12 px, or `small`, 24 by 9 px), `customWidth` (the length; the
+  which way it goes), `size` (`WidgetSize.medium`, 32 by 12 px, or `small`, 24 by 9 px, both sides in `StratumSparklineMetrics.of(size)`), `customWidth` (the length; the
   stroke stays 1.5 px), and `semanticsLabel` (without it a screen reader skips the line). Right-to-left text runs it
   from the right. It has no axis, label, card, or motion.
 - **`StratumTrendText`** — a mark, a signed number, and a note on one line: `StratumTrendText(number:
@@ -1439,8 +1439,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   ColorEnum.blue), StratumShare(label: 'Rent', value: 12000, color: ColorEnum.violet)])`. Give amounts; the bar works
   out the shares. More than six assert, so group the smallest into one named "Other". A part stays at least 8 px
   wide while there is room, and a value that is zero, negative, or not finite draws nothing. `size` is the height:
-  `WidgetSize.small` 8 px, `medium` 16 px (the default), or `large` 32 px. The bar fills its parent's width, which
-  must be bounded, unless `customWidth` sets the length; `customHeight` sets the height. `formatValue` words the
+  `WidgetSize.small` 8 px, `medium` 16 px (the default), or `large` 32 px, as in `StratumShareBarMetrics.of(size)`. The
+  bar fills its parent's width, which must be bounded, unless `customWidth` sets the length; `customHeight` sets the height. `formatValue` words the
   values in the card and for a screen reader, and `loading`, `loadingLabel`, `noDataLabel`, `chartTypeLabel`, and `semanticsLabel`
   work as on the charts. It draws no legend, so put a `StratumChartLegend` for each share beside it. For progress use
   `StratumProgressBar`, or `StratumSegmentedBar` for stages.

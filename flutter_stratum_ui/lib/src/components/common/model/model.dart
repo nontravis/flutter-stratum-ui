@@ -61,6 +61,8 @@ export 'chart/stratum_pie_center.dart';
 export 'chart/stratum_pie_detail.dart';
 export 'chart/stratum_pie_slice.dart';
 export 'chart/stratum_share.dart';
+export 'chart/stratum_share_bar_metrics.dart';
+export 'chart/stratum_sparkline_metrics.dart';
 export 'chart/stratum_trend_color.dart';
 export 'chart/stratum_trend_mark.dart';
 export 'chart/stratum_trend_text_style.dart';

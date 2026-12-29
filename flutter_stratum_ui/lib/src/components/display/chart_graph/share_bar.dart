@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_cha
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_part.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_tooltip.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_share.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_share_bar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_card_host.dart';
@@ -423,13 +424,8 @@ class _StratumShareBarState extends State<StratumShareBar> {
 
   /// The height of the whole bar at [step], every row and the gaps between.
   double _barHeightOf(WidgetSize step) =>
-      _heightOf(step) * _map.rows + shareBarGap * (_map.rows - 1);
-
-  static double _heightOf(WidgetSize step) => switch (step) {
-    WidgetSize.extraTiny || WidgetSize.tiny || WidgetSize.small => 8,
-    WidgetSize.medium => 16,
-    WidgetSize.large || WidgetSize.huge || WidgetSize.extraHuge => 32,
-  };
+      StratumShareBarMetrics.of(step).rowHeight * _map.rows +
+      shareBarGap * (_map.rows - 1);
 
   static double _radiusOf(StratumTheme theme, WidgetSize step) =>
       switch (step) {

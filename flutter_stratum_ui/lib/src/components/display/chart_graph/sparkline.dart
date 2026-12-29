@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_sparkline_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_trend_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -73,11 +74,11 @@ class StratumSparkline extends StratumStatelessWidget {
     final icon = StratumTheme.of(context).color.icon;
     final fit = resolveBoxSize(
       context,
-      boxOf: (step) => _boxOf(step).height,
+      boxOf: (step) => StratumSparklineMetrics.of(step).height,
       steps: _steps,
       bounds: customStyle,
     );
-    final box = _boxOf(fit.step);
+    final box = StratumSparklineMetrics.of(fit.step);
     var style = resolveStyle(
       context,
       WidgetStyle(
@@ -111,16 +112,6 @@ class StratumSparkline extends StratumStatelessWidget {
     if (label == null) return line;
     return Semantics(container: true, image: true, label: label, child: line);
   }
-
-  static Size _boxOf(WidgetSize step) => switch (step) {
-    WidgetSize.extraTiny ||
-    WidgetSize.tiny ||
-    WidgetSize.small => const Size(24, 9),
-    WidgetSize.medium ||
-    WidgetSize.large ||
-    WidgetSize.huge ||
-    WidgetSize.extraHuge => const Size(32, 12),
-  };
 }
 
 /// Paints [values] as one line of straight segments across the whole box.

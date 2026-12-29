@@ -4,7 +4,8 @@
 
 - New `StratumShareBar`: one whole split into parts by share, in one low bar as wide as its parent. It takes 2 to 6
   `StratumShare`s, each with a `label`, a `value`, and a `color`, and is 8, 16, or 32 px high (`size`). A tiny part
-  keeps 8 px while there is room, and a screen reader hears each part's true share.
+  keeps 8 px while there is room, and a screen reader hears each part's true share. `StratumShareBarMetrics.of(size)`
+  holds the height.
 - `StratumShareBar` draws what a share is made of: its `parts` (`StratumChartPart`s) stand in a second row inside its
   width, in shades of its color, and their own parts in a third one. The bar is then 20, 36, or 68 px high with two
   rows and 32, 56, or 104 px with three; `customHeight` is the height of the whole bar. Reading a part keeps its share
@@ -24,7 +25,7 @@
   number in a badge. A screen reader hears one phrase, such as "Up 10 percent, vs last month".
 - New `StratumSparkline`: a tiny line through real values, 32 by 12 px or 24 by 9 px (`size`), with `customWidth` for
   its length and `trendColor` to say whether the move is good. A screen reader skips it unless it has a
-  `semanticsLabel`.
+  `semanticsLabel`. `StratumSparklineMetrics.of(size)` holds the two sides.
 - New `StratumNumberText`, an amount, percent, or quantity on one line with large digits and a small sign, decimals, and
   unit. It writes a value for the locale; `StratumNumberText.formatted` shows a number the app wrote, and
   `StratumNumberText.range` shows two ends as one phrase. `StratumNumberTextColor` picks its color. `isHidden` shows
