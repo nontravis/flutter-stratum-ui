@@ -260,23 +260,27 @@ class _ControlsState extends State<_Controls> {
   // MARK: - Build
 
   @override
-  Widget build(BuildContext context) => MediaValuePart<MediaTimeForms>(
-    controller: widget.controller,
-    select: MediaTimeForms.new,
-    builder: (context, forms) {
-      final lengths = _lengthsOf(context, forms);
-      return MediaSizedForParent(
-        width: widget.width,
-        heights: lengths,
-        child: LayoutBuilder(
-          builder: (context, constraints) => _buildControls(
-            forms,
-            inLine: lengths.fitsInLine(constraints.maxWidth),
-            volumeInRow: lengths.fitsVolume(constraints.maxWidth),
+  // A font that loads late changes the measured heights of the box.
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: PaintingBinding.instance.systemFonts,
+    builder: (context, _) => MediaValuePart<MediaTimeForms>(
+      controller: widget.controller,
+      select: MediaTimeForms.new,
+      builder: (context, forms) {
+        final lengths = _lengthsOf(context, forms);
+        return MediaSizedForParent(
+          width: widget.width,
+          heights: lengths,
+          child: LayoutBuilder(
+            builder: (context, constraints) => _buildControls(
+              forms,
+              inLine: lengths.fitsInLine(constraints.maxWidth),
+              volumeInRow: lengths.fitsVolume(constraints.maxWidth),
+            ),
           ),
-        ),
-      );
-    },
+        );
+      },
+    ),
   );
 
   Widget _buildControls(

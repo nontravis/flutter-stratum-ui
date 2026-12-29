@@ -63,15 +63,21 @@ double mediaWrappedHeight(double width, double gap, List<Size> parts) {
 
 /// Gives a parent that asks for an intrinsic width the player's drawn width.
 /// With [heights] it also answers for the height and the dry size, which a
-/// `LayoutBuilder` below it can not.
+/// `LayoutBuilder` below it can not, and lays its child out at that size.
 @internal
 class MediaSizedForParent extends SingleChildRenderObjectWidget {
-  const new({
-    super.key,
-    required this.width,
-    this.heights,
-    required super.child,
-  });
+  new({super.key, required this.width, this.heights, required Widget child})
+    : super(
+        // Content that is on its way to another size spills, where a box
+        // held at the measured height would overflow.
+        child: heights == null
+            ? child
+            : OverflowBox(
+                alignment: Alignment.topCenter,
+                maxHeight: double.infinity,
+                child: child,
+              ),
+      );
 
   final double width;
 
@@ -98,6 +104,17 @@ class _RenderSizedForParent extends RenderProxyBox {
     _width = width;
     _heights = heights;
     markNeedsLayout();
+  }
+
+  /// With measured heights the child gets its size tight, which makes it a relayout
+  /// boundary: what changes inside it lays out nothing around the player.
+  @override
+  void performLayout() {
+    final heights = _heights;
+    final child = this.child;
+    if (heights == null || child == null) return super.performLayout();
+    size = computeDryLayout(constraints);
+    child.layout(BoxConstraints.tight(size));
   }
 
   @override

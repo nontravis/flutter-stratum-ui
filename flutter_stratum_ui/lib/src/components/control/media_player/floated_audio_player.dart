@@ -331,10 +331,14 @@ class _BarState extends State<_Bar> {
 
   @override
   Widget build(BuildContext context) => MediaPlayFocus(
-    builder: (context, playNode) => MediaValuePart<_BarValue>(
-      controller: _player.controller,
-      select: (_) => _BarValue(_player.controller),
-      builder: (context, state) => _buildBar(context, state, playNode),
+    // A font that loads late changes the measured heights of the box.
+    builder: (context, playNode) => ListenableBuilder(
+      listenable: PaintingBinding.instance.systemFonts,
+      builder: (context, _) => MediaValuePart<_BarValue>(
+        controller: _player.controller,
+        select: (_) => _BarValue(_player.controller),
+        builder: (context, state) => _buildBar(context, state, playNode),
+      ),
     ),
   );
 
