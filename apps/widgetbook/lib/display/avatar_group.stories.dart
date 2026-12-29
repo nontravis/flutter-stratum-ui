@@ -503,13 +503,13 @@ Widget _adminScene(BuildContext context) => _card(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _trackerScenario, scene: _trackerScene),
     ExampleScenario(name: _callScenario, scene: _callScene),
     ExampleScenario(name: _docScenario, scene: _docScene),
     ExampleScenario(name: _feedScenario, scene: _feedScene),
     ExampleScenario(name: _adminScenario, scene: _adminScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

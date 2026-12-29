@@ -493,12 +493,24 @@ Widget _cuisineScene(BuildContext context) => _titled(
 );
 
 final $Example = _BuilderStory(
-  scenarios: [
-    ExampleScenario(name: _photoScenario, scene: _photoScene),
-    ExampleScenario(name: _shopScenario, scene: _shopScene),
-    ExampleScenario(name: _cuisineScenario, scene: _cuisineScene),
-    ...recipeScenarios(),
-  ],
+  scenarios: exampleScenarios([
+    ExampleScenario(
+      name: _photoScenario,
+      scene: _photoScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _shopScenario,
+      scene: _shopScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _cuisineScenario,
+      scene: _cuisineScene,
+      needsWholeStage: true,
+    ),
+    ...recipeScenarios(wholeStage: wholeStageRecipes),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

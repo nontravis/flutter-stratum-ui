@@ -491,6 +491,7 @@ Widget _scene(
   required SampleText line,
   required Widget field,
 }) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.sm,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -502,8 +503,10 @@ ExampleScenario<StratumPinInput, PinInputKnobsArgs> _scenario(
   required SampleText title,
   required SampleText line,
   required Widget field,
+  bool needsWholeStage = false,
 }) => ExampleScenario(
   name: name,
+  needsWholeStage: needsWholeStage,
   scene: (context) =>
       _scene(context, title: title, line: line, field: _framed(field)),
 );
@@ -547,7 +550,7 @@ final $Accessibility = _Story(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     _scenario(
       _streamingScenario,
       title: _streamingTitle,
@@ -587,6 +590,7 @@ final $Example = _Story(
       title: _messengerTitle,
       line: _messengerLine,
       field: const _Pin(semanticLabel: _codeLabel, autofocus: true),
+      needsWholeStage: true,
     ),
     _scenario(
       _ticketingScenario,
@@ -617,7 +621,7 @@ final $Example = _Story(
         ),
       ),
     ),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

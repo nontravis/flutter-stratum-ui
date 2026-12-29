@@ -273,11 +273,11 @@ Widget _flightScene(BuildContext context) => ColumnLayout(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _cartScenario, scene: _cartScene),
     ExampleScenario(name: _inboxScenario, scene: _inboxScene),
     ExampleScenario(name: _flightScenario, scene: _flightScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

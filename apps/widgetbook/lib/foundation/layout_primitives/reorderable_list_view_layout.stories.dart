@@ -1063,13 +1063,29 @@ class _FarMoveSceneState extends State<_FarMoveScene> {
 Widget _farMoveScene(BuildContext context) => const _FarMoveScene();
 
 final $Example = _BuilderStory(
-  scenarios: [
-    ExampleScenario(name: _queueScenario, scene: _queueScene),
-    ExampleScenario(name: _tripScenario, scene: _tripScene),
-    ExampleScenario(name: _topicsScenario, scene: _topicsScene),
-    ExampleScenario(name: _farMoveScenario, scene: _farMoveScene),
-    ...recipeScenarios(),
-  ],
+  scenarios: exampleScenarios([
+    ExampleScenario(
+      name: _queueScenario,
+      scene: _queueScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _tripScenario,
+      scene: _tripScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _topicsScenario,
+      scene: _topicsScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _farMoveScenario,
+      scene: _farMoveScene,
+      needsWholeStage: true,
+    ),
+    ...recipeScenarios(wholeStage: wholeStageRecipes),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
