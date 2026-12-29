@@ -850,13 +850,50 @@ void main() {
         final panel = _styles(tester).firstWhere(
           (style) => style.backgroundColor == theme.transparent.black.p80,
         );
-        expect(panel.padding, EdgeInsets.all(theme.space.xs2), reason: reason);
+        expect(
+          panel.padding,
+          EdgeInsetsDirectional.fromSTEB(
+            theme.space.md,
+            theme.space.xs2,
+            theme.space.xs2,
+            theme.space.xs2,
+          ),
+          reason: reason,
+        );
         expect(
           panel.borderRadius,
-          BorderRadius.circular(theme.radius.md),
+          BorderRadius.circular(
+            drawn.size == WidgetSize.small ? theme.radius.md : theme.radius.lg,
+          ),
           reason: reason,
         );
         expect(find.byType(VideoPlayBadge), findsNothing, reason: reason);
+        final dim = find.ancestor(
+          of: find.byType(VideoBareFailure),
+          matching: find.byType(ColoredBox),
+        );
+        expect(
+          tester.widget<ColoredBox>(dim.first).color,
+          theme.transparent.black.p30,
+          reason: reason,
+        );
+        expect(tester.getSize(dim.first), drawn.box, reason: reason);
+        // The message starts 16 px inside the panel.
+        expect(
+          tester.getRect(find.text('Video unavailable')).left -
+              tester
+                  .getRect(
+                    find
+                        .ancestor(
+                          of: find.byType(VideoBareFailure),
+                          matching: find.byType(ContainerLayout),
+                        )
+                        .first,
+                  )
+                  .left,
+          16,
+          reason: reason,
+        );
       }
     }
   });

@@ -544,8 +544,9 @@ class VideoFailure extends StatelessWidget {
         onRetry: failure.canRetry ? controller.load : null,
         size: metrics.buttonSize,
         gap: metrics.leftControlsGap,
+        // Alone, the message takes its start from the panel.
         messageStartGap: !isInBar
-            ? null
+            ? (failure.canRetry ? 0 : null)
             : metrics.step == WidgetSize.large
             ? space.sm
             : space.xs2,
