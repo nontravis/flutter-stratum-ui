@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:ui' show SemanticsHitTestBehavior;
 
-import 'package:flutter/foundation.dart' show ValueListenable, internal;
+import 'package:flutter/foundation.dart'
+    show ValueListenable, defaultTargetPlatform, internal;
 import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart' show OrdinalSortKey;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
@@ -16,7 +19,10 @@ import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
 ///
 /// Left and Right go by the screen, so right-to-left text turns them around.
 /// A key the chart has no use for, or one held with Alt, Control, or Meta, goes
-/// on to the page. What the keys read clears when the focus leaves.
+/// on to the page. What the keys or a screen reader read clears when the focus
+/// leaves.
+///
+/// It adds no semantics: a [ChartReaderNode] below it stands for the stop.
 @internal
 class ChartFocus extends StatefulWidget {
   const new({
@@ -74,7 +80,8 @@ class _ChartFocusState extends State<ChartFocus>
 
   void _handleFocus(bool hasFocus) {
     updateKeepAlive();
-    if (!hasFocus) widget.reader.endKeyReading();
+    widget.reader.hasFocus.value = hasFocus;
+    if (!hasFocus) widget.reader.endFocusReading();
   }
 
   KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
@@ -113,12 +120,70 @@ class _ChartFocusState extends State<ChartFocus>
   }
 }
 
+/// The node a screen reader steps through the items of [reader] with, one at a
+/// time in the data's order.
+///
+/// It is the stop [ChartFocus] gives the keys. It fills its parent, draws
+/// nothing, and takes no pointer; it builds again alone when the item changes.
+@internal
+class ChartReaderNode extends StatelessWidget {
+  const new({
+    super.key,
+    required this.reader,
+    required this.label,
+    required this.restingValue,
+    required this.wordsOf,
+  });
+
+  final ChartReader reader;
+  final String label;
+
+  /// The value while no item is announced. Never empty, as a node that can
+  /// increase needs a value.
+  final String restingValue;
+
+  /// What is heard for the item at an index; never empty.
+  final String Function(int index) wordsOf;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([reader, reader.hasFocus]),
+      builder: (context, child) => Semantics(
+        container: true,
+        slider: true,
+        // The point nodes beside it count from 0.
+        sortKey: const OrdinalSortKey(-1),
+        // On the web a slider would take the pointer from the plot.
+        hitTestBehavior: SemanticsHitTestBehavior.transparent,
+        focusable: true,
+        focused: reader.hasFocus.value,
+        // Flutter's own Focus takes no focus action on iOS either.
+        onFocus: defaultTargetPlatform == TargetPlatform.iOS
+            ? null
+            : reader.focusNode.requestFocus,
+        onDidLoseAccessibilityFocus: reader.endReadingAloud,
+        label: label,
+        value: _wordsAt(reader.announcedIndex),
+        increasedValue: _wordsAt(reader.indexAfter(ChartReadStep.next)),
+        decreasedValue: _wordsAt(reader.indexAfter(ChartReadStep.previous)),
+        onIncrease: () => reader.readStepAloud(ChartReadStep.next),
+        onDecrease: () => reader.readStepAloud(ChartReadStep.previous),
+        child: child,
+      ),
+      child: const SizedBox.expand(),
+    );
+  }
+
+  String _wordsAt(int? index) => index == null ? restingValue : wordsOf(index);
+}
+
 /// Turns pointers over [child], a plot, into items of [reader].
 ///
 /// A mouse reads the item it rests on until it leaves. A finger or a pen reads
 /// by a tap, which its parents hear too, and by a sideways drag; what it read
 /// stays until a press elsewhere or a scroll of the page. A press elsewhere
-/// ends what the keys read too.
+/// ends what the keys or a screen reader read too.
 ///
 /// Right-to-left text draws the plot from its other side, [isMirrored].
 @internal
@@ -152,8 +217,7 @@ class _ChartReadLayerState extends State<ChartReadLayer> {
   /// after it left, too.
   bool _isMouseInside = false;
 
-  /// The scroll views above, while an item a finger or a key read stays; else
-  /// null.
+  /// The scroll views above, while an item that no mouse read stays; else null.
   List<ValueListenable<bool>>? _watchedScrolls;
 
   @override
@@ -291,14 +355,15 @@ class _ChartReadLayerState extends State<ChartReadLayer> {
     _syncWatch();
   }
 
-  /// Watches for what ends the item a key read, or a finger that is up.
+  /// Watches for what ends the item a key or a screen reader read, or a finger
+  /// that is up.
   void _syncWatch() {
     final reader = widget.reader;
     final isKept =
         reader.isOwnReading &&
         switch (reader.value.source) {
           ChartReadSource.touch => !_isDragging,
-          ChartReadSource.key => true,
+          ChartReadSource.key || ChartReadSource.screenReader => true,
           _ => false,
         };
     if (isKept == (_watchedScrolls != null)) return;
@@ -342,7 +407,7 @@ class _ChartReadLayerState extends State<ChartReadLayer> {
     if (event is PointerDownEvent && event.pointer != _lastPressed) {
       widget.reader
         ..read(null, ChartReadSource.touch)
-        ..endKeyReading();
+        ..endFocusReading();
     }
   }
 }

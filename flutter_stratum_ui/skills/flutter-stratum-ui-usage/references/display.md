@@ -1247,6 +1247,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   read while loading and with no data; the grid still draws, empty.
 - **`chartTypeLabel`**, **`semanticsLabel`** (and **`upLabel`**, **`downLabel`** on the line chart) — replace the type
   word, the whole summary, and the change phrases; an empty text asserts.
+- **`readerLabel`** (line and bar) — the name of the node a screen reader steps through the items with, in place of
+  "Read values": `readerLabel: 'Daily sales'`; an empty text asserts.
 - **`showHover`** (line and bar, default `true`) — a pointer reads the chart with no setup. A mouse reads the item it rests
   on: on a line chart the nearest date (in steps, the last date before it), on a bar chart the bar whose place it is
   over. A finger or a pen reads by a tap or a sideways drag, with a light haptic tick at each new item, and what it read
@@ -1270,7 +1272,7 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
     `tooltip: StratumChartTooltip(slotBuilder: (context, hit) => DayDetail(day: hit.date))`. It is to look at only: no
     pointer, no focus, and a screen reader skips it, so keep an action or a fact found nowhere else out of it. It gets
     the card's width; wrap one that sizes itself by a `LayoutBuilder` in a `SizedBox` with a width.
-- **`onHighlightChanged`** (line and bar) — called with the `StratumChartHit` a pointer or a key reads and with null when it clears:
+- **`onHighlightChanged`** (line and bar) — called with the `StratumChartHit` a pointer, a key, or a screen reader reads and with null when it clears:
   `onHighlightChanged: (hit) => setState(() => _read = hit)`. New values of the same item call nothing. Of two charts on
   one `controller`, the one that read hears null when the other one reads instead or Escape clears the item.
 - **`controller`** (line and bar) — a `StratumChartController`, for an app that sets the item itself
@@ -1316,7 +1318,10 @@ the first and the last, and Escape clears the item read, then the selected one. 
 goes on to the page. What the keys read clears when the focus leaves or the reader presses elsewhere. A pie chart takes
 no focus, touch, or hover, and all charts hold still under reduced motion. What a pointer or a key reads
 is marked and named in a card on screen and handed to the app; Escape closes that card. A screen reader skips the card
-and reads the values from the nodes above. At a large text size the names in the card wrap and it grows.
+and reads the values from the nodes above. Right after the summary it finds one adjustable node, "Read values", which is the same
+stop: a swipe up reads the next item and a swipe down the one before, all of them even with 365 dates, each with its
+mark and card, as "Mar 21, 2026, 4.4, up 33.33 percent". What it read clears when the reader leaves the node. `showHover: false`
+takes the node away. At a large text size the names in the card wrap and it grows.
 
 **Related:** `StratumBarChart` for values side by side, `StratumLineChart` for change over time, `StratumPieChart` for
 parts of one whole, `StratumChartBarItem` for one share.

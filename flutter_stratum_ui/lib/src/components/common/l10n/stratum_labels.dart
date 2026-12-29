@@ -732,6 +732,12 @@ abstract class StratumLabels {
   /// **'Series {index}'**
   String chartSeriesNumbered(int index);
 
+  /// Chart reader label: the name of the one node of a line or bar chart that a screen reader user swipes up and down on to hear each point or bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Read values'**
+  String get chartReaderLabel;
+
   /// Avatar group label: the name a screen reader reads for a group of avatars, with the number of people in it.
   ///
   /// In en, this message translates to:

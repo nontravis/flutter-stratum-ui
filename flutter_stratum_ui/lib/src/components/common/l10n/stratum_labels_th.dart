@@ -392,6 +392,9 @@ class StratumLabelsTh extends StratumLabels {
   }
 
   @override
+  String get chartReaderLabel => 'อ่านค่า';
+
+  @override
   String avatarGroupLabel(int count) {
     return '$count คน';
   }

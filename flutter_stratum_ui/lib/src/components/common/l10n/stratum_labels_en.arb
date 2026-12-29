@@ -515,6 +515,10 @@
       "index": {"type": "int"}
     }
   },
+  "chartReaderLabel": "Read values",
+  "@chartReaderLabel": {
+    "description": "Chart reader label: the name of the one node of a line or bar chart that a screen reader user swipes up and down on to hear each point or bar."
+  },
   "avatarGroupLabel": "{count, plural, =1{1 person} other{{count} people}}",
   "@avatarGroupLabel": {
     "description": "Avatar group label: the name a screen reader reads for a group of avatars, with the number of people in it.",

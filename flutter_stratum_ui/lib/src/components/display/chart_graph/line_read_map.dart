@@ -143,6 +143,18 @@ class LineReadMap implements ChartReadMap {
         null,
   ];
 
+  /// The words pinned to the points at the item [index], line by line; null for
+  /// none.
+  String? pinnedWordsOf(int index) {
+    final words = [
+      for (final points in drawnPoints)
+        for (final point in points)
+          if (point.date.isAtSameMomentAs(dates[index]))
+            ?point.pinnedLabel?.text,
+    ];
+    return words.isEmpty ? null : words.join(', ');
+  }
+
   List<_GivenPoint> _pointsOf(StratumLineSeries line) {
     assert(
       line.points.every((point) => _span.contains(point.date)),

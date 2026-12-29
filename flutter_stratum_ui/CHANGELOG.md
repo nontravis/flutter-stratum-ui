@@ -44,6 +44,10 @@
   Escape clears the item read, then the selected one, before it closes a dialog around the chart; all other keys go on to
   the page. What the keys read clears when the focus leaves or the reader presses elsewhere. `showHover: false` takes the
   Tab stop away.
+- A screen reader steps through `StratumLineChart` and `StratumBarChart` item by item: right after the summary stands
+  one adjustable node, "Read values", where a swipe up or down reads the next item or the one before with its mark and
+  card, every one of them. It is the same stop the keys use. `readerLabel` replaces its name, and `showHover: false`
+  takes it away.
 - `StratumChartBarItem` takes `customWidth`, from 12 to 40 px; a debug build stops outside that range.
 - `StratumChartLegend` takes `size`: `WidgetSize.medium` draws a 12 px dot and 14 px text. Without it the entry
   looks as before. It also takes `customWidth` and `customHeight`.

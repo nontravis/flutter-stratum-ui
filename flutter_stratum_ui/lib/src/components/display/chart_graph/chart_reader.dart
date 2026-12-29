@@ -61,6 +61,10 @@ class ChartReader extends ChangeNotifier
   /// The chart's one focus stop, for keys and for a screen reader.
   final FocusNode focusNode = FocusNode(debugLabel: 'Chart');
 
+  /// Whether [focusNode] has the focus. The node itself also tells when the
+  /// chart becomes a stop or ceases to be one.
+  final ValueNotifier<bool> hasFocus = ValueNotifier(false);
+
   final StratumChartController _ownController = StratumChartController();
   late StratumChartController _controller = _ownController;
 
@@ -103,6 +107,13 @@ class ChartReader extends ChangeNotifier
   StratumChartHit? get shownHit => switch (shownIndex) {
     final index? => _map?.hitOf(index),
     null => null,
+  };
+
+  /// The index of the item a screen reader hears as read, or null for none; an
+  /// item under a mouse or a finger is not announced.
+  int? get announcedIndex => switch (_view.source) {
+    ChartReadSource.mouse || ChartReadSource.touch => null,
+    _ => _view.read,
   };
 
   /// The item under [local] on a plot of [size], or null when none is there or
@@ -162,25 +173,48 @@ class ChartReader extends ChangeNotifier
     read(index, ChartReadSource.mouse);
   }
 
-  /// Reads the item [step] leads to from the one read, for a key; false when
-  /// this chart has no use for the step. At an end the item stays as it is.
+  /// The index of the item [step] leads to from the one read, itself at an end;
+  /// null when this chart has no use for the step.
+  int? indexAfter(ChartReadStep step) =>
+      canRead ? _map?.step(_view.read, step) : null;
+
+  /// Reads the item [step] leads to, for a key; false when this chart has no
+  /// use for the step. At an end the item stays as it is.
   bool readStep(ChartReadStep step) {
-    if (!canRead) return false;
-    final from = _view.read;
-    final index = _map?.step(from, step);
+    final index = indexAfter(step);
     if (index == null) return false;
-    if (index != from) read(index, ChartReadSource.key);
+    if (index != _view.read) read(index, ChartReadSource.key);
     return true;
   }
 
-  /// Clears what this chart's keys read; an item its mouse still rests on goes
+  /// Reads the item [step] leads to, for a screen reader.
+  ///
+  /// At an end it takes over an item a pointer reads, as the screen reader has
+  /// not heard that one.
+  void readStepAloud(ChartReadStep step) {
+    final index = indexAfter(step);
+    if (index == null || index == announcedIndex) return;
+    read(index, ChartReadSource.screenReader);
+  }
+
+  /// Clears what this chart's keys or its screen reader read, once the chart
+  /// has lost the focus.
+  void endFocusReading() {
+    _endReadingOf(ChartReadSource.key);
+    endReadingAloud();
+  }
+
+  /// Clears what this chart's screen reader read.
+  void endReadingAloud() => _endReadingOf(ChartReadSource.screenReader);
+
+  /// Clears what [source] reads; an item this chart's mouse still rests on goes
   /// over to the mouse.
-  void endKeyReading() {
-    if (!isOwnReading || _source != ChartReadSource.key) return;
+  void _endReadingOf(ChartReadSource source) {
+    if (!isOwnReading || _source != source) return;
     if (_restedPlace == _ownPlace) {
       read(_view.read, ChartReadSource.mouse);
     } else {
-      read(null, ChartReadSource.key);
+      read(null, source);
     }
   }
 
@@ -325,6 +359,7 @@ class ChartReader extends ChangeNotifier
     _isDisposed = true;
     _onHighlightChanged = null;
     _ownController.dispose();
+    hasFocus.dispose();
     focusNode.dispose();
     super.dispose();
   }

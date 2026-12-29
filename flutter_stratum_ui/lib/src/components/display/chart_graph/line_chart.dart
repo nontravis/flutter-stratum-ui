@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_pin.d
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_pins.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_tooltip.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_curve.dart';
@@ -121,6 +122,11 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   value, as "Mar 1, 2025, 2"; with more, each series splits the period
 ///   into equal runs read as first and last date, low, high, and last value;
 ///   the words pinned to a point come last, shown or hidden
+/// - Has one adjustable node between the summary and the other nodes when there
+///   is a date to read: a swipe up or down reads the next or the one before,
+///   every date in turn, with its mark and card, as "Mar 21, 2026, 4.4,
+///   up 33.33 percent"; it is the stop the keys use, named "Read values" or
+///   [readerLabel], and what it read clears when the reader leaves it
 /// - [chartTypeLabel] replaces the type word, [upLabel] and [downLabel]
 ///   replace the change phrase, [thresholdLabel] replaces the threshold word,
 ///   and [semanticsLabel] replaces the whole
@@ -153,6 +159,7 @@ class StratumLineChart extends StratumStatefulWidget {
     this.formatValue,
     this.chartTypeLabel,
     this.semanticsLabel,
+    this.readerLabel,
     this.upLabel,
     this.downLabel,
     this.controller,
@@ -186,6 +193,11 @@ class StratumLineChart extends StratumStatefulWidget {
          semanticsLabel != '',
          'StratumLineChart.semanticsLabel must not be empty; pass null for '
          'the built-in summary.',
+       ),
+       assert(
+         readerLabel != '',
+         'StratumLineChart.readerLabel must not be empty; pass null for the '
+         'built-in name.',
        ),
        assert(
          upLabel != '',
@@ -305,6 +317,10 @@ class StratumLineChart extends StratumStatefulWidget {
   /// the point nodes stay.
   final String? semanticsLabel;
 
+  /// The name of the node a screen reader steps through the items with,
+  /// instead of "Read values".
+  final String? readerLabel;
+
   /// What a screen reader reads for a rise at the change marker, instead of
   /// "Up 1.54 percent".
   final String? upLabel;
@@ -320,7 +336,8 @@ class StratumLineChart extends StratumStatefulWidget {
   /// calls no [onHighlightChanged]. One the data does not have shows nothing.
   final StratumChartController? controller;
 
-  /// Whether a mouse, a finger, a pen, or a key reads the chart.
+  /// Whether a mouse, a finger, a pen, a key, or a screen reader's swipe reads
+  /// the chart, item by item.
   ///
   /// With reading off no card shows but for an item the app sets as
   /// `highlighted` on [controller].
@@ -337,15 +354,15 @@ class StratumLineChart extends StratumStatefulWidget {
   /// which an app with a navigator has.
   final StratumChartTooltip? tooltip;
 
-  /// Called with the item a pointer or a key reads, and with null when it
-  /// clears.
+  /// Called with the item a pointer, a key, or a screen reader reads, and with
+  /// null when it clears.
   ///
   /// The item clears when the mouse leaves, when the finger that read it has
   /// lifted and the reader presses elsewhere or scrolls the page, when the
-  /// focus leaves or the reader presses elsewhere after a key read it, when
-  /// Escape or another tooltip closes its card, when another chart on the same
-  /// [controller] reads instead, and when new data has no such item. New values
-  /// of an item call nothing.
+  /// focus leaves or the reader presses elsewhere after a key or a screen
+  /// reader read it, when Escape or another tooltip closes its card, when
+  /// another chart on the same [controller] reads instead, and when new data
+  /// has no such item. New values of an item call nothing.
   final ValueChanged<StratumChartHit?>? onHighlightChanged;
 
   /// The chart's own style over the theme's, field by field.
@@ -448,7 +465,7 @@ class _StratumLineChartState extends State<StratumLineChart> {
         ),
     ];
     final format = ChartReadFormat.of(context, formatValue: widget.formatValue);
-    final wordDate = format.dateWordingOf(_map.dates);
+    final itemFormat = format.forDates(_map.dates);
     final dates = ChartDates(from: widget.from, to: widget.to);
     final style = widget.resolveStyle(
       context,
@@ -479,7 +496,7 @@ class _StratumLineChartState extends State<StratumLineChart> {
               reader: _reader,
               tooltip: widget.tooltip,
               headOf: (hit) => switch (hit.date) {
-                final date? => wordDate(date),
+                final date? => itemFormat.date(date),
                 null => null,
               },
               wordValue: format.value,
@@ -491,7 +508,7 @@ class _StratumLineChartState extends State<StratumLineChart> {
               child: plot,
             ),
             grid: grid,
-            overlay: _overlay(format, dated, span),
+            overlay: _overlay(format, itemFormat, dated, span),
             topDates: widget.showTopDates ? dates : null,
             bottomDates: widget.showBottomDates ? dates : null,
             today: today,
@@ -570,10 +587,11 @@ class _StratumLineChartState extends State<StratumLineChart> {
     );
   }
 
-  /// The series and point nodes over the plot, none while loading or with no
-  /// point to draw.
+  /// The adjustable, series, and point nodes over the plot, none while loading
+  /// or with no point to draw; [itemFormat] words the dates of the first.
   Widget? _overlay(
     ChartReadFormat format,
+    ChartReadFormat itemFormat,
     List<List<StratumLinePoint>> dated,
     LineChartSpan span,
   ) {
@@ -581,13 +599,40 @@ class _StratumLineChartState extends State<StratumLineChart> {
       return null;
     }
     return ChartReadingOverlay(
+      readerNode: _reader.canRead
+          ? ChartReaderNode(
+              reader: _reader,
+              label: widget.readerLabel ?? format.labels.chartReaderLabel,
+              restingValue: chartItemsText(
+                format,
+                itemFormat.date(_map.dates.first),
+                itemFormat.date(_map.dates.last),
+              ),
+              wordsOf: (index) => _itemText(itemFormat, index),
+            )
+          : null,
       nodes: chartLineNodes(
         format,
         seriesLabels: [for (final line in widget.series) line.label],
         dated: dated,
+        itemOf: (date) => _map.indexOf(StratumChartPlace.date(date)),
         from: span.start,
         to: span.end,
       ),
+    );
+  }
+
+  String _itemText(ChartReadFormat format, int index) {
+    final hit = _map.hitOf(index);
+    final change = hit.values.map((value) => value.change).nonNulls.firstOrNull;
+    return chartHitText(
+      format,
+      hit,
+      change: change == null
+          ? null
+          : chartChangeReading(context, change, isInSentence: true),
+      pinned: _map.pinnedWordsOf(index),
+      namesSeries: widget.series.length > 1,
     );
   }
 

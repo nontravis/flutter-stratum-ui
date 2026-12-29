@@ -392,6 +392,9 @@ class StratumLabelsEn extends StratumLabels {
   }
 
   @override
+  String get chartReaderLabel => 'Read values';
+
+  @override
   String avatarGroupLabel(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

@@ -103,6 +103,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// - Reads one node over each bar's slot, as "Mon, 4", so touch lands on the
 ///   bar under the finger; with more than 32 bars, neighboring bars share a
 ///   node read as first and last label, low, high, and last value
+/// - Has one adjustable node between the summary and the bar nodes: a swipe up
+///   or down reads the next bar or the one before, every bar in turn, with its
+///   mark and card; it is the stop the keys use, named "Read values" or
+///   [readerLabel], and what it read clears when the reader leaves it
 /// - Reads both amounts of a bar with a `downValue` as given, each after its
 ///   [seriesLabel] or [downSeriesLabel], as "May 2026, Income 7,000,
 ///   Expense 4,000"
@@ -138,6 +142,7 @@ class StratumBarChart extends StratumStatefulWidget {
     this.formatValue,
     this.chartTypeLabel,
     this.semanticsLabel,
+    this.readerLabel,
     this.controller,
     this.showHover = true,
     this.tooltip = const StratumChartTooltip(),
@@ -184,6 +189,11 @@ class StratumBarChart extends StratumStatefulWidget {
          semanticsLabel != '',
          'StratumBarChart.semanticsLabel must not be empty; pass null for '
          'the built-in summary.',
+       ),
+       assert(
+         readerLabel != '',
+         'StratumBarChart.readerLabel must not be empty; pass null for the '
+         'built-in name.',
        );
 
   /// The bars to draw, first one first.
@@ -283,6 +293,10 @@ class StratumBarChart extends StratumStatefulWidget {
   /// the bar nodes stay.
   final String? semanticsLabel;
 
+  /// The name of the node a screen reader steps through the items with,
+  /// instead of "Read values".
+  final String? readerLabel;
+
   /// Holds the item the chart reads, for an app that sets it or shares it with
   /// another chart; null keeps it in the chart.
   ///
@@ -290,7 +304,8 @@ class StratumBarChart extends StratumStatefulWidget {
   /// calls no [onHighlightChanged]. One the data does not have shows nothing.
   final StratumChartController? controller;
 
-  /// Whether a mouse, a finger, a pen, or a key reads the chart.
+  /// Whether a mouse, a finger, a pen, a key, or a screen reader's swipe reads
+  /// the chart, item by item.
   ///
   /// With reading off no card shows but for an item the app sets as
   /// `highlighted` on [controller].
@@ -305,15 +320,15 @@ class StratumBarChart extends StratumStatefulWidget {
   /// which an app with a navigator has.
   final StratumChartTooltip? tooltip;
 
-  /// Called with the item a pointer or a key reads, and with null when it
-  /// clears.
+  /// Called with the item a pointer, a key, or a screen reader reads, and with
+  /// null when it clears.
   ///
   /// The item clears when the mouse leaves, when the finger that read it has
   /// lifted and the reader presses elsewhere or scrolls the page, when the
-  /// focus leaves or the reader presses elsewhere after a key read it, when
-  /// Escape or another tooltip closes its card, when another chart on the same
-  /// [controller] reads instead, and when new data has no such item. New values
-  /// of an item call nothing.
+  /// focus leaves or the reader presses elsewhere after a key or a screen
+  /// reader read it, when Escape or another tooltip closes its card, when
+  /// another chart on the same [controller] reads instead, and when new data
+  /// has no such item. New values of an item call nothing.
   final ValueChanged<StratumChartHit?>? onHighlightChanged;
 
   /// The chart's own style over the theme's, field by field.
@@ -568,7 +583,8 @@ class _StratumBarChartState extends State<StratumBarChart> {
         );
   }
 
-  /// One node for each bar over its slot, none while loading or with no bar.
+  /// The adjustable node and one node for each bar over its slot, none while
+  /// loading or with no bar.
   Widget? _overlay(
     ChartReadFormat format,
     List<double> values,
@@ -576,6 +592,18 @@ class _StratumBarChartState extends State<StratumBarChart> {
   ) {
     if (widget.loading || widget.bars.isEmpty) return null;
     return ChartReadingOverlay(
+      readerNode: _reader.canRead
+          ? ChartReaderNode(
+              reader: _reader,
+              label: widget.readerLabel ?? format.labels.chartReaderLabel,
+              restingValue: chartItemsText(
+                format,
+                widget.bars.first.label,
+                widget.bars.last.label,
+              ),
+              wordsOf: (index) => chartHitText(format, _map.hitOf(index)),
+            )
+          : null,
       nodes: chartBarNodes(
         format,
         labels: [for (final bar in widget.bars) bar.label],
