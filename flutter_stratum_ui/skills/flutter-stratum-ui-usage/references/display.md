@@ -1433,7 +1433,8 @@ Color never carries the meaning alone: pair each series with a `StratumChartLege
 or bar chart with something to read is one Tab stop with the focus ring. Left and Right read the item on that side of the
 screen (with none read, Right takes the first item and Left the last; right-to-left text turns both around), Home and End
 the first and the last, and Escape clears the item read, then the selected one. With `onSelectionChanged`, Enter and
-Space pick the item read or clear the picked one. Every other key, and Escape after that, goes on to the page. What the keys read clears when the focus leaves or the reader presses elsewhere. A pie chart takes
+Space pick the item read or clear the picked one. Every other key, and Escape after that, goes on to the page, but with a screen reader on Up reads the next item and Down
+the one before. What the keys read clears when the focus leaves or the reader presses elsewhere. A pie chart takes
 no focus, touch, or hover, and all charts hold still under reduced motion. What a pointer, a key, or a screen reader reads
 is marked and named in a card on screen and handed to the app; Escape closes that card. A screen reader skips the card
 and reads the values from the nodes above. Right after the summary it finds one adjustable node, "Read values", which is the same

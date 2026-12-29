@@ -113,7 +113,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('$chartReadFixtureScrolledPrefix yes'), findsOneWidget);
     expect(_nothingRead, findsOneWidget);
-    expect(find.text('$chartReadFixtureCardTapsPrefix 0'), findsOneWidget);
   });
 
   testWidgets('the engine takes the adjustable node with no error', (
@@ -137,13 +136,16 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the haptic call is answered by the platform', (tester) async {
+  testWidgets('a tap that reads gives a haptic call the platform answers, and '
+      'reaches the card around the chart', (tester) async {
     await _open(tester);
     final answers = _recordHaptics(tester);
 
     await tester.tapAt(tester.getCenter(_chart));
     await tester.pumpAndSettle();
     expect(answers, hasLength(1));
+    expect(_nothingRead, findsNothing);
+    expect(find.text('$chartReadFixtureCardTapsPrefix 1'), findsOneWidget);
 
     // No bytes is the answer of a platform that has no haptics; an error in
     // the bytes throws here.

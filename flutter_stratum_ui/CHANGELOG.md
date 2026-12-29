@@ -75,7 +75,7 @@
 - `StratumLineChart` and `StratumBarChart` are a new Tab stop on the page, with the theme's focus ring, whenever they
   have something to read. Left and Right read the item on that side of the screen, Home and End the first and the last.
   Escape clears the item read, then the selected one, before it closes a dialog around the chart; all other keys go on to
-  the page. What the keys read clears when the focus leaves or the reader presses elsewhere. `showHover: false` takes the
+  the page, but with a screen reader on Up reads the next item and Down the one before. What the keys read clears when the focus leaves or the reader presses elsewhere. `showHover: false` takes the
   Tab stop away.
 - A screen reader steps through `StratumLineChart` and `StratumBarChart` item by item: right after the summary stands
   one adjustable node, "Read values", where a swipe up or down reads the next item or the one before with its mark and

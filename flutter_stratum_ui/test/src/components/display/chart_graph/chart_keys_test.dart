@@ -270,7 +270,8 @@ void main() {
   }
 
   testWidgets(
-    'Up, Down, Enter, Space, and an arrow with Alt go on to the page',
+    'with no screen reader, Up, Down, Enter, Space, and an arrow with Alt go '
+    'on to the page',
     (tester) async {
       final heard = _Heard();
       final keys = <LogicalKeyboardKey>[];
@@ -328,7 +329,40 @@ void main() {
       await tester.pumpAndSettle();
       expect(scroll.offset, greaterThan(3000));
     },
+    semanticsEnabled: false,
   );
+
+  for (final textDirection in TextDirection.values) {
+    testWidgets('with a screen reader on, Up reads the next day and Down the '
+        'one before, each staying at its end, in ${textDirection.name} text', (
+      tester,
+    ) async {
+      final heard = _Heard();
+      final keys = <LogicalKeyboardKey>[];
+      await tester.pumpWidget(
+        _app(
+          _heardKeys(keys, child: _line(count: 2, onHeard: heard.call)),
+          textDirection: textDirection,
+        ),
+      );
+      await _tab(tester);
+      keys.clear();
+
+      for (final key in <LogicalKeyboardKey>[
+        .arrowUp,
+        .arrowUp,
+        .arrowUp,
+        .arrowDown,
+        .arrowDown,
+        .escape,
+        .arrowDown,
+      ]) {
+        await _press(tester, key);
+      }
+      expect(heard.places, [_date(0), _date(1), _date(0), null, _date(1)]);
+      expect(keys, isEmpty);
+    });
+  }
 
   group('Escape', () {
     for (final (name, tooltip) in [
