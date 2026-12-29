@@ -199,6 +199,7 @@ Widget _waitingControl(BuildContext context, SampleText label) => RowLayout(
 
 Widget _screen(BuildContext context, SampleText line, SampleText waiting) =>
     ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       gap: context.theme.space.md,
       style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -215,11 +216,11 @@ Widget _musicScene(BuildContext context) =>
     _screen(context, _speakerName, _connecting);
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _mailScenario, scene: _mailScene),
     ExampleScenario(name: _shopScenario, scene: _shopScene),
     ExampleScenario(name: _musicScenario, scene: _musicScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

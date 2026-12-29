@@ -247,6 +247,7 @@ StratumWebViewSource _document(BuildContext context, List<SampleText> lines) =>
 
 /// [children] on a padded screen, the way each scene lays out its page.
 Widget _screen(BuildContext context, List<Widget> children) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.sm,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -271,11 +272,11 @@ Widget _venueScene(BuildContext context) => _screen(context, [
 ]);
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _helpScenario, scene: _helpScene),
     ExampleScenario(name: _policyScenario, scene: _policyScene),
     ExampleScenario(name: _venueScenario, scene: _venueScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

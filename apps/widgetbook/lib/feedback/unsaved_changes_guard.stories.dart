@@ -541,11 +541,19 @@ Widget _hrScene(BuildContext context) => fixedBox(
 );
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _bankScenario, scene: _bankScene),
-    ExampleScenario(name: _travelScenario, scene: _travelScene),
-    ExampleScenario(name: _hrScenario, scene: _hrScene),
-  ],
+  scenarios: exampleScenarios([
+    ExampleScenario(
+      name: _bankScenario,
+      scene: _bankScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _travelScenario,
+      scene: _travelScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(name: _hrScenario, scene: _hrScene, needsWholeStage: true),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

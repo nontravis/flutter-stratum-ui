@@ -371,6 +371,7 @@ class _PageHeader extends StatelessWidget {
       padding: EdgeInsets.all(context.theme.space.md),
     ),
     child: ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       gap: context.theme.space.sm,
       children: [
@@ -466,12 +467,12 @@ Widget _propertyScene(BuildContext context) => _PageHeader(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _shoppingScenario, scene: _shoppingScene),
     ExampleScenario(name: _bankingScenario, scene: _bankingScene),
     ExampleScenario(name: _learningScenario, scene: _learningScene),
     ExampleScenario(name: _propertyScenario, scene: _propertyScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

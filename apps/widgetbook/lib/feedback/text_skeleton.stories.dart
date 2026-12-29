@@ -220,6 +220,7 @@ Widget _article(
   required StratumTextSkeletonLength headline,
   required List<StratumTextSkeletonLength> lengths,
 }) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.sm,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -265,11 +266,11 @@ Widget _mailScene(BuildContext context) => _article(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _newsScenario, scene: _newsScene),
     ExampleScenario(name: _recipeScenario, scene: _recipeScene),
     ExampleScenario(name: _mailScenario, scene: _mailScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

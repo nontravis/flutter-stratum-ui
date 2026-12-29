@@ -258,6 +258,7 @@ Widget _screen(
   required SampleText helper,
   required double value,
 }) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.md,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -298,11 +299,11 @@ Widget _podcastScene(BuildContext context) => _screen(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _videoScenario, scene: _videoScene),
     ExampleScenario(name: _musicScenario, scene: _musicScene),
     ExampleScenario(name: _podcastScenario, scene: _podcastScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
