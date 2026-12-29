@@ -182,6 +182,7 @@ const _trackTime = SampleText(th: '01:42 / 03:35', en: '01:42 / 03:35');
 Widget _chatScene(BuildContext context) {
   final space = context.theme.space;
   return ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
     gap: space.md,
     style: WidgetStyle(padding: EdgeInsets.all(space.md)),
     children: [
@@ -209,6 +210,7 @@ Widget _chatScene(BuildContext context) {
 Widget _homeScene(BuildContext context) {
   final space = context.theme.space;
   return ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     gap: space.sm,
     style: WidgetStyle(padding: EdgeInsets.all(space.md)),
@@ -224,6 +226,7 @@ Widget _homeScene(BuildContext context) {
 Widget _musicScene(BuildContext context) {
   final space = context.theme.space;
   return ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
     gap: space.sm,
     style: WidgetStyle(padding: EdgeInsets.all(space.md)),
     children: [
@@ -236,11 +239,11 @@ Widget _musicScene(BuildContext context) {
 }
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _chatScenario, scene: _chatScene),
     ExampleScenario(name: _homeScenario, scene: _homeScene),
     ExampleScenario(name: _musicScenario, scene: _musicScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
