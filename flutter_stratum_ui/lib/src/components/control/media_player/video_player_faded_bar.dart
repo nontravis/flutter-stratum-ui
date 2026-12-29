@@ -19,8 +19,8 @@ const double _kSmallShadeEnd = 0.433;
 
 /// The controls of the faded style: the scrubber above the buttons, on a
 /// gradient that is [color] from the scrubber's row down at the latest, and
-/// fades out above it. A press above the parts goes through to the picture; one between them
-/// does not.
+/// fades out above it. A press above the parts goes through to the picture;
+/// one between them does not.
 ///
 /// Internal: no barrel exports this file.
 @internal
