@@ -518,6 +518,13 @@ void main() {
         );
         final (_, shade) = shareBarParts(tester)[5];
         expect(mark.style!.backgroundColor, isSameColorAs(shade));
+
+        if (alignment == Alignment.center) return;
+        // A top row part has rows under it, which the card must clear too.
+        controller.highlighted = _travelPlace;
+        await tester.pumpAndSettle();
+
+        expect(tester.getRect(_card).top, greaterThanOrEqualTo(bar.bottom + 2));
       });
     }
 
