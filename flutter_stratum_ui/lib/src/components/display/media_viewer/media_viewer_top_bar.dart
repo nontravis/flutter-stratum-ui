@@ -56,7 +56,8 @@ String readyActionName(
 /// another button. In a compact window the zoom commands sit first in More
 /// instead, which then always shows.
 ///
-/// A title taller than the bar's room scrolls inside it; the buttons stay.
+/// A title taller than the bar's room scrolls inside it, through the bar's
+/// padding to both its edges; the buttons stay.
 ///
 /// A ready action's button, or its More row, swaps its icon for a spinner
 /// while the action runs and reads as busy; it rebuilds only when a run
@@ -165,6 +166,9 @@ class MediaViewerTopBar extends StatelessWidget {
     final top = math.max(0.0, _top(context) - extra);
     final bottom = math.max(0.0, space.sm - extra);
     final side = math.max(0.0, space.pageSpaceHalf - extra);
+    // Each part of the row keeps this room itself, so the title's scrolls with
+    // it.
+    final room = EdgeInsets.only(top: top, bottom: bottom);
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: math.max(
@@ -173,7 +177,7 @@ class MediaViewerTopBar extends StatelessWidget {
         ),
       ),
       child: Padding(
-        padding: EdgeInsetsDirectional.fromSTEB(side, top, side, bottom),
+        padding: EdgeInsets.symmetric(horizontal: side),
         child: ValueListenableBuilder<int>(
           valueListenable: index,
           builder: (context, page, _) {
@@ -185,47 +189,60 @@ class MediaViewerTopBar extends StatelessWidget {
             ];
             return RowLayout(
               children: [
-                _withTarget(
-                  StratumBackButton(
-                    semanticLabel: labels.closeButtonLabel,
-                    themeMode: ThemeMode.dark,
-                    onPressed: onClose,
-                  ),
-                ),
-                Expanded(child: _titleBlock()),
-                if (item != null && !isCompact) ...[
-                  _zoomButton(
-                    canZoom: canZoomOut,
-                    icon: PhosphorIconsRegular.magnifyingGlassMinus,
-                    label: zoomOutLabel ?? labels.zoomOutLabel,
-                    onPressed: zoom.zoomOut,
-                  ),
-                  _zoomButton(
-                    canZoom: canZoomIn,
-                    icon: PhosphorIconsRegular.magnifyingGlassPlus,
-                    label: zoomInLabel ?? labels.zoomInLabel,
-                    onPressed: zoom.zoomIn,
-                  ),
-                ],
-                for (final (place, action) in shown.take(_barActionCount))
-                  _leaving(
-                    // Two actions may be equal, so the place names one.
-                    key: ValueKey(place),
-                    child: _actionButton(action, labels),
-                  ),
-                if (item != null &&
-                    (isCompact || shown.length > _barActionCount))
-                  _leaving(
-                    key: const ValueKey(_moreKey),
-                    child: _more(
-                      labels,
-                      isCompact: isCompact,
-                      rest: [
-                        for (final (_, action) in shown.skip(_barActionCount))
-                          action,
-                      ],
+                Padding(
+                  padding: room,
+                  child: _withTarget(
+                    StratumBackButton(
+                      semanticLabel: labels.closeButtonLabel,
+                      themeMode: ThemeMode.dark,
+                      onPressed: onClose,
                     ),
                   ),
+                ),
+                Expanded(child: _titleBlock(room)),
+                Padding(
+                  padding: room,
+                  child: RowLayout(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (item != null && !isCompact) ...[
+                        _zoomButton(
+                          canZoom: canZoomOut,
+                          icon: PhosphorIconsRegular.magnifyingGlassMinus,
+                          label: zoomOutLabel ?? labels.zoomOutLabel,
+                          onPressed: zoom.zoomOut,
+                        ),
+                        _zoomButton(
+                          canZoom: canZoomIn,
+                          icon: PhosphorIconsRegular.magnifyingGlassPlus,
+                          label: zoomInLabel ?? labels.zoomInLabel,
+                          onPressed: zoom.zoomIn,
+                        ),
+                      ],
+                      for (final (place, action) in shown.take(_barActionCount))
+                        _leaving(
+                          // Two actions may be equal, so the place names one.
+                          key: ValueKey(place),
+                          child: _actionButton(action, labels),
+                        ),
+                      if (item != null &&
+                          (isCompact || shown.length > _barActionCount))
+                        _leaving(
+                          key: const ValueKey(_moreKey),
+                          child: _more(
+                            labels,
+                            isCompact: isCompact,
+                            rest: [
+                              for (final (_, action) in shown.skip(
+                                _barActionCount,
+                              ))
+                                action,
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ],
             );
           },
@@ -294,9 +311,9 @@ class MediaViewerTopBar extends StatelessWidget {
   }
 
   /// The title and subtitle of the item in view, start-aligned and wrapping
-  /// whole, scrolling once the bar's room runs out; empty when the item has
-  /// neither.
-  Widget _titleBlock() {
+  /// whole, scrolling with the [room] above and below it once the bar's room
+  /// runs out; empty when the item has neither.
+  Widget _titleBlock(EdgeInsets room) {
     return ValueListenableBuilder<int>(
       valueListenable: index,
       builder: (context, index, _) {
@@ -308,9 +325,11 @@ class MediaViewerTopBar extends StatelessWidget {
         return MediaViewerScrollBox(
           key: ObjectKey(item),
           child: Padding(
-            padding: EdgeInsetsDirectional.symmetric(
-              horizontal: StratumTheme.of(context).space.sm,
-            ),
+            padding:
+                room +
+                EdgeInsets.symmetric(
+                  horizontal: StratumTheme.of(context).space.sm,
+                ),
             child: ColumnLayout(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,

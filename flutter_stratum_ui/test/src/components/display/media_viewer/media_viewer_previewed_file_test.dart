@@ -276,13 +276,13 @@ void main() {
     });
   }
 
-  for (final (width, hasGround) in [
+  for (final (width, isOverPage) in [
     (390.0, true),
     (800.0, true),
     (1200.0, false),
   ]) {
     testWidgets('contrast and labels: the next button '
-        '${hasGround ? 'over a white page has' : 'beside the pages needs no'} '
+        '${isOverPage ? 'over a white page' : 'beside the pages'} keeps its '
         'dark ground in a $width px window', (tester) async {
       await open(
         tester,
@@ -295,10 +295,13 @@ void main() {
             widget is StratumIconButton && widget.semanticLabel == 'Next',
       );
 
-      expect(tester.getRect(next).overlaps(tester.getRect(page(0))), hasGround);
+      expect(
+        tester.getRect(next).overlaps(tester.getRect(page(0))),
+        isOverPage,
+      );
       expect(
         tester.widget<StratumIconButton>(next).customStyle?.background,
-        hasGround ? isNotNull : isNull,
+        isNotNull,
       );
     });
   }

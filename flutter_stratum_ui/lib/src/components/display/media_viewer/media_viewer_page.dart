@@ -24,9 +24,11 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_hand_off.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_load_wait.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_slipped_clicks.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_spinner.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart'
     show stripPictureBox;
@@ -101,7 +103,6 @@ class MediaViewerPage extends StatelessWidget {
     this.loadFailedLabel,
     this.onTap,
     this.onDoubleTap,
-    this.onWheelStep,
   });
 
   /// The item to draw.
@@ -117,7 +118,8 @@ class MediaViewerPage extends StatelessWidget {
   /// widgets, so the picture stays mounted when the page becomes current.
   final MediaViewerZoomController? zoom;
 
-  /// The pager a horizontal drag on the picture goes to while [zoom] is null.
+  /// The viewer's swipe, which a sideways drag on the picture goes to while
+  /// [zoom] is null.
   final MediaViewerHandOff? handOff;
 
   /// Whether to draw the picture at full detail, up to what the highest zoom
@@ -166,10 +168,6 @@ class MediaViewerPage extends StatelessWidget {
 
   /// Runs when a double tap on the picture zooms it.
   final VoidCallback? onDoubleTap;
-
-  /// Runs once per wheel burst over the picture at 1×, with 1 for the next
-  /// item and -1 for the previous one.
-  final ValueChanged<int>? onWheelStep;
 
   /// Reads the screen-reader actions on the item's node, by name; null offers
   /// none.
@@ -271,41 +269,37 @@ class MediaViewerPage extends StatelessWidget {
   ) {
     return _node(
       label: _name(labels),
-      child: MediaViewerItemFade(
-        opacity: MediaViewerRoute.itemFadeOf(context),
-        child: _tappable(
-          MediaViewerFilePage(
-            item: item,
-            name: _name(labels),
-            files: files,
-            isScrubbing: isScrubbing,
-            zoom: zoom,
-            handOff: handOff,
-            onDoubleTap: onDoubleTap,
-            onWheelStep: onWheelStep,
-            imageBuilder:
-                (context, held, wait, {required onDrawn, required onFailed}) =>
-                    _picture(
-                      context,
-                      StratumTheme.of(context),
-                      labels,
-                      false,
-                      source: MediaViewerHeldImage(held),
-                      onDrawn: onDrawn,
-                      onFailed: onFailed,
-                      load: wait,
-                    ),
-            standInBuilder: _thumbnail,
-            previewBuilder: item.picture == null && item.preview != null
-                ? (context, fit, wait) =>
-                      _preview(context, fit: fit, load: wait) ??
-                      const SizedBox.shrink()
-                : null,
-            cannotPreviewLabel: cannotPreviewLabel,
-            retryLabel: retryLabel,
-            fileFailedLabel: fileFailedLabel,
-            loadFailedLabel: loadFailedLabel,
-          ),
+      child: _tappable(
+        MediaViewerFilePage(
+          item: item,
+          name: _name(labels),
+          files: files,
+          isScrubbing: isScrubbing,
+          zoom: zoom,
+          handOff: handOff,
+          onDoubleTap: onDoubleTap,
+          imageBuilder:
+              (context, held, wait, {required onDrawn, required onFailed}) =>
+                  _picture(
+                    context,
+                    StratumTheme.of(context),
+                    labels,
+                    false,
+                    source: MediaViewerHeldImage(held),
+                    onDrawn: onDrawn,
+                    onFailed: onFailed,
+                    load: wait,
+                  ),
+          standInBuilder: _thumbnail,
+          previewBuilder: item.picture == null && item.preview != null
+              ? (context, fit, wait) =>
+                    _preview(context, fit: fit, load: wait) ??
+                    const SizedBox.shrink()
+              : null,
+          cannotPreviewLabel: cannotPreviewLabel,
+          retryLabel: retryLabel,
+          fileFailedLabel: fileFailedLabel,
+          loadFailedLabel: loadFailedLabel,
         ),
       ),
     );
@@ -430,17 +424,24 @@ class MediaViewerPage extends StatelessWidget {
   Widget _tappable(Widget picture) {
     final onTap = this.onTap;
     if (onTap == null) return picture;
-    return StratumInkWell(
-      canRequestFocus: false,
-      excludeFromSemantics: true,
-      disabledPressAnimation: true,
-      enableFeedback: false,
-      tapTargetSize: TapTargetSize.shrinkWrap,
-      themeMode: ThemeMode.dark,
-      // The whole window takes the tap, so a hand would mark nothing.
-      mouseCursor: SystemMouseCursors.basic,
-      onTap: onTap,
-      child: picture,
+    return MediaViewerSlippedClicks(
+      handOff: handOff,
+      // A mouse that pans a zoomed item clicks nothing.
+      onClick: () {
+        if (!(zoom?.isZoomed ?? false)) onTap();
+      },
+      child: StratumInkWell(
+        canRequestFocus: false,
+        excludeFromSemantics: true,
+        disabledPressAnimation: true,
+        enableFeedback: false,
+        tapTargetSize: TapTargetSize.shrinkWrap,
+        themeMode: ThemeMode.dark,
+        // The whole window takes the tap, so a hand would mark nothing.
+        mouseCursor: SystemMouseCursors.basic,
+        onTap: onTap,
+        child: picture,
+      ),
     );
   }
 
@@ -453,18 +454,13 @@ class MediaViewerPage extends StatelessWidget {
   );
 
   /// Holds [child] at 1x with the paging gestures of a picture.
-  Widget _held(Widget child) => MediaViewerZoom(
-    controller: null,
-    handOff: handOff,
-    onWheelStep: onWheelStep,
-    child: child,
-  );
+  Widget _held(Widget child) =>
+      MediaViewerZoom(controller: null, handOff: handOff, child: child);
 
   Widget _zoomed(Widget picture) => MediaViewerZoom(
     controller: zoom,
     handOff: handOff,
     onDoubleTap: onDoubleTap,
-    onWheelStep: onWheelStep,
     child: picture,
   );
 

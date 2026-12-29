@@ -5,6 +5,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSlider;
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/drag_to_close.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/web_zoom.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
@@ -1604,6 +1605,87 @@ void main() {
         handle.dispose();
       }
     });
+  });
+
+  testWidgets('a mouse drag that leans pulls a page that a drag closes', (
+    tester,
+  ) async {
+    const ground = ValueKey('ground');
+    await tester.pumpWidget(
+      _themedHost(
+        const StratumWebZoom(
+          child: DragToClose(
+            child: ColoredBox(
+              key: ground,
+              color: Color(0xFF00FF00),
+              child: SizedBox.expand(),
+            ),
+          ),
+        ),
+      ),
+    );
+    final rest = tester.getTopLeft(find.byKey(ground)).dy;
+
+    final mouse = await tester.startGesture(
+      tester.getCenter(find.byKey(ground)),
+      kind: PointerDeviceKind.mouse,
+    );
+    for (var i = 0; i < 100; i++) {
+      await mouse.moveBy(const Offset(0.16, 0.8));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    expect(tester.getTopLeft(find.byKey(ground)).dy - rest, greaterThan(75));
+    await mouse.cancel();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('pointer and drag: a mouse click that slips on a button at 1x '
+      'presses it, and a mouse still pans a zoomed app', (tester) async {
+    var presses = 0;
+    await tester.pumpWidget(
+      _themedHost(
+        StratumWebZoom(
+          child: Center(
+            child: ElevatedButton(
+              onPressed: () => presses++,
+              child: const Text('Press'),
+            ),
+          ),
+        ),
+      ),
+    );
+    final center = tester.getCenter(find.byType(StratumWebZoom));
+    Future<void> drag(Offset from, Offset move) async {
+      final mouse = await tester.startGesture(
+        from,
+        kind: PointerDeviceKind.mouse,
+      );
+      for (var i = 0; i < 5; i++) {
+        await mouse.moveBy(move / 5);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await mouse.up();
+      await tester.pumpAndSettle();
+    }
+
+    for (final (index, slip) in const [
+      Offset(3, 0),
+      Offset(0, 3),
+      Offset(15, 0),
+      Offset(0, 15),
+    ].indexed) {
+      await drag(center, slip);
+      expect(presses, index + 1, reason: '$slip');
+    }
+
+    await _doubleTap(tester, center - const Offset(150, 100));
+    expect(_scale(tester), greaterThan(1));
+    final before = _sceneCenter(tester);
+    await drag(center - const Offset(150, 100), const Offset(-60, -40));
+    final after = _sceneCenter(tester);
+    expect(after.dx, greaterThan(before.dx));
+    expect(after.dy, greaterThan(before.dy));
   });
 
   testWidgets('mouse cursor: the zoom adds no cursor, so a mouse over it shows '

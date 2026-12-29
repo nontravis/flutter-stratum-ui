@@ -399,9 +399,7 @@ class _SliderTrackState extends State<SliderTrack>
         cursor: disabled
             ? SystemMouseCursors.forbidden
             : takes
-            ? WidgetStateMouseCursor.adaptiveClickable.resolve(
-                const <WidgetState>{},
-              )
+            ? WidgetStateMouseCursor.adaptiveClickable
             : SystemMouseCursors.basic,
         // Followed also while the track takes no input, so the handle is lit
         // as soon as it does again.

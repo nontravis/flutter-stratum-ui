@@ -6,8 +6,8 @@ import 'package:flutter/gestures.dart'
         PointerDownEvent,
         PointerEvent,
         PointerPanZoomStartEvent,
-        ScaleGestureRecognizer,
         kTouchSlop;
+import 'package:flutter_stratum_ui/src/animations/shared_element/click_watch.dart';
 
 /// Owns every finger on an item that scrolls, so no other recognizer can take
 /// one finger of a pinch.
@@ -15,7 +15,7 @@ import 'package:flutter/gestures.dart'
 /// One finger wins at the distance a scroll view's drag does, along any axis;
 /// a second finger wins both at once. A finger a long press has won still
 /// counts for the pinch a second one starts.
-class MediaViewerTouchRecognizer extends ScaleGestureRecognizer {
+class MediaViewerTouchRecognizer extends ClickScaleGestureRecognizer {
   new({super.debugOwner, super.supportedDevices});
 
   /// Whether a finger that comes down now may count after it is lost.

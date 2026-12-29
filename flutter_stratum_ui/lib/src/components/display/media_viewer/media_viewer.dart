@@ -1,12 +1,7 @@
 import 'dart:async' show unawaited;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:flutter/gestures.dart'
-    show
-        GestureBinding,
-        PointerDeviceKind,
-        PointerScrollEvent,
-        PointerSignalEvent;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart'
     show HardwareKeyboard, KeyEvent, LogicalKeyboardKey;
@@ -53,6 +48,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
     show stripPictureBox;
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_pictures.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_swipe.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
@@ -215,18 +211,31 @@ class MediaViewer extends StratumStatefulWidget {
 /// or a zoom frame rebuilds only the parts it changes.
 class MediaViewerState extends State<MediaViewer>
     with SingleTickerProviderStateMixin {
+  /// The item in view, on which the pager last rested: the one that loads,
+  /// zooms, and is read aloud.
   late final _current = ValueNotifier<int>(
     widget.initialIndex.clamp(0, widget.items.length - 1),
   );
+
+  /// The item the viewer rests on or heads to, which the controls show from
+  /// the moment a swipe, a key, or a button asks for it.
+  late final _aimed = ValueNotifier<int>(_current.value);
   late final _zoom = MediaViewerZoomController(vsync: this);
   late final _pager = MediaViewerPagerController(initialPage: _current.value);
+  late final _swipe = MediaViewerSwipe(
+    pager: _pager,
+    canPage: () => _canSwipe,
+    isLeavingItem: () => _isLeaving,
+    landOnAim: () => _jumpTo(_aimed.value),
+    pageBy: _onWheelStep,
+  );
   final _chrome = MediaViewerChromeVisibility();
   final _extents = MediaViewerChromeExtents();
   final _itemFocus = FocusNode(skipTraversal: true);
 
   /// Holds the focus of the whole viewer.
   final _scope = FocusScopeNode(debugLabel: 'MediaViewer');
-  final _isLocked = ValueNotifier<bool>(false);
+  final _isZoomed = ValueNotifier<bool>(false);
   final _canZoomIn = ValueNotifier<bool>(true);
   final _canZoomOut = ValueNotifier<bool>(false);
   final _isDetailed = ValueNotifier<bool>(false);
@@ -273,7 +282,7 @@ class MediaViewerState extends State<MediaViewer>
   /// The page widgets by index, made once, so a pager rebuild rebuilds no
   /// page.
   final _pages = <int, Widget>{};
-  bool _wasHandingOff = false;
+  bool _wasHoldingPage = false;
 
   /// Whether the last item was removed, so nothing runs on it while the
   /// viewer closes.
@@ -429,10 +438,10 @@ class MediaViewerState extends State<MediaViewer>
   @override
   void initState() {
     super.initState();
-    _zoom.handOff = _pager;
-    _zoom.addListener(_syncLock);
+    _zoom.handOff = _swipe;
+    _zoom.addListener(_syncZoom);
     // A first item that does not zoom never tells the listener.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _syncLock());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncZoom());
     _pager.addListener(_onPagerChanged);
     _chrome.onHiddenWhileFocused = _itemFocus.requestFocus;
     _moreMenu.addListener(_holdForMenu);
@@ -493,8 +502,9 @@ class MediaViewerState extends State<MediaViewer>
   @override
   void dispose() {
     _zoom
-      ..removeListener(_syncLock)
+      ..removeListener(_syncZoom)
       ..dispose();
+    _swipe.dispose();
     _pager
       ..removeListener(_onPagerChanged)
       ..dispose();
@@ -507,7 +517,8 @@ class MediaViewerState extends State<MediaViewer>
     _extents.dispose();
     _itemFocus.dispose();
     _current.dispose();
-    _isLocked.dispose();
+    _aimed.dispose();
+    _isZoomed.dispose();
     _canZoomIn.dispose();
     _canZoomOut.dispose();
     _isDetailed.dispose();
@@ -579,8 +590,8 @@ class MediaViewerState extends State<MediaViewer>
   /// valid: the item that takes the removed one's place, else the previous
   /// one, else the viewer ends.
   ///
-  /// The item in view stays in view when another item goes, and a settle or
-  /// scrub in flight ends on the page the removal leaves.
+  /// The item the viewer heads to stays when another item goes, and a settle
+  /// or scrub in flight ends on the page the removal leaves.
   void _removeItem(MediaViewerItem item) {
     final removed = _items.indexWhere((other) => identical(other, item));
     if (!mounted || removed < 0 || _isEnding) return;
@@ -588,13 +599,13 @@ class MediaViewerState extends State<MediaViewer>
       unawaited(_end());
       return;
     }
-    final shown = _current.value;
+    final shown = _aimed.value;
     final next = switch (removed.compareTo(shown)) {
       < 0 => shown - 1,
       > 0 => shown,
       _ => removed < _items.length - 1 ? removed : removed - 1,
     };
-    if (removed == shown) {
+    if (removed == shown || _isLeaving) {
       _moreMenu.close();
       keepFocusFromPage();
       _zoom.reset(animate: false);
@@ -615,6 +626,7 @@ class MediaViewerState extends State<MediaViewer>
     // The place comes before the jump, whose settle would else commit a page
     // change and reset the zoom of an item that stays in view.
     _current.value = next;
+    _aimed.value = next;
     _followClip();
     if (_pager.hasClients) _pager.jumpToPage(next);
     _keepAround(next);
@@ -691,12 +703,18 @@ class MediaViewerState extends State<MediaViewer>
     if (_itemFocus.hasFocus) _itemFocus.requestFocus();
   }
 
+  /// Shows [page] on the controls, as the item the viewer heads to.
+  void _aimAt(int page) {
+    if (page == _aimed.value) return;
+    // The menu's rows run on the item it opened for, so none outlasts it.
+    _moreMenu.close();
+    _aimed.value = page;
+  }
+
   /// Makes [page] the item in view, returns its zoom to 1×, and drops the
   /// full detail of the item that leaves.
   void _commit(int page) {
     if (page == _current.value || !mounted) return;
-    // The menu's rows run on the item in view, so none outlasts its item.
-    _moreMenu.close();
     keepFocusFromPage();
     _zoom.reset(animate: false);
     _isDetailed.value = false;
@@ -708,30 +726,38 @@ class MediaViewerState extends State<MediaViewer>
   /// Shows the item at [index] at once, with no page animation.
   void _jumpTo(int index) {
     _pager.jumpToPage(index);
+    _aimAt(index);
     _commit(index);
   }
 
   void _onSettled(int page) {
-    if (!_pager.isHoldingPage) _commit(page);
+    _aimAt(page);
+    _commit(page);
   }
 
   void _onPagerChanged() {
+    if (!mounted) return;
+    _aimAt(_pager.aimedPage);
     final isHoldingPage = _pager.isHoldingPage;
-    if (_wasHandingOff && !isHoldingPage) _commit(_pager.currentPage);
-    _wasHandingOff = isHoldingPage;
+    if (_wasHoldingPage && !isHoldingPage) _commit(_pager.currentPage);
+    _wasHoldingPage = isHoldingPage;
     // The clip stops as its page starts to leave, before the next one rests.
-    final heading = _pager.movingTo;
-    if (heading != null && heading != _current.value) _clip.value?.pause();
-    _syncLock();
+    if (_isLeaving) _clip.value?.pause();
   }
 
-  /// Locks the pager while the item is zoomed or a hand-off drag runs,
-  /// redraws the item's actions when a zoom limit is reached or left, and
+  /// Whether the viewer heads to another item than the one in view.
+  bool get _isLeaving => _aimed.value != _current.value;
+
+  /// Whether a swipe pages: a zoomed item keeps its drags until the viewer
+  /// leaves it, and a mouse that selects text keeps its own.
+  bool get _canSwipe => !_zoom.isSelecting && (!_zoom.isZoomed || _isLeaving);
+
+  /// Redraws the item's actions when a zoom limit is reached or left, and
   /// shows the item's full detail once it zooms past 1×, until it leaves.
-  void _syncLock() {
+  void _syncZoom() {
     if (!mounted) return;
     if (_zoom.isZoomed) _isDetailed.value = true;
-    _isLocked.value = _zoom.isZoomed || _pager.isHoldingPage;
+    _isZoomed.value = _zoom.isZoomed;
     _canZoomIn.value = _zoom.canZoomIn;
     _canZoomOut.value = _zoom.canZoomOut;
   }
@@ -887,61 +913,27 @@ class MediaViewerState extends State<MediaViewer>
     );
   }
 
-  /// The page a step counts from: the one a move in flight lands on, else
-  /// the one in view.
-  int get _stepBase => _pager.movingTo ?? _pager.currentPage;
+  void _pageBy(int step) => _moveTo(_pager.aimedPage + step);
 
-  void _pageBy(int step) => _moveTo(_stepBase + step);
-
-  /// Notes each wheel event over the viewer: while a page moves it ignores the
-  /// pointer, so no page hears the events of a burst that outlasts the move.
-  /// A wheel no part under the pointer takes, a caption or strip that cannot
-  /// scroll that way included, pages as a page's own wheel does.
-  void _onViewerSignal(PointerSignalEvent event) {
-    if (event is! PointerScrollEvent) return;
-    _zoom.wheel.note(event.timeStamp, event.scrollDelta);
-    final keyboard = HardwareKeyboard.instance;
-    if (keyboard.isControlPressed || keyboard.isMetaPressed) return;
-    GestureBinding.instance.pointerSignalResolver.register(
-      event,
-      _onFallbackWheel,
-    );
-  }
-
-  /// Pages by a wheel event at 1× that nothing under the pointer took, and
-  /// keeps the platform from scrolling on it.
-  void _onFallbackWheel(PointerSignalEvent event) {
-    if (event is! PointerScrollEvent) return;
-    event.respond(allowPlatformDefault: false);
-    if (_zoom.isZoomed) return;
-    _zoom.wheel.page(
-      event,
-      isRtl: Directionality.of(context) == TextDirection.rtl,
-      onStep: _onWheelStep,
-    );
-  }
-
-  /// Pages once for a wheel burst, as a side button does, unless the item is
-  /// zoomed or no item lies that way.
-  void _onWheelStep(int step) {
-    if (!_canPageBy(step)) return;
-    _zoom.wheel.markPaged();
+  /// Pages once for a turn of a mouse wheel, as a side button does; false when
+  /// no item lies that way.
+  bool _onWheelStep(int step) {
+    if (!_canPageBy(step)) return false;
     _pageBy(step);
+    return true;
   }
 
   bool _canPageBy(int step) {
-    final target = _stepBase + step;
-    return !_zoom.isZoomed && target >= 0 && target < _items.length;
+    final target = _pager.aimedPage + step;
+    final isKept = _zoom.isZoomed && !_isLeaving;
+    return !isKept && target >= 0 && target < _items.length;
   }
 
   /// Moves to [page]; a move still in flight lands at once first, so the
-  /// item in view keeps up with a held key or quick presses.
+  /// pages keep up with a held key or quick presses.
   void _moveTo(int page) {
     final landing = _pager.movingTo;
-    if (landing != null) {
-      _pager.jumpToPage(landing);
-      _commit(landing);
-    }
+    if (landing != null) _pager.jumpToPage(landing);
     unawaited(_pager.moveTo(page));
   }
 
@@ -1007,7 +999,12 @@ class MediaViewerState extends State<MediaViewer>
                                 !_zoom.isZoomed &&
                                 !_zoom.isSelecting &&
                                 !_zoom.canScrollBy(-1),
+                            onMouseTaken: _swipe.takePress,
                             onClose: _close,
+                            stageBuilder: (stage) => MediaViewerSwipeArea(
+                              swipe: _swipe,
+                              child: stage,
+                            ),
                             overlay: StackLayout(
                               fit: StackFit.expand,
                               children: [
@@ -1067,18 +1064,7 @@ class MediaViewerState extends State<MediaViewer>
                                         _chrome.pointerReleased(event.pointer),
                                     onPointerCancel: (event) =>
                                         _chrome.pointerReleased(event.pointer),
-                                    child: ValueListenableBuilder<bool>(
-                                      valueListenable: _isLocked,
-                                      builder: (context, isLocked, _) =>
-                                          MediaViewerPager(
-                                            controller: _pager,
-                                            itemCount: _items.length,
-                                            isLocked: isLocked,
-                                            onSettled: _onSettled,
-                                            itemBuilder: _page,
-                                            indexOfPageKey: _pageKeys.indexOf,
-                                          ),
-                                    ),
+                                    child: _pagerView(context),
                                   ),
                                 ),
                               ),
@@ -1106,8 +1092,8 @@ class MediaViewerState extends State<MediaViewer>
     positionLabelBuilder: widget.positionLabelBuilder,
   );
 
-  /// Hears the wheel over the viewer, and the mouse that moves over it or
-  /// leaves it, which shows or hides the bar of a clip, and the chrome with it.
+  /// Hears the mouse that moves over the viewer or leaves it, which shows or
+  /// hides the bar of a clip, and the chrome with it.
   Widget _pointerWatch({required Widget child}) => MouseRegion(
     onHover: (event) {
       if (event.kind == PointerDeviceKind.mouse) {
@@ -1120,12 +1106,32 @@ class MediaViewerState extends State<MediaViewer>
         _clip.value?.barVisibility?.leave();
       }
     },
-    child: Listener(
-      onPointerSignal: _onViewerSignal,
-      // The players' buttons take presses beside their boxes.
-      child: HitOnlyRegion(child: child),
-    ),
+    // The players' buttons take presses beside their boxes.
+    child: HitOnlyRegion(child: child),
   );
+
+  /// The pages, which a screen reader scrolls one at a time, as no scroll of
+  /// the pager's own does.
+  Widget _pagerView(BuildContext context) {
+    final next = Directionality.of(context) == TextDirection.rtl ? -1 : 1;
+    VoidCallback? scrollBy(int step) =>
+        _canPageBy(step) ? () => _pageBy(step) : null;
+    return ListenableBuilder(
+      listenable: Listenable.merge([_aimed, _current, _isZoomed]),
+      builder: (context, pager) => Semantics(
+        onScrollLeft: scrollBy(next),
+        onScrollRight: scrollBy(-next),
+        child: pager,
+      ),
+      child: MediaViewerPager(
+        controller: _pager,
+        itemCount: _items.length,
+        onSettled: _onSettled,
+        itemBuilder: _page,
+        indexOfPageKey: _pageKeys.indexOf,
+      ),
+    );
+  }
 
   Widget _page(BuildContext context, int index) => _pages[index] ??= _PageSlot(
     key: _pageKeys[index],
@@ -1141,13 +1147,12 @@ class MediaViewerState extends State<MediaViewer>
         position: index + 1,
         count: _items.length,
         zoom: isCurrent ? _zoom : null,
-        handOff: _pager,
+        handOff: _swipe,
         isDetailed: isCurrent && _isDetailed.value,
         isScrubbing: scrub == _Scrub.scrubbing,
         wasScrubbed: scrub != _Scrub.none,
         onTap: _chrome.tap,
         onDoubleTap: _chrome.doubleTapped,
-        onWheelStep: _onWheelStep,
         customActions: isCurrent ? () => _itemActions(context) : null,
         customActionsChanged: _zoomLimits,
         videoBadgeLabel: widget.videoBadgeLabel,
@@ -1248,10 +1253,8 @@ class MediaViewerState extends State<MediaViewer>
           child: _part(
             _sideOrder,
             MediaViewerSideButtons(
-              index: _current,
+              index: _aimed,
               count: _items.length,
-              columnWidth: _zoom.columnWidth,
-              isZoomed: _canZoomOut,
               previousLabel: widget.previousLabel,
               nextLabel: widget.nextLabel,
               onPrevious: () => _pageBy(-1),
@@ -1278,7 +1281,7 @@ class MediaViewerState extends State<MediaViewer>
                       padding: sides,
                       child: MediaViewerTopBar(
                         items: _items,
-                        index: _current,
+                        index: _aimed,
                         actions: widget.actions,
                         zoom: _zoom,
                         canZoomIn: _canZoomIn,
@@ -1301,7 +1304,7 @@ class MediaViewerState extends State<MediaViewer>
                       padding: sides,
                       child: MediaViewerCounter(
                         items: _items,
-                        index: _current,
+                        index: _aimed,
                         positionLabelBuilder: widget.positionLabelBuilder,
                       ),
                     ),
@@ -1317,13 +1320,13 @@ class MediaViewerState extends State<MediaViewer>
           extents: _extents,
           isTop: false,
           child: ValueListenableBuilder<int>(
-            valueListenable: _current,
+            valueListenable: _aimed,
             child: hasMany
                 ? _part(
                     _stripOrder,
                     MediaViewerStrip(
                       items: _items,
-                      index: _current,
+                      index: _aimed,
                       pager: _pager,
                       pictures: _stripPictures,
                       positionLabelBuilder: widget.positionLabelBuilder,
@@ -1342,7 +1345,9 @@ class MediaViewerState extends State<MediaViewer>
                 isTop: false,
                 child: MediaViewerBand(
                   child: Padding(
-                    padding: insets,
+                    padding: EdgeInsets.only(
+                      bottom: strip == null ? 0 : insets.bottom,
+                    ),
                     child: ColumnLayout(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1350,7 +1355,13 @@ class MediaViewerState extends State<MediaViewer>
                         if (hasCaption)
                           _part(
                             _captionOrder,
-                            MediaViewerCaption(text: caption),
+                            Padding(
+                              padding: sides,
+                              child: MediaViewerCaption(
+                                text: caption,
+                                bottomInset: strip == null ? insets.bottom : 0,
+                              ),
+                            ),
                           ),
                         ?strip,
                       ],

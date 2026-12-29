@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert' show utf8;
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
@@ -43,6 +44,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/rendered_pixels.dart';
 import '../media/fake_picture.dart';
 import 'fake_open_with_action.dart';
 import 'load_reports.dart';
@@ -57,6 +59,8 @@ const Duration _quarter = Duration(milliseconds: 50);
 
 /// Where ease-in-out sine stands a quarter of the way through.
 final double _sineQuarter = Curves.easeInOutSine.transform(0.25);
+
+final GlobalKey _screenKey = GlobalKey();
 
 void main() {
   late bool Function() isClosed;
@@ -82,6 +86,7 @@ void main() {
     String? zoomOutLabel,
     TargetPlatform? platform,
     Size window = _tablet,
+    Color? pictureColor,
   }) async {
     if (platform != null) {
       debugDefaultTargetPlatformOverride = platform;
@@ -92,7 +97,10 @@ void main() {
     addTearDown(tester.view.reset);
     late ReadyPicture picture;
     await tester.runAsync(() async {
-      picture = ReadyPicture(await createTestImage(width: 64, height: 48));
+      final image = await createTestImage(width: 64, height: 48, cache: false);
+      picture = ReadyPicture(
+        pictureColor == null ? image : await _filled(image, pictureColor),
+      );
     });
     final items = [
       for (var i = 0; i < count; i++)
@@ -128,7 +136,7 @@ void main() {
             themes: themes ?? defaultThemeSet,
             themeMode: mode,
             highContrast: highContrast,
-            child: child!,
+            child: RepaintBoundary(key: _screenKey, child: child),
           ),
         ),
         home: Align(
@@ -814,6 +822,58 @@ void main() {
       expectChromeContrast(tester);
     });
 
+    testWidgets('contrast: the previous and next carets keep 3:1 over a '
+        'white full-width picture and video, at rest, hovered, and pressed', (
+      tester,
+    ) async {
+      await open(tester, pictureColor: Colors.white);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+
+      Future<void> expectCaret(String label, String state) async {
+        final box = tester.getRect(iconButton(label));
+        final pixels = await pixelsOf(tester, find.byKey(_screenKey));
+        // Inside the round ground and clear of the glyph.
+        final under = pixels.at(box.center - const Offset(0, 17));
+        final icon = find.descendant(
+          of: iconButton(label),
+          matching: find.byType(Icon),
+        );
+        final caret = Color.alphaBlend(tester.widget<Icon>(icon).color!, under);
+        expect(
+          _contrast(caret, under),
+          greaterThanOrEqualTo(3),
+          reason: '$label $state',
+        );
+      }
+
+      Future<void> expectEveryState(String label, String item) async {
+        final center = tester.getCenter(iconButton(label));
+        // The picture reaches the window's side the button lies on.
+        final side = await pixelsOf(tester, find.byKey(_screenKey));
+        final edge = label == 'Next' ? _tablet.width - 1 : 0.0;
+        expect(side.at(Offset(edge, center.dy)), const Color(0xFFFFFFFF));
+
+        await expectCaret(label, 'at rest on a $item');
+        await mouse.moveTo(center);
+        await tester.pumpAndSettle();
+        await expectCaret(label, 'hovered on a $item');
+        await mouse.down(center);
+        await tester.pump(const Duration(milliseconds: 300));
+        await expectCaret(label, 'pressed on a $item');
+        await mouse.cancel();
+        await mouse.moveTo(Offset.zero);
+        await tester.pumpAndSettle();
+      }
+
+      await expectEveryState('Next', 'picture');
+      viewerOf(tester).showItem(1);
+      await tester.pumpAndSettle();
+      await expectEveryState('Previous', 'video');
+      await expectEveryState('Next', 'video');
+    });
+
     testWidgets('keyboard and focus: Tab reaches the back arrow and its '
         'focused look differs from idle', (tester) async {
       await open(tester);
@@ -1342,6 +1402,29 @@ class _ReadingOpenWith extends FakeOpenWithAction {
   Future<MediaViewerActionOutcome> run(MediaViewerActionRun run) async {
     await run.file();
     return super.run(run);
+  }
+}
+
+/// [image]'s size filled with [color].
+Future<ui.Image> _filled(ui.Image image, Color color) async {
+  final recorder = ui.PictureRecorder();
+  Canvas(recorder).drawColor(color, BlendMode.src);
+  final picture = recorder.endRecording();
+  final filled = await picture.toImage(image.width, image.height);
+  picture.dispose();
+  image.dispose();
+  return filled;
+}
+
+extension on RenderedPixels {
+  Color at(Offset point) {
+    final start = (point.dy.floor() * width + point.dx.floor()) * 4;
+    return Color.fromARGB(
+      rgba[start + 3],
+      rgba[start],
+      rgba[start + 1],
+      rgba[start + 2],
+    );
   }
 }
 

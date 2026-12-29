@@ -1462,8 +1462,11 @@ when it closes.
   viewer enlarge from it, on the picture that widget already draws, and shrink back to the item in view. The flight
   starts from that widget's look, which a Stratum picture component gives it (else set `borderRadius` and `fit` on the
   `SharedElement`), and morphs to the contained picture with square corners on a straight line; the close lasts as
-  long as the open. The black ground and the controls fade in and out around the item; with no tag, or no such widget,
-  the item shows at once on open and fades on close. The viewer needs no router setup. The flight rules are in
+  long as the open. A file with no cover flies its mark only while the viewer's page shows that mark: on the
+  cannot-preview card, and on a video or audio file's page. The black ground and the controls fade in and out around
+  the item; with no tag or no such widget, the item shows at once on open and fades on close. A file page with no cover
+  that no mark flies to, such as one that shows the file's content, fades in with the ground and out on close. The viewer needs no router setup. The
+  flight rules are in
   [style.md](style.md) (Fly one element between two pages).
 - **`pictureSize`** — the real picture's size in logical px, so the flight aims at the picture's rect from its first
   frame; left null, the flight reads the size once the picture has decoded.
@@ -1564,15 +1567,19 @@ other controls follow it; Tab reaches them between the top bar and the previous 
 button or key, and Esc closes it. On a text page Up and Down scroll the text; on a PDF page they scroll too, and
 PageUp and PageDown step to the previous and next page. When the wait for a file in view ends, a screen reader hears
 the item's name, or the card's lines when there is nothing to show. At 1x a trackpad swipe moves the item
-with the fingers and, once they lift, settles back unless it travelled 50 logical px and ended moving the same way, or
-flung past 650 logical px per second (a mostly vertical swipe moves no item), and a mouse wheel burst moves one item
-once it travels about 50 logical px; the counter, title, and strip change once the page rests; a zoomed item pans on
-the wheel or trackpad, and a long caption or the strip takes the wheel over it. The strip keeps the current thumbnail
+with the fingers and, once they lift, moves one item when it travelled 50 logical px and ended moving the same way, went
+past 650 logical px per second, or is a flick that momentum follows; else it settles back, and a mostly vertical swipe
+moves no item. Quick swipes move one item each, by trackpad, touch, or mouse drag. A swipe pages wherever it starts, the
+side buttons and bars included; a slider you put in a previewer or among the actions keeps its own drag. One turn of a
+mouse wheel moves one item, however many notches it has, and Shift with the wheel pages on a text too. The
+counter, title, caption, actions, and strip change as soon as the viewer heads to an item; its file, clip, and spoken
+name wait until the page rests. A zoomed item pans on the wheel or trackpad, and a long caption or the strip takes the
+wheel over it. The strip keeps the current thumbnail
 at the middle of the viewer; dragging it (a finger, a stylus, or the mouse's primary button), flinging it, or wheeling
 it makes the thumbnail under the middle the item in view at once, and on release it settles on the nearest thumbnail.
-Every gap between two thumbnails is 6 px, the current one's included. The previous and next buttons keep one inset on
-every item, clear of a scrollbar. The pointer keeps the arrow over the item, whose tap hides or shows the chrome; the
-buttons and the thumbnails show the clickable pointer. The chrome draws in the dark theme on black
+Every gap between two thumbnails is 6 px, the current one's included. The previous and next buttons keep one inset and a
+dark round ground on every item, clear of a scrollbar. The pointer keeps the arrow over the item, whose tap hides or
+shows the chrome; the buttons and the thumbnails show the clickable pointer. The chrome draws in the dark theme on black
 whatever the app's theme mode, and reduced motion opens with the item in place as the ground and controls fade, and
 jumps paging, zoom, and the strip.
 
@@ -1611,7 +1618,8 @@ StratumMediaPreview(
   `customWidth` and `customHeight` replace those sides, and with both set the preview fills that box.
 - **`semanticLabel`** — what the preview shows, in words.
 - **A press** — an item and nothing more is the default use: a tap, a click, Enter, or Space opens the viewer on that
-  one item, and an item with no `tag` still enlarges from the preview, a file with no picture included.
+  one item, and an item with no `tag` still enlarges from the preview when both draw the same thing: its picture, or
+  its file mark. A text file, an audio file with no cover, and a file mark whose page shows content fade instead.
 - **`onPressed`** — runs in place of the viewer. Pass it for a clip that plays, a PDF, viewer actions, or several items.
   The viewer a press opens by itself has no `playbackFactory`, so a clip there does not play; call
   `showMediaViewer(context, items: [item], playbackFactory: ...)` instead. A PDF needs

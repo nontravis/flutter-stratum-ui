@@ -5,14 +5,19 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/foundation.dart' show ValueListenable, clampDouble;
 import 'package:flutter/gestures.dart'
     show
+        Drag,
         GestureBinding,
+        HorizontalDragGestureRecognizer,
         PointerDeviceKind,
+        PointerEvent,
         PointerScrollEvent,
-        PointerSignalEvent;
+        PointerSignalEvent,
+        kTouchSlop;
 import 'package:flutter/rendering.dart' show RenderImage;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
+import 'package:flutter_stratum_ui/src/animations/shared_element/click_watch.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -30,6 +35,8 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_file.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_pictures.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_swipe.dart'
+    show MediaViewerSwipeArea;
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_wheel.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -45,6 +52,9 @@ const double _loadingIconSize = 20;
 /// Draws the bottom row of thumbnails with the current one at the middle,
 /// where a tap picks an item, a drag or fling scrubs through the items, and
 /// the pager's position widens the current thumbnail.
+///
+/// It scrolls to both sides of the screen. The room a notch takes there scrolls
+/// with the thumbnails, so at rest they lie between the side insets.
 class MediaViewerStrip extends StatefulWidget {
   const new({
     super.key,
@@ -126,7 +136,10 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
   /// Made at the first layout, so the strip opens on the current thumbnail
   /// and builds no thumbnail of the head first.
   ScrollController? _scroll;
+
+  /// The room of the strip between the side insets.
   double? _width;
+  EdgeInsets _sides = EdgeInsets.zero;
   _Drive _drive = _Drive.pager;
   Duration _duration = Duration.zero;
   Curve _curve = Curves.easeInOutSine;
@@ -142,6 +155,13 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
 
   /// Whether a finger or pointer drags the strip now.
   bool _isDragging = false;
+
+  /// Whether the last mouse press stands on a thumbnail.
+  bool _isOnThumbnail = false;
+
+  /// Stops a settle while the mouse is down, and the drag that then scrolls.
+  ScrollHoldController? _mouseHold;
+  Drag? _mouseDrag;
 
   /// Whether a wheel burst scrolls the strip now; the strip rests when its
   /// idle gap passes.
@@ -198,6 +218,8 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
     super.didChangeDependencies();
     final theme = StratumTheme.of(context);
     final animation = theme.animation;
+    final insets = MediaQuery.viewPaddingOf(context);
+    _sides = EdgeInsets.only(left: insets.left, right: insets.right);
     _duration = context.reducesMotion
         ? Duration.zero
         : durationOf(animation.normal);
@@ -304,13 +326,14 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
     final scroll = _scroll;
     if (_drive != _Drive.scroll || scroll == null || !scroll.hasClients) return;
     final metrics = scroll.position;
-    final position = _geometry.positionAt(
-      metrics.pixels,
-      metrics.viewportDimension,
-    );
+    final position = _geometry.positionAt(metrics.pixels, _roomOf(metrics));
     _position.value = position;
     _scrub(position.round());
   }
+
+  /// The width [metrics] scrolls in, less the side insets.
+  double _roomOf(ScrollMetrics metrics) =>
+      metrics.viewportDimension - _sides.horizontal;
 
   void _scrub(int index) {
     if (index != widget.index.value) widget.onScrubbed(index);
@@ -397,12 +420,8 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
     final metrics = scroll.position;
     final geometry = _geometry;
     final pick =
-        _pick ??
-        geometry.positionAt(metrics.pixels, metrics.viewportDimension).round();
-    final target = geometry.offsetAt(
-      pick.toDouble(),
-      metrics.viewportDimension,
-    );
+        _pick ?? geometry.positionAt(metrics.pixels, _roomOf(metrics)).round();
+    final target = geometry.offsetAt(pick.toDouble(), _roomOf(metrics));
     _pick = null;
     if ((metrics.pixels - target).abs() > _restTolerance) return;
     _scrub(pick);
@@ -421,7 +440,7 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
   double? _settleTarget(ScrollMetrics metrics, double velocity) {
     if (_drive != _Drive.scroll || _isWheeling) return null;
     final geometry = _geometry;
-    final viewport = metrics.viewportDimension;
+    final viewport = _roomOf(metrics);
     final nearest = _pick ??= geometry
         .positionAt(metrics.pixels + velocity * _flingProjection, viewport)
         .round();
@@ -494,7 +513,7 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
         height: _height + 2 * _verticalInset,
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final width = constraints.maxWidth;
+            final width = constraints.maxWidth - _sides.horizontal;
             _scroll ??= _StripScrollController(
               initialScrollOffset: _geometry.offsetAt(_position.value, width),
               onWheel: _onWheelScroll,
@@ -524,18 +543,17 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
     final geometry = _geometry;
     final position = _position.value;
     return Listener(
+      onPointerPanZoomStart: (event) =>
+          MediaViewerSwipeArea.of(context)?.leaveLightFlick(event.pointer),
       onPointerSignal: _onWheel,
-      child: ScrollViewBox(
-        focusable: false,
-        axis: Axis.horizontal,
-        // A bar would cover the thumbnails, which a mouse drags.
-        showScrollbar: false,
-        controller: _scroll,
-        // The theme's scroll behavior lets no mouse drag a layout scroll
-        // view, so the strip alone adds it.
-        builder: (context, controller, _) => ScrollConfiguration(
-          behavior: _draggedByMouse(ScrollConfiguration.of(context)),
-          child: CustomScrollView(
+      child: _mouseDragged(
+        child: ScrollViewBox(
+          focusable: false,
+          axis: Axis.horizontal,
+          // A bar would cover the thumbnails, which a mouse drags.
+          showScrollbar: false,
+          controller: _scroll,
+          builder: (context, controller, _) => CustomScrollView(
             scrollDirection: Axis.horizontal,
             controller: controller,
             physics: _StripPhysics(
@@ -549,7 +567,7 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
                 padding: EdgeInsetsDirectional.only(
                   start: geometry.leadingRoomAt(width),
                   end: geometry.trailingRoomAt(width),
-                ),
+                ).add(_sides),
                 sliver: MediaViewerStripSliver(
                   geometry: geometry,
                   position: position,
@@ -567,10 +585,51 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
     );
   }
 
-  /// [behavior] with the mouse added to the devices that drag.
-  ScrollBehavior _draggedByMouse(ScrollBehavior behavior) => behavior.copyWith(
-    dragDevices: {...behavior.dragDevices, PointerDeviceKind.mouse},
+  /// Lets a mouse drag [child], as the theme's scroll behavior lets none, and
+  /// leaves a press on a thumbnail the slack of a click, as a scroll view's own
+  /// drag does not.
+  Widget _mouseDragged({required Widget child}) => RawGestureDetector(
+    excludeFromSemantics: true,
+    gestures: {
+      _MouseDragRecognizer:
+          GestureRecognizerFactoryWithHandlers<_MouseDragRecognizer>(
+            () => _MouseDragRecognizer(
+              canDrag: _canDrag,
+              isOnThumbnail: () => _isOnThumbnail,
+            ),
+            (recognizer) => recognizer
+              ..velocityTrackerBuilder = ScrollConfiguration.of(context)
+                  .velocityTrackerBuilder(context)
+              ..onDown = (_) {
+                _mouseHold = _scroll?.position.hold(() => _mouseHold = null);
+              }
+              ..onStart = (details) {
+                _mouseDrag = _scroll?.position.drag(
+                  details,
+                  () => _mouseDrag = null,
+                );
+              }
+              ..onUpdate = ((details) => _mouseDrag?.update(details))
+              ..onEnd = ((details) => _mouseDrag?.end(details))
+              ..onCancel = () {
+                _mouseHold?.cancel();
+                _mouseDrag?.cancel();
+              },
+          ),
+    },
+    child: ClickWatch(
+      onPress: ({required isOnControl}) => _isOnThumbnail = isOnControl,
+      child: child,
+    ),
   );
+
+  /// Whether the thumbnails overflow the strip.
+  bool _canDrag() {
+    final scroll = _scroll;
+    if (scroll == null || !scroll.hasClients) return false;
+    final position = scroll.position;
+    return position.physics.shouldAcceptUserOffset(position);
+  }
 
   /// Takes every wheel event over a strip that overflows, so a burst that
   /// reaches the strip's end never pages: a wheel that moves mostly up or
@@ -582,7 +641,7 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
       return;
     }
     final position = scroll.position;
-    if (_geometry.fits(position.viewportDimension)) return;
+    if (_geometry.fits(_roomOf(position))) return;
     final delta = event.scrollDelta;
     final along = delta.dy.abs() > delta.dx.abs() ? delta.dy : 0.0;
     GestureBinding.instance.pointerSignalResolver.register(event, (event) {
@@ -609,6 +668,30 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
     onFailed: () => _markFailed(key),
     onAspect: (aspect) => _noteAspect(key, aspect),
   );
+}
+
+/// The drag of a mouse along the strip, while [canDrag] says so.
+class _MouseDragRecognizer extends HorizontalDragGestureRecognizer {
+  new({required this.canDrag, required this.isOnThumbnail})
+    : super(supportedDevices: const {PointerDeviceKind.mouse});
+
+  final ValueGetter<bool> canDrag;
+  final ValueGetter<bool> isOnThumbnail;
+
+  @override
+  bool isPointerAllowed(PointerEvent event) =>
+      canDrag() && super.isPointerAllowed(event);
+
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind pointerDeviceKind,
+    double? deviceTouchSlop,
+  ) => isOnThumbnail()
+      ? globalDistanceMoved.abs() > kTouchSlop
+      : super.hasSufficientGlobalDistanceToAccept(
+          pointerDeviceKind,
+          deviceTouchSlop,
+        );
 }
 
 /// Names an item by its identity, and by which one it is when the app lists

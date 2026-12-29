@@ -5,7 +5,7 @@ import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
 import 'package:flutter/rendering.dart' show RenderParagraph, RendererBinding;
 import 'package:flutter/services.dart'
     show LogicalKeyboardKey, MethodCall, SystemChannels;
@@ -228,6 +228,15 @@ void main() {
   Future<void> settleClicks(WidgetTester tester) =>
       tester.pumpAndSettle(const Duration(milliseconds: 400));
 
+  /// Clicks at [at] with a mouse that slips by [slip] before it lifts.
+  Future<void> slipClick(WidgetTester tester, Offset at, Offset slip) async {
+    final mouse = await tester.startGesture(at, kind: PointerDeviceKind.mouse);
+    await mouse.moveBy(slip);
+    await tester.pump();
+    await mouse.up();
+    await settleClicks(tester);
+  }
+
   /// Copies by the platform's shortcut and returns the clipboard's text.
   Future<String?> copy(WidgetTester tester) async {
     String? text;
@@ -339,6 +348,109 @@ void main() {
       expect(action.runs, hasLength(1), reason: kind.name);
       expect(isChromeShown(tester), isTrue, reason: kind.name);
     }
+    for (final slip in const [
+      Offset(3, 0),
+      Offset(0, 3),
+      Offset(15, 0),
+      Offset(0, 15),
+    ]) {
+      action.runs.clear();
+      await slipClick(tester, tester.getCenter(button), slip);
+      expect(action.runs, hasLength(1), reason: '$slip');
+      expect(isChromeShown(tester), isTrue, reason: '$slip');
+    }
+    done();
+  });
+
+  testWidgets('a right click on the text after a click on Open with opens the '
+      'selection menu', (tester) async {
+    await open(
+      tester,
+      utf8.encode(_sized(kMediaViewerTextMaxBytes + 1)),
+      platform: TargetPlatform.macOS,
+      openWith: FakeOpenWithAction(),
+    );
+    await scrollToEnd(tester);
+    final button = find.byType(MediaViewerOpenWithButton);
+    await tester.tap(button, kind: PointerDeviceKind.mouse);
+    await settleClicks(tester);
+
+    await tester.tapAt(
+      tester.getTopLeft(button) - const Offset(0, 200),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryButton,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AdaptiveTextSelectionToolbar), findsOneWidget);
+    done();
+  });
+
+  testWidgets('Escape while a mouse holds Open with, after a slip, closes the '
+      'viewer and opens nothing', (tester) async {
+    final action = FakeOpenWithAction();
+    await open(
+      tester,
+      utf8.encode(_sized(kMediaViewerTextMaxBytes + 1)),
+      platform: TargetPlatform.macOS,
+      openWith: action,
+    );
+    await scrollToEnd(tester);
+
+    final mouse = await tester.startGesture(
+      tester.getCenter(find.byType(MediaViewerOpenWithButton)),
+      kind: PointerDeviceKind.mouse,
+    );
+    await mouse.moveBy(const Offset(3, 0));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    await mouse.up();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MediaViewer), findsNothing);
+    expect(action.runs, isEmpty);
+    done();
+  });
+
+  testWidgets('a mouse drag that starts on Open with pages at 1x, pans a '
+      'zoomed text, and selects and opens nothing', (tester) async {
+    final action = FakeOpenWithAction();
+    await open(
+      tester,
+      utf8.encode(_sized(kMediaViewerTextMaxBytes + 1)),
+      platform: TargetPlatform.macOS,
+      openWith: action,
+    );
+    await scrollToEnd(tester);
+    final button = find.byType(MediaViewerOpenWithButton);
+    Future<void> drag(Offset move) async {
+      final mouse = await tester.startGesture(
+        tester.getCenter(button),
+        kind: PointerDeviceKind.mouse,
+      );
+      for (var i = 0; i < 10; i++) {
+        await mouse.moveBy(move / 10);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await mouse.up();
+      await tester.pumpAndSettle();
+    }
+
+    final zoom = viewer(tester).zoom..zoomBy(2, tester.getCenter(button));
+    await tester.pumpAndSettle();
+    final before = zoom.transformation.value.getTranslation();
+    await drag(const Offset(60, -80));
+    final after = zoom.transformation.value.getTranslation();
+    expect(after.x - before.x, greaterThan(30));
+    expect(after.y - before.y, lessThan(-40));
+    expect(viewer(tester).index, 1);
+
+    zoom.reset(animate: false);
+    await tester.pumpAndSettle();
+    await drag(const Offset(250, 0));
+    expect(viewer(tester).index, 0);
+    expect(action.runs, isEmpty);
     done();
   });
 
@@ -1296,7 +1408,6 @@ void main() {
     expect(block.center.dx, window.width / 2);
     for (final label in ['Previous', 'Next']) {
       expect(tester.getRect(sideButton(label)).overlaps(block), isFalse);
-      expect(groundOf(tester, label), isNull);
     }
     expect(tester.getRect(bar).right, window.width);
 
@@ -1306,9 +1417,9 @@ void main() {
     done();
   });
 
-  testWidgets('contrast and labels: a side button over the text stands on a '
-      'lighter ground than the chrome that its icon still reads on, and on '
-      'none over a picture', (tester) async {
+  testWidgets('contrast and labels: a side button stands on a lighter ground '
+      'than the chrome that its icon still reads on, over the text and over a '
+      'picture', (tester) async {
     await open(tester, utf8.encode(_lines(400)), window: const Size(800, 900));
     final theme = StratumTheme.of(
       tester.element(page),
@@ -1332,31 +1443,19 @@ void main() {
 
     viewer(tester).showItem(0);
     await tester.pumpAndSettle();
-    expect(groundOf(tester, 'Next'), isNull);
+    expect(groundOf(tester, 'Next'), ground);
     done();
   });
 
-  for (final (width, hasGround) in [(822.0, true), (826.0, false)]) {
-    testWidgets('in a $width px window both side buttons '
-        '${hasGround ? 'touch the text and take a' : 'clear it and need no'} '
-        'ground', (tester) async {
-      await open(tester, utf8.encode(_lines(400)), window: Size(width, 900));
-
-      for (final label in ['Previous', 'Next']) {
-        expect(groundOf(tester, label), hasGround ? isNotNull : isNull);
-      }
-      done();
-    });
-  }
-
-  testWidgets('a zoom that carries the text column under the side buttons '
-      'gives them the ground', (tester) async {
+  testWidgets('the side buttons keep the ground before and after a zoom of a '
+      'centered column', (tester) async {
     await open(tester, utf8.encode(_lines(400)), window: const Size(1200, 800));
-    expect(groundOf(tester, 'Next'), isNull);
+    final ground = groundOf(tester, 'Next');
+    expect(ground, isNotNull);
 
     viewer(tester).zoom.toggleAt(const Offset(600, 400));
     await tester.pumpAndSettle();
-    expect(groundOf(tester, 'Next'), isNotNull);
+    expect(groundOf(tester, 'Next'), ground);
     done();
   });
 
@@ -1834,6 +1933,29 @@ void main() {
     done();
   });
 
+  testWidgets('a double click whose second press is held selects the word and '
+      'leaves the chrome, and a quick click that clears it toggles', (
+    tester,
+  ) async {
+    await openText(tester, _lines(20), platform: TargetPlatform.macOS);
+    final at = placeOf(tester, 'number 0', 6);
+
+    await click(tester, at);
+    final held = await tester.startGesture(at, kind: PointerDeviceKind.mouse);
+    // The selection takes the word while the second press is still down.
+    await tester.pump(const Duration(milliseconds: 150));
+    await held.up();
+    await settleClicks(tester);
+    expect(selected(tester, 'number 0'), 'number');
+    expect(isChromeShown(tester), isTrue);
+
+    await click(tester, placeOf(tester, 'number 0', 20));
+    await settleClicks(tester);
+    expect(selected(tester, 'number 0'), isEmpty);
+    expect(isChromeShown(tester), isFalse);
+    done();
+  });
+
   testWidgets('a click toggles the chrome, and a shift click extends the '
       'selection and keeps it', (tester) async {
     await openText(tester, _lines(20), platform: TargetPlatform.macOS);
@@ -1848,6 +1970,30 @@ void main() {
     await settleClicks(tester);
     expect(selected(tester, 'number 0'), startsWith('ine numbe'));
     expect(isChromeShown(tester), isFalse);
+    done();
+  });
+
+  testWidgets('a click that slips toggles the chrome, and one that selects a '
+      'character on the way does not', (tester) async {
+    await openText(tester, _lines(40), platform: TargetPlatform.macOS);
+    // Too far apart for a double click.
+    final places = [
+      placeOf(tester, 'Line number 3 ', 5),
+      placeOf(tester, 'Line number 3 ', 400),
+    ];
+
+    for (final (index, slip) in const [
+      Offset(0, 1),
+      Offset(0, 2),
+      Offset(0, 4),
+      Offset(1, 0),
+    ].indexed) {
+      await slipClick(tester, places[index % 2], slip);
+      expect(isChromeShown(tester), index.isOdd, reason: '$slip');
+    }
+    await slipClick(tester, places.first, const Offset(16, 0));
+    expect(selected(tester, 'Line number 3 '), isNotEmpty);
+    expect(isChromeShown(tester), isTrue);
     done();
   });
 
