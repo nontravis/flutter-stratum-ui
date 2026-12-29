@@ -1,27 +1,51 @@
 #!/usr/bin/env bash
 # Runs the full gate: lint, analyze, the VM tests of the packages and the catalog
 # through elek, the tests of the other apps, and the browser tests.
-# Usage: tools/full_gate.sh [--no-pub] [--no-cache]
+# Usage: tools/full_gate.sh [--no-pub] [--no-cache] [--only <step name>]
 #   --no-pub    add it to the app and Chrome test steps, for when `flutter pub get`
 #               fails on the private git dependencies.
 #   --no-cache  add it to each elek step and the lint run, as before a release.
+#   --only      run the one step of that name, as printed after "start:".
+# One gate runs on the machine at a time: a second one waits. A caller that holds
+# the lock sets GATE_LOCK_HELD=1.
 # An elek step skips each test file that passed last time with the same inputs,
 # so an unchanged tree reruns only the files in tools/elek_always_run.txt.
 # Runs every step, prints each one's exit code and duration on stderr, names
 # the failed steps at the end, and exits 1 when any failed, 2 on a bad option.
 set -euo pipefail
 
-readonly USAGE="usage: full_gate.sh [--no-pub] [--no-cache]"
+readonly USAGE="usage: full_gate.sh [--no-pub] [--no-cache] [--only <step name>]"
 # Matches the annotation of a test file that runs only in a browser.
 readonly BROWSER_ONLY="^@TestOn\(['\"][^'\"]*(browser|chrome)"
 
 FAILED=()
+# The one step to run, or empty for every step, and whether a step had its name.
+ONLY=""
+ONLY_FOUND=false
+
+# Holds the machine-wide gate lock until the last process of this gate ends.
+# lockf locks the open descriptor, which each child inherits: `lockf <file>
+# <command>` would free it as soon as lockf itself is killed.
+take_gate_lock() {
+  [[ -n "${GATE_LOCK_HELD:-}" ]] && return 0
+  command -v lockf >/dev/null || return 0
+  local lock="${HOME}/.cache/flutter_stratum_ui/gate.lock"
+  mkdir -p "$(dirname "${lock}")"
+  exec 9>>"${lock}"
+  if ! lockf -s -t 0 9; then
+    echo "full_gate: waiting for the gate that runs now" >&2
+    lockf -s 9
+  fi
+  export GATE_LOCK_HELD=1
+}
 
 # Runs <command...> in <dir> (relative to the repo root) as the step <name>;
 # reports its exit code and duration, and records a failure.
 run_step() {
   local root="$1" name="$2" dir="$3"
   shift 3
+  [[ -n "${ONLY}" && "${name}" != "${ONLY}" ]] && return 0
+  ONLY_FOUND=true
   local status=0 start="${SECONDS}"
   echo "full_gate: start: ${name}" >&2
   (cd "${root}/${dir}" && "$@") || status=$?
@@ -82,6 +106,10 @@ main() {
     case "$1" in
       --no-pub) no_pub=true ;;
       --no-cache) no_cache=true ;;
+      --only)
+        ONLY="${2:?${USAGE}}"
+        shift
+        ;;
       *)
         echo "${USAGE}" >&2
         return 2
@@ -89,6 +117,7 @@ main() {
     esac
     shift
   done
+  take_gate_lock
 
   local script_dir root
   script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -140,6 +169,11 @@ main() {
   # The package analyze excludes this tool: it needs xml ^6, the package ^7.
   run_step "${root}" "analyze icons tool" \
     flutter_stratum_ui/tools/icons dart analyze
+
+  if [[ "${ONLY_FOUND}" == false ]]; then
+    echo "full_gate: no step is named '${ONLY}'" >&2
+    return 2
+  fi
 
   if [[ ${#FAILED[@]} -gt 0 ]]; then
     local name
