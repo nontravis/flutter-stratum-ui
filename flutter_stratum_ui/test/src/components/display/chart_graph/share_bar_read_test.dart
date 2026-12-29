@@ -259,8 +259,7 @@ void main() {
       expect(_reaches(tester), [(0.0, 0.0), (2.0, 2.0), (0.0, 0.0)]);
     });
 
-    testWidgets('the parts fade on the fast motion, and at once when motion is '
-        'reduced', (tester) async {
+    testWidgets('the parts fade on the fast motion', (tester) async {
       final theme = motionTheme(
         fast: const Duration(milliseconds: 400),
         normal: const Duration(seconds: 5),
