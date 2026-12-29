@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs one package's tests through elek's result cache.
-# Usage: tools/elek_gate.sh <package dir> [--no-cache]
+# Usage: tools/elek_gate.sh <package dir> [--no-cache | --generated-only]
+# --generated-only checks the committed generated files and runs no test.
 # <package dir> is `flutter_stratum_ui`, `flutter_stratum_ui_media_actions`, `flutter_stratum_ui_media`, or
 # `apps/widgetbook`, relative to the working directory.
 set -euo pipefail
@@ -9,14 +10,18 @@ readonly SHARDS=6
 readonly CACHE_ROOT="${HOME}/.cache/flutter_stratum_ui/elek"
 
 main() {
-  local usage="usage: elek_gate.sh <package dir> [--no-cache]"
+  local usage="usage: elek_gate.sh <package dir> [--no-cache | --generated-only]"
   local package_dir="${1:?${usage}}"
-  local no_cache=false
-  if [[ $# -gt 2 || ( $# -eq 2 && "$2" != "--no-cache" ) ]]; then
-    echo "${usage}" >&2
-    return 2
-  fi
-  [[ "${2:-}" == "--no-cache" ]] && no_cache=true
+  local no_cache=false generated_only=false
+  case "$#:${2:-}" in
+    1:) ;;
+    2:--no-cache) no_cache=true ;;
+    2:--generated-only) generated_only=true ;;
+    *)
+      echo "${usage}" >&2
+      return 2
+      ;;
+  esac
 
   local script_dir root
   script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -49,6 +54,7 @@ main() {
   cd "${package_dir}"
   # The media actions and media packages generate no file and have no build_runner.
   [[ "${name}" == media_actions || "${name}" == media ]] || check_generated_files || return 1
+  [[ "${generated_only}" == true ]] && return 0
 
   # elek fingerprints neither outside input, so the store is keyed by their digest: a green marker made under
   # other contents can never be reused, and checkouts that differ there do not share or invalidate each other.
