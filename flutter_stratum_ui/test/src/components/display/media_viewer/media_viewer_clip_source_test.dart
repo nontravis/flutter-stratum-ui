@@ -545,4 +545,36 @@ void main() {
       );
     }
   });
+
+  testWidgets('a clip that has been left gives its file back to the cache', (
+    tester,
+  ) async {
+    final poster = await readyPicture(tester);
+    // Two of them are over what the viewer keeps.
+    const size = kMediaViewerFileCacheBytes * 5 ~/ 8;
+    await openClips(tester, [
+      MediaViewerItem.video(poster, file: loader.file()),
+      MediaViewerItem.video(poster, file: loader.file(name: 'b.mp4')),
+      MediaViewerItem.image(poster),
+      MediaViewerItem.image(poster),
+    ], factory: factory);
+
+    Future<void> play() async {
+      await pressBadge(tester);
+      loader.runs.last.complete(Uint8List(size));
+      await settleClips(tester);
+    }
+
+    await play();
+    await pageBy(tester, 'Next');
+    await play();
+    await pageBy(tester, 'Next');
+    await pageBy(tester, 'Next');
+    for (var i = 0; i < 3; i++) {
+      await pageBy(tester, 'Previous');
+    }
+    await pressBadge(tester);
+
+    expect(loader.runs, hasLength(3));
+  });
 }
