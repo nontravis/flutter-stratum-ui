@@ -1224,7 +1224,7 @@ class StratumToastHostState extends State<StratumToastHost> {
                       key: _liveRegionKey,
                       child: _wrapWhenNoWrapperAbove(
                         solidContext,
-                        KeyedSubtree(key: _childKey, child: widget.child),
+                        widget.child,
                       ),
                     ),
                   ),
@@ -1244,11 +1244,12 @@ class StratumToastHostState extends State<StratumToastHost> {
   // throws on the duplicate key; remove when the wrapper supports more
   // than one per tree or drops the global key.
   Widget _wrapWhenNoWrapperAbove(BuildContext context, Widget child) {
+    final app = KeyedSubtree(key: _childKey, child: child);
     if (context.findAncestorWidgetOfExactType<ToastificationWrapper>() !=
         null) {
-      return child;
+      return app;
     }
-    return ToastificationWrapper(child: child);
+    return ToastificationWrapper(child: app);
   }
 
   /// The float config: no width of its own, since [_floatMargin] sizes and
