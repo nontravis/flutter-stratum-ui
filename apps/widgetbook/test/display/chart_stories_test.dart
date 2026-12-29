@@ -13,6 +13,9 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_valu
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/pie_chart.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
+// The package brings fl_chart, and only its bars show how far one fades.
+// ignore: depend_on_referenced_packages
+import 'package:fl_chart/fl_chart.dart' show BarChart;
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -209,11 +212,12 @@ void main() {
       (chart) => chart.controller,
     );
 
-    expect(cards, [
-      [
-        ['Thu, Mar 12, 2026', 'Visits', '8'],
-      ],
-    ]);
+    // The read day and the picked best month, both in sight at each stop.
+    const words = [
+      ['Thu, Mar 12, 2026', 'Visits', '8'],
+      ['August 2026', 'Income', '50,000'],
+    ];
+    expect(cards, [words, words]);
   });
 
   testWidgets('the line chart Accessibility story names the tap beside the '
@@ -292,6 +296,31 @@ void main() {
 
       expect(chart.controller!.highlighted, place);
     }
+  });
+
+  testWidgets('the best month shows its bar full and the others at 40 %', (
+    tester,
+  ) async {
+    await _openGallery<StratumBarChart>(tester, bar.StratumBarChartComponent);
+    final finder = find.byType(StratumBarChart).at(3);
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+
+    final chart = tester.widget<StratumBarChart>(finder);
+    expect(chart.controller?.selected, const StratumChartPlace.bar(7));
+    final colors = tester
+        .widget<BarChart>(
+          find.descendant(of: finder, matching: find.byType(BarChart)),
+        )
+        .data
+        .barGroups
+        .map((group) => group.barRods.firstWhere((rod) => rod.toY > 0).color!.a)
+        .toList();
+    expect(colors, [
+      for (var month = 0; month < 12; month++)
+        month == 7 ? 1 : closeTo(0.4, 0.01),
+    ]);
+    expect(find.text('Highest income:'), findsOneWidget);
   });
 
   testWidgets("picking a day shows that day's detail under the chart", (
@@ -450,8 +479,9 @@ void main() {
     expect(_captions(tester), [
       'Visits by day',
       'Profit and loss by month',
-      'Income and expense',
       'Visits on one day',
+      'The best month',
+      'Income and expense',
     ]);
 
     await _openGallery<StratumPieChart>(tester, pie.StratumPieChartComponent);
@@ -639,7 +669,7 @@ void main() {
         ],
       ),
     ];
-    expect(charts, hasLength(expected.length + 2));
+    expect(charts, hasLength(expected.length + 3));
     for (var index = 0; index < expected.length; index++) {
       final (:from, :to, :bars) = expected[index];
       final chart = charts[index];
@@ -726,7 +756,7 @@ void main() {
 
     final chart = tester
         .widgetList<StratumBarChart>(find.byType(StratumBarChart))
-        .elementAt(2);
+        .elementAt(4);
     expect(
       [for (final bar in chart.bars) (bar.value, bar.downValue)],
       const [
