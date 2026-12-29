@@ -450,8 +450,10 @@ class ChartReader extends ChangeNotifier
     StratumChartPlace place, {
     required bool isTold,
   }) {
-    if (controller.isDisposed || controller.highlighted != place) return;
-    if (!controller.isTakenFrom(_handleReadingEnded)) {
+    if (controller.highlighted != place) return;
+    if (controller.isDisposed) {
+      if (isTold && _hasToldItem) _tellNull();
+    } else if (!controller.isTakenFrom(_handleReadingEnded)) {
       controller.highlighted = null;
       if (isTold) _tellNull();
     } else if (isTold && _hasToldItem) {

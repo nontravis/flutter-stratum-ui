@@ -40,7 +40,9 @@ class StratumChartController extends ChangeNotifier {
   bool _isReadByPointer = false;
   bool _isDisposed = false;
   VoidCallback? _onReadingEnded;
-  VoidCallback? _onPickCleared;
+
+  /// The charts whose app heard the pick that stands, the first one first.
+  final Set<VoidCallback> _onPickCleared = {};
 
   /// What a chart's data lost while another chart still had it.
   _LostItem? _lostReading;
@@ -96,40 +98,47 @@ class StratumChartController extends ChangeNotifier {
     if (place == _selected) return;
     _selected = place;
     _lostPick = null;
-    _onPickCleared = null;
+    _onPickCleared.clear();
     notifyListeners();
   }
 
-  /// Sets [selected] for one chart's own input, and tells the chart whose pick
-  /// it replaces. [onCleared] is called when any chart clears or replaces this
-  /// one.
+  /// Sets [selected] for one chart's own input, and tells every other chart
+  /// whose app heard the pick it replaces. [onCleared] is called when any chart
+  /// clears or replaces this one.
   @internal
   void pick(StratumChartPlace place, VoidCallback onCleared) {
-    final before = _onPickCleared;
+    final before = {..._onPickCleared}..remove(onCleared);
     _selected = place;
     _lostPick = null;
-    _onPickCleared = onCleared;
+    _onPickCleared
+      ..clear()
+      ..add(onCleared);
     notifyListeners();
-    if (before != onCleared) before?.call();
+    for (final tell in before) {
+      tell();
+    }
   }
 
-  /// Clears [selected], and tells the chart that picked it, or [orElse] when
-  /// none did or it has left.
+  /// Clears [selected], and tells every chart whose app heard the pick, or
+  /// [orElse] when none did or all have left.
   @internal
   void clearPick({required VoidCallback orElse}) {
-    final onCleared = _onPickCleared ?? orElse;
+    final heard = _onPickCleared.isEmpty ? {orElse} : {..._onPickCleared};
     selected = null;
-    onCleared();
+    for (final tell in heard) {
+      tell();
+    }
   }
 
-  /// Whether the chart that gave [onCleared] made the pick that stands.
+  /// Whether the app of the chart that gave [onCleared] heard the pick that
+  /// stands.
   @internal
-  bool isPickOf(VoidCallback onCleared) => _onPickCleared == onCleared;
+  bool isPickOf(VoidCallback onCleared) => _onPickCleared.contains(onCleared);
 
-  /// Has [onCleared] called once [selected] clears, unless another chart
-  /// picked it.
+  /// Has [onCleared] called too once a chart clears or replaces [selected], for
+  /// a chart that comes here with the same pick.
   @internal
-  void adoptPick(VoidCallback onCleared) => _onPickCleared ??= onCleared;
+  void adoptPick(VoidCallback onCleared) => _onPickCleared.add(onCleared);
 
   /// Makes one chart's own input the reader of [highlighted]. [onReadingEnded]
   /// is called when another chart takes over, or ends the reading.
@@ -158,7 +167,7 @@ class StratumChartController extends ChangeNotifier {
   @internal
   void leave(VoidCallback onReadingEnded, VoidCallback onPickCleared) {
     if (_onReadingEnded == onReadingEnded) _onReadingEnded = null;
-    if (_onPickCleared == onPickCleared) _onPickCleared = null;
+    _onPickCleared.remove(onPickCleared);
   }
 
   /// Tells when the charts or the legend entries on this controller change, or

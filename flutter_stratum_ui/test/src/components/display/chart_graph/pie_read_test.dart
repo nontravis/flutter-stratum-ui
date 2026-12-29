@@ -11,6 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_card.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_marks.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_read_layer.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/donut_plot.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/pie_chart.dart';
@@ -333,7 +334,9 @@ void main() {
             for (final color in ColorEnum.values)
               contrastRatio(
                 Color.alphaBlend(
-                  theme.color.icon.color[color]!.withValues(alpha: 0.4),
+                  theme.color.icon.color[color]!.withValues(
+                    alpha: chartFadedOpacity,
+                  ),
                   theme.color.background.defaults.normal,
                 ),
                 theme.color.background.defaults.normal,
