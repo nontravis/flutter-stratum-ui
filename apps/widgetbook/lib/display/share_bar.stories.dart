@@ -58,7 +58,7 @@ final _docs = CatalogDocs(
     'Give a share `parts` to show what it is made of: the top row holds the '
         'categories, the second row the parts of each, and the third row the '
         'parts of those parts.',
-    'Put a tied `StratumChartLegend` entry for each part under it, since '
+    'Put a tied `StratumChartLegend` entry for each share under it, since '
         'color alone names no part.',
     'Give it a parent with a bounded width, or set `customWidth`.',
   ],
@@ -148,7 +148,10 @@ final _sharePresets = <RequiredPreset<List<StratumShare>>>[
 
 final _periodLabels = <Preset<String>>[
   const Preset.none(),
-  Preset('A month', const SampleText(th: 'มีนาคม 2569', en: 'March 2026').of),
+  Preset(
+    'Sample word',
+    const SampleText(th: 'มีนาคม 2569', en: 'March 2026').of,
+  ),
 ];
 
 final _formatValues = <Preset<String Function(num value)>>[
@@ -209,6 +212,7 @@ ShareBarKnobsArgs _knobs() => ShareBarKnobsArgs(
   customWidth: presetKnob('customWidth', _customWidths),
   customHeight: presetKnob('customHeight', _customHeights),
   customStyle: presetKnob('customStyle', widgetStylePresets),
+  selectable: BoolArg(false),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
@@ -258,7 +262,9 @@ final $Playground = _Story(
     loading: args.loading,
     themeMode: args.themeMode,
     onHighlightChanged: reportValue(context, 'onHighlightChanged'),
-    onSelectionChanged: reportValue(context, 'onSelectionChanged'),
+    onSelectionChanged: args.selectable
+        ? reportValue(context, 'onSelectionChanged')
+        : null,
     customStyle: args.customStyle.build(context),
   ),
 );

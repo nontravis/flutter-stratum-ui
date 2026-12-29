@@ -214,6 +214,7 @@ final $Playground = _Story(
         : null,
     customSize: args.customSize.build(context),
     loading: args.loading,
+    themeMode: args.themeMode,
     loadingLabel: args.loadingLabel.build(context),
     noDataLabel: args.noDataLabel.build(context),
     chartTypeLabel: args.chartTypeLabel.build(context),

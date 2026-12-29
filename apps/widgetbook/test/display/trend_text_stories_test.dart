@@ -62,7 +62,7 @@ void main() {
         'values': 'Falling',
         'mark': 'arrow',
         'note': 'Long',
-        'semanticsLabel': 'Sample',
+        'semanticsLabel': 'Sample word',
         'trendColor': 'negative',
         'fontSize': '12',
         'style': 'subtle',
@@ -87,6 +87,22 @@ void main() {
     expect(trend.loading, isTrue);
     expect(trend.themeMode?.name, 'dark');
     expect(trend.customStyle?.backgroundColor, isNotNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Playground starts in the neutral color of the widget', (
+    tester,
+  ) async {
+    await openStory<StratumTrendText>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      catalog: _catalog,
+    );
+
+    expect(
+      tester.widget<StratumTrendText>(find.byType(StratumTrendText)).trendColor,
+      StratumTrendColor.neutral,
+    );
     await tester.pumpWidget(const SizedBox());
   });
 

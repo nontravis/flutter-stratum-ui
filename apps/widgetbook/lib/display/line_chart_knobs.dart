@@ -49,6 +49,7 @@ class LineChartKnobs {
     required this.tooltip,
     required this.customHeight,
     this.loading = false,
+    this.themeMode,
     required this.customStyle,
     this.selectable = false,
   });
@@ -83,6 +84,7 @@ class LineChartKnobs {
   final Preset<StratumChartTooltip> tooltip;
   final Preset<double> customHeight;
   final bool loading;
+  final ThemeMode? themeMode;
   final Preset<WidgetStyle> customStyle;
 
   /// Sets `onSelectionChanged`, which lets a tap or Enter pick.

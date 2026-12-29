@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_cha
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 import '../kit/custom_size_presets.dart';
 import '../layout/layout_page.dart';
@@ -48,6 +49,7 @@ class BarChartKnobs {
     this.color = ColorEnum.brand,
     required this.customHeight,
     this.loading = false,
+    this.themeMode,
     required this.customStyle,
     this.selectable = false,
   });
@@ -82,6 +84,7 @@ class BarChartKnobs {
   final ColorEnum color;
   final Preset<double> customHeight;
   final bool loading;
+  final ThemeMode? themeMode;
   final Preset<WidgetStyle> customStyle;
 
   /// Sets `onSelectionChanged`, which lets a tap or Enter pick.

@@ -218,6 +218,7 @@ final $Playground = _Story(
       customWidth: args.customWidth.build(context),
       customHeight: args.customHeight.build(context),
       loading: args.loading,
+      themeMode: args.themeMode,
       customStyle: args.customStyle.build(context),
     );
   },

@@ -29,6 +29,7 @@ class ShareBarKnobs {
     this.loading = false,
     this.themeMode,
     required this.customStyle,
+    this.selectable = false,
   });
 
   final RequiredPreset<List<StratumShare>> shares;
@@ -48,6 +49,9 @@ class ShareBarKnobs {
   final bool loading;
   final ThemeMode? themeMode;
   final Preset<WidgetStyle> customStyle;
+
+  /// Sets `onSelectionChanged`, which lets a tap or Enter pick.
+  final bool selectable;
 }
 
 /// The `tooltip` presets of the share bar: the shared ones without `Own

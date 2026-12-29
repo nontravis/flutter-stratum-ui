@@ -141,6 +141,7 @@ class ShareBarKnobsArgs extends StoryArgs<StratumShareBar> {
     Arg<bool>? loading,
     Arg<ThemeMode?>? themeMode,
     required Arg<Preset<WidgetStyle>> customStyle,
+    Arg<bool>? selectable,
   }) : this.sharesArg = $initArg('shares', shares, null)!,
        this.periodLabelArg = $initArg('periodLabel', periodLabel, null)!,
        this.formatValueArg = $initArg('formatValue', formatValue, null)!,
@@ -173,7 +174,8 @@ class ShareBarKnobsArgs extends StoryArgs<StratumShareBar> {
          themeMode,
          NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
        )!,
-       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
+       this.selectableArg = $initArg('selectable', selectable, BoolArg(false))!;
 
   ShareBarKnobsArgs.fixed({
     required RequiredPreset<List<StratumShare>> shares,
@@ -193,6 +195,7 @@ class ShareBarKnobsArgs extends StoryArgs<StratumShareBar> {
     bool loading = false,
     ThemeMode? themeMode = null,
     required Preset<WidgetStyle> customStyle,
+    bool selectable = false,
   }) : this.sharesArg = $initArg('shares', Arg.fixed(shares), null)!,
        this.periodLabelArg = $initArg(
          'periodLabel',
@@ -261,6 +264,11 @@ class ShareBarKnobsArgs extends StoryArgs<StratumShareBar> {
          'customStyle',
          Arg.fixed(customStyle),
          null,
+       )!,
+       this.selectableArg = $initArg(
+         'selectable',
+         Arg.fixed(selectable),
+         null,
        )!;
 
   final Arg<RequiredPreset<List<StratumShare>>> sharesArg;
@@ -297,6 +305,8 @@ class ShareBarKnobsArgs extends StoryArgs<StratumShareBar> {
 
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
+  final Arg<bool> selectableArg;
+
   RequiredPreset<List<StratumShare>> get shares => sharesArg.value;
 
   Preset<String> get periodLabel => periodLabelArg.value;
@@ -331,6 +341,8 @@ class ShareBarKnobsArgs extends StoryArgs<StratumShareBar> {
 
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
+  bool get selectable => selectableArg.value;
+
   @override
   List<Arg?> get list => [
     sharesArg,
@@ -350,5 +362,6 @@ class ShareBarKnobsArgs extends StoryArgs<StratumShareBar> {
     loadingArg,
     themeModeArg,
     customStyleArg,
+    selectableArg,
   ];
 }

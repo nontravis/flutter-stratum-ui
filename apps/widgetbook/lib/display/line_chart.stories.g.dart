@@ -188,6 +188,7 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
     required Arg<Preset<StratumChartTooltip>> tooltip,
     required Arg<Preset<double>> customHeight,
     Arg<bool>? loading,
+    Arg<ThemeMode?>? themeMode,
     required Arg<Preset<WidgetStyle>> customStyle,
     Arg<bool>? selectable,
   }) : this.seriesArg = $initArg('series', series, null)!,
@@ -266,6 +267,11 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
        this.tooltipArg = $initArg('tooltip', tooltip, null)!,
        this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode,
+         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
+       )!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!,
        this.selectableArg = $initArg('selectable', selectable, BoolArg(false))!;
 
@@ -300,6 +306,7 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
     required Preset<StratumChartTooltip> tooltip,
     required Preset<double> customHeight,
     bool loading = false,
+    ThemeMode? themeMode = null,
     required Preset<WidgetStyle> customStyle,
     bool selectable = false,
   }) : this.seriesArg = $initArg('series', Arg.fixed(series), null)!,
@@ -396,6 +403,11 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
          null,
        )!,
        this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode == null ? null : Arg.fixed(themeMode),
+         null,
+       ),
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
@@ -467,6 +479,8 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
 
   final Arg<bool> loadingArg;
 
+  final Arg<ThemeMode?>? themeModeArg;
+
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
   final Arg<bool> selectableArg;
@@ -531,6 +545,8 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
 
   bool get loading => loadingArg.value;
 
+  ThemeMode? get themeMode => themeModeArg?.value;
+
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
   bool get selectable => selectableArg.value;
@@ -567,6 +583,7 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
     tooltipArg,
     customHeightArg,
     loadingArg,
+    themeModeArg,
     customStyleArg,
     selectableArg,
   ];

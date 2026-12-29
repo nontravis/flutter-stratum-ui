@@ -137,7 +137,7 @@ final _notes = <Preset<String>>[
 final _semanticsLabels = <Preset<String>>[
   const Preset.none(),
   Preset(
-    'Sample',
+    'Sample word',
     const SampleText(
       th: 'ดีกว่าเดือนก่อน 10 เปอร์เซ็นต์',
       en: '10 percent better than last month',

@@ -281,6 +281,7 @@ final $Playground = _Story(
     from: args.from.valueOf(context),
     to: args.to.valueOf(context),
     loading: args.loading,
+    themeMode: args.themeMode,
     loadingLabel: args.loadingLabel.build(context),
     noDataLabel: args.noDataLabel.build(context),
     curve: args.curve,

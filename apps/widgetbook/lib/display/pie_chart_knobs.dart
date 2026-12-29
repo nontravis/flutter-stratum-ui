@@ -32,6 +32,7 @@ class PieChartKnobs {
     required this.tooltip,
     required this.customSize,
     this.loading = false,
+    this.themeMode,
     required this.customStyle,
     this.selectable = false,
   });
@@ -51,6 +52,7 @@ class PieChartKnobs {
   final Preset<StratumChartTooltip> tooltip;
   final Preset<double> customSize;
   final bool loading;
+  final ThemeMode? themeMode;
   final Preset<WidgetStyle> customStyle;
 
   /// Sets `onSelectionChanged`, which lets a tap or Enter pick.

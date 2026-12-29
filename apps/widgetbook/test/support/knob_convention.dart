@@ -412,6 +412,7 @@ const Map<String, (String helper, String callback)> helperKnobs =
       'StratumAvatarGroup': ('pressable', 'onPressed'),
       'StratumBarChart': ('selectable', 'onSelectionChanged'),
       'StratumLineChart': ('selectable', 'onSelectionChanged'),
+      'StratumShareBar': ('selectable', 'onSelectionChanged'),
       'StratumCircleAvatar': ('pressable', 'onPressed'),
       'StratumSquaredAvatar': ('pressable', 'onPressed'),
       'StratumShortcut': ('pressable', 'onPressed'),

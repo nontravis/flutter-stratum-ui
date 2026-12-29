@@ -3,6 +3,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 import '../kit/custom_size_presets.dart';
 import '../kit/preset.dart';
@@ -21,6 +22,7 @@ class ChartLegendKnobs {
     required this.customWidth,
     required this.customHeight,
     this.loading = false,
+    this.themeMode,
     required this.customStyle,
   });
 
@@ -33,6 +35,7 @@ class ChartLegendKnobs {
   final Preset<double> customWidth;
   final Preset<double> customHeight;
   final bool loading;
+  final ThemeMode? themeMode;
   final Preset<WidgetStyle> customStyle;
 }
 

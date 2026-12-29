@@ -372,6 +372,42 @@ void main() {
     expect(cards[3], contains(equals(['Mar 18, 2026', 'Balance', r'$500'])));
   });
 
+  testWidgets('the rows of a day with its own detail fill its card', (
+    tester,
+  ) async {
+    await _openGallery<StratumLineChart>(
+      tester,
+      line.StratumLineChartComponent,
+    );
+    await _cardsAt(
+      tester,
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is StratumLineChart && widget.tooltip?.slotBuilder != null,
+      ),
+    );
+    final card = find.ancestor(of: find.text('Latte'), matching: _cards);
+    Rect inCard(Finder matching) =>
+        tester.getRect(find.descendant(of: card, matching: matching));
+    final mark = inCard(find.byKey(const ValueKey('chart-card-swatch')));
+
+    for (final name in ['Latte', 'Croissant']) {
+      expect(
+        inCard(find.text(name)).left,
+        moreOrLessEquals(mark.left),
+        reason: name,
+      );
+    }
+    for (final count in ['38 cups', '21 pcs']) {
+      expect(
+        inCard(find.text(count)).right,
+        moreOrLessEquals(inCard(find.text('5.9')).right),
+        reason: count,
+      );
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets("the bar example shows its bar's card with Figma's words", (
     tester,
   ) async {
@@ -384,11 +420,12 @@ void main() {
           chart.controller?.highlighted == null ? null : chart.controller,
     );
 
-    expect(cards, [
-      [
-        ['Thu, Mar 12, 2026', 'Visits', '8'],
-      ],
-    ]);
+    expect(cards, hasLength(2));
+    expect(cards[0], contains(equals(['Thu, Mar 12, 2026', 'Visits', '8'])));
+    expect(
+      cards[1],
+      contains(equals(['May 2026', 'Income', '7,000', 'Expense', '4,000'])),
+    );
   });
 
   testWidgets('the line chart Accessibility story names the tap beside the '

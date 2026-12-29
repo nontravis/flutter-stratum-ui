@@ -92,7 +92,7 @@ same again clears it.
 
 - Reads as one image whose summary is the chart type word, over one node
   for each drawn slice in order, such as "Food, 12,000, 50%", its value and
-  its share, each node over its own sector, or, with more than 32
+  its share, each node a box inside its own sector, or, with more than 32
   drawn slices, over 32 nodes that each read a run of neighboring slices
   in order; a part comes right after what it belongs to and reads its names
   down to it, "Food, Eating out, 4,080, 17%"; the summary holds no
@@ -155,6 +155,7 @@ class PieChartKnobsArgs extends StoryArgs<StratumPieChart> {
     required Arg<Preset<StratumChartTooltip>> tooltip,
     required Arg<Preset<double>> customSize,
     Arg<bool>? loading,
+    Arg<ThemeMode?>? themeMode,
     required Arg<Preset<WidgetStyle>> customStyle,
     Arg<bool>? selectable,
   }) : this.slicesArg = $initArg('slices', slices, null)!,
@@ -187,6 +188,11 @@ class PieChartKnobsArgs extends StoryArgs<StratumPieChart> {
        this.tooltipArg = $initArg('tooltip', tooltip, null)!,
        this.customSizeArg = $initArg('customSize', customSize, null)!,
        this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode,
+         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
+       )!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!,
        this.selectableArg = $initArg('selectable', selectable, BoolArg(false))!;
 
@@ -206,6 +212,7 @@ class PieChartKnobsArgs extends StoryArgs<StratumPieChart> {
     required Preset<StratumChartTooltip> tooltip,
     required Preset<double> customSize,
     bool loading = false,
+    ThemeMode? themeMode = null,
     required Preset<WidgetStyle> customStyle,
     bool selectable = false,
   }) : this.slicesArg = $initArg('slices', Arg.fixed(slices), null)!,
@@ -259,6 +266,11 @@ class PieChartKnobsArgs extends StoryArgs<StratumPieChart> {
          null,
        )!,
        this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode == null ? null : Arg.fixed(themeMode),
+         null,
+       ),
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
@@ -300,6 +312,8 @@ class PieChartKnobsArgs extends StoryArgs<StratumPieChart> {
 
   final Arg<bool> loadingArg;
 
+  final Arg<ThemeMode?>? themeModeArg;
+
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
   final Arg<bool> selectableArg;
@@ -334,6 +348,8 @@ class PieChartKnobsArgs extends StoryArgs<StratumPieChart> {
 
   bool get loading => loadingArg.value;
 
+  ThemeMode? get themeMode => themeModeArg?.value;
+
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
   bool get selectable => selectableArg.value;
@@ -355,6 +371,7 @@ class PieChartKnobsArgs extends StoryArgs<StratumPieChart> {
     tooltipArg,
     customSizeArg,
     loadingArg,
+    themeModeArg,
     customStyleArg,
     selectableArg,
   ];

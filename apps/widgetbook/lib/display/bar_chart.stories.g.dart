@@ -168,6 +168,7 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     Arg<ColorEnum>? color,
     required Arg<Preset<double>> customHeight,
     Arg<bool>? loading,
+    Arg<ThemeMode?>? themeMode,
     required Arg<Preset<WidgetStyle>> customStyle,
     Arg<bool>? selectable,
   }) : this.barsArg = $initArg('bars', bars, null)!,
@@ -255,6 +256,11 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
        )!,
        this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode,
+         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
+       )!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!,
        this.selectableArg = $initArg('selectable', selectable, BoolArg(false))!;
 
@@ -289,6 +295,7 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     ColorEnum color = ColorEnum.brand,
     required Preset<double> customHeight,
     bool loading = false,
+    ThemeMode? themeMode = null,
     required Preset<WidgetStyle> customStyle,
     bool selectable = false,
   }) : this.barsArg = $initArg('bars', Arg.fixed(bars), null)!,
@@ -397,6 +404,11 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
          null,
        )!,
        this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode == null ? null : Arg.fixed(themeMode),
+         null,
+       ),
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
@@ -468,6 +480,8 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
 
   final Arg<bool> loadingArg;
 
+  final Arg<ThemeMode?>? themeModeArg;
+
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
   final Arg<bool> selectableArg;
@@ -532,6 +546,8 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
 
   bool get loading => loadingArg.value;
 
+  ThemeMode? get themeMode => themeModeArg?.value;
+
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
   bool get selectable => selectableArg.value;
@@ -568,6 +584,7 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     colorArg,
     customHeightArg,
     loadingArg,
+    themeModeArg,
     customStyleArg,
     selectableArg,
   ];

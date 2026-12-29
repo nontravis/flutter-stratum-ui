@@ -116,7 +116,7 @@ class TrendTextKnobsArgs extends StoryArgs<StratumTrendText> {
          'trendColor',
          trendColor,
          EnumArg<StratumTrendColor>(
-           StratumTrendColor.positive,
+           StratumTrendColor.neutral,
            values: StratumTrendColor.values,
          ),
        )!,
@@ -143,7 +143,7 @@ class TrendTextKnobsArgs extends StoryArgs<StratumTrendText> {
     StratumTrendMark mark = StratumTrendMark.line,
     required Preset<String> note,
     required Preset<String> semanticsLabel,
-    StratumTrendColor trendColor = StratumTrendColor.positive,
+    StratumTrendColor trendColor = StratumTrendColor.neutral,
     required RequiredPreset<FontSize> fontSize,
     StratumTrendTextStyle style = StratumTrendTextStyle.ghost,
     bool loading = false,

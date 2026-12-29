@@ -32,6 +32,7 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/pie_chart.
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/share_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/sparkline.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/trend_text.dart';
+import 'package:flutter_stratum_ui/src/components/display/divider/divider.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
@@ -101,10 +102,10 @@ final List<GalleryExample> barChartExamples = [
     caption: 'The best month',
     build: (context) => const SizedBox(width: _fullWidth, child: _BestMonth()),
   ),
-  (
-    caption: 'Income and expense',
-    build: (context) =>
-        SizedBox(width: _fullWidth, child: _incomeAndExpense(context)),
+  _read(
+    'Income and expense',
+    const StratumChartPlace.bar(4),
+    _incomeAndExpense,
   ),
 ];
 
@@ -1067,7 +1068,7 @@ class _DayChartState extends State<_DayChart> {
         tooltip: StratumChartTooltip(
           showChange: false,
           slotBuilder: (context, hit) =>
-              _soldOn(context, hit.values.single.value),
+              _soldInCard(context, hit.values.single.value),
         ),
         onSelectionChanged: (hit) => setState(() => _picked = hit),
       ),
@@ -1088,12 +1089,33 @@ class _DayChartState extends State<_DayChart> {
   );
 }
 
-/// What was sold on a day whose sales are [sales].
-Widget _soldOn(BuildContext context, num sales) {
+/// [_soldOn] under a divider, its rows as wide as the card.
+Widget _soldInCard(BuildContext context, num sales) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  gap: context.theme.space.xs,
+  children: [
+    Padding(
+      padding: EdgeInsets.only(top: context.theme.space.xs4),
+      child: const StratumDivider(),
+    ),
+    Padding(
+      padding: EdgeInsets.symmetric(horizontal: context.theme.space.xs4),
+      child: _soldOn(context, sales, fillsWidth: true),
+    ),
+  ],
+);
+
+/// What was sold on a day whose sales are [sales]; with [fillsWidth] each name
+/// stands at the start and its count at the end.
+Widget _soldOn(BuildContext context, num sales, {bool fillsWidth = false}) {
   String count(int onDetailDay) =>
       '${(sales * onDetailDay / _detailSales).round()}';
   return ColumnLayout(
     mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: fillsWidth
+        ? CrossAxisAlignment.stretch
+        : CrossAxisAlignment.center,
     gap: context.theme.space.xs4,
     children: [
       for (final (name, amount) in [
@@ -1113,7 +1135,8 @@ Widget _soldOn(BuildContext context, num sales) {
         ),
       ])
         RowLayout(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: fillsWidth ? MainAxisSize.max : MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           gap: context.theme.space.sm,
           children: [
             Text(
@@ -1281,7 +1304,11 @@ Widget _balanceChart(
   );
 }
 
-Widget _incomeAndExpense(BuildContext context) => StratumBarChart(
+Widget _incomeAndExpense(
+  BuildContext context,
+  StratumChartController controller,
+) => StratumBarChart(
+  controller: controller,
   color: ColorEnum.green,
   seriesLabel: _income.of(context),
   downSeriesLabel: _expense.of(context),

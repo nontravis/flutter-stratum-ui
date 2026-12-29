@@ -161,6 +161,34 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the Playground bar is read-only until selectable is on', (
+    tester,
+  ) async {
+    await openStory<StratumShareBar>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'periodLabel': 'Sample word'},
+      catalog: _catalog,
+    );
+    final readOnly = tester.widget<StratumShareBar>(
+      find.byType(StratumShareBar),
+    );
+    expect(readOnly.onSelectionChanged, isNull);
+    expect(readOnly.periodLabel, 'March 2026');
+
+    await openStory<StratumShareBar>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      knobs: {'selectable': 'true'},
+      catalog: _catalog,
+    );
+    await tester.tapAt(tester.getCenter(find.byType(StratumShareBar)));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('onSelectionChanged called'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the Example story draws the three Figma examples in order', (
     tester,
   ) async {

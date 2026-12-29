@@ -112,6 +112,7 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
     required Arg<Preset<double>> customWidth,
     required Arg<Preset<double>> customHeight,
     Arg<bool>? loading,
+    Arg<ThemeMode?>? themeMode,
     required Arg<Preset<WidgetStyle>> customStyle,
   }) : this.labelArg = $initArg('label', label, null)!,
        this.valueArg = $initArg('value', value, null)!,
@@ -130,6 +131,11 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
        this.customWidthArg = $initArg('customWidth', customWidth, null)!,
        this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode,
+         NullableEnumArg<ThemeMode>(null, values: ThemeMode.values),
+       )!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
   ChartLegendKnobsArgs.fixed({
@@ -142,6 +148,7 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
     required Preset<double> customWidth,
     required Preset<double> customHeight,
     bool loading = false,
+    ThemeMode? themeMode = null,
     required Preset<WidgetStyle> customStyle,
   }) : this.labelArg = $initArg('label', Arg.fixed(label), null)!,
        this.valueArg = $initArg('value', Arg.fixed(value), null)!,
@@ -168,6 +175,11 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
          null,
        )!,
        this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
+       this.themeModeArg = $initArg(
+         'themeMode',
+         themeMode == null ? null : Arg.fixed(themeMode),
+         null,
+       ),
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
@@ -192,6 +204,8 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
 
   final Arg<bool> loadingArg;
 
+  final Arg<ThemeMode?>? themeModeArg;
+
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
   RequiredPreset<String> get label => labelArg.value;
@@ -212,6 +226,8 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
 
   bool get loading => loadingArg.value;
 
+  ThemeMode? get themeMode => themeModeArg?.value;
+
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
   @override
@@ -225,6 +241,7 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
     customWidthArg,
     customHeightArg,
     loadingArg,
+    themeModeArg,
     customStyleArg,
   ];
 }

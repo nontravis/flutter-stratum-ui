@@ -17,7 +17,7 @@ class TrendTextKnobs {
     this.mark = StratumTrendMark.line,
     required this.note,
     required this.semanticsLabel,
-    this.trendColor = StratumTrendColor.positive,
+    this.trendColor = StratumTrendColor.neutral,
     required this.fontSize,
     this.style = StratumTrendTextStyle.ghost,
     this.loading = false,

@@ -55,7 +55,7 @@ void main() {
       '${_page.fullPath}/${StoryNames.playground}',
       knobs: {
         'values': 'Falling',
-        'semanticsLabel': 'Sales',
+        'semanticsLabel': 'Sample word',
         'trendColor': 'negative',
         'size': 'small',
         'customWidth': '96',

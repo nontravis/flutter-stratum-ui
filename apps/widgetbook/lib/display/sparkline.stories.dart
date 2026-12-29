@@ -91,7 +91,7 @@ final _values = <RequiredPreset<List<num>>>[
 
 final _semanticsLabels = <Preset<String>>[
   const Preset.none(),
-  Preset('Sales', (context) => _salesLabel.of(context)),
+  Preset('Sample word', (context) => _salesLabel.of(context)),
 ];
 
 final _styles = <Preset<WidgetStyle>>[
