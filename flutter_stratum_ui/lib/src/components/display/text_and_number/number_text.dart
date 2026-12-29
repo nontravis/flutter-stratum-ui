@@ -163,6 +163,8 @@ class StratumNumberText extends StratumStatelessWidget {
 
   /// Shows [from] and [to] with a dash between, read as one phrase; no data
   /// when either is missing.
+  ///
+  /// Only an end below zero gives a positive or negative [textColor] its cue.
   const new range(
     num? from,
     num? to, {
@@ -345,8 +347,9 @@ class StratumNumberText extends StratumStatelessWidget {
     assert(
       _hasCueFor(shownColor, ends),
       'StratumNumberText shows the ${shownColor.name} color with neither a '
-      'sign nor an arrow, so color is the only cue. Show the sign, turn '
-      'showTrend on, or use another color.',
+      'sign nor an arrow, so color is the only cue. '
+      '${_isRange ? 'Use' : 'Show the sign (a written number needs its sign), '
+                'turn showTrend on, or use'} another color.',
     );
     final fullFrom = _fullParts(value, locale);
     final fullTo = _fullParts(rangeEnd, locale);
@@ -370,6 +373,7 @@ class StratumNumberText extends StratumStatelessWidget {
         return OverflowTooltip(
           text: full ?? '',
           isCut: full != null,
+          textDirection: TextDirection.ltr,
           child: line,
         );
       }),

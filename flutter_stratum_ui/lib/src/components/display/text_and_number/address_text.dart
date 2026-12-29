@@ -37,6 +37,9 @@ const double _lightOpacity = 0.6;
 
 const int _defaultEdgeLength = 4;
 
+const String _emptyTextMessage =
+    'StratumAddressText draws no empty text; pass null in place of it.';
+
 /// How long the word after a copy shows, and the check with it.
 const Duration _noticeDuration = Duration(milliseconds: 1500);
 
@@ -89,6 +92,11 @@ class StratumAddressText extends StratumStatefulWidget {
     this.onCopyFailed,
     this.customStyle,
   }) : assert(code != '', 'StratumAddressText needs a code; it is empty.'),
+       assert(prefix != '', _emptyTextMessage),
+       assert(name != '', _emptyTextMessage),
+       assert(copyLabel != '', _emptyTextMessage),
+       assert(copiedLabel != '', _emptyTextMessage),
+       assert(copyFailedLabel != '', _emptyTextMessage),
        assert(
          fontSize == FontSize.s10 ||
              fontSize == FontSize.s12 ||

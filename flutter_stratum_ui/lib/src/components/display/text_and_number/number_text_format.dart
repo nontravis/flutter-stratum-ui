@@ -23,9 +23,6 @@ const String numberTextAbout = '~';
 @internal
 const String numberTextLeftToRightMark = '\u200E';
 
-const String _leftToRightIsolate = '\u2066';
-const String _popIsolate = '\u2069';
-
 @internal
 const String numberTextRangeDash = ' - ';
 
@@ -300,10 +297,7 @@ String? numberTextFullShownOf({
     showSuffixSpace: showSuffixSpace,
   );
   final text = pieces.join();
-  if (!Bidi.hasAnyRtl(text)) return text;
-  // The tooltip takes the direction around it, so the text carries its own.
-  final ordered = pieces.join(numberTextLeftToRightMark);
-  return '$_leftToRightIsolate$ordered$_popIsolate';
+  return Bidi.hasAnyRtl(text) ? pieces.join(numberTextLeftToRightMark) : text;
 }
 
 /// The pieces of the text shown, in reading order.

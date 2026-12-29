@@ -343,6 +343,18 @@ void main() {
       expect(() => StratumAddressText(''), throwsAssertionError);
     });
 
+    test('an empty prefix, name, or label stops a debug build', () {
+      for (final build in <Widget Function()>[
+        () => StratumAddressText(_code, prefix: ''),
+        () => StratumAddressText(_code, name: ''),
+        () => StratumAddressText(_code, copyLabel: ''),
+        () => StratumAddressText(_code, copiedLabel: ''),
+        () => StratumAddressText(_code, copyFailedLabel: ''),
+      ]) {
+        expect(build, throwsAssertionError);
+      }
+    });
+
     testWidgets('a release build takes the nearest valid size and lengths', (
       tester,
     ) async {

@@ -734,10 +734,6 @@ void main() {
           showTrend: true,
         ),
       ),
-      (
-        'a range with no sign',
-        const StratumNumberText.range(0, 5, textColor: _positive),
-      ),
     ]) {
       testWidgets('with neither a sign nor an arrow stops a debug build: '
           '$name', (tester) async {
@@ -1559,6 +1555,64 @@ void main() {
       expect(to.top, from.top);
       expect(from.right, lessThanOrEqualTo(to.left));
       expect(_bubbleRect(tester, currency).right, lessThanOrEqualTo(from.left));
+    });
+
+    for (final (name, number, parts) in [
+      (
+        'a range',
+        const StratumNumberText.range(950, 5678, isCompact: true, prefix: '฿'),
+        ['฿', '950.00', ' - ', '5,678.00'],
+      ),
+      (
+        'a negative number',
+        const StratumNumberText(-1234, isCompact: true, prefix: '฿'),
+        [_minus, '฿', '1,234.00'],
+      ),
+      (
+        'a number with a suffix',
+        const StratumNumberText(
+          1234,
+          isCompact: true,
+          suffix: 'BTC',
+          showSuffixSpace: true,
+        ),
+        ['1,234.00', 'BTC'],
+      ),
+    ]) {
+      testWidgets('in a right-to-left app the tooltip of $name keeps its '
+          'parts in order', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            Directionality(textDirection: TextDirection.rtl, child: number),
+          ),
+        );
+
+        await _rest(tester);
+
+        final rects = [for (final part in parts) _bubbleRect(tester, part)];
+        for (var i = 1; i < rects.length; i++) {
+          final before = rects[i - 1];
+          final after = rects[i];
+          expect(
+            before.bottom <= after.top ||
+                (before.top == after.top && before.right <= after.left),
+            isTrue,
+            reason: '${parts[i - 1]} $before, then ${parts[i]} $after',
+          );
+        }
+      });
+    }
+
+    testWidgets('the color stop of a range names no prop a range lacks', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(const StratumNumberText.range(0, 5, textColor: _positive)),
+      );
+
+      final message = '${tester.takeException()}';
+      expect(message, contains('Use another color'));
+      expect(message, isNot(contains('showTrend')));
     });
 
     testWidgets('hiding a number closes its open tooltip at once', (
