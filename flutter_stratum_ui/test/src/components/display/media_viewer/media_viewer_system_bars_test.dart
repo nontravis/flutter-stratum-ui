@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
+import 'package:flutter/rendering.dart' show debugOnProfilePaint;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
@@ -17,7 +19,11 @@ final GlobalKey _openerKey = GlobalKey();
 
 void main() {
   /// Opens the viewer on a phone view with a status bar and a navigation bar.
-  Future<void> open(WidgetTester tester, ThemeMode themeMode) async {
+  Future<void> open(
+    WidgetTester tester,
+    ThemeMode themeMode, {
+    int count = 1,
+  }) async {
     systemBarsView(tester);
     late ReadyPicture picture;
     await tester.runAsync(() async {
@@ -32,7 +38,10 @@ void main() {
     unawaited(
       showMediaViewer(
         tester.element(find.byKey(_openerKey)),
-        items: [MediaViewerItem.image(picture, caption: 'Harbor at dawn')],
+        items: [
+          for (var i = 0; i < count; i++)
+            MediaViewerItem.image(picture, caption: 'Harbor at dawn'),
+        ],
       ),
     );
     await tester.pumpAndSettle();
@@ -99,5 +108,49 @@ void main() {
     }
     await gesture.cancel();
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('a drag frame paints neither the chrome bands nor the counter '
+      'again', (tester) async {
+    await open(tester, ThemeMode.light, count: 3);
+    final gesture = await tester.startGesture(const Offset(400, 200));
+    await gesture.moveBy(const Offset(0, 30));
+    await gesture.moveBy(const Offset(0, 100));
+    await tester.pump();
+    final bands = find.descendant(
+      of: find.byType(MediaViewerBand),
+      matching: find.byType(ColoredBox),
+    );
+    expect(bands, findsNWidgets(2));
+    final chrome = {
+      for (final element in bands.evaluate()) element.renderObject!,
+      tester.renderObject(find.text('1 of 3')),
+    };
+
+    final painted = <RenderObject>{};
+    debugOnProfilePaint = painted.add;
+    addTearDown(() => debugOnProfilePaint = null);
+    await gesture.moveBy(const Offset(0, 40));
+    await tester.pump();
+    debugOnProfilePaint = null;
+
+    expect(painted, isNotEmpty);
+    expect(painted.intersection(chrome), isEmpty);
+    await gesture.cancel();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('contrast and labels: with the chrome hidden the navigation bar '
+      'takes light icons in light mode', (tester) async {
+    await open(tester, ThemeMode.light);
+
+    await tester.tapAt(const Offset(400, 300));
+    await tester.pump(kDoubleTapTimeout);
+    await tester.pumpAndSettle();
+
+    expect(
+      SystemChrome.latestStyle!.systemNavigationBarIconBrightness,
+      Brightness.light,
+    );
   });
 }

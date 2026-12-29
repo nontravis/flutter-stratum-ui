@@ -207,8 +207,8 @@ class _ViewerPose extends DragToClosePose implements ValueListenable<double> {
   }) => super.hold(offset: offset, scale: 1, ground: ground);
 }
 
-// The overlay's bands are 75% black: fading with the ground they would stack
-// on a half-faded ground and read darker than it, so the overlay trails.
+// The overlay's bands are translucent black: fading with the ground they would
+// stack on a half-faded ground and read darker than it, so the overlay trails.
 const double _chromeFadeStart = 0.5;
 
 const Interval _chromeFade = Interval(

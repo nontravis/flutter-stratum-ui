@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// white picture.
 Color mediaViewerBandColor(StratumTheme theme) => theme.transparent.black.p80;
 
-/// The opacity the chrome shows at, for the bands below to declare.
+/// The drag's and the route's opacity of the chrome, not the tap fade's.
 class MediaViewerBandOpacity extends InheritedWidget {
   const new({super.key, required this.opacity, required super.child});
 
@@ -24,9 +24,9 @@ class MediaViewerBandOpacity extends InheritedWidget {
 /// Draws [mediaViewerBandColor] behind [child], as deep and as wide as the
 /// child measures.
 ///
-/// It declares that color for the automatic bar icons, at the opacity of the
-/// [MediaViewerBandOpacity] above. The band adds no semantics node and takes
-/// no tap.
+/// It declares that color for the automatic bar icons, at the alpha of the
+/// [MediaViewerBandOpacity] above. It adds no semantics node and takes no
+/// tap.
 class MediaViewerBand extends StatelessWidget {
   const new({super.key, required this.child});
 
@@ -44,16 +44,20 @@ class MediaViewerBand extends StatelessWidget {
     return StackLayout(
       children: [
         Positioned.fill(
-          child: SystemBarFill(
-            color: color.withValues(alpha: color.a * opacity),
-            child: ExcludeSemantics(
-              child: IgnorePointer(child: ColoredBox(color: color)),
+          child: ExcludeSemantics(
+            child: IgnorePointer(child: ColoredBox(color: color)),
+          ),
+        ),
+        // Its own boundary: a drag frame repaints the declaration alone.
+        Positioned.fill(
+          child: RepaintBoundary(
+            child: SystemBarFill(
+              color: color.withValues(alpha: color.a * opacity),
+              child: const SizedBox.expand(),
             ),
           ),
         ),
-        // A drag frame changes only the declaration, so the chrome keeps
-        // its raster.
-        RepaintBoundary(child: child),
+        child,
       ],
     );
   }
