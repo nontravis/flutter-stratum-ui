@@ -843,26 +843,24 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// The overlay of the navigator this host wraps, so a notice sits under the
   /// host and reads the page areas and the theme the host provides.
   ///
-  /// With null, `toastification` takes the nearest overlay above the host when
-  /// there is one, as for a host inside a page; right only for a host with no
-  /// navigator of its own, or one under another host.
+  /// Null leaves the choice to `toastification`, which takes the nearest
+  /// overlay above the host when there is one: under another host, which gives
+  /// its areas there, and where the path to a navigator branches, since the
+  /// first of several, as of tabs, may be a hidden one.
   OverlayState? _ownOverlay() {
-    if (context.findAncestorWidgetOfExactType<ToastificationWrapper>() !=
-        null) {
+    if (context.findAncestorStateOfType<StratumToastHostState>() != null) {
       return null;
     }
-    NavigatorState? navigator;
-    void visit(Element element) {
-      if (navigator != null) return;
+    Element? element = context as Element;
+    while (element != null) {
       if (element case StatefulElement(:final NavigatorState state)) {
-        navigator = state;
-      } else {
-        element.visitChildElements(visit);
+        return state.overlay;
       }
+      final children = <Element>[];
+      element.visitChildElements(children.add);
+      element = children.length == 1 ? children.single : null;
     }
-
-    context.visitChildElements(visit);
-    return navigator?.overlay;
+    return null;
   }
 
   /// Adds no motion and no layer: the corner runs every float motion.

@@ -21,7 +21,8 @@
   white picture or video.
 - Fixed: a Toast at the bottom of the screen covered the caption and the thumbnail strip of an open media viewer. It now
   rests above them, as it does above a page's `footer`, and takes the screen edge while the viewer's controls are hidden.
-- Fixed: a `StratumToastHost` inside a page, not above the app's navigator, laid its notices over that page's `footer`.
+- Fixed: a `StratumToastHost` placed inside a page and wrapping a navigator of its own laid its notices over the `footer`
+  of the pages in that navigator.
 - New `MediaGround`, which lays content over a picture and reads the pixels under each spot, and
   `MediaGround.maybeOf(context)`, which gives a widget the `MediaGroundLook` for its own box: faint with black content
   on a bright part, strong with white content on any other part. A component that appears on it stays unseen, yet takes
