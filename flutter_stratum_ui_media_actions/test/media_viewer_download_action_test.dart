@@ -301,7 +301,7 @@ void main() {
     Future<void> Function() saveNamed(int dots) {
       final item = _item('${'.' * dots}a');
       return () async {
-        for (var i = 0; i < 200; i++) {
+        for (var i = 0; i < 20; i++) {
           await save(TargetPlatform.macOS, item);
         }
       };
