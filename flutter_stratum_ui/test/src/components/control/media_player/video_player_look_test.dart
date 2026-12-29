@@ -431,7 +431,11 @@ void _expectFadedBar(WidgetTester tester, _Drawn drawn, String reason) {
   ], reason: reason);
   expect(scrubber.height, 2, reason: reason);
   final height = drawn.fadedHeight;
-  expect(gradient.stops, [0, moreOrLessEquals(40 / height), 1], reason: reason);
+  expect(gradient.stops, [
+    0.131,
+    moreOrLessEquals(drawn.size == WidgetSize.large ? 40 / height : 0.433),
+    1,
+  ], reason: reason);
   expect(box.bottom - scrubber.top, height - 40, reason: reason);
 
   // The scrubber on its own row.
@@ -967,6 +971,54 @@ void main() {
           _dark(tester).color.text.defaults.primaryOnColor,
           reason: reason,
         );
+      }
+    }
+  });
+
+  testWidgets('the faded shade begins where Figma begins it, with a bar and '
+      'with a failure line, and is whole behind the controls', (tester) async {
+    await _useDesignTextAndWindow(tester);
+    // Above the foot of the picture, in the Figma frames.
+    for (final (drawn, played, failed) in [
+      (_large, 95.6, 83.4),
+      (_small, 78.2, 69.4),
+    ]) {
+      final controller = _paused();
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, controller, size: drawn.size);
+
+      for (final (state, begins) in [('played', played), ('failed', failed)]) {
+        final reason = '${drawn.size.name} $state';
+        if (state == 'failed') {
+          controller.value = controller.value.copyWith(
+            phase: MediaPlaybackPhase.failed,
+            failure: const MediaPlaybackFailure(canRetry: true),
+          );
+          await tester.pumpAndSettle();
+        }
+        final shade = find.byWidgetPredicate(
+          (widget) =>
+              widget is ContainerLayout &&
+              widget.style?.backgroundGradient != null,
+        );
+        final gradient =
+            tester.widget<ContainerLayout>(shade).style!.backgroundGradient!
+                as LinearGradient;
+        final height = tester.getSize(shade).height;
+
+        expect(
+          height * (1 - gradient.stops![0]),
+          closeTo(begins, 0.5),
+          reason: reason,
+        );
+        // The controls start 40 px below the top of the bar.
+        expect(
+          height * gradient.stops![1],
+          lessThanOrEqualTo(40),
+          reason: reason,
+        );
+        expect(gradient.colors[1], _dark(tester).transparent.black.p80);
+        expect(gradient.colors[2], gradient.colors[1]);
       }
     }
   });
