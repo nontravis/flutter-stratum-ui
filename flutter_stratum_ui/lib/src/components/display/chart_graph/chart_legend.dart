@@ -1,5 +1,6 @@
 /// @docImport 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
 /// @docImport 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/display/chart_graph/pie_chart.dart';
 library;
 
 import 'package:flutter/semantics.dart' show SemanticsProperties;
@@ -103,11 +104,12 @@ class StratumChartLegend extends StratumStatelessWidget {
   final String? value;
 
   /// The controller of the chart this entry follows, the same one the
-  /// [StratumLineChart] or [StratumBarChart] takes; null for an entry on its
-  /// own.
+  /// [StratumLineChart], [StratumBarChart], or [StratumPieChart] takes; null for
+  /// an entry on its own.
   final StratumChartController? controller;
 
-  /// The item of the chart the entry stands for: a bar or a whole line.
+  /// The item of the chart the entry stands for: a bar, a slice, or a whole
+  /// line.
   final StratumChartPlace? place;
 
   /// The legend's own style over the theme's, field by field.

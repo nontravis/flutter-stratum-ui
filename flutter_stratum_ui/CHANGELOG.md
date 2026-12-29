@@ -89,6 +89,14 @@
   the chart takes the tap, so a parent's own `onTap` does not run. With `showHover: false` too the chart is still a Tab
   stop: the keys and a screen reader move the mark alone, with no card. A place the app sets as `selected` on the
   `controller` shows the same look with no callback.
+- `StratumPieChart` reads a slice under a pointer, by the keys, and with a screen reader, as the line and bar charts do,
+  and takes the same `controller`, `showHover`, `tooltip`, `onHighlightChanged`, `onSelectionChanged`, and
+  `readerLabel`. It is on by default and makes the chart a Tab stop; pass `showHover: false` to turn it off. The other
+  slices fade to 40%, and a selected slice is thicker toward the center. The card stands above the ring and opens with
+  `periodLabel`; `formatValue` words the values. A `StratumChartLegend` ties to a slice with
+  `StratumChartPlace.slice(index)`.
+- A screen reader hears the value of a `StratumPieChart` slice before its share: "Direct, 28, 28%", no longer
+  "Direct, 28%".
 - New `StratumChartPart`, a part of a category with a `label`, a `value`, and `parts` of its own, and
   `StratumPieSlice.parts`, what a slice is made of, up to two levels down. No chart draws parts yet.
 - `StratumChartBarItem` takes `customWidth`, from 12 to 40 px; a debug build stops outside that range.

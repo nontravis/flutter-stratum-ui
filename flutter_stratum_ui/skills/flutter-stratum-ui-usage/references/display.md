@@ -1265,7 +1265,12 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   `red`). **`seriesLabel`** and **`downSeriesLabel`** name the two amounts in the card and to a screen reader, as "May 2026, Income
   7,000, Expense 4,000"; with null it reads the amounts alone, the up one first, and an empty text asserts.
 - **`StratumPieChart.slices`** — `StratumPieSlice`s (`label`, `value`, `color`) drawn as a donut, clockwise from three
-  o'clock; a slice of zero, negative, or non-finite value draws nothing. `parts` (`StratumChartPart`s) is not drawn
+  o'clock; a slice of zero, negative, or non-finite value draws nothing. It reads and selects as a line or bar chart
+  does, with the same `showHover`, `tooltip`, `controller`, `onHighlightChanged`, `onSelectionChanged`, `readerLabel`,
+  and `formatValue`. The slice at the pointer's angle is read, and the hole reads nothing. It stays full while the others
+  fade to 40%; the selected one does too, and is thicker toward the center. The card stands above the ring and shows
+  **`periodLabel`** (`periodLabel: 'March 2026'`; an empty text asserts), the slice's label, and its value. The place of
+  a slice is `StratumChartPlace.slice(index)`, with the index in `slices`, also for its `StratumChartLegend` entry. `parts` (`StratumChartPart`s) is not drawn
   yet, so do not build on it. **`customSize`** sets the side of the round
   ring.
 - **Line and bar grid** — **`layout`** a `StratumChartLayout` (`full`, or `compact` with fewer rows and no numbers);
@@ -1354,7 +1359,7 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   on both and calls back on that one alone, with null too when the other one clears it or picks another item.
 - **`StratumChartController`** — holds the `highlighted` and the `selected` item of a chart, each a `StratumChartPlace`
   or null, and tells its listeners when one changes; make it in a `State` and dispose of it there. A `selected` item
-  shows its mark, and its card while none is read and `showHover` is on. A pie chart takes no controller. A place is `StratumChartPlace.date(date)` on a line chart, `.bar(index)`,
+  shows its mark, and its card while none is read and `showHover` is on. A place is `StratumChartPlace.date(date)` on a line chart, `.bar(index)`,
   `.slice(index, part: 1, subpart: 0)` (a `subpart` with no `part` asserts), or `.series(index)` for a whole line, with
   each index as the app gave the data; places with equal fields are equal. `StratumChartHit` is a place with its
   `date`, `label`, and `values`, each a `StratumChartHitValue` (`seriesIndex`, `seriesLabel`, `index`, `value`,
@@ -1363,8 +1368,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   series color, the label, and the value; one per series beside the chart. `size` is `WidgetSize.small` (the default,
   12 px text) or `WidgetSize.medium` (14 px text and a 12 px dot), for a large chart or reading from farther away.
   `customWidth` and `customHeight` set the box; a height of 24 px or more draws the medium step.
-  - **`controller`** and **`place`** — tie the entry to a line or bar chart: give both the chart's `controller`, and the
-    entry the item it stands for, `.bar(index)` or `.series(index)` for a whole line. One without the other asserts.
+  - **`controller`** and **`place`** — tie the entry to a line, bar, or pie chart: give both the chart's `controller`, and the
+    entry the item it stands for, `.bar(index)`, `.slice(index)`, or `.series(index)` for a whole line. One without the other asserts.
     `StratumChartLegend(label: 'Income', color: ColorEnum.blue, controller: _chart, place: const
     StratumChartPlace.series(0))`. A mouse on the entry or on the item lights both, and the other tied entries fade to
     40%; an entry of a line fades the other lines too. A read date fades no entry, as it holds every line. The entry of
@@ -1424,7 +1429,7 @@ bars with a negative value or a `downValue`; a threshold in five colors; full an
 and day when it marks today, the latest value, the change, and the threshold, over one node per bar or point (with more than 32,
 neighboring points share a node read as first and last date, low, high, and last value); the words pinned to a point come
 after its value, and a shared node reads all of its points' words; points on one day read their time of day, and each
-series of two or more reads its own summary node. With no data it reads the no-data word, then today when marked. A pie reads its type word over one node per drawn slice, such as "Direct, 28%", and a slice under 1%
+series of two or more reads its own summary node. With no data it reads the no-data word, then today when marked. A pie reads its type word over one node per drawn slice, such as "Food, 12,000, 50%", its value and its share, and a slice under 1%
 reads "<1%"; with more than 32 drawn slices, neighboring slices share a node that reads each one in order. A share
 bar reads "Share bar" over one node per part with its name, value, and share, such as "Food, 4,800, 20%". A trend text
 reads one phrase, such as "Up 10 percent, vs last month", with its mark silent; its `semanticsLabel` replaces the phrase,
@@ -1434,8 +1439,8 @@ or bar chart with something to read is one Tab stop with the focus ring. Left an
 screen (with none read, Right takes the first item and Left the last; right-to-left text turns both around), Home and End
 the first and the last, and Escape clears the item read, then the selected one. With `onSelectionChanged`, Enter and
 Space pick the item read or clear the picked one. Every other key, and Escape after that, goes on to the page, but with a screen reader on Up reads the next item and Down
-the one before. What the keys read clears when the focus leaves or the reader presses elsewhere. A pie chart takes
-no focus, touch, or hover, and all charts hold still under reduced motion. What a pointer, a key, or a screen reader reads
+the one before. What the keys read clears when the focus leaves or the reader presses elsewhere. A pie
+chart takes the same keys, where Right is the next slice and Left the one before, the adjustable node, and the picks. All charts hold still under reduced motion. What a pointer, a key, or a screen reader reads
 is marked and named in a card on screen and handed to the app; Escape closes that card. A screen reader skips the card
 and reads the values from the nodes above. Right after the summary it finds one adjustable node, "Read values", which is the same
 stop: a swipe up reads the next item and a swipe down the one before, all of them even with 365 dates, each with its

@@ -22,7 +22,8 @@ class StratumChartTooltip with _$StratumChartTooltip {
     this.slotBuilder,
   });
 
-  /// Whether the card opens with the date of the item, or a bar's label.
+  /// Whether the card opens with the date of the item, a bar's label, or the
+  /// period of a pie.
   final bool showDate;
 
   /// Whether a line chart with one series shows the change from its start.

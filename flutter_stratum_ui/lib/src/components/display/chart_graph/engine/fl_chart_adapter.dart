@@ -1,4 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/donut_plot.dart';
 
@@ -261,6 +262,10 @@ Widget barPlot({
 /// above zero shows. Every slice rounds its corners by [cornerRadius], less
 /// where the slice or the ring is too thin for it. One value above zero draws
 /// a whole ring. The package paints it itself. Touch is off.
+///
+/// The ring listens to [look] and draws it with no build above it: the slices
+/// that are not lit fade to [fadedOpacity] over [fadeDuration] on [fadeCurve],
+/// and the grown one reaches [growth] px farther toward the center at once.
 Widget piePlot({
   required List<double> values,
   required List<Color> colors,
@@ -270,6 +275,11 @@ Widget piePlot({
   required double cornerRadius,
   required Duration duration,
   required Curve curve,
+  ValueListenable<DonutLook> look = const AlwaysStoppedAnimation(DonutLook()),
+  double growth = 0,
+  double fadedOpacity = 1,
+  Duration fadeDuration = Duration.zero,
+  Curve fadeCurve = Curves.easeInOutSine,
 }) {
   assert(values.length == colors.length, 'piePlot needs one color per value');
   return DonutPlot(
@@ -279,6 +289,11 @@ Widget piePlot({
     ringWidth: ringWidth,
     gap: gap,
     cornerRadius: cornerRadius,
+    look: look,
+    growth: growth,
+    fadedOpacity: fadedOpacity,
+    fadeDuration: fadeDuration,
+    fadeCurve: fadeCurve,
     duration: duration,
     curve: curve,
   );

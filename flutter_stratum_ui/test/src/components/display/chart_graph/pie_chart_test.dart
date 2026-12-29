@@ -357,7 +357,7 @@ void main() {
   });
 
   group('semantics', () {
-    const shares = ['Direct, 28%', 'Organic, 22%', 'Referral, 50%'];
+    const shares = ['Direct, 28, 28%', 'Organic, 22, 22%', 'Referral, 50, 50%'];
 
     for (final (language, summary) in [
       ('en', 'Pie chart'),
@@ -418,7 +418,7 @@ void main() {
         ),
       );
 
-      expect(chartReadingPoints(tester), ['a, 100%']);
+      expect(chartReadingPoints(tester), ['a, 5, 100%']);
       handle.dispose();
     });
 
@@ -438,8 +438,8 @@ void main() {
 
       final points = chartReadingPoints(tester);
       expect(points, hasLength(32));
-      expect(points.first, 's0, 3%');
-      expect(points.last, 's31, 3%');
+      expect(points.first, 's0, 1, 3%');
+      expect(points.last, 's31, 1, 3%');
       handle.dispose();
     });
 
@@ -450,12 +450,12 @@ void main() {
 
       final points = chartReadingPoints(tester);
       expect(points, hasLength(32));
-      expect(points, contains('s0, 3%'));
-      expect(points, contains('s31, 3%, s32, 3%'));
+      expect(points, contains('s0, 1, 3%'));
+      expect(points, contains('s31, 1, 3%, s32, 1, 3%'));
       // The run holds the last two sectors; the last one ends at three
       // o'clock, so the run's box reaches the ring's right edge.
       final ring = tester.getRect(find.byType(StratumPieChart));
-      final run = chartReadingRect(tester, 's31, 3%, s32, 3%');
+      final run = chartReadingRect(tester, 's31, 1, 3%, s32, 1, 3%');
       expect(run.right, closeTo(ring.right, 1));
       expect(run.top, lessThan(ring.center.dy));
       expect(run.bottom, closeTo(ring.center.dy, 1));
@@ -498,13 +498,13 @@ void main() {
       final ring = tester.getRect(find.byType(StratumPieChart));
 
       // The first sector runs from three o'clock to six o'clock.
-      final first = chartReadingRect(tester, 'a, 25%');
+      final first = chartReadingRect(tester, 'a, 25, 25%');
       expect(first.left, closeTo(ring.center.dx, 1));
       expect(first.top, closeTo(ring.center.dy, 1));
       expect(first.right, closeTo(ring.right, 1));
       expect(first.bottom, closeTo(ring.bottom, 1));
       // The half ring reads over the left half.
-      final half = chartReadingRect(tester, 'c, 50%');
+      final half = chartReadingRect(tester, 'c, 50, 50%');
       expect(half.left, closeTo(ring.left, 1));
       expect(half.right, closeTo(ring.right, 1));
       handle.dispose();
@@ -523,7 +523,7 @@ void main() {
         ),
       );
 
-      expect(chartReadingPoints(tester), ['a, 100%', 'b, <1%']);
+      expect(chartReadingPoints(tester), ['a, 1,000, 100%', 'b, 1, <1%']);
       handle.dispose();
     });
 
@@ -549,7 +549,7 @@ void main() {
       );
 
       final box = tester.getRect(find.byType(StratumPieChart));
-      final first = chartReadingRect(tester, 'a, 25%');
+      final first = chartReadingRect(tester, 'a, 25, 25%');
       expect(first.left, closeTo(box.center.dx, 1));
       expect(first.top, closeTo(box.center.dy, 1));
       expect(first.right, closeTo(box.center.dx + 50, 1));
@@ -589,9 +589,9 @@ void main() {
         matchesSemantics(isImage: true, label: 'Pie chart'),
       );
       expect(chartReadingPoints(tester), [
-        'Direct, 28%',
-        'Organic, 22%',
-        'Referral, 50%',
+        'Direct, 28, 28%',
+        'Organic, 22, 22%',
+        'Referral, 50, 50%',
       ]);
       handle.dispose();
     });
@@ -636,9 +636,9 @@ void main() {
         expect(find.text(name), findsOneWidget);
       }
       expect(chartReadingPoints(tester), [
-        'Direct, 28%',
-        'Organic, 22%',
-        'Referral, 50%',
+        'Direct, 28, 28%',
+        'Organic, 22, 22%',
+        'Referral, 50, 50%',
       ]);
       handle.dispose();
     });
@@ -669,16 +669,16 @@ void main() {
         ),
       );
 
-      final root = find
-          .descendant(
-            of: find.byType(StratumPieChart),
-            matching: find.byType(DecoratedBox),
+      final decorations = tester
+          .widgetList<DecoratedBox>(
+            find.descendant(
+              of: find.byType(StratumPieChart),
+              matching: find.byType(DecoratedBox),
+            ),
           )
-          .first;
-      expect(
-        (tester.widget<DecoratedBox>(root).decoration as StyleDecoration).color,
-        custom,
-      );
+          .map((box) => box.decoration)
+          .whereType<StyleDecoration>();
+      expect(decorations.first.color, custom);
       expect(
         tester.getSize(find.byType(StratumPieChart)),
         const Size(250, 250),

@@ -7,8 +7,9 @@ part 'generated/stratum_pie_slice.freezed.dart';
 
 /// One slice of a pie chart.
 ///
-/// The [label] is not drawn; it leads the slice's semantics. The slice takes
-/// the share [value] holds of the sum of every slice, and draws in [color].
+/// The [label] names the slice in the chart's card and to a screen reader; the
+/// ring does not draw it. The slice takes the share [value] holds of the sum of
+/// every slice, and draws in [color].
 @valueModel
 class StratumPieSlice with _$StratumPieSlice {
   const new({
