@@ -106,8 +106,9 @@ class _RenderSizedForParent extends RenderProxyBox {
     markNeedsLayout();
   }
 
-  /// With measured heights the child gets its size tight, which makes it a relayout
-  /// boundary: what changes inside it lays out nothing around the player.
+  /// With measured heights the child gets its size tight, which makes it a
+  /// relayout boundary: what changes inside it lays out nothing around the
+  /// player.
   @override
   void performLayout() {
     final heights = _heights;
