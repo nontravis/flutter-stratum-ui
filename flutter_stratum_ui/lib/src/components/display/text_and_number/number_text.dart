@@ -16,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_sk
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/overflow_tooltip.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:meta/meta.dart';
 
 const String _emptyTextMessage =
     'A text given to StratumNumberText must not be empty; pass null to leave '
@@ -316,6 +317,9 @@ class StratumNumberText extends StratumStatelessWidget {
   final WidgetStyle? customStyle;
 
   final bool _isRange;
+
+  @internal
+  bool get isRange => _isRange;
 
   @override
   Widget build(BuildContext context) {

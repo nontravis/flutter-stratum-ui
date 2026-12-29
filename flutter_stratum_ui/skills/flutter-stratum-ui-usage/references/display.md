@@ -1217,8 +1217,9 @@ the description states the problem.
 
 **When to use and not:** Plot values over a period as lines (`StratumLineChart`), as bars (`StratumBarChart`), or as the
 parts of one whole (`StratumPieChart`, or `StratumShareBar` where a pie has no room); `StratumChartBarItem` is a single share from 0 to 100 percent,
-`StratumChartLegend` names a series, `StratumChartArrowDiff` shows a change, and `StratumSparkline` shows which way a
-number has moved, beside the number or in a table row. Not a table of exact figures.
+`StratumChartLegend` names a series, `StratumChartArrowDiff` shows a change, `StratumSparkline` shows which way a
+number has moved, beside the number or in a table row, and `StratumTrendText` says how far it moved and since when, under
+a main number. Not a table of exact figures.
 
 **Short example:**
 `StratumLineChart(series: [StratumLineSeries(points: [StratumLinePoint(date: DateTime(2026, 3, 1), value: 4),
@@ -1330,6 +1331,19 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   which way it goes), `size` (`WidgetSize.medium`, 32 by 12 px, or `small`, 24 by 9 px), `customWidth` (the length; the
   stroke stays 1.5 px), and `semanticsLabel` (without it a screen reader skips the line). Right-to-left text runs it
   from the right. It has no axis, label, card, or motion.
+- **`StratumTrendText`** — a mark, a signed number, and a note on one line: `StratumTrendText(number:
+  StratumNumberText(8, suffix: '%', decimals: 0), values: costs, trendColor: StratumTrendColor.negative, note: 'vs last
+  month')`. `number` is a `StratumNumberText`, a value or a `.formatted` one with its `sign`; the trend reads its
+  value, unit, words, `isCompact`, `isApproximate`, `isHidden`, and `loading`, and sets the size, color, mono font, sign,
+  and arrow itself. A range asserts. `mark` is a `StratumTrendMark`: `line` (the default) through `values`, and nothing
+  when there are none; `arrow`, which follows the number's sign; or `none`. `trendColor` colors the mark and the number
+  together by whether the move is good; a number that shows as zero is neutral, with no sign and no arrow, and a
+  `.formatted` number with no `sign` asserts in the positive and negative colors. `fontSize` is `FontSize.s14` (the
+  default), `s12`, or `s10`; any other asserts. `style` is a `StratumTrendTextStyle`: `ghost` (the default) is text for
+  lists and tables, `subtle` a tinted badge for a card, and `filled` a solid badge for the one change that must stand
+  out; an arrow sits in the badge and a line stays outside. The `note` goes to the next line when there is no room, and an
+  empty one asserts. For a missing earlier period give a null value, never 0: it shows `--` and the note. `loading`
+  shows one skeleton bar. A compact number opens no tooltip here.
 - **`StratumShareBar.shares`** — 2 to 6 `StratumShare`s (`label`, `value`, `color`), drawn as one low bar from the
   start side in the order given: `StratumShareBar(shares: [StratumShare(label: 'Food', value: 4800, color:
   ColorEnum.blue), StratumShare(label: 'Rent', value: 12000, color: ColorEnum.violet)])`. Give amounts; the bar works
@@ -1357,14 +1371,16 @@ neighboring points share a node read as first and last date, low, high, and last
 after its value, and a shared node reads all of its points' words; points on one day read their time of day, and each
 series of two or more reads its own summary node. With no data it reads the no-data word, then today when marked. A pie reads its type word over one node per drawn slice, such as "Direct, 28%", and a slice under 1%
 reads "<1%"; with more than 32 drawn slices, neighboring slices share a node that reads each one in order. A share
-bar reads "Share bar" over one node per part with its name, value, and share, such as "Food, 4,800, 20%".
+bar reads "Share bar" over one node per part with its name, value, and share, such as "Food, 4,800, 20%". A trend text
+reads one phrase, such as "Up 10 percent, vs last month", with its mark silent; its `semanticsLabel` replaces the phrase,
+but not for a hidden or loading number.
 Color never carries the meaning alone: pair each series with a `StratumChartLegend` or a label beside the chart. The
 charts take no touch, hover, or focus, and hold still under reduced motion.
 
 **Related:** `StratumBarChart` for values side by side, `StratumLineChart` for change over time, `StratumPieChart` for
 parts of one whole, `StratumShareBar` for the same in a low bar, `StratumChartBarItem` for one share.
 
-**Catalog path:** Display / Chart & Graphs / Line chart, Bar chart, Pie chart, Chart legend, Chart arrow diff, Chart bar item, Sparkline
+**Catalog path:** Display / Chart & Graphs / Line chart, Bar chart, Pie chart, Chart legend, Chart arrow diff, Chart bar item, Sparkline, Trend text
 
 ## Avatar group
 

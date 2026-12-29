@@ -239,14 +239,16 @@ NumberTextPhrase numberTextOf({
 
   final unit = suffix ?? prefix ?? '';
   return NumberTextPhrase(
-    shown: _shownPieces(
-      from,
-      to,
-      isApproximate: isApproximate,
-      prefix: prefix,
-      suffix: suffix,
-      showSuffixSpace: showSuffixSpace,
-    ).join(),
+    shown: _joinInReadingOrder(
+      _shownPieces(
+        from,
+        to,
+        isApproximate: isApproximate,
+        prefix: prefix,
+        suffix: suffix,
+        showSuffixSpace: showSuffixSpace,
+      ),
+    ),
     read: [
       if (isApproximate) words.about,
       ...readEnd(from, fullFrom),
@@ -288,14 +290,21 @@ String? numberTextFullShownOf({
   if (!isCut) return null;
   NumberTextParts written(NumberTextParts shown, NumberTextParts full) =>
       shown.direction != 0 && full.direction == 0 ? shown : full;
-  final pieces = _shownPieces(
-    written(from, fullFrom),
-    to == null || fullTo == null ? null : written(to, fullTo),
-    isApproximate: isApproximate,
-    prefix: prefix,
-    suffix: suffix,
-    showSuffixSpace: showSuffixSpace,
+  return _joinInReadingOrder(
+    _shownPieces(
+      written(from, fullFrom),
+      to == null || fullTo == null ? null : written(to, fullTo),
+      isApproximate: isApproximate,
+      prefix: prefix,
+      suffix: suffix,
+      showSuffixSpace: showSuffixSpace,
+    ),
   );
+}
+
+/// Joins [pieces], marked when one holds right-to-left letters or digits, so
+/// they keep their order.
+String _joinInReadingOrder(List<String> pieces) {
   final text = pieces.join();
   return Bidi.hasAnyRtl(text) ? pieces.join(numberTextLeftToRightMark) : text;
 }

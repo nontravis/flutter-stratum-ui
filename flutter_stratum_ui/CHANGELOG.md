@@ -6,6 +6,10 @@
   `StratumShare`s, each with a `label`, a `value`, and a `color`, and is 8, 16, or 32 px high (`size`). A tiny part
   keeps 8 px while there is room, and a screen reader hears each part's true share. It takes `periodLabel` and
   `StratumShare.parts` but does not draw them yet; a debug build stops on a share with parts.
+- New `StratumTrendText`: how far a number moved, which way, and since when, on one line, such as a small line, "+10%",
+  and "vs last month". `number` takes a `StratumNumberText`, `mark` (`StratumTrendMark`) draws a line through `values`,
+  an arrow, or nothing, `trendColor` says whether the move is good, and `style` (`StratumTrendTextStyle`) puts the
+  number in a badge. A screen reader hears one phrase, such as "Up 10 percent, vs last month".
 - New `StratumSparkline`: a tiny line through real values, 32 by 12 px or 24 by 9 px (`size`), with `customWidth` for
   its length and `trendColor` to say whether the move is good. A screen reader skips it unless it has a
   `semanticsLabel`.

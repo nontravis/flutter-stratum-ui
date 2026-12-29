@@ -260,6 +260,7 @@ void main() {
         'Chart arrow diff',
         'Chart bar item',
         'Sparkline',
+        'Trend text',
       ],
     ),
     ('Rating', CatalogFolder.rating, ['Rating', 'Emoji rating']),

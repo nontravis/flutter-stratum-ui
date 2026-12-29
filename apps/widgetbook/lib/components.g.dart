@@ -104,6 +104,7 @@ import 'package:stratum_ui_widgetbook/display/status_dot.stories.dart' as _strat
 import 'package:stratum_ui_widgetbook/display/status_indicator.stories.dart' as _stratum_ui_widgetbook_display_status_indicator_stories;
 import 'package:stratum_ui_widgetbook/display/steps.stories.dart' as _stratum_ui_widgetbook_display_steps_stories;
 import 'package:stratum_ui_widgetbook/display/tag.stories.dart' as _stratum_ui_widgetbook_display_tag_stories;
+import 'package:stratum_ui_widgetbook/display/trend_text.stories.dart' as _stratum_ui_widgetbook_display_trend_text_stories;
 import 'package:stratum_ui_widgetbook/display/video.stories.dart' as _stratum_ui_widgetbook_display_video_stories;
 import 'package:stratum_ui_widgetbook/feedback/alert.stories.dart' as _stratum_ui_widgetbook_feedback_alert_stories;
 import 'package:stratum_ui_widgetbook/feedback/alert_modal.stories.dart' as _stratum_ui_widgetbook_feedback_alert_modal_stories;
@@ -281,6 +282,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_display_status_indicator_stories.StratumStatusIndicatorComponent,
   _stratum_ui_widgetbook_display_steps_stories.StratumStepsComponent,
   _stratum_ui_widgetbook_display_tag_stories.StratumTagComponent,
+  _stratum_ui_widgetbook_display_trend_text_stories.StratumTrendTextComponent,
   _stratum_ui_widgetbook_display_video_stories.StratumVideoComponent,
   _stratum_ui_widgetbook_feedback_alert_stories.StratumAlertComponent,
   _stratum_ui_widgetbook_feedback_alert_modal_stories.StratumAlertModalComponent,

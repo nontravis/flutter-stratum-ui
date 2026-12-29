@@ -427,6 +427,12 @@ void main() {
         '฿12,500.00',
         '12,500.00 ฿',
       ),
+      (
+        'right-to-left letters, marked to keep the parts in order',
+        () => _phrase(12, prefix: 'د.إ', unitLabel: 'dirham'),
+        'د.إ\u200E12\u200E.00',
+        '12.00 dirham',
+      ),
       ('missing, en', () => _phrase(null, prefix: '฿'), '--', 'No data'),
       (
         'missing, th',
