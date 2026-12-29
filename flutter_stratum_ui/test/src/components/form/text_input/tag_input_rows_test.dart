@@ -159,14 +159,20 @@ Widget _field({
   ),
 );
 
+/// The rect of every tag, in tree order, from one search of the tree: a
+/// `getRect(_tags.at(i))` per tag searches all of it again each time.
+List<Rect> _tagRects() => [
+  for (final box in _tags.evaluate().map(
+    (tag) => tag.renderObject! as RenderBox,
+  ))
+    MatrixUtils.transformRect(box.getTransformTo(null), Offset.zero & box.size),
+];
+
 /// The rows the tags and the input stand on, each as its top and bottom,
 /// top to bottom.
 List<({double top, double bottom})> _runs(WidgetTester tester) {
-  final rects = [
-    for (var i = 0; i < _tags.evaluate().length; i++)
-      tester.getRect(_tags.at(i)),
-    tester.getRect(_input),
-  ]..sort((a, b) => a.center.dy.compareTo(b.center.dy));
+  final rects = [..._tagRects(), tester.getRect(_input)]
+    ..sort((a, b) => a.center.dy.compareTo(b.center.dy));
   final runs = <({double top, double bottom})>[];
   for (final rect in rects) {
     final last = runs.isEmpty ? null : runs.last;
@@ -1024,10 +1030,9 @@ void main() {
 
       await scrollTo(tester, 10);
 
-      final cut = [
-        for (var i = 0; i < _tags.evaluate().length; i++)
-          tester.getRect(_tags.at(i)),
-      ].where((tag) => tag.top < rows.top && tag.bottom > rows.top);
+      final cut = _tagRects().where(
+        (tag) => tag.top < rows.top && tag.bottom > rows.top,
+      );
       expect(cut, isNotEmpty, reason: 'a tag runs under the box inner edge');
     });
 
@@ -1098,8 +1103,7 @@ void main() {
           strip.inflate(0.01),
           reason: 'the thumb stays in the strip at the end edge',
         );
-        for (var i = 0; i < _tags.evaluate().length; i++) {
-          final tag = tester.getRect(_tags.at(i));
+        for (final (i, tag) in _tagRects().indexed) {
           expect(tag.overlaps(strip), isFalse, reason: 'tag $i under the bar');
           expect(tag.overlaps(thumbRect), isFalse);
         }
@@ -1173,8 +1177,8 @@ void main() {
               closeTo(box.left + border, _tolerance),
             );
           }
-          for (var i = 0; i < _tags.evaluate().length; i++) {
-            expect(tester.getRect(_tags.at(i)).overlaps(thumbRect), isFalse);
+          for (final tag in _tagRects()) {
+            expect(tag.overlaps(thumbRect), isFalse);
           }
         });
       }
