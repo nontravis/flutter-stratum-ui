@@ -14,7 +14,8 @@ import 'package:meta/meta.dart';
 
 /// The picture of a video player on black: the clip once it has one, else the
 /// poster, each whole inside the box, and the caption slot over it. It knows
-/// nothing of the controls, and reads nothing to a screen reader.
+/// nothing of the controls, takes no press on the clip, and reads nothing to a
+/// screen reader.
 ///
 /// A clip that has loaded and not yet played keeps its poster.
 ///
@@ -172,7 +173,9 @@ class _ClipState extends State<_Clip> {
   Widget _buildClip(BuildContext context) {
     if (!widget.showsView) return const SizedBox.shrink();
     final size = widget.controller.pictureSize;
-    final view = widget.controller.buildView(context);
+    // A browser's video is an element of the page, whose view takes each press
+    // from what lies around it and gives it to nobody.
+    final view = IgnorePointer(child: widget.controller.buildView(context));
     if (size == null || size.isEmpty) return view;
     return Center(
       child: AspectRatio(aspectRatio: size.aspectRatio, child: view),
