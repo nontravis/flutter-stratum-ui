@@ -964,6 +964,39 @@ void main() {
       expect(read.places, [null]);
     });
 
+    testWidgets('stays when the whole page leaves at once, and is there when '
+        'the page returns', (tester) async {
+      final picked = _Heard();
+      final controller = _controller();
+      Widget host(List<int> days) => _app(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _line(
+              key: losing,
+              series: [_series(days)],
+              controller: controller,
+              onPicked: picked.call,
+            ),
+            _line(key: holding, controller: controller),
+          ],
+        ),
+      );
+      await tester.pumpWidget(host(_allDays));
+      await _tap(tester, 3, chart: find.byKey(losing));
+      await tester.pumpWidget(host([0, 1]));
+      await tester.pump();
+
+      await tester.pumpWidget(_app(const SizedBox.shrink()));
+      await tester.pump();
+      expect(controller.selected, _date(3));
+
+      await tester.pumpWidget(host([0, 1]));
+      await tester.pump();
+      expect(_pickedDay(tester, chart: find.byKey(holding)), _isDay(3));
+      expect(picked.places, [_date(3)]);
+    });
+
     testWidgets('and got back stays when the charts leave, as does one no '
         'data lost', (tester) async {
       final controller = _controller(selected: _date(3));

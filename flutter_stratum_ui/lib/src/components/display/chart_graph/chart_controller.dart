@@ -168,11 +168,17 @@ class StratumChartController extends ChangeNotifier {
     _hosts.remove(host);
     tellTieChange();
     if (_lostReading == null && _lostPick == null) return;
-    SchedulerBinding.instance.addPostFrameCallback((_) => _clearLost());
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      // A chart that left has no app to tell any more.
+      if (!_hosts.contains(_lostReading?.host)) _lostReading = null;
+      if (!_hosts.contains(_lostPick?.host)) _lostPick = null;
+      _clearLost();
+    });
   }
 
   /// Calls [clear] for [highlighted], which the data of [host] lost, once no
-  /// chart has it: now, or when the last one that has it leaves.
+  /// chart has it: now, or when the last one that has it leaves, but never once
+  /// [host] has left too.
   @internal
   void loseReading(ChartControllerHost host, VoidCallback clear) {
     _lostReading = _LostItem(host, clear);
