@@ -27,14 +27,7 @@ from stratum_e2e.android.talkback import TalkBackLog, a11y_focused
 from stratum_e2e.android.uhid_keyboard import KEY_RIGHT, KEY_TAB, MOD_LALT, UhidKeyboard
 from stratum_e2e.fixtures import open_fixture_and_wait
 from stratum_e2e.ios import tree as ios_tree
-from stratum_e2e.locate import (
-    NODE_NOT_FOUND,
-    WEB_READ_TIMEOUT_MS,
-    by_id,
-    by_label,
-    is_displayed,
-    label_of,
-)
+from stratum_e2e.locate import NODE_NOT_FOUND, by_id, by_label, is_displayed, label_of
 from stratum_e2e.waits import wait_until
 from stratum_e2e.web.session import SLIDER_INPUT, settle_frames, slider_value_text
 
@@ -50,13 +43,6 @@ ALL_DAYS = "Mar 1, 2026 to Mar 10, 2026"
 # What the `Read:` line shows for a day, which opens the node's value.
 FIRST_DAY = "Mar 1, 2026, 4"
 SECOND_DAY = "Mar 2, 2026, 6"
-DAY_ENTRY = "Mar 2"
-LINE_ENTRY = "Revenue"
-PICKED_ID = "display.chart_read.picked"
-PICKED_PREFIX = "Picked:"
-# How Flutter's web engine words `selected` on a button: ARIA allows `aria-selected` on a tab or a row,
-# not on a button.
-SELECTED_BUTTON_ATTRIBUTE = "aria-current"
 ANDROID_SLIDER_CLASS = "android.widget.SeekBar"
 IOS_ADJUSTABLE_TRAIT = "Adjustable"
 WAIT_TIMEOUT_S = 10
@@ -279,48 +265,3 @@ def test_talkback_steps_the_chart_by_its_adjust_gesture_and_speaks_the_day(
             f"TalkBack to speak {day!r}",
             timeout_s=WAIT_TIMEOUT_S,
         )
-
-
-def _wait_for_pick(page: Any, platform: str, picked: str, *, is_selected: bool) -> None:
-    def shows() -> bool:
-        line = label_of(by_id(page, platform, PICKED_ID), platform)
-        entry = by_label(page, platform, DAY_ENTRY, exact=True)
-        return line == f"{PICKED_PREFIX} {picked}" and entry.get_attribute(
-            SELECTED_BUTTON_ATTRIBUTE, timeout=WEB_READ_TIMEOUT_MS
-        ) == str(is_selected).lower()
-
-    wait_until(
-        shows,
-        f"the picked line to read {picked!r} and {SELECTED_BUTTON_ATTRIBUTE} of {DAY_ENTRY!r} to be {is_selected}",
-        timeout_s=WAIT_TIMEOUT_S,
-        catch=NODE_NOT_FOUND,
-    )
-
-
-def _click_day_entry(page: Any, platform: str) -> None:
-    """Click the entry with the browser's mouse, which goes through whatever lies over it.
-
-    Flutter lays an empty node over the whole page while the chart's card is open. The click reaches the
-    entry through it, but a Locator's own `click` refuses to press what another node covers.
-    """
-    box = by_label(page, platform, DAY_ENTRY, exact=True).bounding_box(timeout=WEB_READ_TIMEOUT_MS)
-    assert box is not None, f"{DAY_ENTRY!r} is not on the page"
-    page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-
-
-@pytest.mark.web
-@pytest.mark.level1
-def test_an_entry_is_a_button_that_says_pressed_or_selected_as_the_browser_words_it_and_pressing_it_picks_the_day(
-    driver: Any, platform: str, app_id: str
-) -> None:
-    page = driver
-    _open(page, platform, app_id)
-    _wait_for_pick(page, platform, NOTHING_READ, is_selected=False)
-
-    _click_day_entry(page, platform)
-    _wait_for_pick(page, platform, SECOND_DAY, is_selected=True)
-    line_entry = by_label(page, platform, LINE_ENTRY, exact=True)
-    assert line_entry.get_attribute(SELECTED_BUTTON_ATTRIBUTE) == "false"
-
-    _click_day_entry(page, platform)
-    _wait_for_pick(page, platform, NOTHING_READ, is_selected=False)

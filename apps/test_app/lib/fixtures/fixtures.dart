@@ -21,6 +21,7 @@ import 'control/toggle.dart';
 import 'disclosure/accordion.dart';
 import 'display/address_text.dart';
 import 'display/avatar.dart';
+import 'display/chart_pick.dart';
 import 'display/chart_read.dart';
 import 'display/media_preview.dart';
 import 'display/media_viewer.dart';
@@ -136,6 +137,9 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
     builder: (context) => const AddressTextFixture(),
   ),
   'display/avatar': FixtureEntry(builder: (context) => const AvatarFixture()),
+  'display/chart_pick': FixtureEntry(
+    builder: (context) => const ChartPickFixture(),
+  ),
   'display/chart_read': FixtureEntry(
     builder: (context) => const ChartReadFixture(),
   ),

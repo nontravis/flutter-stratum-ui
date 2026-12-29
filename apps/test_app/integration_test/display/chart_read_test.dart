@@ -2,8 +2,8 @@
 // under a real `MaterialApp`, whose root shortcuts own Tab and the arrow keys,
 // the keys reach the chart; that a finger dragged sideways reads it while the
 // swipe page and the list around it stay, and one dragged up scrolls the list;
-// that the engine accepts the adjustable node; that the platform answers the
-// haptic call; and that Enter picks for the chart and its tied entry. What a screen reader then says is out of reach of Dart, so
+// that the engine accepts the adjustable node; and that the platform answers
+// the haptic call. What a screen reader then says is out of reach of Dart, so
 // the e2e leg owns that.
 //
 //   flutter test integration_test/display/chart_read_test.dart -d <device>
@@ -154,38 +154,4 @@ void main() {
       SystemChannels.platform.codec.decodeEnvelope(answer);
     }
   });
-
-  testWidgets('under a real app Enter picks, and the entry shows it', (
-    tester,
-  ) async {
-    await _open(tester);
-    expect(_entryBorder(chartReadFixtureDayEntry), findsNothing);
-
-    await tester.sendPhysicalKeyEvent(LogicalKeyboardKey.tab);
-    for (var day = 0; day <= chartReadFixtureEntryDay; day++) {
-      await tester.sendPhysicalKeyEvent(LogicalKeyboardKey.arrowRight);
-    }
-    await tester.sendPhysicalKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
-    expect(
-      find.text(
-        '$chartReadFixturePickedPrefix '
-        '${chartReadFixtureWords(chartReadFixtureEntryDay)}',
-      ),
-      findsOneWidget,
-    );
-    expect(_entryBorder(chartReadFixtureDayEntry), findsOneWidget);
-    expect(_entryBorder(chartReadFixtureLine), findsNothing);
-  });
 }
-
-/// The border that only the legend entry of the picked item draws.
-Finder _entryBorder(String label) => find.descendant(
-  of: find.widgetWithText(StratumChartLegend, label),
-  matching: find.byWidgetPredicate(
-    (widget) => switch (widget) {
-      DecoratedBox(decoration: BoxDecoration(border: _?)) => true,
-      _ => false,
-    },
-  ),
-);
