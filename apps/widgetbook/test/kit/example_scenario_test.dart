@@ -288,14 +288,12 @@ void main() {
     expect(find.text('B - two'), findsOneWidget);
   });
 
-  testWidgets('a scene on the shared page takes the stage width, keeps its own '
-      'height, and one that expands stops at the stage height', (tester) async {
+  testWidgets('a scene on the shared page takes the stage width and keeps its '
+      'own height, past the stage height too, so only the page '
+      'scrolls', (tester) async {
     await _openRealUses(tester, [
-      _use('A - own height', scene: (_) => _box('own')),
-      _use(
-        'B - expands',
-        scene: (_) => const SizedBox.expand(key: Key('full')),
-      ),
+      _use('A - short', scene: (_) => _box('short')),
+      _use('B - tall', scene: (_) => _box('tall', height: 2000)),
     ]);
 
     final scenes = find.byKey(exampleSceneKey);
@@ -308,7 +306,7 @@ void main() {
           .first,
     );
     expect(tester.getSize(scenes.first), Size(stage.width, 40));
-    expect(tester.getSize(scenes.last), stage);
+    expect(tester.getSize(scenes.last), Size(stage.width, 2000));
     expect(tester.takeException(), isNull);
   });
 

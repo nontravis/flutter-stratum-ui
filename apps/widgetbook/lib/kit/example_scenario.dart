@@ -37,8 +37,8 @@ class ExampleScenario<TWidget extends Widget, TArgs extends StoryArgs<TWidget>>
   }) : super(name: name.replaceFirst(': ', ' - '));
 
   /// Whether [exampleScenarios] keeps this example a scenario of its own: it
-  /// opens a route or an overlay over the stage, or fills the stage with a
-  /// page, a scroll, or a drag of its own.
+  /// opens a route or an overlay over the stage, takes focus as it opens, or
+  /// fills the stage with a page, a scroll, or a drag of its own.
   final bool needsWholeStage;
 }
 
@@ -66,8 +66,9 @@ List<ExampleScenario<TWidget, TArgs>> exampleScenarios<
   ];
 }
 
-/// The scenario that draws [examples] in one column that scrolls, each with its
-/// name under it; [exampleScenarios] makes it.
+/// The scenario that draws [examples] in one column that scrolls, each at the
+/// stage's width and its own height, with its name under it;
+/// [exampleScenarios] makes it.
 class RealUsesScenario<TWidget extends Widget, TArgs extends StoryArgs<TWidget>>
     extends ExampleScenario<TWidget, TArgs> {
   RealUsesScenario({required this.examples})
@@ -111,11 +112,7 @@ class _RealUses extends StatelessWidget {
           (
             caption: example.name,
             build: (_) => ConstrainedBox(
-              constraints: BoxConstraints(
-                minWidth: stage.maxWidth,
-                maxWidth: stage.maxWidth,
-                maxHeight: stage.maxHeight,
-              ),
+              constraints: BoxConstraints.tightFor(width: stage.maxWidth),
               child: example._drawExample(),
             ),
           ),
