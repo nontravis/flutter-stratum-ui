@@ -13,7 +13,6 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_card
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_marks.dart';
-import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_read_layer.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/donut_plot.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/pie_chart.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
@@ -510,20 +509,48 @@ void main() {
 
     testWidgets('mouse cursor: a chart that can be picked shows the clickable '
         'cursor, one that only reads the arrow', (tester) async {
-      MouseCursor cursor() => tester
-          .widget<MouseRegion>(
-            find
-                .descendant(
-                  of: find.byType(ChartReadLayer),
-                  matching: find.byType(MouseRegion),
-                )
-                .first,
-          )
-          .cursor;
+      MouseCursor? cursor() =>
+          RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
       await tester.pumpWidget(_app(_pie(onPicked: (_) {})));
-      expect(cursor(), WidgetStateMouseCursor.adaptiveClickable);
+      final mouse = await _mouse(tester);
+      await _rest(tester, mouse, _over(tester, 1));
+      expect(
+        cursor(),
+        WidgetStateMouseCursor.adaptiveClickable.resolve(const {}),
+      );
       await tester.pumpWidget(_app(_pie()));
+      await _rest(tester, mouse, _over(tester, 2));
       expect(cursor(), SystemMouseCursors.basic);
+    });
+
+    testWidgets('target size: a slice thinner than the target is reached by '
+        'the keys and by the adjustable node', (tester) async {
+      const sliver = StratumChartPlace.slice(1);
+      final heard = _Heard();
+      await tester.pumpWidget(
+        _app(
+          _pie(
+            slices: const [
+              StratumPieSlice(label: 'Most', value: 99, color: ColorEnum.blue),
+              StratumPieSlice(label: 'Sliver', value: 1, color: ColorEnum.red),
+            ],
+            side: 250,
+            onHeard: heard.call,
+          ),
+        ),
+      );
+      final (path, _) = _drawn(tester).last;
+      expect(path.getBounds().shortestSide, lessThan(24));
+
+      await _press(tester, .tab);
+      await _press(tester, .end);
+      await _press(tester, .escape);
+      expect(heard.places, [sliver, null]);
+
+      await _act(tester, chartReaderNode(tester)!, .increase);
+      await _act(tester, chartReaderNode(tester)!, .increase);
+      expect(heard.places.last, sliver);
+      expect(chartReaderNode(tester)!.value, 'Sliver, 1, 1%');
     });
   });
 

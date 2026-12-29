@@ -13,7 +13,6 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_card
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/share_bar.dart';
-import 'package:flutter_stratum_ui/src/components/display/chart_graph/share_bar_plot.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -277,7 +276,6 @@ void main() {
         controller
           ..highlighted = _rent
           ..selected = _food;
-        await tester.pump();
         await tester.pump();
         expect(_alphas(tester), _isLit(0));
         expect(_reaches(tester)[1], (2.0, 2.0));
@@ -834,19 +832,29 @@ void main() {
 
   testWidgets('mouse cursor: a bar that can be picked shows the clickable '
       'cursor, one that only reads the arrow', (tester) async {
-    MouseCursor cursor() => tester
-        .widgetList<MouseRegion>(
-          find.ancestor(
-            of: find.byType(ShareBarPlot),
-            matching: find.byType(MouseRegion),
-          ),
-        )
-        .first
-        .cursor;
+    MouseCursor? cursor() =>
+        RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
     await tester.pumpWidget(_app(_bar(onPicked: (_) {})));
-    expect(cursor(), WidgetStateMouseCursor.adaptiveClickable);
+    final mouse = await _mouse(tester);
+    await _rest(tester, mouse, _over(tester, 1));
+    expect(
+      cursor(),
+      WidgetStateMouseCursor.adaptiveClickable.resolve(const {}),
+    );
     await tester.pumpWidget(_app(_bar()));
+    await _rest(tester, mouse, _over(tester, 2));
     expect(cursor(), SystemMouseCursors.basic);
+  });
+
+  testWidgets('contrast and labels: every part that can be picked has a '
+      'label', (tester) async {
+    await tester.pumpWidget(_app(_bar(onPicked: (_) {})));
+    for (final label in chartReadingPoints(tester)) {
+      final node = tester.getSemantics(find.bySemanticsLabel(label));
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    }
+    expect(chartReadingPoints(tester), hasLength(_shares.length));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
   });
 
   testWidgets('color-only meaning: under high contrast a selected part is '
