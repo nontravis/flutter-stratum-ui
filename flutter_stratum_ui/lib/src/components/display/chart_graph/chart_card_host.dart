@@ -316,17 +316,22 @@ class _ChartCardHostState extends State<ChartCardHost> {
   @override
   Widget build(BuildContext context) {
     _revision++;
+    final namesItem = widget.namesItem;
+    if (namesItem == null) _askWhoNames(context);
     return OverlayPortal.overlayChildLayoutBuilder(
       controller: _portal,
       overlayChildBuilder: _buildOverlay,
-      child: ListenableBuilder(
-        listenable: widget.reader,
-        builder: (context, child) {
-          _askWhoNames(context);
-          return child!;
-        },
-        child: widget.child,
-      ),
+      // A build per item lays out and paints the whole frame around the plot.
+      child: namesItem == null
+          ? widget.child
+          : ListenableBuilder(
+              listenable: widget.reader,
+              builder: (context, child) {
+                _askWhoNames(context);
+                return child!;
+              },
+              child: widget.child,
+            ),
     );
   }
 }

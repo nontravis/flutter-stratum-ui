@@ -125,7 +125,8 @@
   their item's value.
 - `StratumChartBarItem` takes `customWidth`, from 12 to 40 px; a debug build stops outside that range.
 - `StratumChartLegend` takes `size`: `WidgetSize.medium` draws a 12 px dot and 14 px text. Without it the entry
-  looks as before. It also takes `customWidth` and `customHeight`.
+  looks as before. It also takes `customWidth`, and `customHeight` as its least height: the entry grows past it with its
+  text. `StratumChartLegendMetrics` holds the lengths of the two steps.
 - `StratumChartLegend` takes `controller` and `place`, which tie the entry to the `StratumLineChart` or
   `StratumBarChart` on that controller. A mouse on the entry or on its item lights both, and the other tied entries fade
   to 40%. With `StratumChartPlace.series(index)` the entry lights a whole line and fades the others. When the chart has

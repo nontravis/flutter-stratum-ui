@@ -4,7 +4,6 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_part.dart';
@@ -14,7 +13,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_lin
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_slice.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_share.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_card.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
@@ -33,6 +31,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/focus_ring_probe.dart';
 import 'chart_mark_probe.dart';
 import 'chart_painted_text.dart';
 import 'share_bar_probe.dart';
@@ -954,16 +953,7 @@ void main() {
       );
       List<String> ringed() => [
         for (final label in _threeEntries)
-          if (tester
-                  .widget<StratumFocusBorder>(
-                    find.descendant(
-                      of: _legend(label),
-                      matching: find.byType(StratumFocusBorder),
-                    ),
-                  )
-                  .state ==
-              FullWidgetState.focused)
-            label,
+          if (focusRingAlpha(tester, _legend(label)) > 0) label,
       ];
       await _press(tester, .tab);
       expect(ringed(), isEmpty);
