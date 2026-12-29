@@ -1010,4 +1010,18 @@ void main() {
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );
+
+  testWidgets('a held F opens full screen once', (tester) async {
+    await _pump(tester, video(_playing()));
+    await _tabTo(tester, button('Pause'));
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyF);
+    await tester.pumpAndSettle();
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.keyF);
+    await tester.pumpAndSettle();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyF);
+    await tester.pumpAndSettle();
+
+    expect(exitButton, findsOneWidget);
+  });
 }

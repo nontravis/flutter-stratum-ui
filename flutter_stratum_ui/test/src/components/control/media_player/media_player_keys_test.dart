@@ -293,4 +293,25 @@ void main() {
 
     expect(controller.value.position, _seconds(46));
   });
+
+  testWidgets('a held Space, K, or M acts once', (tester) async {
+    final controller = await _focused(tester);
+    // Off the play button, whose own Space is its press.
+    await _key(tester, LogicalKeyboardKey.tab);
+
+    for (final key in [
+      LogicalKeyboardKey.space,
+      LogicalKeyboardKey.keyK,
+      LogicalKeyboardKey.keyM,
+    ]) {
+      controller.commands.clear();
+      await tester.sendKeyDownEvent(key);
+      await tester.sendKeyRepeatEvent(key);
+      await tester.sendKeyRepeatEvent(key);
+      await tester.sendKeyUpEvent(key);
+      await tester.pumpAndSettle();
+
+      expect(controller.commands, hasLength(1), reason: key.keyLabel);
+    }
+  });
 }
