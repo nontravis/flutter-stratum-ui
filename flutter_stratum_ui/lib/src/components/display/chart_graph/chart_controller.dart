@@ -36,6 +36,8 @@ class StratumChartController extends ChangeNotifier {
 
   StratumChartPlace? _highlighted;
   StratumChartPlace? _selected;
+
+  /// Whether a chart's own input set [highlighted], not the app.
   bool _isReadByChart = false;
   bool _isReadByPointer = false;
   bool _isDisposed = false;
@@ -75,10 +77,6 @@ class StratumChartController extends ChangeNotifier {
   /// screen reader is told.
   @internal
   bool get isReadByPointer => _isReadByPointer;
-
-  /// Whether a chart's own input set [highlighted], not the app.
-  @internal
-  bool get isReadByChart => _isReadByChart;
 
   /// Sets [highlighted] for one chart's own input.
   @internal
@@ -155,11 +153,14 @@ class StratumChartController extends ChangeNotifier {
   bool isTakenFrom(VoidCallback onReadingEnded) =>
       _onReadingEnded != null && _onReadingEnded != onReadingEnded;
 
-  /// Clears [highlighted], and tells the chart that read it.
+  /// Clears [highlighted], and tells the chart that read it. [orElse] is called
+  /// when no chart did, as the app set the item.
   @internal
-  void endReading() {
+  void endReading({required VoidCallback orElse}) {
+    final wasReadByChart = _isReadByChart;
     highlighted = null;
     _onReadingEnded?.call();
+    if (!wasReadByChart) orElse();
   }
 
   /// Forgets the chart that gave [onReadingEnded] and [onPickCleared], when it

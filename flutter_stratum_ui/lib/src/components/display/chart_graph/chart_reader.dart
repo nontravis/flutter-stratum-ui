@@ -242,7 +242,10 @@ class ChartReader extends ChangeNotifier
     } else if (place != null && isGone) {
       _afterFrame(() {
         if (before.highlighted != place) return;
-        before.loseReading(this, () => _clearLost(before, isTold: wasReadable));
+        before.loseReading(
+          this,
+          () => _endReading(before, isTold: wasReadable),
+        );
       });
     }
     if (leftPick != null) _endLeftPick(leftPick, next);
@@ -266,9 +269,25 @@ class ChartReader extends ChangeNotifier
   }
 
   @override
-  void readPlace(StratumChartPlace? place) => runOutsideBuild(() {
-    if (!_isDisposed) _readPlace(place, ChartReadSource.legend);
-  });
+  void readPlace(StratumChartPlace? place) {
+    if (place == null) return _endLegendReading();
+    runOutsideBuild(() {
+      if (!_isDisposed) _readPlace(place, ChartReadSource.legend);
+    });
+  }
+
+  /// Clears what a legend entry reads now, and nothing one has begun to read by
+  /// the end of the frame, as when the app swaps the controller.
+  void _endLegendReading() {
+    final controller = _controller;
+    final shown = controller.highlighted;
+    if (shown == null || !isOwnReading || _source != ChartReadSource.legend) {
+      return;
+    }
+    runOutsideBuild(() {
+      if (!_isDisposed) _clear(controller, shown, isTold: true);
+    });
+  }
 
   @override
   void pickPlace(StratumChartPlace place) {
@@ -394,7 +413,7 @@ class ChartReader extends ChangeNotifier
     }
     final StratumChartController(:highlighted, :selected) = _controller;
     if (highlighted != null && _shows(highlighted)) {
-      _controller.endReading();
+      _endReading(_controller, isTold: true);
       return true;
     }
     if (selected != null && _shows(selected)) {
@@ -440,32 +459,36 @@ class ChartReader extends ChangeNotifier
     _onHighlightChanged?.call(_hitOf(map, place));
   }
 
-  /// Clears the item read from [controller], which this chart's data lost.
+  /// Clears the item read from [controller], whatever set it.
   ///
   /// The app that heard of it hears null; this chart's own for an item no chart
   /// read.
-  void _clearLost(StratumChartController controller, {required bool isTold}) {
-    final isUntold = !controller.isReadByChart && !_hasToldItem;
-    controller.endReading();
-    if (isTold && isUntold) _tellNull();
+  void _endReading(StratumChartController controller, {required bool isTold}) {
+    final hadToldItem = _hasToldItem;
+    controller.endReading(
+      orElse: () {
+        if (isTold && !hadToldItem) _tellNull();
+      },
+    );
   }
 
   /// Clears [place], which this chart read, from [controller], unless something
   /// else took it over.
+  ///
+  /// The app hears null only while this chart reads nothing: a legend entry may
+  /// have begun to read through it on the controller it went over to.
   void _clear(
     StratumChartController controller,
     StratumChartPlace place, {
     required bool isTold,
   }) {
     if (controller.highlighted != place) return;
-    if (controller.isDisposed) {
-      if (isTold && _hasToldItem) _tellNull();
-    } else if (!controller.isTakenFrom(_handleReadingEnded)) {
+    if (controller.isDisposed || controller.isTakenFrom(_handleReadingEnded)) {
+      if (!_hasToldItem) return;
+    } else {
       controller.highlighted = null;
-      if (isTold) _tellNull();
-    } else if (isTold && _hasToldItem) {
-      _tellNull();
     }
+    if (isTold && !isOwnReading) _tellNull();
   }
 
   /// Clears [place] from [controller], unless another one is selected by now.

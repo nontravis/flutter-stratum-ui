@@ -547,6 +547,38 @@ void main() {
     expect(keys, [LogicalKeyboardKey.escape]);
   });
 
+  testWidgets('Escape clears an item the app set as read, and the app hears '
+      'null once, also when it heard an item before', (tester) async {
+    final heard = _Heard();
+    final controller = _controller();
+    await tester.pumpWidget(
+      _app(_line(controller: controller, onHeard: heard.call)),
+    );
+    await _tab(tester);
+    controller.highlighted = _date(2);
+    await tester.pump();
+    await _press(tester, .escape);
+    expect(controller.highlighted, isNull);
+    expect(heard.places, [null]);
+
+    // The app takes over an item the keys read.
+    heard.places.clear();
+    await _press(tester, .home);
+    controller.highlighted = _date(2);
+    await tester.pump();
+    await _press(tester, .escape);
+    expect(heard.places, [_date(0), null]);
+
+    // The app sets an item after the keys' own one was cleared.
+    heard.places.clear();
+    await _press(tester, .home);
+    await _press(tester, .escape);
+    controller.highlighted = _date(2);
+    await tester.pump();
+    await _press(tester, .escape);
+    expect(heard.places, [_date(0), null, null]);
+  });
+
   testWidgets('Escape on one chart clears the item a mouse reads on the other, '
       'whose app hears null, with no card on either', (tester) async {
     const second = Key('second');

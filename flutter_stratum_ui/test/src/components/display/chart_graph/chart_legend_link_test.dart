@@ -419,6 +419,41 @@ void main() {
       expect(heard.places, [_bar(1), null, _bar(1), null]);
     });
 
+    // The first entry tells of the new controller before the second one ends
+    // its reading on the old one.
+    for (final (index, isDisposed) in const [
+      (0, false),
+      (0, true),
+      (1, false),
+      (1, true),
+    ]) {
+      testWidgets('goes on reading as entry $index when it and the chart below '
+          'it get another controller in place of a '
+          '${isDisposed ? 'disposed' : 'live'} one', (tester) async {
+        final heard = _Heard();
+        final before = StratumChartController();
+        if (!isDisposed) addTearDown(before.dispose);
+        final after = _controller();
+        Widget host(StratumChartController controller) => _app([
+          ..._barEntries(controller),
+          _bars(controller: controller, onHeard: heard.call),
+        ]);
+        await tester.pumpWidget(host(before));
+        final mouse = await _mouse(tester);
+        await _hover(tester, mouse, 'e$index');
+        if (isDisposed) before.dispose();
+        await tester.pumpWidget(host(after));
+        await tester.pumpAndSettle();
+        expect(after.highlighted, _bar(index));
+        expect(heard.places.last, _bar(index));
+        final heardBefore = heard.places;
+
+        await _rest(tester, mouse, Offset.zero);
+        expect(after.highlighted, isNull);
+        expect(heard.places, [...heardBefore, null]);
+      });
+    }
+
     testWidgets('reads through the other chart once the first one has left', (
       tester,
     ) async {
