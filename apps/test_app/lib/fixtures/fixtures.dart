@@ -18,9 +18,15 @@ import 'common/web_view.dart';
 import 'control/chat_message_input.dart';
 import 'control/comment.dart';
 import 'control/media_player.dart';
+import 'control/slider.dart';
 import 'control/toggle.dart';
 import 'disclosure/accordion.dart';
+import 'display/address_text.dart';
 import 'display/avatar.dart';
+import 'display/chart_parts.dart';
+import 'display/chart_pick.dart';
+import 'display/chart_pie_pick.dart';
+import 'display/chart_read.dart';
 import 'display/media_preview.dart';
 import 'display/media_viewer.dart';
 import 'display/shortcut.dart';
@@ -133,11 +139,27 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
   'control/media_player_feed': FixtureEntry(
     builder: (context) => const MediaPlayerFeedFixture(),
   ),
+  'control/slider': FixtureEntry(builder: (context) => const SliderFixture()),
   'control/toggle': FixtureEntry(builder: (context) => const ToggleFixture()),
   'disclosure/accordion': FixtureEntry(
     builder: (context) => const AccordionFixture(),
   ),
+  'display/address_text': FixtureEntry(
+    builder: (context) => const AddressTextFixture(),
+  ),
   'display/avatar': FixtureEntry(builder: (context) => const AvatarFixture()),
+  'display/chart_parts': FixtureEntry(
+    builder: (context) => const ChartPartsFixture(),
+  ),
+  'display/chart_pick': FixtureEntry(
+    builder: (context) => const ChartPickFixture(),
+  ),
+  'display/chart_pie_pick': FixtureEntry(
+    builder: (context) => const ChartPiePickFixture(),
+  ),
+  'display/chart_read': FixtureEntry(
+    builder: (context) => const ChartReadFixture(),
+  ),
   'display/media_preview': FixtureEntry(
     builder: (context) => const MediaPreviewFixture(),
   ),

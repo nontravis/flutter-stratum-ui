@@ -32,6 +32,9 @@ The bar grows from the bottom to [percent] of the item's height, in
 the selected look, and [loading] draws the bar as a shimmer at its percent.
 Figma's hovered look is not drawn, since a chart takes no hover.
 
+The item is 12 px wide, or [customWidth] from 12 to 40 px; a parent's tight
+width wins over both.
+
 ## Use when
 
 - Showing one share from 0 to 100 percent as a bar beside other bars of
@@ -81,6 +84,7 @@ class ChartBarItemKnobsArgs extends StoryArgs<StratumChartBarItem> {
     Arg<bool>? showBackground,
     Arg<bool>? selected,
     Arg<ColorEnum>? color,
+    required Arg<Preset<double>> customWidth,
     Arg<bool>? loading,
     required Arg<Preset<WidgetStyle>> customStyle,
   }) : this.percentArg = $initArg('percent', percent, IntArg(40))!,
@@ -95,6 +99,7 @@ class ChartBarItemKnobsArgs extends StoryArgs<StratumChartBarItem> {
          color,
          EnumArg<ColorEnum>(ColorEnum.brand, values: ColorEnum.values),
        )!,
+       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
        this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
@@ -103,6 +108,7 @@ class ChartBarItemKnobsArgs extends StoryArgs<StratumChartBarItem> {
     bool showBackground = true,
     bool selected = false,
     ColorEnum color = ColorEnum.brand,
+    required Preset<double> customWidth,
     bool loading = false,
     required Preset<WidgetStyle> customStyle,
   }) : this.percentArg = $initArg('percent', Arg.fixed(percent), null)!,
@@ -113,6 +119,11 @@ class ChartBarItemKnobsArgs extends StoryArgs<StratumChartBarItem> {
        )!,
        this.selectedArg = $initArg('selected', Arg.fixed(selected), null)!,
        this.colorArg = $initArg('color', Arg.fixed(color), null)!,
+       this.customWidthArg = $initArg(
+         'customWidth',
+         Arg.fixed(customWidth),
+         null,
+       )!,
        this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
@@ -128,6 +139,8 @@ class ChartBarItemKnobsArgs extends StoryArgs<StratumChartBarItem> {
 
   final Arg<ColorEnum> colorArg;
 
+  final Arg<Preset<double>> customWidthArg;
+
   final Arg<bool> loadingArg;
 
   final Arg<Preset<WidgetStyle>> customStyleArg;
@@ -140,6 +153,8 @@ class ChartBarItemKnobsArgs extends StoryArgs<StratumChartBarItem> {
 
   ColorEnum get color => colorArg.value;
 
+  Preset<double> get customWidth => customWidthArg.value;
+
   bool get loading => loadingArg.value;
 
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
@@ -150,6 +165,7 @@ class ChartBarItemKnobsArgs extends StoryArgs<StratumChartBarItem> {
     showBackgroundArg,
     selectedArg,
     colorArg,
+    customWidthArg,
     loadingArg,
     customStyleArg,
   ];

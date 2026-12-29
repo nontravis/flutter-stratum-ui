@@ -458,6 +458,9 @@ _page_failures = [SCENARIO.get("chrome_page_fail", 0)]
 
 
 class _Page:
+    def add_init_script(self, script):
+        event("init script")
+
     def close(self):
         event("page close")
 
@@ -1568,6 +1571,16 @@ def test_firefox_reuses_the_chrome_js_build(pytester: pytest.Pytester, monkeypat
     root = _make_tree(pytester, monkeypatch, WEB_DRIVER)
     _round(pytester, "--target", "chrome,firefox").assert_outcomes(passed=6)  # chrome adds its 2 integration items
     assert _events(root, "build ") == ["build web"]
+
+
+def test_only_a_firefox_page_waits_for_the_app_to_cancel_slider_keys(
+    pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _make_tree(pytester, monkeypatch, WEB_DRIVER)
+    _round(pytester, "--target", "chrome")
+    assert _events(root, "init script") == []
+    _round(pytester, "--target", "firefox")
+    assert _events(root, "init script") == ["init script"] * 2
 
 
 def test_firefox_launch_failure_is_env_naming_firefox(

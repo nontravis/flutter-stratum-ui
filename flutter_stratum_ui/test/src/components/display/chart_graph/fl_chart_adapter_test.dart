@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/donut_plot.dart';
@@ -33,6 +34,8 @@ Widget _donut(
   List<double> values,
   List<Color> colors, {
   Duration duration = Duration.zero,
+  ValueListenable<DonutLook> look = const AlwaysStoppedAnimation(DonutLook()),
+  Duration fadeDuration = Duration.zero,
 }) => Directionality(
   textDirection: TextDirection.ltr,
   child: Center(
@@ -40,12 +43,21 @@ Widget _donut(
       child: SizedBox.square(
         dimension: _side,
         child: piePlot(
-          values: values,
-          colors: colors,
-          centerRadius: _inner,
-          ringWidth: _outer - _inner,
+          rings: [
+            DonutRing(
+              values: values,
+              colors: colors,
+              centerRadius: _inner,
+              ringWidth: _outer - _inner,
+            ),
+          ],
           gap: _halfGap * 2,
           cornerRadius: 6,
+          look: look,
+          growth: 3,
+          fadedOpacity: 0.4,
+          fadeDuration: fadeDuration,
+          fadeCurve: Curves.linear,
           duration: duration,
           curve: Curves.linear,
         ),
@@ -129,16 +141,27 @@ double _redGreenGap(_Pixels pixels) {
   return clear * step * math.pi / 180 * 112;
 }
 
-List<Path> _drawnPaths(WidgetTester tester) {
-  final paths = <Path>[];
+List<Path> _drawnPaths(WidgetTester tester) => [
+  for (final (path, _) in _drawnSlices(tester)) path,
+];
+
+List<double> _drawnAlphas(WidgetTester tester) => [
+  for (final (_, color) in _drawnSlices(tester)) color.a,
+];
+
+/// The path and the color of each slice the donut draws now.
+List<(Path, Color)> _drawnSlices(WidgetTester tester) {
+  final slices = <(Path, Color)>[];
   expect(
     find.byType(CustomPaint).last,
     paints..everything((method, arguments) {
-      if (method == #drawPath) paths.add(arguments.first as Path);
+      if (method == #drawPath) {
+        slices.add((arguments[0] as Path, (arguments[1] as Paint).color));
+      }
       return true;
     }),
   );
-  return paths;
+  return slices;
 }
 
 void main() {
@@ -201,10 +224,14 @@ void main() {
         curve: Curves.easeInOutSine,
       ),
       piePlot(
-        values: const [1, 2],
-        colors: const [color, Color(0xFFE91E63)],
-        centerRadius: 40,
-        ringWidth: 20,
+        rings: const [
+          DonutRing(
+            values: [1, 2],
+            colors: [color, Color(0xFFE91E63)],
+            centerRadius: 40,
+            ringWidth: 20,
+          ),
+        ],
         gap: 4,
         cornerRadius: 4,
         duration: Duration.zero,
@@ -224,7 +251,7 @@ void main() {
         case LineChart(:final data):
           expect(data.lineTouchData.enabled, isFalse);
           expect(data.lineTouchData.handleBuiltInTouches, isFalse);
-        case BarChart(:final data):
+        case ClipRect(child: BarChart(:final data)):
           expect(data.barTouchData.enabled, isFalse);
           expect(data.barTouchData.handleBuiltInTouches, isFalse);
         case DonutPlot():
@@ -287,6 +314,41 @@ void main() {
     }
   });
 
+  testWidgets('adapter keeps equal slots when only some bars have a down '
+      'value', (tester) async {
+    const color = Color(0xFF2196F3);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: SizedBox(
+          width: 200,
+          height: 100,
+          child: barPlot(
+            bars: const [
+              BarPlotBar(value: 6, color: color, down: 4, downColor: color),
+              BarPlotBar(value: 6, color: color),
+            ],
+            rodWidth: 12,
+            radius: 4,
+            minY: -10,
+            maxY: 10,
+            duration: Duration.zero,
+            curve: Curves.easeInOutSine,
+          ),
+        ),
+      ),
+    );
+
+    final plot = tester.getRect(find.byType(BarChart));
+    expect(
+      [
+        for (final rod in drawnRods(tester))
+          (rod.center.dx - plot.left) / plot.width,
+      ],
+      [closeTo(0.25, 0.001), closeTo(0.25, 0.001), closeTo(0.75, 0.001)],
+    );
+  });
+
   testWidgets('adapter fills a line area down to zero', (tester) async {
     const color = Color(0xFF2196F3);
     await tester.pumpWidget(
@@ -320,6 +382,86 @@ void main() {
         .belowBarData;
     expect(area.applyCutOffY, isTrue);
     expect(area.cutOffY, 0);
+  });
+
+  testWidgets('adapter draws a dot only at the given points', (tester) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: SizedBox(
+            width: 200,
+            height: 100,
+            child: linePlot(
+              series: const [
+                LinePlotSeries(
+                  points: [Offset(0, 5), Offset(0.5, 5), Offset(0.5, 5)],
+                  color: _red,
+                  isStep: true,
+                  dots: {2},
+                ),
+              ],
+              minY: 0,
+              maxY: 10,
+              duration: Duration.zero,
+              curve: Curves.linear,
+              dotRing: const BorderSide(color: _blue, width: 1.5),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(paintedShapes(tester).where((shape) => shape.contains('Circle')), [
+      'Symbol("drawCircle") Offset(100.0, 50.0) 3.75 $_blue',
+      'Symbol("drawCircle") Offset(100.0, 50.0) 3.0 $_red',
+    ]);
+  });
+
+  testWidgets('a bar that turns to the other side paints nothing outside its '
+      'plot', (tester) async {
+    Widget host({required double down, required double minY}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Center(
+        child: RepaintBoundary(
+          child: SizedBox(
+            width: 100,
+            height: 140,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: SizedBox(
+                height: 100,
+                child: barPlot(
+                  bars: [
+                    BarPlotBar(
+                      value: 10,
+                      color: _green,
+                      down: down,
+                      downColor: _red,
+                    ),
+                  ],
+                  rodWidth: 40,
+                  radius: 6,
+                  minY: minY,
+                  maxY: 10,
+                  duration: const Duration(milliseconds: 400),
+                  curve: Curves.linear,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(host(down: 0, minY: 0));
+    await tester.pumpWidget(host(down: 5, minY: -10));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 8));
+    final pixels = await _pixels(tester);
+
+    expect(pixels.at(const Offset(50, 90)).a, 1, reason: 'the bar shows');
+    expect(pixels.at(const Offset(50, 102)).a, 0);
   });
 
   testWidgets('adapter builds an empty bar plot', (tester) async {
@@ -357,10 +499,14 @@ void main() {
           width: 200,
           height: 100,
           child: piePlot(
-            values: const [],
-            colors: const [],
-            centerRadius: 40,
-            ringWidth: 20,
+            rings: const [
+              DonutRing(
+                values: [],
+                colors: [],
+                centerRadius: 40,
+                ringWidth: 20,
+              ),
+            ],
             gap: 4,
             cornerRadius: 4,
             duration: Duration.zero,
@@ -371,7 +517,10 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
-    expect(tester.widget<DonutPlot>(find.byType(DonutPlot)).values, isEmpty);
+    expect(
+      tester.widget<DonutPlot>(find.byType(DonutPlot)).rings.single.values,
+      isEmpty,
+    );
   });
 
   testWidgets('a donut slice rounds its four corners and keeps the gap', (
@@ -570,5 +719,60 @@ void main() {
     for (var index = 0; index < first.length; index++) {
       expect(second[index], same(first[index]));
     }
+  });
+
+  testWidgets('a fade builds no path again, and one that turns starts where it '
+      'is', (tester) async {
+    final look = ValueNotifier(const DonutLook());
+    addTearDown(look.dispose);
+    await tester.pumpWidget(
+      _donut(
+        [1, 2],
+        [_red, _green],
+        look: look,
+        fadeDuration: const Duration(milliseconds: 400),
+      ),
+    );
+    final atRest = _drawnPaths(tester);
+
+    look.value = const DonutLook(lit: {0});
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(_drawnAlphas(tester), [1, closeTo(0.7, 0.001)]);
+
+    look.value = const DonutLook(lit: {1});
+    await tester.pump();
+    expect(_drawnAlphas(tester), [1, closeTo(0.7, 0.001)]);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(_drawnAlphas(tester), [closeTo(0.7, 0.001), closeTo(0.85, 0.001)]);
+
+    await tester.pumpAndSettle();
+    expect(_drawnAlphas(tester), [closeTo(0.4, 0.001), 1]);
+    for (final (index, path) in _drawnPaths(tester).indexed) {
+      expect(path, same(atRest[index]));
+    }
+  });
+
+  testWidgets('the grown slice builds one path, which a fade keeps', (
+    tester,
+  ) async {
+    final look = ValueNotifier(const DonutLook());
+    addTearDown(look.dispose);
+    await tester.pumpWidget(_donut([1, 2], [_red, _green], look: look));
+    final atRest = _drawnPaths(tester);
+
+    look.value = const DonutLook(lit: {1}, grown: 1);
+    await tester.pump();
+    final grown = _drawnPaths(tester);
+    expect(grown.first, same(atRest.first));
+    expect(grown.last, isNot(same(atRest.last)));
+
+    look.value = const DonutLook(lit: {0}, grown: 1);
+    await tester.pump();
+    expect(_drawnPaths(tester).last, same(grown.last));
+
+    look.value = const DonutLook();
+    await tester.pump();
+    expect(_drawnPaths(tester).last, same(atRest.last));
   });
 }

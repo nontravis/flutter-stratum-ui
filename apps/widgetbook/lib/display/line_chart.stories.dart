@@ -1,10 +1,16 @@
 import '../kit/figma_variant.dart';
 
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_point_label.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_tooltip.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_curve.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_trend_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
@@ -12,6 +18,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
+import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -22,6 +29,7 @@ import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
+import '../layout/layout_page.dart';
 import '../shell/catalog_section.dart';
 import 'chart_figma_examples.dart';
 import 'line_chart_knobs.dart';
@@ -56,6 +64,28 @@ StratumLineSeries _line(
   showArea: showArea,
 );
 
+const _topUpWords = SampleText(th: '+40 เติมเงิน', en: '+40 top-up');
+
+/// A balance with [words] pinned to the day it is topped up.
+StratumLineSeries _pinnedLine(String words) => StratumLineSeries(
+  points: [
+    for (final (day, value) in const [(0, 40), (2, 22), (4, 9)])
+      StratumLinePoint(
+        date: _start.add(Duration(days: day)),
+        value: value,
+      ),
+    StratumLinePoint(
+      date: _start.add(const Duration(days: 5)),
+      value: 49,
+      pinnedLabel: StratumChartPointLabel(
+        text: words,
+        color: StratumTrendColor.positive,
+      ),
+    ),
+  ],
+  color: ColorEnum.brand,
+);
+
 @UsageExample.show()
 Widget _example(BuildContext context) => SizedBox(
   width: 360,
@@ -85,8 +115,8 @@ final _docs = CatalogDocs(
   dos: [
     'Pair each line with a `StratumChartLegend` of the same `color`, so no '
         'line rests on color alone.',
-    'Put the numbers a reader needs in text beside the chart, since the '
-        'chart reads as one image.',
+    'Put the numbers a reader compares in text beside the chart, since the '
+        'card shows one date at a time.',
     'Keep every point inside `from` and `to`; a point outside is dropped.',
     'Give the chart a parent with a bounded width.',
   ],
@@ -98,12 +128,15 @@ final _docs = CatalogDocs(
     'Place it in an unbounded horizontal scroll view or row.',
   ],
   accessibility: [
-    'A screen reader reads one image with no children; the app puts the '
-        'numbers in text beside it.',
+    'A screen reader reads a summary of the chart, then steps through its '
+        'dates one at a time with a swipe up or down.',
     'A loading chart reads `Loading`, or its `loadingLabel`; a chart with no '
         'points reads `No data`, or its `noDataLabel`.',
     'Every line meets 3:1 against the page in every bundled theme.',
-    'The chart takes no focus, no tap, and no hover.',
+    'Tab stops once at the chart. Left, Right, Home, and End read a date, '
+        'and Escape closes its card.',
+    'A mouse reads the date it rests on, and a finger reads it with a tap '
+        'or a sideways drag.',
     'The lines move to new values at once, and the loading shimmer stops, '
         'while reduced motion is on.',
     'The chart keeps its size at 200% text scale.',
@@ -154,6 +187,10 @@ final _seriesPresets = <RequiredPreset<List<StratumLineSeries>>>[
     ],
   ),
   RequiredPreset('No points', (context) => [_line([])]),
+  RequiredPreset(
+    'With pinned words',
+    (context) => [_pinnedLine(_topUpWords.of(context))],
+  ),
 ];
 
 final _fromPresets = <RequiredPreset<DateTime>>[
@@ -182,12 +219,17 @@ LineChartKnobsArgs _knobs() => LineChartKnobsArgs(
   noDataLabel: presetKnob('noDataLabel', lineChartNoDataLabelPresets),
   today: presetKnob('today', lineChartTodayPresets),
   todayLabel: presetKnob('todayLabel', lineChartTodayLabelPresets),
+  threshold: presetKnob('threshold', lineChartThresholdPresets),
+  thresholdLabel: presetKnob('thresholdLabel', lineChartThresholdLabelPresets),
   compareValue: presetKnob('compareValue', lineChartCompareValuePresets),
   formatValue: presetKnob('formatValue', lineChartFormatValuePresets),
   chartTypeLabel: presetKnob('chartTypeLabel', lineChartChartTypeLabelPresets),
   semanticsLabel: presetKnob('semanticsLabel', lineChartSemanticsLabelPresets),
+  readerLabel: presetKnob('readerLabel', lineChartReaderLabelPresets),
   upLabel: presetKnob('upLabel', lineChartUpLabelPresets),
   downLabel: presetKnob('downLabel', lineChartDownLabelPresets),
+  controller: presetKnob('controller', lineChartControllerPresets),
+  tooltip: presetKnob('tooltip', chartTooltipPresets),
   customHeight: presetKnob('customHeight', lineChartCustomHeightPresets),
   customStyle: presetKnob('customStyle', _styles),
 );
@@ -201,12 +243,17 @@ LineChartKnobsArgs _fixedKnobs() => LineChartKnobsArgs.fixed(
   noDataLabel: lineChartNoDataLabelPresets.first,
   today: lineChartTodayPresets.first,
   todayLabel: lineChartTodayLabelPresets.first,
+  threshold: lineChartThresholdPresets.first,
+  thresholdLabel: lineChartThresholdLabelPresets.first,
   compareValue: lineChartCompareValuePresets.first,
   formatValue: lineChartFormatValuePresets.first,
   chartTypeLabel: lineChartChartTypeLabelPresets.first,
   semanticsLabel: lineChartSemanticsLabelPresets.first,
+  readerLabel: lineChartReaderLabelPresets.first,
   upLabel: lineChartUpLabelPresets.first,
   downLabel: lineChartDownLabelPresets.first,
+  controller: lineChartControllerPresets.first,
+  tooltip: chartTooltipPresets.first,
   customHeight: lineChartCustomHeightPresets.first,
   customStyle: _styles.first,
 );
@@ -227,14 +274,18 @@ StratumLineChart _frameChild(BuildContext context, LineChartKnobsArgs args) =>
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: playgroundSetup,
+  setup: (context, child, args) =>
+      LayoutStoryScope(child: playgroundSetup(context, child, args)),
   builder: (context, args) => StratumLineChart(
     series: args.series.valueOf(context),
     from: args.from.valueOf(context),
     to: args.to.valueOf(context),
     loading: args.loading,
+    themeMode: args.themeMode,
     loadingLabel: args.loadingLabel.build(context),
     noDataLabel: args.noDataLabel.build(context),
+    curve: args.curve,
+    showDots: args.showDots,
     layout: args.layout,
     showNumbers: args.showNumbers,
     showGridRows: args.showGridRows,
@@ -243,14 +294,24 @@ final $Playground = _Story(
     showBottomDates: args.showBottomDates,
     today: args.today.build(context),
     todayLabel: args.todayLabel.build(context),
+    threshold: args.threshold.build(context),
+    thresholdLabel: args.thresholdLabel.build(context),
     showDiff: args.showDiff,
     compareValue: args.compareValue.build(context),
     formatValue: args.formatValue.build(context),
     chartTypeLabel: args.chartTypeLabel.build(context),
     semanticsLabel: args.semanticsLabel.build(context),
+    readerLabel: args.readerLabel.build(context),
     upLabel: args.upLabel.build(context),
     downLabel: args.downLabel.build(context),
+    controller: args.controller.build(context),
+    showHover: args.showHover,
+    tooltip: args.tooltip.build(context),
     customHeight: args.customHeight.build(context),
+    onHighlightChanged: reportValue(context, 'onHighlightChanged'),
+    onSelectionChanged: args.selectable
+        ? reportValue(context, 'onSelectionChanged')
+        : null,
     customStyle: args.customStyle.build(context),
   ),
 );
@@ -361,25 +422,60 @@ const _mockNodes = {
 /// The values of a mock variant.
 const _mockValues = <num>[12, 30, 24, 40];
 
-String _mockCaption(ColorEnum color) =>
-    '🌈 color=${figmaColorName(color)}, 🚦 state=NORMAL, 🔖 example=1 · '
-    '${_mockNodes[color]}';
+/// The node id of the mock step line variant of each color.
+const _stepNodes = {
+  ColorEnum.gray: '40002796:90904',
+  ColorEnum.brand: '40002796:90469',
+  ColorEnum.blue: '40002796:90701',
+  ColorEnum.red: '40002796:90962',
+  ColorEnum.green: '40002796:90933',
+  ColorEnum.amber: '40002796:90991',
+  ColorEnum.violet: '40002796:90759',
+  ColorEnum.teal: '40002796:90614',
+  ColorEnum.orange: '40002796:90498',
+  ColorEnum.yellow: '40002796:90527',
+  ColorEnum.lime: '40002796:90556',
+  ColorEnum.emerald: '40002796:90585',
+  ColorEnum.cyan: '40002796:90643',
+  ColorEnum.sky: '40002796:90672',
+  ColorEnum.indigo: '40002796:90730',
+  ColorEnum.purple: '40002796:90788',
+  ColorEnum.fuchsia: '40002796:90817',
+  ColorEnum.pink: '40002796:90846',
+  ColorEnum.rose: '40002796:90875',
+};
+
+String _mockCaption(
+  ColorEnum color, {
+  StratumLineCurve curve = StratumLineCurve.linear,
+}) {
+  final nodes = switch (curve) {
+    StratumLineCurve.linear => _mockNodes,
+    StratumLineCurve.step => _stepNodes,
+  };
+  return '🌈 color=${figmaColorName(color)}, 🚦 state=NORMAL, 🔖 example=1, '
+      '🔖 curve=${curve.name.toUpperCase()} · ${nodes[color]}';
+}
 
 /// A chart as a mock variant draws it: the area line and its marker alone.
-StratumLineChart _mockChart(ColorEnum color, {bool loading = false}) =>
-    StratumLineChart(
-      series: [_line(_mockValues, color: color, showArea: true)],
-      from: _start,
-      to: _start.add(Duration(days: _mockValues.length - 1)),
-      showDiff: true,
-      loading: loading,
-      showNumbers: false,
-      showGridRows: false,
-      showBaseRow: false,
-      showTopDates: false,
-      showBottomDates: false,
-      customHeight: 100,
-    );
+StratumLineChart _mockChart(
+  ColorEnum color, {
+  StratumLineCurve curve = StratumLineCurve.linear,
+  bool loading = false,
+}) => StratumLineChart(
+  curve: curve,
+  series: [_line(_mockValues, color: color, showArea: true)],
+  from: _start,
+  to: _start.add(Duration(days: _mockValues.length - 1)),
+  showDiff: true,
+  loading: loading,
+  showNumbers: false,
+  showGridRows: false,
+  showBaseRow: false,
+  showTopDates: false,
+  showBottomDates: false,
+  customHeight: 100,
+);
 
 /// A cell of a mock variant.
 VariantCell _mockCell(String caption, Widget chart) =>
@@ -416,6 +512,11 @@ Widget _variantsGrid() => VariantsGrid(
       cells: [
         for (final color in ColorEnum.values)
           _mockCell(_mockCaption(color), _mockChart(color)),
+        for (final color in ColorEnum.values)
+          _mockCell(
+            _mockCaption(color, curve: StratumLineCurve.step),
+            _mockChart(color, curve: StratumLineCurve.step),
+          ),
       ],
     ),
     VariantSection(
@@ -491,7 +592,8 @@ Widget _variantsGrid() => VariantsGrid(
           ),
         ),
         _mockCell(
-          '🌈 color=BRAND, 🚦 state=LOADING, 🔖 example=-- · 40000541:122117',
+          '🌈 color=BRAND, 🚦 state=LOADING, 🔖 example=--, 🔖 curve=LINEAR · '
+          '40000541:122117',
           _mockChart(ColorEnum.brand, loading: true),
         ),
         VariantCell(
@@ -519,6 +621,19 @@ final $Variants = _Story(
 const _loadingWord = SampleText(th: 'กำลังโหลด', en: 'Loading');
 const _noDataWord = SampleText(th: 'ไม่มีข้อมูล', en: 'No data');
 
+/// The sideways drag that reads date after date has a tap and keys beside
+/// it.
+const _tapAlternative = GestureAlternative(
+  gesture: SampleText(
+    th: 'ลากนิ้วไปด้านข้างบนกราฟ',
+    en: 'Drag sideways across the plot',
+  ),
+  alternative: SampleText(
+    th: 'แตะวันที่ที่ต้องการ หรือกด Tab ไปที่กราฟแล้วกดลูกศรซ้ายหรือขวา',
+    en: 'Tap the date you want, or Tab to the chart and press Left or Right',
+  ),
+);
+
 final $Accessibility = _Story(
   scenarios: accessibilityScenarios(
     build: (context) => StratumLineChart(
@@ -529,6 +644,7 @@ final $Accessibility = _Story(
       from: _start,
       to: _end,
     ),
+    gestureAlternatives: const [_tapAlternative],
     states: [
       AccessibilityState(
         name: _loadingWord,

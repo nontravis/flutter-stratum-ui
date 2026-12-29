@@ -12,6 +12,7 @@ import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_grou
 import 'package:flutter_stratum_ui/src/components/overlay/overlay_bubble_border.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:meta/meta.dart';
 
 /// The tail's width where it leaves the bubble, from the Figma set.
 const double _tailWidth = 10;
@@ -68,6 +69,7 @@ class StratumSimpleTooltip extends StratumStatelessWidget {
     this.shortcut,
     this.tailSide,
     this.tailOffset = 0.5,
+    @internal this.textDirection,
     super.themeMode,
   });
 
@@ -89,6 +91,10 @@ class StratumSimpleTooltip extends StratumStatelessWidget {
   /// Measured from the edge's visual left on the top and bottom, and from its
   /// top on the start and end side; the tail stays clear of the corners.
   final double tailOffset;
+
+  /// The reading direction of [text]; null takes the one around.
+  @internal
+  final TextDirection? textDirection;
 
   @override
   Widget build(BuildContext context) {
@@ -145,6 +151,7 @@ class StratumSimpleTooltip extends StratumStatelessWidget {
                       scroll: const Scroll(),
                       child: Text(
                         label,
+                        textDirection: textDirection,
                         style: StratumTextStyle
                             .body
                             .s12

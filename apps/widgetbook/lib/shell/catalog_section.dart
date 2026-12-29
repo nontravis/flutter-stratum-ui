@@ -71,6 +71,10 @@ abstract final class CatalogFolder {
   /// its Chart & Graphs page.
   static const chartAndGraphs = '$_displayLabel/Chart & Graphs';
 
+  /// The Display folder holding the Number text page, named for the Figma
+  /// file's Text and Number page.
+  static const textAndNumber = '$_displayLabel/Text and Number';
+
   /// The Control folder holding the Rating and Emoji rating pages, as the Figma
   /// file groups them on its Rating page.
   static const rating = '$_controlLabel/Rating';

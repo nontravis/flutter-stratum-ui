@@ -151,16 +151,19 @@ final _getters = <String, String Function(StratumLabels)>{
       labels.chartDownPercent(_placeholders['percent']! as String),
   'chartNoChange': (labels) => labels.chartNoChange,
   'chartToday': (labels) => labels.chartToday,
-  'chartNoData': (labels) => labels.chartNoData,
+  'noDataLabel': (labels) => labels.noDataLabel,
   'chartTypeLine': (labels) => labels.chartTypeLine,
   'chartTypeBar': (labels) => labels.chartTypeBar,
   'chartTypePie': (labels) => labels.chartTypePie,
+  'chartTypeShareBar': (labels) => labels.chartTypeShareBar,
   'chartSummaryPeriod': (labels) => labels.chartSummaryPeriod(
     _placeholders['from']! as String,
     _placeholders['to']! as String,
   ),
   'chartLatest': (labels) =>
       labels.chartLatest(_placeholders['value']! as String),
+  'chartThreshold': (labels) =>
+      labels.chartThreshold(_placeholders['value']! as String),
   'chartPoint': (labels) => labels.chartPoint(
     _placeholders['label']! as String,
     _placeholders['value']! as String,
@@ -194,6 +197,7 @@ final _getters = <String, String Function(StratumLabels)>{
   ),
   'chartSeriesNumbered': (labels) =>
       labels.chartSeriesNumbered(_placeholders['index']! as int),
+  'chartReaderLabel': (labels) => labels.chartReaderLabel,
   'avatarGroupLabel': (labels) =>
       labels.avatarGroupLabel(_placeholders['count']! as int),
   'avatarGroupOverflowLabel': (labels) =>
@@ -205,6 +209,14 @@ final _getters = <String, String Function(StratumLabels)>{
       labels.showOptionsLabel(_placeholders['target']! as String),
   'editHint': (labels) => labels.editHint,
   'numberValueLabel': (labels) => labels.numberValueLabel,
+  'numberMinusLabel': (labels) => labels.numberMinusLabel,
+  'numberPlusLabel': (labels) => labels.numberPlusLabel,
+  'numberUpLabel': (labels) => labels.numberUpLabel,
+  'numberDownLabel': (labels) => labels.numberDownLabel,
+  'numberAboutLabel': (labels) => labels.numberAboutLabel,
+  'numberRangeLabel': (labels) => labels.numberRangeLabel,
+  'numberPercentLabel': (labels) => labels.numberPercentLabel,
+  'amountHiddenLabel': (labels) => labels.amountHiddenLabel,
   'partlyOnLabel': (labels) => labels.partlyOnLabel,
   'savingLabel': (labels) => labels.savingLabel,
   'escHintLabel': (labels) => labels.escHintLabel,
@@ -285,6 +297,10 @@ final _getters = <String, String Function(StratumLabels)>{
   'replyLabel': (labels) => labels.replyLabel,
   'stopLabel': (labels) => labels.stopLabel,
   'copyLabel': (labels) => labels.copyLabel,
+  'copyItemLabel': (labels) =>
+      labels.copyItemLabel(_placeholders['name']! as String),
+  'copiedLabel': (labels) => labels.copiedLabel,
+  'copyFailedLabel': (labels) => labels.copyFailedLabel,
   'cutLabel': (labels) => labels.cutLabel,
   'pasteLabel': (labels) => labels.pasteLabel,
   'selectAllLabel': (labels) => labels.selectAllLabel,
@@ -347,7 +363,6 @@ final _getters = <String, String Function(StratumLabels)>{
   'mediaViewerCopy': (labels) => labels.mediaViewerCopy,
   'mediaViewerOpenWith': (labels) => labels.mediaViewerOpenWith,
   'mediaViewerSaved': (labels) => labels.mediaViewerSaved,
-  'mediaViewerCopied': (labels) => labels.mediaViewerCopied,
   'mediaViewerNoApp': (labels) => labels.mediaViewerNoApp,
   'mediaViewerActionFailed': (labels) =>
       labels.mediaViewerActionFailed(_placeholders['action']! as String),
@@ -483,9 +498,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 260 built-in string kinds', () {
+  test('the table holds exactly the 273 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(260));
+    expect(_getters, hasLength(273));
   });
 
   test('the back label reads in English and Thai', () {

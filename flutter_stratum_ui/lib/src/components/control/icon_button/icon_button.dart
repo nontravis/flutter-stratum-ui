@@ -79,6 +79,7 @@ class StratumIconButton extends StratumStatefulWidget {
     @internal this.mouseCursor,
     @internal this.width,
     @internal this.tapTargetSize,
+    @internal this.iconFade,
     this.style = StratumButtonStyle.filledBrand,
     super.size,
     this.customSize,
@@ -147,6 +148,10 @@ class StratumIconButton extends StratumStatefulWidget {
   @internal
   final TapTargetSize? tapTargetSize;
 
+  /// How a new [icon] fades in over the one it replaces; null swaps it at once.
+  @internal
+  final AnimationStyle? iconFade;
+
   /// The fraction the busy bar fills while [loading] is true, drawn clamped
   /// to 0 to 1; null or not a number keeps the spinner.
   final double? progress;
@@ -213,7 +218,7 @@ class _StratumIconButtonState extends State<StratumIconButton> {
       look: look,
       isShaded: widget.style == StratumButtonStyle.shaded,
       content: (context, foreground, glyphSide) =>
-          Icon(widget.icon, size: glyphSide, color: foreground),
+          _glyph(foreground, glyphSide),
       onPressed: widget.onPressed,
       canRequestFocus: widget.canRequestFocus,
       focusNode: widget.focusNode,
@@ -227,6 +232,19 @@ class _StratumIconButtonState extends State<StratumIconButton> {
           : null,
       spinnerMetrics: widget.spinnerMetrics,
       progressBarMetrics: widget.progressBarMetrics,
+    );
+  }
+
+  Widget _glyph(Color foreground, double side) {
+    final glyph = Icon(widget.icon, size: side, color: foreground);
+    final fade = widget.iconFade;
+    if (fade == null) return glyph;
+    return AnimatedSwitcher(
+      duration: fade.duration!,
+      reverseDuration: fade.reverseDuration,
+      switchInCurve: fade.curve!,
+      switchOutCurve: fade.curve!,
+      child: KeyedSubtree(key: ValueKey(widget.icon), child: glyph),
     );
   }
 }

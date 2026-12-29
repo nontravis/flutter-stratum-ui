@@ -98,6 +98,9 @@ final _loopingScenarios = <String, _Looping>{
       '${CatalogFolder.chartAndGraphs}/Line chart':
           'its loading state shimmers',
       '${CatalogFolder.chartAndGraphs}/Pie chart': 'its loading state shimmers',
+      '${CatalogFolder.chartAndGraphs}/Share bar': 'its loading state shimmers',
+      '${CatalogFolder.chartAndGraphs}/Trend text':
+          'its loading state shimmers',
       '${CatalogFolder.chat}/Chat view': 'a pending message loops',
       '${CatalogFolder.mediaPlayer}/Video player': 'its loading state spins',
       '${CatalogFolder.mediaPlayer}/Inline audio player':
@@ -113,6 +116,8 @@ final _loopingScenarios = <String, _Looping>{
           'test clock never runs',
       '${CatalogFolder.qrCodeAndBarcode}/QR code': 'its loading state shimmers',
       '${CatalogFolder.qrCodeAndBarcode}/Barcode': 'its loading state shimmers',
+      '${CatalogFolder.textAndNumber}/Number text':
+          'its loading state shimmers',
     },
   ),
 };

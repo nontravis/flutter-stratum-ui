@@ -25,8 +25,10 @@ Widget _item({
   bool showBackground = true,
   bool selected = false,
   bool loading = false,
+  double? customWidth,
   WidgetStyle? customStyle,
 }) => StratumChartBarItem(
+  customWidth: customWidth,
   percent: percent,
   color: color,
   showBackground: showBackground,
@@ -225,6 +227,45 @@ void main() {
       }
       expect(() => const StratumChartBarItem(percent: 0), returnsNormally);
       expect(() => const StratumChartBarItem(percent: 100), returnsNormally);
+    });
+
+    testWidgets('an item is 12 px wide unless the app gives a width', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(_item()));
+      expect(tester.getSize(_subject), _bar);
+
+      await tester.pumpWidget(themedHost(_item(customWidth: 24)));
+      expect(tester.getSize(_subject), const Size(24, 100));
+    });
+
+    testWidgets('a given width of 40 fills 40', (tester) async {
+      await tester.pumpWidget(themedHost(_item(customWidth: 40)));
+
+      expect(tester.getSize(_subject), const Size(40, 100));
+      expect(tester.getSize(_filled(_barFill(fakeTheme))), const Size(40, 40));
+      expect(tester.getSize(_filled(_track(fakeTheme))), const Size(40, 100));
+    });
+
+    test('a width under 12 or over 40 stops a debug build', () {
+      for (final width in [11.0, 41.0]) {
+        expect(
+          () => StratumChartBarItem(percent: 40, customWidth: width),
+          throwsAssertionError,
+          reason: '$width',
+        );
+      }
+    });
+
+    testWidgets("a parent's tight width holds from 12 to 40", (tester) async {
+      for (final width in [12.0, 30.0, 40.0]) {
+        await tester.pumpWidget(
+          themedHost(SizedBox(width: width, child: _item())),
+        );
+
+        expect(tester.getSize(_subject).width, width);
+        expect(tester.getSize(_filled(_barFill(fakeTheme))).width, width);
+      }
     });
 
     testWidgets('every color draws its chart color', (tester) async {

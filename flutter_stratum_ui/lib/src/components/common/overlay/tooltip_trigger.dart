@@ -612,7 +612,8 @@ class _ReadingPart {
 ///
 /// Inside another tooltip trigger that shows a tooltip it yields: it opens
 /// nothing and names nothing, so the enclosing trigger's tooltip and
-/// description stand, as the Developer placed it on purpose.
+/// description stand, as the Developer placed it on purpose. One that is held
+/// open does not yield its bubble.
 @internal
 class TooltipTrigger extends StatefulWidget {
   const new({
@@ -632,6 +633,8 @@ class TooltipTrigger extends StatefulWidget {
     required this.touchTrigger,
     required this.interactive,
     this.staysOpenUnderRoute = false,
+    this.isHeldOpen = false,
+    this.onKeptOpen,
   });
 
   /// The control the tooltip points at.
@@ -705,6 +708,17 @@ class TooltipTrigger extends StatefulWidget {
   /// pointer exit, focus loss, outside press, or overlay opened above that
   /// route closes it.
   final bool staysOpenUnderRoute;
+
+  /// Whether an open tooltip outlasts the pointer, the focus, and the touch
+  /// hold; it opens nothing.
+  ///
+  /// Escape, another tooltip, and a trigger off the screen still close it.
+  /// Turning false closes the tooltip, unless the pointer, the focus, or a
+  /// touch still keeps it open.
+  final bool isHeldOpen;
+
+  /// Called after [isHeldOpen] turned false on a tooltip that stays open.
+  final VoidCallback? onKeptOpen;
 
   @override
   State<TooltipTrigger> createState() => _TooltipTriggerState();
@@ -790,6 +804,7 @@ class _TooltipTriggerState extends State<TooltipTrigger>
     if (oldWidget.hostHasKeyboardFocus != widget.hostHasKeyboardFocus) {
       _followHostFocusAfterFrame();
     }
+    if (oldWidget.isHeldOpen && !widget.isHeldOpen) _letGoAfterFrame();
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_onControllerChanged);
       _backGuard.controller = widget.controller;
@@ -814,8 +829,8 @@ class _TooltipTriggerState extends State<TooltipTrigger>
     super.dispose();
   }
 
-  /// Whether the tooltip opens and names the trigger.
-  bool get _isActive => widget.isEnabled && !_isYielding;
+  /// Whether the tooltip may open.
+  bool get _isActive => widget.isEnabled && (!_isYielding || widget.isHeldOpen);
 
   /// Leaves a long-press in progress at once, so the press goes back to the
   /// child, and closes an open tooltip once the build that may be running
@@ -884,20 +899,30 @@ class _TooltipTriggerState extends State<TooltipTrigger>
   bool get _isHeldUnderRoute =>
       widget.staysOpenUnderRoute && !areAllCurrent(_routes);
 
+  /// Whether no pointer exit and no focus loss closes the tooltip now.
+  bool get _isHeld => widget.isHeldOpen || _isHeldUnderRoute;
+
+  /// Whether the pointer or the focus keeps the tooltip open.
+  bool get _isInUse =>
+      _isOpenByFocus || _isPointerOnTrigger || _isPointerOnBubble;
+
   void _closeSoon() {
-    if (!widget.controller.isOpen ||
-        _isHeldUnderRoute ||
-        _isOpenByFocus ||
-        _isPointerOnTrigger ||
-        _isPointerOnBubble) {
-      return;
-    }
+    if (!widget.controller.isOpen || _isHeld || _isInUse) return;
     _closeTimer ??= Timer(tooltipLeaveDelay, () {
       _closeTimer = null;
-      if (!_isHeldUnderRoute &&
-          !_isOpenByFocus &&
-          !_isPointerOnTrigger &&
-          !_isPointerOnBubble) {
+      if (!_isHeld && !_isInUse) widget.controller.close();
+    });
+  }
+
+  /// Closes a tooltip that is held no more, once the build that let it go
+  /// ends, unless something else keeps it open.
+  void _letGoAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _isHeld || !widget.controller.isOpen) return;
+      final isTouched = _isPressOpen || _holdTimer != null;
+      if (_isInUse || isTouched) {
+        widget.onKeptOpen?.call();
+      } else {
         widget.controller.close();
       }
     });
@@ -908,7 +933,7 @@ class _TooltipTriggerState extends State<TooltipTrigger>
     if (widget.interactive) return;
     _holdTimer = Timer(tooltipTouchHold, () {
       _holdTimer = null;
-      widget.controller.close();
+      if (!widget.isHeldOpen) widget.controller.close();
     });
   }
 
@@ -977,7 +1002,7 @@ class _TooltipTriggerState extends State<TooltipTrigger>
   /// Closes the tooltip unless the pointer is on the trigger or the bubble.
   void _closeByFocusLoss() {
     _isOpenByFocus = false;
-    if (_isHeldUnderRoute || _isPointerOnTrigger || _isPointerOnBubble) return;
+    if (_isHeld || _isPointerOnTrigger || _isPointerOnBubble) return;
     cancelOpen();
     widget.controller.close();
   }

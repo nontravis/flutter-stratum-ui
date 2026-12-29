@@ -157,7 +157,7 @@ class StratumBadge extends StratumStatelessWidget {
     return ChipRow(
       size: size,
       label: label,
-      labelStyle: _labelStyleOf(size),
+      labelStyle: labelStyleOf(size),
       labelColor: look.foreground,
       iconColor: look.icon,
       leading: _iconSlot(
@@ -260,7 +260,8 @@ class StratumBadge extends StratumStatelessWidget {
   /// The text style Figma binds: the 12 px body at the small and medium
   /// steps, 14 px at large, 16 px at huge, medium, and semi-bold on the small
   /// filled badge.
-  StratumTextStyle _labelStyleOf(WidgetSize size) {
+  @internal
+  StratumTextStyle labelStyleOf(WidgetSize size) {
     final style = switch (size) {
       WidgetSize.extraTiny ||
       WidgetSize.tiny ||

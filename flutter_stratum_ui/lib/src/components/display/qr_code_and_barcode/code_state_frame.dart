@@ -24,7 +24,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 const double _expiredBlurModules = 1;
 
 /// The side of a QR code's error box as a share of the code's side.
-const double _errorBoxShare = 0.75;
+const double _errorBoxShare = 0.8;
 
 /// How far in from each side of a barcode's area its error box sits.
 const double _errorBoxInset = 11;

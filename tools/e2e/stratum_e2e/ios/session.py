@@ -10,6 +10,9 @@ from stratum_e2e.paths import E2E_ROOT
 
 WDA_TIMEOUT_MS = 600_000  # a cold WebDriverAgent build takes about 2 minutes
 WDA_DERIVED_DATA = E2E_ROOT / ".wda-derived"
+# The round saves the device log between a test and the session's end, with no Appium command; on a loaded
+# machine that passed the default 60 s, and Appium had ended the session before it was quit.
+NEW_COMMAND_TIMEOUT_S = 300
 
 
 def _simulator_version(udid: str) -> str | None:
@@ -44,6 +47,7 @@ def ios_capabilities(
         "appium:udid": udid,
         "appium:bundleId": bundle_id,
         "appium:noReset": True,
+        "appium:newCommandTimeout": NEW_COMMAND_TIMEOUT_S,
         "appium:wdaLocalPort": wda_port,
         "appium:wdaLaunchTimeout": WDA_TIMEOUT_MS,
         "appium:wdaConnectionTimeout": WDA_TIMEOUT_MS,

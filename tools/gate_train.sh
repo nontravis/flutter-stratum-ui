@@ -382,7 +382,8 @@ gate_again() {
 
 # Prints a check for each failed step of <log>, its fields split by tabs:
 # "files <package dir> <test file>..." when the step names the files that
-# failed, "generated <package dir>" when it names stale generated files, else
+# failed, "generated <package dir>" when it names stale generated files, "cpu
+# <package dir> <test file>..." when it names files over the CPU limit, else
 # "step <name>".
 failed_checks() {
   awk '
@@ -391,19 +392,25 @@ failed_checks() {
       if (dir == "media_actions") dir = "flutter_stratum_ui_media_actions"
       if (dir == "media") dir = "flutter_stratum_ui_media"
       if (dir == "widgetbook") dir = "apps/widgetbook"
+      if (over != "") print "cpu\t" dir over
       if (step ~ /^elek / && files != "") print "files\t" dir files
       else if (step ~ /^elek / && generated) print "generated\t" dir
-      else print "step\t" step
+      else if (over == "" || red) print "step\t" step
     }
     # Only at the start of a line: bats prints the output of a failed test of
     # full_gate.sh behind a "# ".
     /^full_gate: start: / {
       step = $0; sub(/^full_gate: start: /, "", step)
-      files = ""; generated = 0; listed = 0; split("", seen)
+      files = ""; over = ""; red = 0; generated = 0; listed = 0; split("", seen)
       next
     }
     /^full_gate: done: / { if ($0 !~ /: exit 0, [0-9]+s$/) flush_step(); step = ""; next }
     /^elek: build_runner rewrote/ { generated = 1 }
+    /^elek: the tests are red$/ { red = 1 }
+    /^cpu_limit: test\/.*_test\.dart / {
+      file = $0; sub(/^cpu_limit: /, "", file); sub(/_test\.dart .*/, "_test.dart", file)
+      over = over "\t" file
+    }
     # The list of flutter test: up to five lines, each indented by two spaces.
     /Failing tests:/ { listed = 1; next }
     listed && !/^  / { listed = 0 }
@@ -438,7 +445,7 @@ check_at() {
   for check in "$@"; do
     # The catalog has packages of its own.
     IFS=$'\t' read -r _ dir _ <<<"${check}"
-    [[ "${check}" == files* && -e "${TRAIN_DIR}/${dir}/pubspec.lock" ]] && pub_get "${TRAIN_DIR}/${dir}"
+    [[ "${check}" == @(files|cpu)* && -e "${TRAIN_DIR}/${dir}/pubspec.lock" ]] && pub_get "${TRAIN_DIR}/${dir}"
     run_check "${check}" >>"${LOG_DIR}/blame-${commit:0:9}.log" 2>&1 || return 1
   done
 }
@@ -452,6 +459,11 @@ run_check() {
       [[ "${status}" -eq 0 || "${status}" -eq "${NO_SUCH_STEP}" ]]
       ;;
     generated) (cd "${TRAIN_DIR}" && tools/elek_gate.sh "${fields[1]}" --generated-only) ;;
+    cpu)
+      [[ -e "${TRAIN_DIR}/tools/test_cpu_limit.sh" ]] || return 0
+      # A store of its own: what passed at another merge may be slow at this one.
+      (cd "${TRAIN_DIR}" && tools/test_cpu_limit.sh "${fields[1]}" "$(mktemp -d "${LOG_DIR}/cpu.XXXXXX")" "${fields[@]:2}")
+      ;;
     files)
       for file in "${fields[@]:2}"; do
         [[ -e "${TRAIN_DIR}/${fields[1]}/${file}" ]] && files+=("${file}")

@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_bar_width.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_color.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
@@ -18,6 +19,9 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 /// [color]. [showBackground] draws the gray track behind it, [selected] draws
 /// the selected look, and [loading] draws the bar as a shimmer at its percent.
 /// Figma's hovered look is not drawn, since a chart takes no hover.
+///
+/// The item is 12 px wide, or [customWidth] from 12 to 40 px; a parent's tight
+/// width wins over both.
 ///
 /// ## Use when
 ///
@@ -43,11 +47,18 @@ class StratumChartBarItem extends StratumStatelessWidget {
     this.showBackground = true,
     this.selected = false,
     super.color = ColorEnum.brand,
+    super.customWidth,
     super.loading,
     this.customStyle,
   }) : assert(
          percent >= 0 && percent <= 100,
          'StratumChartBarItem.percent must lie from 0 to 100.',
+       ),
+       assert(
+         customWidth == null ||
+             (customWidth >= minChartBarWidth &&
+                 customWidth <= maxChartBarWidth),
+         'StratumChartBarItem.customWidth must lie from 12 to 40.',
        );
 
   /// The share of the track the bar fills, from 0 to 100.
@@ -63,7 +74,6 @@ class StratumChartBarItem extends StratumStatelessWidget {
   /// [percent] of its height.
   final WidgetStyle? customStyle;
 
-  static const double _width = 12;
   static const double _height = 100;
 
   @override
@@ -72,7 +82,9 @@ class StratumChartBarItem extends StratumStatelessWidget {
     final box = resolveStyle(
       context,
       WidgetStyle(
-        width: _width,
+        width:
+            customWidth?.clamp(minChartBarWidth, maxChartBarWidth) ??
+            minChartBarWidth,
         height: _height,
         backgroundColor: selected ? theme.color.state.press : null,
         clipBehavior: Clip.hardEdge,
