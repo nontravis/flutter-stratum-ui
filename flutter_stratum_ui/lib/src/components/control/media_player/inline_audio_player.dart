@@ -155,6 +155,7 @@ class StratumInlineAudioPlayer extends StratumStatelessWidget {
         ),
       ),
       child: MediaPlayFocus(
+        controller: controller,
         builder: (context, playNode) => MediaValuePart<MediaPlaybackFailure?>(
           controller: controller,
           select: mediaFailureOf,

@@ -331,6 +331,7 @@ class _BarState extends State<_Bar> {
 
   @override
   Widget build(BuildContext context) => MediaPlayFocus(
+    controller: _player.controller,
     // A font that loads late changes the measured heights of the box.
     builder: (context, playNode) => ListenableBuilder(
       listenable: PaintingBinding.instance.systemFonts,

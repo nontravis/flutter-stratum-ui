@@ -245,4 +245,28 @@ void main() {
       greaterThanOrEqualTo(tester.getRect(button('Mute')).bottom),
     );
   }, variant: TargetPlatformVariant.only(_desktop));
+
+  for (final canRetry in [true, false]) {
+    testWidgets('a failure that takes the focused scrubber away leaves the '
+        'focus in the player, ${canRetry ? 'on Retry' : 'with no Retry'}', (
+      tester,
+    ) async {
+      final controller = readyController(position: const Duration(seconds: 9));
+      await tester.pumpWidget(_page(player(controller)));
+      await tester.tap(find.byKey(const Key('before')));
+      await tester.pumpAndSettle();
+      await tester.tap(_scrubber);
+      await tester.pumpAndSettle();
+      expect(_hasFocus(_scrubber), isTrue);
+
+      controller.value = controller.value.copyWith(
+        phase: MediaPlaybackPhase.failed,
+        failure: MediaPlaybackFailure(canRetry: canRetry),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_hasFocus(find.byType(StratumInlineAudioPlayer)), isTrue);
+      expect(_hasFocus(_retry), canRetry);
+    });
+  }
 }

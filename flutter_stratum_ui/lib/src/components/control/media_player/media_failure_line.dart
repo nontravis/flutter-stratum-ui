@@ -19,6 +19,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_room.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button_focus_node.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_sizing.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -184,7 +185,7 @@ class MediaFailureLine extends StatelessWidget {
     );
     if (retry == null) {
       final metrics = StratumIconButtonMetrics.of(size);
-      return RowLayout(
+      final line = RowLayout(
         gap: messageStartGap ?? gap,
         children: [
           ContainerLayout(
@@ -202,6 +203,17 @@ class MediaFailureLine extends StatelessWidget {
           Expanded(child: text),
         ],
       );
+      final node = ButtonFocusNode.maybeOf(context);
+      // With no button, the line holds the node, so the focus stays in the
+      // player.
+      return node == null
+          ? line
+          : Focus(
+              focusNode: node,
+              skipTraversal: true,
+              includeSemantics: false,
+              child: line,
+            );
     }
     final space = StratumTheme.of(context).space.xs2;
     // The box keeps its drawn height, and the hit area still grows.

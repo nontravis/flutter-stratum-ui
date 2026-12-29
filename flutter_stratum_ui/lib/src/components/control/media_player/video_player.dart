@@ -309,6 +309,7 @@ class StratumVideoPlayer extends StratumStatelessWidget {
       clipBehavior: Clip.none,
       children: [
         MediaPlayFocus(
+          controller: controller,
           builder: (context, playNode) => MediaValuePart<MediaPlaybackFailure?>(
             controller: controller,
             select: mediaFailureOf,
