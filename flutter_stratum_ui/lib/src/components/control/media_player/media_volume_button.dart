@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
-import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
     show TapTargetSize;
 import 'package:flutter_stratum_ui/src/components/common/l10n/media_player_words.dart';
@@ -27,6 +26,7 @@ import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_key_focus.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_value_part.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_volume_reach.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_volume_slider.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -113,7 +113,10 @@ class _MediaVolumeButtonState extends State<MediaVolumeButton> {
   Timer? _leave;
   bool _isOverButton = false;
   bool _isOverSlider = false;
-  bool _isPressed = false;
+
+  /// The pointers down on the slider, which each keep it open.
+  final Set<int> _pressed = {};
+
   bool _isFocused = false;
 
   /// Set by a swapped controller, and by every close this button did not ask
@@ -126,7 +129,7 @@ class _MediaVolumeButtonState extends State<MediaVolumeButton> {
   /// The side the slider took, which the name of the button stays off.
   StratumOverlaySide _sliderSide = StratumOverlaySide.top;
 
-  bool get _isHovered => _isOverButton || _isOverSlider || _isPressed;
+  bool get _isHovered => _isOverButton || _isOverSlider || _pressed.isNotEmpty;
 
   // MARK: - Lifecycle
 
@@ -257,27 +260,26 @@ class _MediaVolumeButtonState extends State<MediaVolumeButton> {
         onEnter: (_) => _hoverSlider(isOver: true),
         onExit: (_) => _hoverSlider(isOver: false),
         child: Listener(
-          onPointerDown: (_) => _press(isDown: true),
-          onPointerUp: (_) => _press(isDown: false),
-          onPointerCancel: (_) => _press(isDown: false),
+          onPointerDown: (event) => _press(event.pointer, isDown: true),
+          onPointerUp: (event) => _press(event.pointer, isDown: false),
+          onPointerCancel: (event) => _press(event.pointer, isDown: false),
           child: ContainerLayout(
             style: WidgetStyle(
               padding: side == StratumOverlaySide.bottom
                   ? EdgeInsets.only(top: gap)
                   : EdgeInsets.only(bottom: gap),
             ),
-            child: ContainerLayout(
-              style: WidgetStyle(
-                padding: EdgeInsets.all(theme.space.xs),
-                backgroundColor: theme.color.background.control.input,
-                borderRadius: BorderRadius.circular(theme.radius.md),
-                border: Border.all(
-                  color: theme.color.border.defaults.normal,
-                  width: theme.border.md,
+            child: MediaVolumeReach(
+              child: ContainerLayout(
+                style: WidgetStyle(
+                  padding: EdgeInsets.all(theme.space.xs),
+                  backgroundColor: theme.color.background.control.input,
+                  borderRadius: BorderRadius.circular(theme.radius.md),
+                  border: Border.all(
+                    color: theme.color.border.defaults.normal,
+                    width: theme.border.md,
+                  ),
                 ),
-              ),
-              // The overlay may sit outside the app's own region.
-              child: HitOnlyRegion(
                 child: MediaVolumeSlider(
                   controller: widget.controller,
                   words: MediaPlayerWords.of(context, widget.labels),
@@ -335,8 +337,8 @@ class _MediaVolumeButtonState extends State<MediaVolumeButton> {
     _sync();
   }
 
-  void _press({required bool isDown}) {
-    _isPressed = isDown;
+  void _press(int pointer, {required bool isDown}) {
+    isDown ? _pressed.add(pointer) : _pressed.remove(pointer);
     _sync();
   }
 
@@ -346,7 +348,7 @@ class _MediaVolumeButtonState extends State<MediaVolumeButton> {
     _isDismissed = true;
     // A slider that left the screen reports no exit of the mouse.
     _isOverSlider = false;
-    _isPressed = false;
+    _pressed.clear();
     _leave?.cancel();
   }
 

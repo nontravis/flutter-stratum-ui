@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_player/stra
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_floated_audio_player_platform.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_track_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_value_part.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/track_handle_scope.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/track_horizontal.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/track_vertical.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -21,7 +22,8 @@ const double kMediaVolumeStep = 0.05;
 
 /// The volume track of a media player, over the volume that sounds: upright,
 /// or lying where [axis] says so. It takes the length and size of the volume
-/// track of the floated player, the one the design draws.
+/// track of the floated player, the one the design draws. A press on its handle
+/// changes nothing until the pointer moves.
 ///
 /// Internal: no barrel exports this file.
 @internal
@@ -90,51 +92,54 @@ class _MediaVolumeSliderState extends State<MediaVolumeSlider> {
     final takes = !StratumDisabledScope.of(context) && !controller.isDisposed;
     return Directionality(
       textDirection: TextDirection.ltr,
-      child: MediaValuePart<double>(
-        controller: controller,
-        select: (_) => MediaVolume.audible(controller),
-        builder: (context, volume) {
-          // A new controller takes a new track, so an old drag never reports.
-          final key = ObjectKey(controller);
-          final size = widget.size ?? metrics.trackSize;
-          final length = widget.length ?? metrics.volumeTrackWidth;
-          void change(double value) =>
-              unawaited(MediaVolume.change(controller, value));
-          void settle(double _) => MediaVolume.settle(controller);
-          final onChanged = takes ? change : null;
-          final onChangeEnd = takes ? settle : null;
-          return widget.axis == Axis.vertical
-              ? StratumTrackVertical(
-                  key: key,
-                  value: volume,
-                  maximum: 1,
-                  keyStep: kMediaVolumeStep,
-                  colored: false,
-                  size: size,
-                  customHeight: length,
-                  customStyle: widget.customStyle,
-                  semanticLabel: widget.words.volume,
-                  valueText: _percent,
-                  themeMode: widget.themeMode,
-                  onChanged: onChanged,
-                  onChangeEnd: onChangeEnd,
-                )
-              : StratumTrackHorizontal(
-                  key: key,
-                  value: volume,
-                  maximum: 1,
-                  keyStep: kMediaVolumeStep,
-                  colored: false,
-                  size: size,
-                  customWidth: length,
-                  customStyle: widget.customStyle,
-                  semanticLabel: widget.words.volume,
-                  valueText: _percent,
-                  themeMode: widget.themeMode,
-                  onChanged: onChanged,
-                  onChangeEnd: onChangeEnd,
-                );
-        },
+      child: TrackHandleScope(
+        keepsGrip: true,
+        child: MediaValuePart<double>(
+          controller: controller,
+          select: (_) => MediaVolume.audible(controller),
+          builder: (context, volume) {
+            // A new controller takes a new track, so an old drag never reports.
+            final key = ObjectKey(controller);
+            final size = widget.size ?? metrics.trackSize;
+            final length = widget.length ?? metrics.volumeTrackWidth;
+            void change(double value) =>
+                unawaited(MediaVolume.change(controller, value));
+            void settle(double _) => MediaVolume.settle(controller);
+            final onChanged = takes ? change : null;
+            final onChangeEnd = takes ? settle : null;
+            return widget.axis == Axis.vertical
+                ? StratumTrackVertical(
+                    key: key,
+                    value: volume,
+                    maximum: 1,
+                    keyStep: kMediaVolumeStep,
+                    colored: false,
+                    size: size,
+                    customHeight: length,
+                    customStyle: widget.customStyle,
+                    semanticLabel: widget.words.volume,
+                    valueText: _percent,
+                    themeMode: widget.themeMode,
+                    onChanged: onChanged,
+                    onChangeEnd: onChangeEnd,
+                  )
+                : StratumTrackHorizontal(
+                    key: key,
+                    value: volume,
+                    maximum: 1,
+                    keyStep: kMediaVolumeStep,
+                    colored: false,
+                    size: size,
+                    customWidth: length,
+                    customStyle: widget.customStyle,
+                    semanticLabel: widget.words.volume,
+                    valueText: _percent,
+                    themeMode: widget.themeMode,
+                    onChanged: onChanged,
+                    onChangeEnd: onChangeEnd,
+                  );
+          },
+        ),
       ),
     );
   }

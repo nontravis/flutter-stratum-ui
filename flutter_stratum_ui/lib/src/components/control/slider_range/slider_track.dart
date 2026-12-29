@@ -183,7 +183,7 @@ final class _Values {
 /// A drag in progress: where it was pressed, the track it is read against, the
 /// handle it moves once that is known, and the last values it reported.
 final class _Drag {
-  new(this.down, {required this.length});
+  new(this.down, {required this.length, required this.grip});
 
   /// The offset of the press along the axis.
   final double down;
@@ -191,6 +191,9 @@ final class _Drag {
   /// The length of the track at the press. The recognizer keeps the track's
   /// place from then, and a text that follows the value can change both.
   final double length;
+
+  /// How far the pointer stays off the middle of the handle.
+  final double grip;
 
   SliderHandle? handle;
   _Values? reported;
@@ -298,6 +301,7 @@ class _SliderTrackState extends State<SliderTrack>
 
   /// Whether a new value glides; see [TrackHandleScope.glides].
   bool _glides = true;
+  bool _keepsGrip = false;
 
   /// The spoken text of each value asked for since the widget or what it
   /// depends on last changed, so a glide words no value twice.
@@ -321,6 +325,10 @@ class _SliderTrackState extends State<SliderTrack>
 
   /// The length of the track as the pointer of a tap or a drag came down.
   late double _pressedLength;
+
+  /// How far off the middle of the handle it came down; null beside the handle
+  /// and with no [TrackHandleScope.keepsGrip].
+  double? _grip;
 
   final SliderTooltipUse _tooltip = SliderTooltipUse();
   bool _isTooltipSyncQueued = false;
@@ -367,7 +375,9 @@ class _SliderTrackState extends State<SliderTrack>
     _motion = context.reducesMotion
         ? AnimationStyle.noAnimation
         : context.theme.animation.fast;
-    _glides = TrackHandleScope.maybeOf(context)?.glides ?? true;
+    final scope = TrackHandleScope.maybeOf(context);
+    _glides = scope?.glides ?? true;
+    _keepsGrip = scope?.keepsGrip ?? false;
     if (!_glides || durationOf(_motion) == Duration.zero) _glide.value = 1;
     // The pointer block above hides the release and the exit.
     if (StratumDisabledScope.of(context)) _dropPointer();
@@ -981,17 +991,35 @@ class _SliderTrackState extends State<SliderTrack>
     final offset = _along(details.localPosition);
     final handle = _nearest(offset, length: _pressedLength);
     _focusOf(handle).requestFocus();
+    if (_grip != null) return;
     final values = _valuesAt(handle, offset, length: _pressedLength);
     if (values.of(handle) != _held().of(handle)) _run(values);
   }
 
   // Comes with the press, before the app can rebuild in answer to it. The tap
   // takes the same pointers, so it reads this length too.
-  void _handleDragDown(DragDownDetails details) => _pressedLength = _length;
+  void _handleDragDown(DragDownDetails details) {
+    _pressedLength = _length;
+    _grip = _keepsGrip ? _gripAt(_along(details.localPosition)) : null;
+  }
+
+  /// How far [offset] lies off the middle of the handle it is on; null beside
+  /// the handles.
+  double? _gripAt(double offset) {
+    final geometry = _geometry(_pressedLength);
+    final handle = _nearest(offset, length: _pressedLength);
+    final fraction = handle == SliderHandle.start ? _to.start : _to.end;
+    final grip = offset - geometry.centerOf(fraction, handle);
+    return grip.abs() <= geometry.handleExtent / 2 ? grip : null;
+  }
 
   void _handleDragStart(DragStartDetails details) {
     _glide.value = 1;
-    _drag = _Drag(_along(details.localPosition), length: _pressedLength);
+    _drag = _Drag(
+      _along(details.localPosition),
+      length: _pressedLength,
+      grip: _grip ?? 0,
+    );
   }
 
   void _handleDragUpdate(DragUpdateDetails details) {
@@ -1008,7 +1036,7 @@ class _SliderTrackState extends State<SliderTrack>
       direction: offset - drag.down,
     );
     if (isNewHandle || _pressed != handle) setState(() => _pressed = handle);
-    final values = _valuesAt(handle, offset, length: drag.length);
+    final values = _valuesAt(handle, offset - drag.grip, length: drag.length);
     if (values.of(handle) == (drag.reported ?? _held()).of(handle)) return;
     drag.reported = values;
     widget.onChanged?.call(values.start, values.end);
