@@ -47,7 +47,30 @@ two lines at most and ends in an ellipsis when cut. When the date rows would
 leave the plot under half the height, or the today card would cover them,
 the top date row hides first, then the bottom one. The bars move to new
 values over the theme's motion, at once while `context.reducesMotion` is
-true. It takes no touch, hover, or focus.
+true.
+
+A mouse that rests anywhere in a bar's place reads that bar: a gray band
+marks it from behind, and a small card names it, as [tooltip] says. A finger
+or a pen reads by a tap or a sideways drag, with a light haptic tick at each
+new bar; a vertical drag scrolls the page. What it read stays until a press
+elsewhere, a scroll of the page, or data without that bar. A tap reaches the
+app's own parent too. [showHover] turns all of this off, and [controller]
+sets the bar from the app. With [onSelectionChanged] a click or a tap
+selects the bar, and the parent hears no tap: it keeps a stronger band and
+the other bars fade to 40% until the same again clears it.
+
+## Keyboard
+
+- Tab stops once at a chart that has a bar to read, with the focus ring
+  around it
+- Left and Right read the bar on that side of the screen; with none read,
+  Right takes the first bar and Left the last, and in right-to-left text
+  the other way around
+- Home and End read the first and the last bar
+- Enter and Space select the bar read, or clear it when it is the selected
+  one, with [onSelectionChanged] only
+- Escape clears the bar read, then the selected one, then goes on to the
+  page, as every other key does
 
 ## Use when
 
@@ -72,6 +95,13 @@ true. It takes no touch, hover, or focus.
 - Reads one node over each bar's slot, as "Mon, 4", so touch lands on the
   bar under the finger; with more than 32 bars, neighboring bars share a
   node read as first and last label, low, high, and last value
+- Has one adjustable node between the summary and the bar nodes: a swipe up
+  or down reads the next bar or the one before, every bar in turn, with its
+  mark and card; it is the stop the keys use, named "Read values" or
+  [readerLabel], and what it read clears when the reader leaves it
+- With [onSelectionChanged] a double tap on that node selects the bar it
+  reads, and each bar node is a button that selects its bar; both say
+  "selected". A node of several bars does neither
 - Reads both amounts of a bar with a `downValue` as given, each after its
   [seriesLabel] or [downSeriesLabel], as "May 2026, Income 7,000,
   Expense 4,000"
@@ -129,6 +159,10 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     required Arg<Preset<String Function(num)>> formatValue,
     required Arg<Preset<String>> chartTypeLabel,
     required Arg<Preset<String>> semanticsLabel,
+    required Arg<Preset<String>> readerLabel,
+    required Arg<Preset<StratumChartController>> controller,
+    Arg<bool>? showHover,
+    required Arg<Preset<StratumChartTooltip>> tooltip,
     Arg<ColorEnum>? color,
     required Arg<Preset<double>> customHeight,
     Arg<bool>? loading,
@@ -207,6 +241,10 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
          semanticsLabel,
          null,
        )!,
+       this.readerLabelArg = $initArg('readerLabel', readerLabel, null)!,
+       this.controllerArg = $initArg('controller', controller, null)!,
+       this.showHoverArg = $initArg('showHover', showHover, BoolArg(true))!,
+       this.tooltipArg = $initArg('tooltip', tooltip, null)!,
        this.colorArg = $initArg(
          'color',
          color,
@@ -240,6 +278,10 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     required Preset<String Function(num)> formatValue,
     required Preset<String> chartTypeLabel,
     required Preset<String> semanticsLabel,
+    required Preset<String> readerLabel,
+    required Preset<StratumChartController> controller,
+    bool showHover = true,
+    required Preset<StratumChartTooltip> tooltip,
     ColorEnum color = ColorEnum.brand,
     required Preset<double> customHeight,
     bool loading = false,
@@ -331,6 +373,18 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
          Arg.fixed(semanticsLabel),
          null,
        )!,
+       this.readerLabelArg = $initArg(
+         'readerLabel',
+         Arg.fixed(readerLabel),
+         null,
+       )!,
+       this.controllerArg = $initArg(
+         'controller',
+         Arg.fixed(controller),
+         null,
+       )!,
+       this.showHoverArg = $initArg('showHover', Arg.fixed(showHover), null)!,
+       this.tooltipArg = $initArg('tooltip', Arg.fixed(tooltip), null)!,
        this.colorArg = $initArg('color', Arg.fixed(color), null)!,
        this.customHeightArg = $initArg(
          'customHeight',
@@ -390,6 +444,14 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
 
   final Arg<Preset<String>> semanticsLabelArg;
 
+  final Arg<Preset<String>> readerLabelArg;
+
+  final Arg<Preset<StratumChartController>> controllerArg;
+
+  final Arg<bool> showHoverArg;
+
+  final Arg<Preset<StratumChartTooltip>> tooltipArg;
+
   final Arg<ColorEnum> colorArg;
 
   final Arg<Preset<double>> customHeightArg;
@@ -444,6 +506,14 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
 
   Preset<String> get semanticsLabel => semanticsLabelArg.value;
 
+  Preset<String> get readerLabel => readerLabelArg.value;
+
+  Preset<StratumChartController> get controller => controllerArg.value;
+
+  bool get showHover => showHoverArg.value;
+
+  Preset<StratumChartTooltip> get tooltip => tooltipArg.value;
+
   ColorEnum get color => colorArg.value;
 
   Preset<double> get customHeight => customHeightArg.value;
@@ -477,6 +547,10 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     formatValueArg,
     chartTypeLabelArg,
     semanticsLabelArg,
+    readerLabelArg,
+    controllerArg,
+    showHoverArg,
+    tooltipArg,
     colorArg,
     customHeightArg,
     loadingArg,

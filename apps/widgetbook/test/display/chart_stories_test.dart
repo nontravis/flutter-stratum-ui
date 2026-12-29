@@ -5,11 +5,13 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_arrow_diff.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_bar_item.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_value_rows.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/pie_chart.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/display/bar_chart.stories.dart' as bar;
@@ -68,7 +70,148 @@ Finder _arrowIn(VariantCell cell) => inCell(
   ),
 );
 
+final Finder _cards = find.byWidgetPredicate(
+  (widget) => widget.runtimeType.toString() == 'ChartCard',
+);
+
+/// The words of each card on screen, top to bottom.
+List<List<String>> _cardWords(WidgetTester tester) => [
+  for (var card = 0; card < _cards.evaluate().length; card++)
+    [
+      for (final text in tester.widgetList<RichText>(
+        find.descendant(of: _cards.at(card), matching: find.byType(RichText)),
+      ))
+        text.text.toPlainText(),
+    ],
+];
+
+/// Scrolls to each chart a controller reads, in page order, and returns the
+/// words of the cards on screen with it: a chart out of sight draws none.
+Future<List<List<List<String>>>> _cardsInTurn<T extends Widget>(
+  WidgetTester tester,
+  StratumChartController? Function(T chart) controllerOf,
+) async {
+  final charts = tester
+      .widgetList<T>(find.byType(T))
+      .where((chart) => controllerOf(chart) != null)
+      .toList();
+  return [
+    for (final chart in charts) await _cardsAt(tester, find.byWidget(chart)),
+  ];
+}
+
+Future<List<List<String>>> _cardsAt(WidgetTester tester, Finder chart) async {
+  await tester.ensureVisible(chart);
+  await tester.pumpAndSettle();
+  return _cardWords(tester);
+}
+
+Future<void> _expectTapBesideDrag<T extends Widget>(
+  WidgetTester tester,
+  Component page,
+) async {
+  await openAccessibilityScenario<T>(tester, page, StoryNames.keyboardAndFocus);
+
+  expect(find.textContaining('Drag sideways'), findsOneWidget);
+  expect(find.textContaining('Tap the'), findsOneWidget);
+}
+
+/// Rests a mouse on the middle of the Playground's chart and expects the
+/// report of the callback.
+Future<void> _expectHighlightReport<T extends Widget>(
+  WidgetTester tester,
+  Component page,
+) async {
+  await openStory<T>(
+    tester,
+    '${page.fullPath}/${StoryNames.playground}',
+    catalog: [page],
+  );
+  expect(find.text('onHighlightChanged called'), findsNothing);
+
+  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await mouse.addPointer(location: Offset.zero);
+  addTearDown(mouse.removePointer);
+  await mouse.moveTo(tester.getCenter(find.byType(T)));
+  await tester.pump();
+
+  expect(find.text('onHighlightChanged called'), findsOneWidget);
+}
+
 void main() {
+  testWidgets("each line example shows its item's card with Figma's words", (
+    tester,
+  ) async {
+    await _openGallery<StratumLineChart>(
+      tester,
+      line.StratumLineChartComponent,
+    );
+
+    final cards = await _cardsInTurn<StratumLineChart>(
+      tester,
+      (chart) => chart.controller,
+    );
+
+    expect(cards, hasLength(3));
+    expect(
+      cards[0],
+      contains(equals(['Mar 21, 2026', 'Revenue', '4.4', '+33.33%'])),
+    );
+    expect(cards[1], contains(equals(['Mar 22, 2026', 'Revenue', '4.5'])));
+    expect(cards[2], contains(equals(['Mar 18, 2026', 'Balance', r'$500'])));
+  });
+
+  testWidgets("the bar example shows its bar's card with Figma's words", (
+    tester,
+  ) async {
+    await _openGallery<StratumBarChart>(tester, bar.StratumBarChartComponent);
+
+    final cards = await _cardsInTurn<StratumBarChart>(
+      tester,
+      (chart) => chart.controller,
+    );
+
+    expect(cards, [
+      [
+        ['Thu, Mar 12, 2026', 'Visits', '8'],
+      ],
+    ]);
+  });
+
+  testWidgets('the line chart Accessibility story names the tap beside the '
+      'drag', (tester) async {
+    await _expectTapBesideDrag<StratumLineChart>(
+      tester,
+      line.StratumLineChartComponent,
+    );
+  });
+
+  testWidgets('the bar chart Accessibility story names the tap beside the '
+      'drag', (tester) async {
+    await _expectTapBesideDrag<StratumBarChart>(
+      tester,
+      bar.StratumBarChartComponent,
+    );
+  });
+
+  testWidgets('the line chart Playground reports onHighlightChanged', (
+    tester,
+  ) async {
+    await _expectHighlightReport<StratumLineChart>(
+      tester,
+      line.StratumLineChartComponent,
+    );
+  });
+
+  testWidgets('the bar chart Playground reports onHighlightChanged', (
+    tester,
+  ) async {
+    await _expectHighlightReport<StratumBarChart>(
+      tester,
+      bar.StratumBarChartComponent,
+    );
+  });
+
   testWidgets('each chart page draws its own Figma examples in order', (
     tester,
   ) async {
@@ -80,6 +223,9 @@ void main() {
       'Revenue over a month',
       'Visits this month, up to today',
       'Balance with auto top-up',
+      'Revenue on one day',
+      'Reading with a finger',
+      'Balance on one day',
     ]);
 
     await _openGallery<StratumBarChart>(tester, bar.StratumBarChartComponent);
@@ -87,6 +233,7 @@ void main() {
       'Visits by day',
       'Profit and loss by month',
       'Income and expense',
+      'Visits on one day',
     ]);
 
     await _openGallery<StratumPieChart>(tester, pie.StratumPieChartComponent);
@@ -215,7 +362,7 @@ void main() {
         },
       ),
     ];
-    expect(charts, hasLength(expected.length + 1));
+    expect(charts, hasLength(expected.length + 4));
     for (var index = 0; index < expected.length; index++) {
       final (:color, :from, :to, :today, :points) = expected[index];
       final chart = charts[index];
@@ -274,7 +421,7 @@ void main() {
         ],
       ),
     ];
-    expect(charts, hasLength(expected.length + 1));
+    expect(charts, hasLength(expected.length + 2));
     for (var index = 0; index < expected.length; index++) {
       final (:from, :to, :bars) = expected[index];
       final chart = charts[index];
@@ -298,7 +445,7 @@ void main() {
 
     final chart = tester
         .widgetList<StratumLineChart>(find.byType(StratumLineChart))
-        .last;
+        .elementAt(2);
     final points = chart.series.single.points;
     expect(
       [for (final point in points) (point.date, point.value)],
@@ -343,7 +490,7 @@ void main() {
 
     final chart = tester
         .widgetList<StratumLineChart>(find.byType(StratumLineChart))
-        .last;
+        .elementAt(2);
     expect(chart.threshold?.label, r'เติมเงินอัตโนมัติเมื่อเหลือ $250');
     expect(
       [
@@ -361,7 +508,7 @@ void main() {
 
     final chart = tester
         .widgetList<StratumBarChart>(find.byType(StratumBarChart))
-        .last;
+        .elementAt(2);
     expect(
       [for (final bar in chart.bars) (bar.value, bar.downValue)],
       const [

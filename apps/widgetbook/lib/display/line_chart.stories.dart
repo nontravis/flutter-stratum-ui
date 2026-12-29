@@ -3,12 +3,14 @@ import '../kit/figma_variant.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_point_label.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_tooltip.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_curve.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_trend_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
@@ -16,6 +18,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
+import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -26,6 +29,7 @@ import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
+import '../layout/layout_page.dart';
 import '../shell/catalog_section.dart';
 import 'chart_figma_examples.dart';
 import 'line_chart_knobs.dart';
@@ -111,8 +115,8 @@ final _docs = CatalogDocs(
   dos: [
     'Pair each line with a `StratumChartLegend` of the same `color`, so no '
         'line rests on color alone.',
-    'Put the numbers a reader needs in text beside the chart, since the '
-        'chart reads as one image.',
+    'Put the numbers a reader compares in text beside the chart, since the '
+        'card shows one date at a time.',
     'Keep every point inside `from` and `to`; a point outside is dropped.',
     'Give the chart a parent with a bounded width.',
   ],
@@ -124,12 +128,15 @@ final _docs = CatalogDocs(
     'Place it in an unbounded horizontal scroll view or row.',
   ],
   accessibility: [
-    'A screen reader reads one image with no children; the app puts the '
-        'numbers in text beside it.',
+    'A screen reader reads a summary of the chart, then steps through its '
+        'dates one at a time with a swipe up or down.',
     'A loading chart reads `Loading`, or its `loadingLabel`; a chart with no '
         'points reads `No data`, or its `noDataLabel`.',
     'Every line meets 3:1 against the page in every bundled theme.',
-    'The chart takes no focus, no tap, and no hover.',
+    'Tab stops once at the chart. Left, Right, Home, and End read a date, '
+        'and Escape closes its card.',
+    'A mouse reads the date it rests on, and a finger reads it with a tap '
+        'or a sideways drag.',
     'The lines move to new values at once, and the loading shimmer stops, '
         'while reduced motion is on.',
     'The chart keeps its size at 200% text scale.',
@@ -218,8 +225,11 @@ LineChartKnobsArgs _knobs() => LineChartKnobsArgs(
   formatValue: presetKnob('formatValue', lineChartFormatValuePresets),
   chartTypeLabel: presetKnob('chartTypeLabel', lineChartChartTypeLabelPresets),
   semanticsLabel: presetKnob('semanticsLabel', lineChartSemanticsLabelPresets),
+  readerLabel: presetKnob('readerLabel', lineChartReaderLabelPresets),
   upLabel: presetKnob('upLabel', lineChartUpLabelPresets),
   downLabel: presetKnob('downLabel', lineChartDownLabelPresets),
+  controller: presetKnob('controller', lineChartControllerPresets),
+  tooltip: presetKnob('tooltip', chartTooltipPresets),
   customHeight: presetKnob('customHeight', lineChartCustomHeightPresets),
   customStyle: presetKnob('customStyle', _styles),
 );
@@ -239,8 +249,11 @@ LineChartKnobsArgs _fixedKnobs() => LineChartKnobsArgs.fixed(
   formatValue: lineChartFormatValuePresets.first,
   chartTypeLabel: lineChartChartTypeLabelPresets.first,
   semanticsLabel: lineChartSemanticsLabelPresets.first,
+  readerLabel: lineChartReaderLabelPresets.first,
   upLabel: lineChartUpLabelPresets.first,
   downLabel: lineChartDownLabelPresets.first,
+  controller: lineChartControllerPresets.first,
+  tooltip: chartTooltipPresets.first,
   customHeight: lineChartCustomHeightPresets.first,
   customStyle: _styles.first,
 );
@@ -261,7 +274,8 @@ StratumLineChart _frameChild(BuildContext context, LineChartKnobsArgs args) =>
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: playgroundSetup,
+  setup: (context, child, args) =>
+      LayoutStoryScope(child: playgroundSetup(context, child, args)),
   builder: (context, args) => StratumLineChart(
     series: args.series.valueOf(context),
     from: args.from.valueOf(context),
@@ -286,9 +300,14 @@ final $Playground = _Story(
     formatValue: args.formatValue.build(context),
     chartTypeLabel: args.chartTypeLabel.build(context),
     semanticsLabel: args.semanticsLabel.build(context),
+    readerLabel: args.readerLabel.build(context),
     upLabel: args.upLabel.build(context),
     downLabel: args.downLabel.build(context),
+    controller: args.controller.build(context),
+    showHover: args.showHover,
+    tooltip: args.tooltip.build(context),
     customHeight: args.customHeight.build(context),
+    onHighlightChanged: reportValue(context, 'onHighlightChanged'),
     customStyle: args.customStyle.build(context),
   ),
 );
@@ -598,6 +617,19 @@ final $Variants = _Story(
 const _loadingWord = SampleText(th: 'กำลังโหลด', en: 'Loading');
 const _noDataWord = SampleText(th: 'ไม่มีข้อมูล', en: 'No data');
 
+/// The sideways drag that reads date after date has a tap and keys beside
+/// it.
+const _tapAlternative = GestureAlternative(
+  gesture: SampleText(
+    th: 'ลากนิ้วไปด้านข้างบนกราฟ',
+    en: 'Drag sideways across the plot',
+  ),
+  alternative: SampleText(
+    th: 'แตะวันที่ที่ต้องการ หรือกด Tab ไปที่กราฟแล้วกดลูกศรซ้ายหรือขวา',
+    en: 'Tap the date you want, or Tab to the chart and press Left or Right',
+  ),
+);
+
 final $Accessibility = _Story(
   scenarios: accessibilityScenarios(
     build: (context) => StratumLineChart(
@@ -608,6 +640,7 @@ final $Accessibility = _Story(
       from: _start,
       to: _end,
     ),
+    gestureAlternatives: const [_tapAlternative],
     states: [
       AccessibilityState(
         name: _loadingWord,

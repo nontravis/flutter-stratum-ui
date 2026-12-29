@@ -1,11 +1,17 @@
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold_color.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_tooltip.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_curve.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../kit/custom_size_presets.dart';
+import '../layout/layout_page.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 
@@ -35,8 +41,12 @@ class LineChartKnobs {
     required this.formatValue,
     required this.chartTypeLabel,
     required this.semanticsLabel,
+    required this.readerLabel,
     required this.upLabel,
     required this.downLabel,
+    required this.controller,
+    this.showHover = true,
+    required this.tooltip,
     required this.customHeight,
     this.loading = false,
     required this.customStyle,
@@ -64,8 +74,12 @@ class LineChartKnobs {
   final Preset<String Function(num value)> formatValue;
   final Preset<String> chartTypeLabel;
   final Preset<String> semanticsLabel;
+  final Preset<String> readerLabel;
   final Preset<String> upLabel;
   final Preset<String> downLabel;
+  final Preset<StratumChartController> controller;
+  final bool showHover;
+  final Preset<StratumChartTooltip> tooltip;
   final Preset<double> customHeight;
   final bool loading;
   final Preset<WidgetStyle> customStyle;
@@ -140,6 +154,66 @@ final lineChartSemanticsLabelPresets = <Preset<String>>[
   const Preset.none(),
   Preset('Sample word', (context) => 'Weekly trend summary'),
 ];
+
+/// The `readerLabel` presets of the line chart: `None`, then a sample name for
+/// the node a screen reader steps through the dates with.
+final lineChartReaderLabelPresets = <Preset<String>>[
+  const Preset.none(),
+  Preset(
+    'Sample word',
+    (context) => const SampleText(th: 'อ่านค่า', en: 'Values').of(context),
+  ),
+];
+
+/// The `controller` presets of the line chart: `None`, then one the story
+/// holds that starts with a date read.
+final lineChartControllerPresets = <Preset<StratumChartController>>[
+  const Preset.none(),
+  Preset(
+    'Reads 4 Jan',
+    (context) => LayoutStoryScope.held(
+      context,
+      () =>
+          StratumChartController()
+            ..highlighted = StratumChartPlace.date(DateTime(2026, 1, 4)),
+    ),
+  ),
+];
+
+/// The `tooltip` presets of the line and bar charts: the default card, the
+/// app's own words, a widget in its slot, then `None` for no card.
+final chartTooltipPresets = <Preset<StratumChartTooltip>>[
+  Preset('Default', (context) => const StratumChartTooltip()),
+  Preset('Own words', _ownWordsTooltip),
+  Preset('With a slot', _slotTooltip),
+  const Preset.none(),
+];
+
+StratumChartTooltip _ownWordsTooltip(BuildContext context) {
+  final locale = Localizations.localeOf(context);
+  return StratumChartTooltip(
+    formatDate: (date) {
+      final day = chartDateLabel(date, locale);
+      return SampleText(th: 'ณ $day', en: 'On $day').resolve(locale);
+    },
+    formatChange: (percent) {
+      final change = percent.toStringAsFixed(1);
+      return SampleText(
+        th: '$change% จากต้นช่วง',
+        en: '$change% since the start',
+      ).resolve(locale);
+    },
+  );
+}
+
+StratumChartTooltip _slotTooltip(BuildContext context) => StratumChartTooltip(
+  slotBuilder: (context, hit) => Text(
+    const SampleText(
+      th: 'รายละเอียดจากแอป',
+      en: "The app's own detail",
+    ).of(context),
+  ),
+);
 
 /// The `upLabel` presets of the line chart: `None`, then a sample for the
 /// phrase read for a rise in place of the built-in one.

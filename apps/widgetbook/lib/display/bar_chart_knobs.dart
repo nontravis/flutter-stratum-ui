@@ -1,11 +1,15 @@
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold_color.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_tooltip.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 
 import '../kit/custom_size_presets.dart';
+import '../layout/layout_page.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 
@@ -36,6 +40,10 @@ class BarChartKnobs {
     required this.formatValue,
     required this.chartTypeLabel,
     required this.semanticsLabel,
+    required this.readerLabel,
+    required this.controller,
+    this.showHover = true,
+    required this.tooltip,
     this.color = ColorEnum.brand,
     required this.customHeight,
     this.loading = false,
@@ -65,6 +73,10 @@ class BarChartKnobs {
   final Preset<String Function(num value)> formatValue;
   final Preset<String> chartTypeLabel;
   final Preset<String> semanticsLabel;
+  final Preset<String> readerLabel;
+  final Preset<StratumChartController> controller;
+  final bool showHover;
+  final Preset<StratumChartTooltip> tooltip;
   final ColorEnum color;
   final Preset<double> customHeight;
   final bool loading;
@@ -130,6 +142,31 @@ final barChartChartTypeLabelPresets = <Preset<String>>[
 final barChartSemanticsLabelPresets = <Preset<String>>[
   const Preset.none(),
   Preset('Sample word', (context) => 'Weekly trend summary'),
+];
+
+/// The `readerLabel` presets of the bar chart: `None`, then a sample name for
+/// the node a screen reader steps through the bars with.
+final barChartReaderLabelPresets = <Preset<String>>[
+  const Preset.none(),
+  Preset(
+    'Sample word',
+    (context) => const SampleText(th: 'อ่านค่า', en: 'Values').of(context),
+  ),
+];
+
+/// The `controller` presets of the bar chart: `None`, then one the story holds
+/// that starts with a bar read.
+final barChartControllerPresets = <Preset<StratumChartController>>[
+  const Preset.none(),
+  Preset(
+    'Reads the second bar',
+    (context) => LayoutStoryScope.held(
+      context,
+      () =>
+          StratumChartController()
+            ..highlighted = const StratumChartPlace.bar(1),
+    ),
+  ),
 ];
 
 /// The `threshold` presets: `None`, then a warning and a goal.

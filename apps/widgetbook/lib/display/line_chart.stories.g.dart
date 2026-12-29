@@ -57,7 +57,31 @@ the summary still reads the change. When the date rows would leave the plot
 under half the height, or the today card would cover them, the top date row
 hides first, then the bottom one. The lines move to new
 values over the theme's motion, at once while `context.reducesMotion` is
-true. It takes no touch, hover, or focus.
+true.
+
+A mouse that rests on the plot reads the date nearest to it, or in steps the
+last date before it: a dashed line marks the date, a dot each line with a
+value there, and a small card names them, as [tooltip] says. A finger or a
+pen reads by a tap or a sideways drag, with a light haptic tick at each new
+date; a vertical drag scrolls the page. What it read stays until a press
+elsewhere, a scroll of the page, or data without that date. A tap reaches
+the app's own parent too. [showHover] turns all of this off, and
+[controller] sets the date from the app. With [onSelectionChanged] a click
+or a tap selects the date, and the parent hears no tap: it keeps a solid
+line and a ring around each of its dots until the same again clears it.
+
+## Keyboard
+
+- Tab stops once at a chart that has a date to read, with the focus ring
+  around it
+- Left and Right read the date on that side of the screen; with none read,
+  Right takes the first date and Left the last, and in right-to-left text
+  the other way around
+- Home and End read the first and the last date
+- Enter and Space select the date read, or clear it when it is the selected
+  one, with [onSelectionChanged] only
+- Escape clears the date read, then the selected one, then goes on to the
+  page, as every other key does
 
 ## Use when
 
@@ -87,6 +111,14 @@ true. It takes no touch, hover, or focus.
   value, as "Mar 1, 2025, 2"; with more, each series splits the period
   into equal runs read as first and last date, low, high, and last value;
   the words pinned to a point come last, shown or hidden
+- Has one adjustable node between the summary and the other nodes when there
+  is a date to read: a swipe up or down reads the next or the one before,
+  every date in turn, with its mark and card, as "Mar 21, 2026, 4.4,
+  up 33.33 percent"; it is the stop the keys use, named "Read values" or
+  [readerLabel], and what it read clears when the reader leaves it
+- With [onSelectionChanged] a double tap on that node selects the date it
+  reads, and each point node is a button that selects its date; both say
+  "selected". A node of several points does neither
 - [chartTypeLabel] replaces the type word, [upLabel] and [downLabel]
   replace the change phrase, [thresholdLabel] replaces the threshold word,
   and [semanticsLabel] replaces the whole
@@ -144,8 +176,12 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
     required Arg<Preset<String Function(num)>> formatValue,
     required Arg<Preset<String>> chartTypeLabel,
     required Arg<Preset<String>> semanticsLabel,
+    required Arg<Preset<String>> readerLabel,
     required Arg<Preset<String>> upLabel,
     required Arg<Preset<String>> downLabel,
+    required Arg<Preset<StratumChartController>> controller,
+    Arg<bool>? showHover,
+    required Arg<Preset<StratumChartTooltip>> tooltip,
     required Arg<Preset<double>> customHeight,
     Arg<bool>? loading,
     required Arg<Preset<WidgetStyle>> customStyle,
@@ -217,8 +253,12 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
          semanticsLabel,
          null,
        )!,
+       this.readerLabelArg = $initArg('readerLabel', readerLabel, null)!,
        this.upLabelArg = $initArg('upLabel', upLabel, null)!,
        this.downLabelArg = $initArg('downLabel', downLabel, null)!,
+       this.controllerArg = $initArg('controller', controller, null)!,
+       this.showHoverArg = $initArg('showHover', showHover, BoolArg(true))!,
+       this.tooltipArg = $initArg('tooltip', tooltip, null)!,
        this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
@@ -246,8 +286,12 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
     required Preset<String Function(num)> formatValue,
     required Preset<String> chartTypeLabel,
     required Preset<String> semanticsLabel,
+    required Preset<String> readerLabel,
     required Preset<String> upLabel,
     required Preset<String> downLabel,
+    required Preset<StratumChartController> controller,
+    bool showHover = true,
+    required Preset<StratumChartTooltip> tooltip,
     required Preset<double> customHeight,
     bool loading = false,
     required Preset<WidgetStyle> customStyle,
@@ -325,8 +369,20 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
          Arg.fixed(semanticsLabel),
          null,
        )!,
+       this.readerLabelArg = $initArg(
+         'readerLabel',
+         Arg.fixed(readerLabel),
+         null,
+       )!,
        this.upLabelArg = $initArg('upLabel', Arg.fixed(upLabel), null)!,
        this.downLabelArg = $initArg('downLabel', Arg.fixed(downLabel), null)!,
+       this.controllerArg = $initArg(
+         'controller',
+         Arg.fixed(controller),
+         null,
+       )!,
+       this.showHoverArg = $initArg('showHover', Arg.fixed(showHover), null)!,
+       this.tooltipArg = $initArg('tooltip', Arg.fixed(tooltip), null)!,
        this.customHeightArg = $initArg(
          'customHeight',
          Arg.fixed(customHeight),
@@ -383,9 +439,17 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
 
   final Arg<Preset<String>> semanticsLabelArg;
 
+  final Arg<Preset<String>> readerLabelArg;
+
   final Arg<Preset<String>> upLabelArg;
 
   final Arg<Preset<String>> downLabelArg;
+
+  final Arg<Preset<StratumChartController>> controllerArg;
+
+  final Arg<bool> showHoverArg;
+
+  final Arg<Preset<StratumChartTooltip>> tooltipArg;
 
   final Arg<Preset<double>> customHeightArg;
 
@@ -437,9 +501,17 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
 
   Preset<String> get semanticsLabel => semanticsLabelArg.value;
 
+  Preset<String> get readerLabel => readerLabelArg.value;
+
   Preset<String> get upLabel => upLabelArg.value;
 
   Preset<String> get downLabel => downLabelArg.value;
+
+  Preset<StratumChartController> get controller => controllerArg.value;
+
+  bool get showHover => showHoverArg.value;
+
+  Preset<StratumChartTooltip> get tooltip => tooltipArg.value;
 
   Preset<double> get customHeight => customHeightArg.value;
 
@@ -471,8 +543,12 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
     formatValueArg,
     chartTypeLabelArg,
     semanticsLabelArg,
+    readerLabelArg,
     upLabelArg,
     downLabelArg,
+    controllerArg,
+    showHoverArg,
+    tooltipArg,
     customHeightArg,
     loadingArg,
     customStyleArg,

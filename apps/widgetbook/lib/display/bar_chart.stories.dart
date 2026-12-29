@@ -3,15 +3,18 @@ import '../kit/figma_variant.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_tooltip.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
+import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -22,9 +25,11 @@ import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
+import '../layout/layout_page.dart';
 import '../shell/catalog_section.dart';
-import 'chart_figma_examples.dart';
 import 'bar_chart_knobs.dart';
+import 'chart_figma_examples.dart';
+import 'line_chart_knobs.dart' show chartTooltipPresets;
 
 part 'bar_chart.stories.g.dart';
 part 'bar_chart.stories.usage.g.dart';
@@ -81,12 +86,15 @@ final _docs = CatalogDocs(
     'Place it in an unbounded horizontal scroll view or row.',
   ],
   accessibility: [
-    'A screen reader reads one image whose label lists every bar label and '
-        'value.',
+    'A screen reader reads a summary of the chart, then steps through its '
+        'bars one at a time with a swipe up or down.',
     'A loading chart reads `Loading`, or its `loadingLabel`; a chart with no '
         'bars reads `No data`, or its `noDataLabel`.',
     'Every bar meets 3:1 against the page in every bundled theme.',
-    'The chart takes no focus, no tap, and no hover.',
+    'Tab stops once at the chart. Left, Right, Home, and End read a bar, '
+        'and Escape closes its card.',
+    'A mouse reads the bar it rests on, and a finger reads it with a tap '
+        'or a sideways drag.',
     'The bars move to new values at once, and the loading shimmer stops, '
         'while reduced motion is on.',
     'The chart keeps its size at 200% text scale.',
@@ -160,6 +168,9 @@ BarChartKnobsArgs _knobs() => BarChartKnobsArgs(
   formatValue: presetKnob('formatValue', barChartFormatValuePresets),
   chartTypeLabel: presetKnob('chartTypeLabel', barChartChartTypeLabelPresets),
   semanticsLabel: presetKnob('semanticsLabel', barChartSemanticsLabelPresets),
+  readerLabel: presetKnob('readerLabel', barChartReaderLabelPresets),
+  controller: presetKnob('controller', barChartControllerPresets),
+  tooltip: presetKnob('tooltip', chartTooltipPresets),
   customHeight: presetKnob('customHeight', barChartCustomHeightPresets),
   customStyle: presetKnob('customStyle', _styles),
 );
@@ -181,6 +192,9 @@ BarChartKnobsArgs _fixedKnobs() => BarChartKnobsArgs.fixed(
   formatValue: barChartFormatValuePresets.first,
   chartTypeLabel: barChartChartTypeLabelPresets.first,
   semanticsLabel: barChartSemanticsLabelPresets.first,
+  readerLabel: barChartReaderLabelPresets.first,
+  controller: barChartControllerPresets.first,
+  tooltip: chartTooltipPresets.first,
   customHeight: barChartCustomHeightPresets.first,
   customStyle: _styles.first,
 );
@@ -195,7 +209,8 @@ StratumBarChart _frameChild(BuildContext context, BarChartKnobsArgs args) =>
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: playgroundSetup,
+  setup: (context, child, args) =>
+      LayoutStoryScope(child: playgroundSetup(context, child, args)),
   builder: (context, args) => StratumBarChart(
     bars: args.bars.valueOf(context),
     from: args.from.valueOf(context),
@@ -222,7 +237,12 @@ final $Playground = _Story(
     formatValue: args.formatValue.build(context),
     chartTypeLabel: args.chartTypeLabel.build(context),
     semanticsLabel: args.semanticsLabel.build(context),
+    readerLabel: args.readerLabel.build(context),
+    controller: args.controller.build(context),
+    showHover: args.showHover,
+    tooltip: args.tooltip.build(context),
     customHeight: args.customHeight.build(context),
+    onHighlightChanged: reportValue(context, 'onHighlightChanged'),
     customStyle: args.customStyle.build(context),
   ),
 );
@@ -432,6 +452,19 @@ final $Variants = _Story(
 const _loadingWord = SampleText(th: 'กำลังโหลด', en: 'Loading');
 const _noDataWord = SampleText(th: 'ไม่มีข้อมูล', en: 'No data');
 
+/// The sideways drag that reads bar after bar has a tap and keys beside
+/// it.
+const _tapAlternative = GestureAlternative(
+  gesture: SampleText(
+    th: 'ลากนิ้วไปด้านข้างบนกราฟ',
+    en: 'Drag sideways across the plot',
+  ),
+  alternative: SampleText(
+    th: 'แตะแท่งที่ต้องการ หรือกด Tab ไปที่กราฟแล้วกดลูกศรซ้ายหรือขวา',
+    en: 'Tap the bar you want, or Tab to the chart and press Left or Right',
+  ),
+);
+
 final $Accessibility = _Story(
   scenarios: accessibilityScenarios(
     build: (context) => StratumBarChart(
@@ -439,6 +472,7 @@ final $Accessibility = _Story(
       from: _start,
       to: _end,
     ),
+    gestureAlternatives: const [_tapAlternative],
     states: [
       AccessibilityState(
         name: _loadingWord,
