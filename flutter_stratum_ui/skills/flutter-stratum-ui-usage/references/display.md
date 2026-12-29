@@ -1262,7 +1262,7 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   line with a value there, and with one line the change from `compareValue`, else from the first point; a bar chart shows
   the bar's label and its value, or both amounts. Name the one line or the bars too (`StratumLineSeries.label`,
   `seriesLabel`), or the row shows its dot and value alone. The words of a `pinnedLabel` come last when the chart hides
-  them or the card covers them. The card stands beside the item for a mouse, a key, and an item the app sets, and above the
+  them or the card covers them. The card stands beside the item for a mouse, a key, a screen reader, and an item the app sets, and above the
   plot for a finger and on a `compact` chart; it lies over the page in the nearest `Overlay`, so no scroll view cuts it,
   and with no `Overlay` none shows. Null shows no card, while the marks and `onHighlightChanged` work as before.
   - **`showDate`**, **`showChange`** (default `true`) — leave out the first line or the change.
@@ -1277,7 +1277,7 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   one `controller`, the one that read hears null when the other one reads instead or Escape clears the item.
 - **`controller`** (line and bar) — a `StratumChartController`, for an app that sets the item itself
   (`controller.highlighted = StratumChartPlace.date(day)`) or gives one to two charts, which then mark the same item. A
-  place the app sets shows with `showHover: false` too and calls no `onHighlightChanged` until a pointer or a key takes it over;
+  place the app sets shows with `showHover: false` too and calls no `onHighlightChanged` until a pointer, a key, or a screen reader takes it over;
   a place the data lacks shows nothing. Each of the two charts shows its own card.
 - **`StratumChartController`** — holds the `highlighted` and the `selected` item of a chart, each a `StratumChartPlace`
   or null, and tells its listeners when one changes; make it in a `State` and dispose of it there. A `selected` item
@@ -1316,7 +1316,7 @@ or bar chart with something to read is one Tab stop with the focus ring. Left an
 screen (with none read, Right takes the first item and Left the last; right-to-left text turns both around), Home and End
 the first and the last, and Escape clears the item read, then the selected one. Every other key, and Escape after that,
 goes on to the page. What the keys read clears when the focus leaves or the reader presses elsewhere. A pie chart takes
-no focus, touch, or hover, and all charts hold still under reduced motion. What a pointer or a key reads
+no focus, touch, or hover, and all charts hold still under reduced motion. What a pointer, a key, or a screen reader reads
 is marked and named in a card on screen and handed to the app; Escape closes that card. A screen reader skips the card
 and reads the values from the nodes above. Right after the summary it finds one adjustable node, "Read values", which is the same
 stop: a swipe up reads the next item and a swipe down the one before, all of them even with 365 dates, each with its

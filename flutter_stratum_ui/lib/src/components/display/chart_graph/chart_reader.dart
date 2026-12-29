@@ -10,7 +10,16 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_read
 
 /// What made a chart show the item it reads.
 @internal
-enum ChartReadSource { mouse, touch, key, screenReader, legend, app }
+enum ChartReadSource {
+  mouse,
+  touch,
+  key,
+  screenReader,
+  legend,
+  app;
+
+  bool get isPointer => this == mouse || this == touch;
+}
 
 /// What a chart shows now, as indexes into its map; a series, which is no item
 /// of the map, stands apart by its own index.
@@ -23,6 +32,7 @@ class ChartReadView {
     this.readSeries,
     this.selectedSeries,
     this.source = ChartReadSource.app,
+    this.isReadByPointer = false,
   });
 
   final int? read;
@@ -33,6 +43,10 @@ class ChartReadView {
   /// [ChartReadSource.app] for all this chart's own input did not set.
   final ChartReadSource source;
 
+  /// Whether a mouse or a finger reads [read], on this chart or on another one
+  /// that shares its controller.
+  final bool isReadByPointer;
+
   @override
   bool operator ==(Object other) =>
       other is ChartReadView &&
@@ -40,11 +54,18 @@ class ChartReadView {
       other.selected == selected &&
       other.readSeries == readSeries &&
       other.selectedSeries == selectedSeries &&
-      other.source == source;
+      other.source == source &&
+      other.isReadByPointer == isReadByPointer;
 
   @override
-  int get hashCode =>
-      Object.hash(read, selected, readSeries, selectedSeries, source);
+  int get hashCode => Object.hash(
+    read,
+    selected,
+    readSeries,
+    selectedSeries,
+    source,
+    isReadByPointer,
+  );
 }
 
 /// Joins one chart's map to its controller, its own when the app gives none.
@@ -111,10 +132,7 @@ class ChartReader extends ChangeNotifier
 
   /// The index of the item a screen reader hears as read, or null for none; an
   /// item under a mouse or a finger is not announced.
-  int? get announcedIndex => switch (_view.source) {
-    ChartReadSource.mouse || ChartReadSource.touch => null,
-    _ => _view.read,
-  };
+  int? get announcedIndex => _view.isReadByPointer ? null : _view.read;
 
   /// The item under [local] on a plot of [size], or null when none is there or
   /// the chart reads nothing.
@@ -247,16 +265,13 @@ class ChartReader extends ChangeNotifier
     if (map == null || !canRead || index >= map.count) return;
     final isShown = map.indexOf(shown) == index;
     final isTold = isShown && isOwnReading;
-    final place = isShown ? shown : map.placeAt(index);
+    final place = (isShown ? shown : null) ?? map.placeAt(index);
     _controller.takeOver(_handleReadingEnded);
     _ownPlace = place;
     _source = source;
-    // Asked again, as the app of the chart before may have set another item.
-    if (_controller.highlighted == place) {
-      _refresh();
-    } else {
-      _controller.highlighted = place;
-    }
+    _controller.read(place, isByPointer: source.isPointer);
+    // The controller tells nothing when only the source is new.
+    _refresh();
     if (isTold) return;
     _hasToldItem = true;
     _onHighlightChanged?.call(map.hitOf(index));
@@ -319,6 +334,7 @@ class ChartReader extends ChangeNotifier
       readSeries: _seriesOf(map, highlighted),
       selectedSeries: _seriesOf(map, selected),
       source: isOwnReading ? _source : ChartReadSource.app,
+      isReadByPointer: _controller.isReadByPointer,
     );
   }
 

@@ -41,6 +41,7 @@ class _Heard {
 
 /// A line of [count] days whose value is the day's number, from 1.
 Widget _line({
+  Key? key,
   int count = _dayCount,
   double width = 400,
   ValueChanged<StratumChartHit?>? onHeard,
@@ -51,6 +52,7 @@ Widget _line({
 }) => SizedBox(
   width: width,
   child: StratumLineChart(
+    key: key,
     series: [
       StratumLineSeries(
         points: [
@@ -161,8 +163,8 @@ StratumChartController _controller({StratumChartPlace? selected}) {
   return controller;
 }
 
-Offset _over(WidgetTester tester, int day) {
-  final plot = chartPlotRect(tester);
+Offset _over(WidgetTester tester, int day, {Finder? chart}) {
+  final plot = chartPlotRect(tester, chart: chart);
   return Offset(
     plot.left + plot.width * (day + 0.5) / _dayCount,
     plot.center.dy,
@@ -208,7 +210,18 @@ void main() {
   });
 
   testWidgets('a reader and a key share one stop', (tester) async {
-    await _pump(tester, _line());
+    final next = FocusNode();
+    addTearDown(next.dispose);
+    await _pump(
+      tester,
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _line(),
+          Focus(focusNode: next, child: const SizedBox(width: 40, height: 40)),
+        ],
+      ),
+    );
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
     expect(_node(tester).flagsCollection.isFocused, Tristate.isTrue);
@@ -221,6 +234,8 @@ void main() {
 
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
+    expect(_node(tester).flagsCollection.isFocused, Tristate.isFalse);
+    expect(next.hasFocus, isTrue);
   });
 
   testWidgets("the reader's focus action gives the chart the key focus", (
@@ -468,6 +483,51 @@ void main() {
     expect(promised, startsWith('Jan 10, 2026, 10'));
     await _increase(tester);
     expect(_node(tester).value, promised);
+  });
+
+  testWidgets('an item a mouse or a finger reads on a second chart of the same '
+      'controller is not announced on the first, and one its keys read is', (
+    tester,
+  ) async {
+    const second = Key('second');
+    final controller = _controller();
+    await _pump(
+      tester,
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _line(controller: controller),
+          _line(key: second, controller: controller),
+        ],
+      ),
+    );
+    // Both charts read one node each; the first is the upper one.
+    String firstValue() =>
+        tester.semantics.find(find.bySemanticsLabel('Read values').first).value;
+    final onSecond = find.byKey(second);
+    final resting = firstValue();
+
+    final mouse = await _mouse(tester);
+    await mouse.moveTo(_over(tester, 3, chart: onSecond));
+    await tester.pump();
+    expect(controller.highlighted, isNotNull);
+    expect(firstValue(), resting);
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
+
+    final finger = await tester.startGesture(_over(tester, 4, chart: onSecond));
+    await finger.moveTo(_over(tester, 5, chart: onSecond));
+    await finger.moveTo(_over(tester, 6, chart: onSecond));
+    await finger.up();
+    await tester.pump();
+    expect(controller.highlighted, isNotNull);
+    expect(firstValue(), resting);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.home);
+    await tester.pump();
+    expect(firstValue(), 'Jan 1, 2026, 1');
   });
 
   testWidgets('an item the app sets is the value, and stays when the '

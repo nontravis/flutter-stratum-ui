@@ -10,6 +10,7 @@ class StratumChartController extends ChangeNotifier {
 
   StratumChartPlace? _highlighted;
   StratumChartPlace? _selected;
+  bool _isReadByPointer = false;
   bool _isDisposed = false;
   VoidCallback? _onReadingEnded;
 
@@ -23,6 +24,21 @@ class StratumChartController extends ChangeNotifier {
   set highlighted(StratumChartPlace? place) {
     if (place == _highlighted) return;
     _highlighted = place;
+    _isReadByPointer = false;
+    notifyListeners();
+  }
+
+  /// Whether a mouse or a finger on some chart reads [highlighted], which no
+  /// screen reader is told.
+  @internal
+  bool get isReadByPointer => _isReadByPointer;
+
+  /// Sets [highlighted] for one chart's own input.
+  @internal
+  void read(StratumChartPlace place, {required bool isByPointer}) {
+    if (place == _highlighted && isByPointer == _isReadByPointer) return;
+    _highlighted = place;
+    _isReadByPointer = isByPointer;
     notifyListeners();
   }
 

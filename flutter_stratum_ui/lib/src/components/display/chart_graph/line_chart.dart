@@ -349,9 +349,9 @@ class StratumLineChart extends StratumStatefulWidget {
   /// one line the change from [compareValue], else from the first point. The
   /// words pinned to a point come last when the chart hides them or the card
   /// covers them.
-  /// It stands beside the item for a mouse or a key, and above the plot for a
-  /// finger and on a compact chart. It needs an [Overlay] above the chart,
-  /// which an app with a navigator has.
+  /// It stands beside the item for a mouse, a key, or a screen reader, and above
+  /// the plot for a finger and on a compact chart. It needs an [Overlay] above
+  /// the chart, which an app with a navigator has.
   final StratumChartTooltip? tooltip;
 
   /// Called with the item a pointer, a key, or a screen reader reads, and with

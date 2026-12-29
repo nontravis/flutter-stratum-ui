@@ -315,9 +315,9 @@ class StratumBarChart extends StratumStatefulWidget {
   ///
   /// The card shows the bar's label and its value, or both amounts of a bar
   /// with a `downValue`, each after its [seriesLabel] or [downSeriesLabel].
-  /// It stands beside the item for a mouse or a key, and above the plot for a
-  /// finger and on a compact chart. It needs an [Overlay] above the chart,
-  /// which an app with a navigator has.
+  /// It stands beside the item for a mouse, a key, or a screen reader, and above
+  /// the plot for a finger and on a compact chart. It needs an [Overlay] above
+  /// the chart, which an app with a navigator has.
   final StratumChartTooltip? tooltip;
 
   /// Called with the item a pointer, a key, or a screen reader reads, and with
