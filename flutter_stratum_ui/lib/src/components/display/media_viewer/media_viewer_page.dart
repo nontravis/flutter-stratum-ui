@@ -220,6 +220,7 @@ class MediaViewerPage extends StatelessWidget {
                 ExcludeSemantics(
                   child: _tappable(
                     _zoomed(tag == null ? picture : _shared(picture, tag)),
+                    onTap: onTap,
                   ),
                 ),
                 IgnorePointer(
@@ -301,6 +302,7 @@ class MediaViewerPage extends StatelessWidget {
           fileFailedLabel: fileFailedLabel,
           loadFailedLabel: loadFailedLabel,
         ),
+        onTap: onTap,
       ),
     );
   }
@@ -332,8 +334,9 @@ class MediaViewerPage extends StatelessWidget {
       customActions: customActions,
       customActionsChanged: customActionsChanged,
       pictureBuilder: (context) => _clipPicture(context, labels),
-      gesturesBuilder: (child, {required zooms}) =>
-          _tappable(zooms ? _zoomed(child) : _held(child)),
+      onTap: onTap,
+      gesturesBuilder: (child, {required zooms, required onTap}) =>
+          _tappable(zooms ? _zoomed(child) : _held(child), onTap: onTap),
       cardBuilder: (context, {required isNews}) =>
           _tooLargeCard(context, labels, name, files, isNews: isNews),
     );
@@ -397,6 +400,7 @@ class MediaViewerPage extends StatelessWidget {
                   ),
                 ),
               ),
+              onTap: onTap,
             ),
             if (isNews) MediaViewerAnnouncement(line),
           ],
@@ -421,8 +425,7 @@ class MediaViewerPage extends StatelessWidget {
 
   /// Sits above the zoom, whose double tap reads a tap a detector above it
   /// leaves free.
-  Widget _tappable(Widget picture) {
-    final onTap = this.onTap;
+  Widget _tappable(Widget picture, {required VoidCallback? onTap}) {
     if (onTap == null) return picture;
     return MediaViewerSlippedClicks(
       handOff: handOff,

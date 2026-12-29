@@ -1370,7 +1370,9 @@ when it closes.
   `StratumVideoPlayer`, in its faded style and large, then comes over the caption and the thumbnails. The bar offers
   speeds, the item's `captionTracks`, and full screen, whose way back lands on the same item. While a video plays, the
   bar and the viewer's own controls hide as one after 3 s with no pointer move, tap, or key, or as the mouse leaves the
-  window, and any of those brings both back; a tap shows or hides both, and pauses nothing. Neither hides by
+  window, and any of those brings both back; a tap by finger shows or hides both, and pauses nothing. A click by mouse
+  plays or pauses the video, also before its first play, and shows both; the two clicks of a double click, which zooms,
+  leave it as it was. A click on a sound's page or a picture shows or hides the viewer's controls. Neither hides by
   itself while the clip does not play, a menu is open, a control has the focus that keys moved there, or a screen reader
   runs; a tap on a paused clip still hides both. Zoom, paging, and drag to
   close work as on a picture. Inside the viewer a drag that starts on the scrubber or the volume slider stays with

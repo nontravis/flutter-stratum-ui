@@ -337,6 +337,9 @@ class MediaViewerState extends State<MediaViewer>
   /// Reads a tap on an item whose own gestures keep it from the page.
   void tapItem() => _chrome.tap();
 
+  /// Shows the chrome, as a click on a clip does.
+  void showChrome() => _chrome.show();
+
   /// Takes back the taps of a double or triple click the item used itself.
   void dropItemTap() => _chrome.doubleTapped();
 

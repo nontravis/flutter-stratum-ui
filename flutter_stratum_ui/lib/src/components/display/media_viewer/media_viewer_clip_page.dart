@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind, PointerDownEvent;
 import 'package:flutter/semantics.dart'
     show CustomSemanticsAction, SemanticsProperties;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
@@ -13,6 +14,9 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_player/stra
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_clip_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_failure_line.dart'
+    show mediaFailureOf;
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_picture_press.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_play_glyph.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_group.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_value_part.dart';
@@ -54,6 +58,7 @@ class MediaViewerClipPage extends StatefulWidget {
     required this.gesturesBuilder,
     required this.cardBuilder,
     required this.hasSideButtons,
+    this.onTap,
     this.labels,
     this.zoom,
     this.customActions,
@@ -83,7 +88,16 @@ class MediaViewerClipPage extends StatefulWidget {
 
   /// Puts the page's tap, paging, and zoom gestures around a child, which stays
   /// at 1x where it does not zoom.
-  final Widget Function(Widget child, {required bool zooms}) gesturesBuilder;
+  final Widget Function(
+    Widget child, {
+    required bool zooms,
+    required VoidCallback? onTap,
+  })
+  gesturesBuilder;
+
+  /// Runs for a tap on the page, but for a click on a video, which plays or
+  /// pauses it.
+  final VoidCallback? onTap;
 
   /// The page of a clip that is over the limit; `isNews` where the EndUser
   /// waited for the clip.
@@ -114,6 +128,11 @@ class _MediaViewerClipPageState extends State<MediaViewerClipPage> {
       ? MediaViewerWaitingController(source: widget.item.source)
       : MediaViewerWaitingAudioController(source: widget.item.source);
 
+  final _press = MediaPicturePress();
+
+  /// The kind of the pointer of the last press on the video.
+  PointerDeviceKind _pointer = PointerDeviceKind.touch;
+
   bool get _isVideo => widget.item.clipKind == MediaClipKind.video;
 
   // MARK: - Lifecycle
@@ -136,6 +155,7 @@ class _MediaViewerClipPageState extends State<MediaViewerClipPage> {
   void dispose() {
     widget.session?.removeListener(_handleSession);
     _idle.dispose();
+    _press.dispose();
     super.dispose();
   }
 
@@ -164,7 +184,14 @@ class _MediaViewerClipPageState extends State<MediaViewerClipPage> {
             ? MediaViewerRoute.fadeOf(context)
             : MediaViewerRoute.itemFadeOf(context),
         child: _isVideo
-            ? widget.gesturesBuilder(_buildVideo(controller), zooms: true)
+            ? Listener(
+                onPointerDown: _handleDown,
+                child: widget.gesturesBuilder(
+                  _buildVideo(controller),
+                  zooms: true,
+                  onTap: _handleTap,
+                ),
+              )
             : widget.gesturesBuilder(
                 MediaViewerAudioPage(
                   controller: controller,
@@ -175,6 +202,7 @@ class _MediaViewerClipPageState extends State<MediaViewerClipPage> {
                   hasSideButtons: widget.hasSideButtons,
                 ),
                 zooms: false,
+                onTap: widget.onTap,
               ),
       ),
     );
@@ -273,6 +301,20 @@ class _MediaViewerClipPageState extends State<MediaViewerClipPage> {
   }
 
   // MARK: - Private Methods
+
+  void _handleDown(PointerDownEvent event) {
+    _pointer = event.kind;
+    _press.down(event);
+  }
+
+  /// A double click zooms, and its two clicks leave the clip as it was.
+  void _handleTap() {
+    if (_pointer != PointerDeviceKind.mouse) return widget.onTap?.call();
+    context.findAncestorStateOfType<MediaViewerState>()?.showChrome();
+    final controller = widget.session?.controller;
+    if (controller == null || mediaFailureOf(controller.value) != null) return;
+    _press.toggle(controller, isDouble: _press.tap(canDouble: true));
+  }
 
   void _handleSession() {
     final session = widget.session!;

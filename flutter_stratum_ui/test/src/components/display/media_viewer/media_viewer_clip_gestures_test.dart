@@ -1,4 +1,6 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_failure.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_source.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -25,26 +27,160 @@ void main() {
     MediaViewerItem.image(poster),
   ];
 
-  for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
-    testWidgets('a tap turns the chrome and the controls as one, and playback '
-        'goes on: ${kind.name}', (tester) async {
-      final video = await openPlaying(
-        tester,
-        factory,
-        clipFirst(await readyPicture(tester)),
-      );
-      video.commands.clear();
+  testWidgets('a finger tap turns the chrome and the controls as one, and '
+      'playback goes on', (tester) async {
+    final video = await openPlaying(
+      tester,
+      factory,
+      clipFirst(await readyPicture(tester)),
+    );
+    video.commands.clear();
+    expectBoth(tester, shown: true);
+
+    for (final shown in [false, true, false]) {
+      await tester.tapAt(_onClip);
+      await settleClips(tester);
+      expectBoth(tester, shown: shown);
+    }
+    expect(video.commands, isEmpty);
+    expect(video.value.isPlaying, isTrue);
+  });
+
+  testWidgets('a click pauses and plays the clip at once, and shows the chrome '
+      'with the controls', (tester) async {
+    final video = await openPlaying(
+      tester,
+      factory,
+      clipFirst(await readyPicture(tester)),
+    );
+    video.commands.clear();
+    await tester.tapAt(_onClip);
+    await settleClips(tester);
+    expectBoth(tester, shown: false);
+
+    for (final isPlaying in [false, true]) {
+      await tester.tapAt(_onClip, kind: PointerDeviceKind.mouse);
+      expect(video.value.isPlaying, isPlaying);
+      await settleClips(tester);
       expectBoth(tester, shown: true);
+    }
+    expect(video.commands, ['pause', 'play']);
+  });
 
-      for (final shown in [false, true, false]) {
-        await tester.tapAt(_onClip, kind: kind);
-        await settleClips(tester);
-        expectBoth(tester, shown: shown);
+  testWidgets('a click brings back a chrome that a tap hid on a paused clip', (
+    tester,
+  ) async {
+    final video = await openPlaying(
+      tester,
+      factory,
+      clipFirst(await readyPicture(tester)),
+    );
+    await video.pause();
+    await tester.pump();
+    await tester.tapAt(_onClip);
+    await settleClips(tester);
+    expect(isChromeShown(tester), isFalse);
+
+    await tester.tapAt(_onClip, kind: PointerDeviceKind.mouse);
+    await settleClips(tester);
+    expect(video.value.isPlaying, isTrue);
+    expectBoth(tester, shown: true);
+  });
+
+  testWidgets('a click beside the badge starts the clip', (tester) async {
+    await openClips(
+      tester,
+      clipFirst(await readyPicture(tester)),
+      factory: factory,
+    );
+
+    await tester.tapAt(_onClip, kind: PointerDeviceKind.mouse);
+    await settleClips(tester);
+
+    expect(factory.videos.single.value.isPlaying, isTrue);
+    expect(isChromeShown(tester), isTrue);
+  });
+
+  testWidgets('a click on a clip that failed does nothing to it', (
+    tester,
+  ) async {
+    final video = await openPlaying(
+      tester,
+      factory,
+      clipFirst(await readyPicture(tester)),
+    );
+    video.value = video.value.copyWith(
+      phase: MediaPlaybackPhase.failed,
+      failure: const MediaPlaybackFailure(canRetry: true),
+      isPlaying: false,
+    );
+    await settleClips(tester);
+    video.commands.clear();
+
+    await tester.tapAt(_onClip, kind: PointerDeviceKind.mouse);
+    await settleClips(tester);
+
+    expect(video.commands, isEmpty);
+    expectBoth(tester, shown: true);
+  });
+
+  testWidgets('a double click zooms the clip, which goes on as it was', (
+    tester,
+  ) async {
+    final video = await openPlaying(
+      tester,
+      factory,
+      clipFirst(await readyPicture(tester)),
+    );
+    for (final value in [
+      video.value,
+      video.value.copyWith(isPlaying: false),
+      video.value.copyWith(
+        isPlaying: false,
+        isEnded: true,
+        position: video.value.duration!,
+      ),
+    ]) {
+      video.value = value;
+      await settleClips(tester);
+      viewerOf(tester).zoom.reset(animate: false);
+      for (var click = 0; click < 2; click++) {
+        await tester.tapAt(_onClip, kind: PointerDeviceKind.mouse);
+        await tester.pump(const Duration(milliseconds: 60));
       }
-      expect(video.commands, isEmpty);
-      expect(video.value.isPlaying, isTrue);
-    });
+      await settleClips(tester);
 
+      expect(viewerOf(tester).zoom.scale, 3, reason: '$value');
+      expect(video.value.isPlaying, value.isPlaying, reason: '$value');
+      expect(video.value.position, value.position, reason: '$value');
+      expectBoth(tester, shown: true, reason: '$value');
+    }
+  });
+
+  testWidgets('a click on a picture or a sound turns the chrome', (
+    tester,
+  ) async {
+    await openClips(tester, [
+      MediaViewerItem.image(await readyPicture(tester)),
+      const MediaViewerItem.file(
+        MediaViewerFile.path('/files/a.mp3', name: 'a.mp3'),
+      ),
+    ], factory: factory);
+    for (final item in ['picture', 'sound']) {
+      for (final shown in [false, true]) {
+        await tester.tapAt(
+          const Offset(100, 250),
+          kind: PointerDeviceKind.mouse,
+        );
+        await settleClips(tester);
+        expect(isChromeShown(tester), shown, reason: item);
+      }
+      if (item == 'picture') await pageBy(tester, 'Next');
+    }
+    expect(factory.calls, 0);
+  });
+
+  for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
     testWidgets('pointer and drag: a drag on the scrubber seeks and never '
         'pages or closes: ${kind.name}', (tester) async {
       for (final by in const [Offset(-12, 5), Offset(-120, 0)]) {
