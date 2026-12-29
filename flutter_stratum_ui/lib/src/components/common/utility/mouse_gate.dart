@@ -20,9 +20,9 @@ import 'package:meta/meta.dart';
 class MouseGate extends SingleChildRenderObjectWidget {
   const new({super.key, required this.isShut, required super.child});
 
-  /// Read as a mouse button comes down, after everything inside the detector
-  /// heard the press.
-  final ValueGetter<bool> isShut;
+  /// Read as a mouse button comes down at a global position, after everything
+  /// inside the detector heard the press.
+  final bool Function(Offset position) isShut;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
@@ -36,7 +36,7 @@ class MouseGate extends SingleChildRenderObjectWidget {
 class _RenderMouseGate extends RenderProxyBox {
   new(this.isShut);
 
-  ValueGetter<bool> isShut;
+  bool Function(Offset position) isShut;
 
   /// The listener of the topmost gesture detector: `RawGestureDetector` builds
   /// its `Listener` with both of these callbacks.
@@ -58,7 +58,7 @@ class _RenderMouseGate extends RenderProxyBox {
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
       super.hitTestChildren(
-        _GatedResult(result, _detector, () => isShut()),
+        _GatedResult(result, _detector, (position) => isShut(position)),
         position: position,
       );
 }
@@ -68,7 +68,7 @@ class _GatedResult extends BoxHitTestResult {
   new(super.result, this._detector, this._isShut) : super.wrap();
 
   final RenderPointerListener? _detector;
-  final ValueGetter<bool> _isShut;
+  final bool Function(Offset position) _isShut;
 
   @override
   void add(HitTestEntry entry) {
@@ -83,13 +83,13 @@ class _Doorman implements HitTestTarget {
   const new(this._detector, this._isShut);
 
   final RenderPointerListener _detector;
-  final ValueGetter<bool> _isShut;
+  final bool Function(Offset position) _isShut;
 
   @override
   void handleEvent(PointerEvent event, HitTestEntry entry) {
     final isMousePress =
         event is PointerDownEvent && event.kind == PointerDeviceKind.mouse;
-    if (isMousePress && _isShut()) return;
+    if (isMousePress && _isShut(event.position)) return;
     _detector.handleEvent(
       event,
       BoxHitTestEntry(_detector, event.localPosition),

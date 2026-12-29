@@ -19,6 +19,7 @@ import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_butto
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_block_list.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
@@ -493,6 +494,41 @@ void main() {
           tester.getTopLeft(page(0)).dy < before - 200,
       isTrue,
     );
+  });
+
+  testWidgets('a mouse click that slips on the scrollbar track scrolls the '
+      'pages as far as one that does not', (tester) async {
+    await open(
+      tester,
+      _PagesPreviewer(9, (_) => 0.7),
+      platform: TargetPlatform.macOS,
+    );
+    final track = tester.getRect(find.byType(StratumScrollbar).first);
+    final at = track.bottomRight - const Offset(5, 40);
+    final list = find.descendant(
+      of: find.byType(MediaViewerBlockList),
+      matching: find.byType(Scrollable),
+    );
+    final position = tester.state<ScrollableState>(list.first).position;
+
+    final scrolled = <double>[];
+    for (final slip in [0.0, 3.0, 15.0]) {
+      position.jumpTo(0);
+      await tester.pumpAndSettle();
+      final mouse = await tester.startGesture(
+        at,
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.moveBy(Offset(0, slip / 2));
+      await mouse.moveBy(Offset(0, slip / 2));
+      await mouse.up();
+      await mouse.removePointer();
+      await tester.pumpAndSettle();
+      scrolled.add(position.pixels);
+    }
+
+    expect(scrolled.first, greaterThan(0));
+    expect(scrolled, everyElement(scrolled.first));
   });
 
   testWidgets('a kind the viewer shows itself never goes to a previewer', (

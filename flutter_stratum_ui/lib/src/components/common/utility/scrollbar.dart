@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/animations/shared_element/click_watch.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
@@ -1134,22 +1135,25 @@ class _WindowsArrowButtonState extends State<_WindowsArrowButton> {
       onExit: (_) => _setHovered(false),
       child: IgnorePointer(
         ignoring: widget.hidden,
-        child: Listener(
-          behavior: HitTestBehavior.opaque,
-          onPointerDown: (_) => _press(),
-          onPointerUp: (_) => _release(),
-          onPointerCancel: (_) => _release(),
-          child: CustomPaint(
-            size: vertical
-                ? Size(widget.thickness, length)
-                : Size(length, widget.thickness),
-            painter: _ArrowPainter(
-              arrow: widget.arrow,
-              fill: widget.fill,
-              color: widget.arrowColor,
-              width: widget.metrics.arrowWidth,
-              height: widget.metrics.arrowHeight,
-              shown: widget.shown,
+        child: ClickSurface(
+          takesDrags: true,
+          child: Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: (_) => _press(),
+            onPointerUp: (_) => _release(),
+            onPointerCancel: (_) => _release(),
+            child: CustomPaint(
+              size: vertical
+                  ? Size(widget.thickness, length)
+                  : Size(length, widget.thickness),
+              painter: _ArrowPainter(
+                arrow: widget.arrow,
+                fill: widget.fill,
+                color: widget.arrowColor,
+                width: widget.metrics.arrowWidth,
+                height: widget.metrics.arrowHeight,
+                shown: widget.shown,
+              ),
             ),
           ),
         ),

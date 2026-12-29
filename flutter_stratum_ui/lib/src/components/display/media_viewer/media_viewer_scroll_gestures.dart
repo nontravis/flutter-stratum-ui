@@ -136,7 +136,8 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
               ..useSettings(MediaQuery.maybeGestureSettingsOf(context))
               // The scrollbar keeps the finger that drags its thumb.
               ..canShare = ((event) => !isOnBar(event.position))
-              ..isOnControl = (() => isOnControl)
+              ..isOnControl = ((event) =>
+                  isOnControl || isOnBar(event.position))
               ..onSharedPinch = onSharedPinch
               ..onStart = _onTouchStart
               ..onUpdate = _onTouchUpdate
@@ -203,11 +204,7 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
   );
 
   /// Whether a press at [global] belongs to the scrollbar over the page.
-  bool isOnBar(Offset global) =>
-      context.findAncestorStateOfType<MediaViewerScrollbarState>()?.holds(
-        global,
-      ) ??
-      false;
+  bool isOnBar(Offset global) => MediaViewerScrollbar.isAt(context, global);
 
   void _onPointerDown(PointerDownEvent event) {
     _pointers.add(event.pointer);

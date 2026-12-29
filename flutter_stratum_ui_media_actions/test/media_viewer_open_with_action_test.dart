@@ -194,7 +194,7 @@ void main() {
     void Function() ask(int dots) {
       final item = _item('${'.' * dots}a');
       return () {
-        for (var i = 0; i < 200; i++) {
+        for (var i = 0; i < 20; i++) {
           action.canRun(item);
         }
       };

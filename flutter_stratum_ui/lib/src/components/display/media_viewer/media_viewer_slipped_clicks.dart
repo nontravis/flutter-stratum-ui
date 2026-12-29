@@ -13,15 +13,15 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 class MediaViewerSlippedClicks extends StatefulWidget {
   const new({
     super.key,
-    required this.handOff,
     required this.child,
+    required this.handOff,
     required this.onClick,
   });
 
+  final Widget child;
+
   /// The viewer's swipe, which knows whose drag took a press.
   final MediaViewerHandOff? handOff;
-
-  final Widget child;
 
   /// Runs right after the release was told to every listener.
   final VoidCallback onClick;
