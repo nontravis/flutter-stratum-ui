@@ -225,10 +225,10 @@ void main() {
         final second = makeVideo();
         unawaited(second.play());
         await tester.pump();
-        second.dispose();
+        session.releaseGate!.complete();
         await tester.pump();
 
-        session.releaseGate!.complete();
+        second.dispose();
         await tester.pump();
 
         expect(session.activations, [true, false, true, false]);
@@ -237,6 +237,32 @@ void main() {
         await endVideo(tester, first);
       });
     });
+
+    for (final (name, stop) in <(String, void Function(VideoFileController))>[
+      ('paused', (c) => unawaited(c.pause())),
+      ('disposed of', (c) => c.dispose()),
+    ]) {
+      testWidgets('a clip $name on $platform while its ask waits for a release '
+          'takes no audio', (tester) async {
+        await onPlatform(platform, () async {
+          final first = await playingVideo(tester);
+          session.releaseGate = Completer();
+          unawaited(first.setMuted(true));
+          await tester.pump();
+          final second = makeVideo();
+          unawaited(second.play());
+          await tester.pump();
+
+          stop(second);
+          await tester.pump();
+          session.releaseGate!.complete();
+          await tester.pump();
+
+          expect(session.activations, [true, false]);
+          await endVideo(tester, first, second);
+        });
+      });
+    }
 
     testWidgets('a mute on $platform while the audio is being asked for gives '
         'it back once it comes', (tester) async {

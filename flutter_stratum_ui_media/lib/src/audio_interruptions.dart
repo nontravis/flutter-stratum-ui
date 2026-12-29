@@ -140,7 +140,8 @@ class AudioInterruptions {
     if (shared == null) return true;
     return _inOrder(() async {
       await _applyMix(shared);
-      if (_silent.contains(this)) return true;
+      // Muted, paused, or gone while it waited its turn: it asks for nothing.
+      if (!_playing.contains(this)) return true;
       return _ask(shared);
     });
   }
