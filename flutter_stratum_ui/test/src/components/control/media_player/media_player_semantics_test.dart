@@ -454,4 +454,32 @@ void main() {
     await expectHeardFromTheOneInReach(tester, controller);
     semantics.dispose();
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets(
+    'screen reader: a floated player on a video controller tells the words it '
+    'draws',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final announced = announceRecorder(tester);
+      final controller = FakeVideoPlaybackController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        playerHost(
+          StratumFloatedAudioPlayer(
+            controller: controller,
+            semanticLabel: 'Podcast player',
+          ),
+        ),
+      );
+
+      controller.value = controller.value.copyWith(
+        phase: MediaPlaybackPhase.failed,
+      );
+      await tester.pump();
+
+      expect(announced, ['Audio unavailable']);
+      semantics.dispose();
+    },
+    variant: _announcing,
+  );
 }

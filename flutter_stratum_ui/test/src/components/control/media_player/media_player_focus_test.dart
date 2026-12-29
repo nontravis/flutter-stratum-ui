@@ -269,4 +269,21 @@ void main() {
       expect(_hasFocus(_retry), canRetry);
     });
   }
+
+  testWidgets('a failure of a controller that was swapped in leaves the focus '
+      'in the player', (tester) async {
+    final next = readyController(position: const Duration(seconds: 9));
+    await tester.pumpWidget(_page(player(readyController())));
+    await tester.pumpWidget(_page(player(next)));
+    await tester.tap(_scrubber);
+    await tester.pumpAndSettle();
+
+    next.value = next.value.copyWith(
+      phase: MediaPlaybackPhase.failed,
+      failure: const MediaPlaybackFailure(canRetry: true),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_hasFocus(_retry), isTrue);
+  });
 }

@@ -240,39 +240,60 @@ void main() {
       expectHeld(tester, StratumInlineAudioPlayer);
     });
 
-    testWidgets('when its font arrives late', (tester) async {
-      fakeGoogleFaces();
-      registerBothFaces('LatePlayerFace');
-      final controller = readyController()..value = failed;
-      final theme = centeredGoogleTheme('LatePlayerFace');
-      Widget host() => playerHost(floated(controller), theme: theme);
-      await tester.pumpWidget(host());
-      final before = tester.getSize(floatedPlayer).height;
+    // Each takes a family of its own, as the engine keeps a loaded font.
+    for (final (name, face, type, build, value, width) in [
+      (
+        'floated',
+        'LateFloatedFace',
+        StratumFloatedAudioPlayer,
+        floated,
+        failed,
+        320.0,
+      ),
+      (
+        'inline',
+        'LateInlineFace',
+        StratumInlineAudioPlayer,
+        player,
+        ready,
+        300.0,
+      ),
+    ]) {
+      testWidgets('when the font of the $name player arrives late', (
+        tester,
+      ) async {
+        fakeGoogleFaces();
+        registerBothFaces(face);
+        final controller = readyController()..value = value;
+        final theme = centeredGoogleTheme(face);
+        Widget host() =>
+            playerHost(build(controller), theme: theme, width: width);
+        final box = find.byType(type);
+        await tester.pumpWidget(host());
+        final before = tester.getSize(box).height;
 
-      // Loaded behind the theme's back, as a fallback font is.
-      final bytes = File('test/fixtures/fonts/Inter-Regular.ttf')
-          .readAsBytesSync();
-      await tester.runAsync(() async {
-        for (final family in [
-          'LatePlayerFace patched',
-          'LatePlayerFace plain',
-        ]) {
-          await (FontLoader(
-            family,
-          )..addFont(Future.syncValue(ByteData.sublistView(bytes)))).load();
-        }
-      });
-      // What the engine sends once a font has loaded.
-      await PaintingBinding.instance.handleSystemMessage(<String, dynamic>{
-        'type': 'fontsChange',
-      });
-      await tester.pumpAndSettle();
-      final after = tester.getSize(floatedPlayer).height;
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(host());
+        // Loaded behind the theme's back, as a fallback font is.
+        final bytes = File('test/fixtures/fonts/Inter-Regular.ttf')
+            .readAsBytesSync();
+        await tester.runAsync(() async {
+          for (final family in ['$face patched', '$face plain']) {
+            await (FontLoader(
+              family,
+            )..addFont(Future.syncValue(ByteData.sublistView(bytes)))).load();
+          }
+        });
+        // What the engine sends once a font has loaded.
+        await PaintingBinding.instance.handleSystemMessage(<String, dynamic>{
+          'type': 'fontsChange',
+        });
+        await tester.pumpAndSettle();
+        final after = tester.getSize(box).height;
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(host());
 
-      expect(after, tester.getSize(floatedPlayer).height);
-      expect(after, lessThan(before));
-    });
+        expect(after, tester.getSize(box).height);
+        expect(after, lessThan(before));
+      });
+    }
   });
 }
