@@ -103,7 +103,9 @@ class AudioInterruptions {
   /// gives the session back when no other player holds it.
   Future<void> silence() async {
     _silent.add(this);
-    if (!_playing.remove(this)) return;
+    _playing.remove(this);
+    // A pause before the mute already stopped counting it.
+    if (!_hasPlayed || _isFinished) return;
     _isFinished = true;
     await _giveBack();
   }

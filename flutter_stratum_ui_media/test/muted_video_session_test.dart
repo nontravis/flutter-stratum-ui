@@ -278,6 +278,22 @@ void main() {
         await endVideo(tester, controller);
       });
     });
+
+    testWidgets('sound, pause, mute, play on $platform gives the audio back', (
+      tester,
+    ) async {
+      await onPlatform(platform, () async {
+        final controller = await playingVideo(tester);
+        await controller.pause();
+        await controller.setMuted(true);
+        await controller.play();
+        await tester.pump();
+
+        expect(session.activations, [true, false]);
+        expect(controller.value.isPlaying, isTrue);
+        await endVideo(tester, controller);
+      });
+    });
   }
 
   testWidgets('on iOS a clip with sound that loads beside a muted one stops '
