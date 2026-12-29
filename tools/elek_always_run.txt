@@ -42,3 +42,4 @@ flutter_stratum_ui/test/src/components/common/utility/caret_export_test.dart
 flutter_stratum_ui/test/src/components/display/shortcut/shortcut_export_test.dart
 flutter_stratum_ui/test/src/package_barrel_test.dart
 flutter_stratum_ui/test/src/themes/remote/remote_export_test.dart
+apps/widgetbook/test/kit/sideways_contract_test.dart

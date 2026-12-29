@@ -1,9 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/pin_input/stratum_pin_input_custom_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/pin_input.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -23,6 +21,7 @@ import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'pin_input_knobs.dart';
+import '../kit/sideways_sample.dart';
 
 part 'pin_input.stories.g.dart';
 part 'pin_input.stories.usage.g.dart';
@@ -387,17 +386,14 @@ const _variants = [
 /// [child] at [width], scrolling in a window narrower than it, with room
 /// around it for the border a cell draws outside its box.
 Widget _framed(Widget child, {double width = _fieldWidth}) => Builder(
-  builder: (context) => RowLayout(
-    scroll: const Scroll(),
-    children: [
-      ContainerLayout(
-        style: WidgetStyle(
-          width: width,
-          margin: EdgeInsets.all(context.theme.border.md),
-        ),
-        child: child,
+  builder: (context) => SidewaysSample(
+    child: ContainerLayout(
+      style: WidgetStyle(
+        width: width,
+        margin: EdgeInsets.all(context.theme.border.md),
       ),
-    ],
+      child: child,
+    ),
   ),
 );
 

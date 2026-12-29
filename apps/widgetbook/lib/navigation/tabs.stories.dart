@@ -1,6 +1,4 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_icon_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_direction.dart';
@@ -30,6 +28,7 @@ import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'tabs_figma_examples.dart';
 import 'tabs_knobs.dart';
+import '../kit/sideways_sample.dart';
 
 part 'tabs.stories.g.dart';
 part 'tabs.stories.usage.g.dart';
@@ -442,28 +441,25 @@ Widget _frame(
   required WidgetSize size,
   required double width,
   bool lastDisabled = false,
-}) => RowLayout(
-  scroll: const Scroll(),
-  children: [
-    ContainerLayout(
-      style: WidgetStyle(width: width),
-      child: StratumTabs(
-        direction: row.direction,
-        iconPosition: row.iconPosition,
-        style: row.style,
-        size: size,
-        items: [
-          for (var index = 0; index < 3; index++)
-            StratumTabItem(
-              label: _tabText.of(context),
-              icon: row.hasIcons ? const Icon(PhosphorIconsRegular.gear) : null,
-              disabled: lastDisabled && index == 2,
-            ),
-        ],
-        selectedIndex: 0,
-      ),
+}) => SidewaysSample(
+  child: ContainerLayout(
+    style: WidgetStyle(width: width),
+    child: StratumTabs(
+      direction: row.direction,
+      iconPosition: row.iconPosition,
+      style: row.style,
+      size: size,
+      items: [
+        for (var index = 0; index < 3; index++)
+          StratumTabItem(
+            label: _tabText.of(context),
+            icon: row.hasIcons ? const Icon(PhosphorIconsRegular.gear) : null,
+            disabled: lastDisabled && index == 2,
+          ),
+      ],
+      selectedIndex: 0,
     ),
-  ],
+  ),
 );
 
 final $Variants = _Story(

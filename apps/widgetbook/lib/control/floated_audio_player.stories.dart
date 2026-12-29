@@ -1,11 +1,9 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_value.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_floated_audio_player_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_floated_audio_player_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_floated_audio_player_platform.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/floated_audio_player.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -30,6 +28,7 @@ import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'floated_audio_player_knobs.dart';
 import 'media_player_presets.dart';
+import '../kit/sideways_sample.dart';
 
 part 'floated_audio_player.stories.g.dart';
 part 'floated_audio_player.stories.usage.g.dart';
@@ -233,14 +232,11 @@ const _mobileWidth = 320.0;
 
 /// [player] at the desktop frame width, in a row that scrolls: shrunk to a
 /// narrower window it would turn into the mobile layout.
-Widget _atDesktopWidth(Widget player) => RowLayout(
-  scroll: const Scroll(),
-  children: [
-    ContainerLayout(
-      style: const WidgetStyle(width: _desktopWidth),
-      child: player,
-    ),
-  ],
+Widget _atDesktopWidth(Widget player) => SidewaysSample(
+  child: ContainerLayout(
+    style: const WidgetStyle(width: _desktopWidth),
+    child: player,
+  ),
 );
 
 Widget _atMobileWidth(Widget player) => ContainerLayout(

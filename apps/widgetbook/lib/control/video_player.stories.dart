@@ -1,5 +1,4 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_playback/video_playback_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_caption_track.dart';
@@ -10,7 +9,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_player/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -34,6 +32,7 @@ import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'media_player_presets.dart';
 import 'video_player_knobs.dart';
+import '../kit/sideways_sample.dart';
 
 part 'video_player.stories.g.dart';
 part 'video_player.stories.usage.g.dart';
@@ -233,14 +232,11 @@ Widget _player(
 double _frameWidth(WidgetSize size) => size == WidgetSize.large ? 480 : 280;
 
 /// [player] at [width], in a row that scrolls in a narrower window.
-Widget _atWidth(double width, Widget player) => RowLayout(
-  scroll: const Scroll(),
-  children: [
-    ContainerLayout(
-      style: WidgetStyle(width: width),
-      child: player,
-    ),
-  ],
+Widget _atWidth(double width, Widget player) => SidewaysSample(
+  child: ContainerLayout(
+    style: WidgetStyle(width: width),
+    child: player,
+  ),
 );
 
 /// The set the variants belong to.

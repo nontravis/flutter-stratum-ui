@@ -1,9 +1,9 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+
+import 'sideways_sample.dart';
 
 /// [child] at the [width] of a Figma variant, scrolling sideways in a narrower
 /// window.
@@ -14,14 +14,11 @@ class FigmaFrame extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => RowLayout(
-    scroll: const Scroll(),
-    children: [
-      ContainerLayout(
-        style: WidgetStyle(width: width),
-        child: child,
-      ),
-    ],
+  Widget build(BuildContext context) => SidewaysSample(
+    child: ContainerLayout(
+      style: WidgetStyle(width: width),
+      child: child,
+    ),
   );
 }
 
