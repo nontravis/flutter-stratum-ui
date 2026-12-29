@@ -79,6 +79,7 @@ StrutStyle numberTextStrutOf(
 /// - [from]: null draws two dashes and no other part.
 /// - [to]: the second end of a range, or null.
 /// - [roll]: the digits of [from] on the move; null at rest.
+/// - [isCompact]: the decimals look like the digits, as they carry the amount.
 @internal
 TextSpan numberTextSpan(
   BuildContext context, {
@@ -93,6 +94,7 @@ TextSpan numberTextSpan(
   bool showTrend = false,
   bool isApproximate = false,
   bool isMono = false,
+  bool isCompact = false,
 }) {
   TextStyle styleOf(FontSize size, StratumNumberTextColor color) =>
       numberTextStyleOf(
@@ -113,7 +115,7 @@ TextSpan numberTextSpan(
       ? StratumNumberTextColor.secondary
       : textColor;
   final smallStyle = styleOf(steps.part, smallColor);
-  final decimalStyle = styleOf(steps.decimal, smallColor);
+  final decimalStyle = isCompact ? null : styleOf(steps.decimal, smallColor);
 
   late final strutStyle = numberTextStrutOf(
     context,

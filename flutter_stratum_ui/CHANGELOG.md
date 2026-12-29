@@ -6,7 +6,8 @@
   unit. It writes a value for the locale; `StratumNumberText.formatted` shows a number the app wrote, and
   `StratumNumberText.range` shows two ends as one phrase. `StratumNumberTextColor` picks its color. `isHidden` shows
   four dots and reads "Amount hidden", `loading` shows a skeleton, and a number wider than its place shrinks to fit.
-  A compact number with a unit such as `K`, or that dropped a digit other than 0, shows its full form in a tooltip.
+  A compact number draws its decimals as large as its digits and in their color; with a unit such as `K`, or when it
+  dropped a digit other than 0, it shows its full form in a tooltip.
   `isRolling` rolls the changed digits of a new value; it is off by default.
 - New `StratumNumberSignDisplay`, when a number given as a value shows its sign, and `StratumNumberSign`, the sign of a
   number the app wrote as text.

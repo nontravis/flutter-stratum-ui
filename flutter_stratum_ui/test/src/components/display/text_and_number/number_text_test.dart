@@ -309,6 +309,30 @@ void main() {
       expect(_parts(tester).last.style.fontSize, small);
     });
 
+    testWidgets('the decimals of a compact number share the size and color of '
+        'its digits, and only the unit is small', (tester) async {
+      final large = await _themeStyle(tester, FontSize.s16);
+      final small = await _themeStyle(tester, FontSize.s12);
+      for (final (value, expected) in [
+        (1200, ['฿', '1', '.2', 'K']),
+        (950.7, ['฿', '950', '.7']),
+      ]) {
+        await tester.pumpWidget(
+          themedHost(StratumNumberText(value, isCompact: true, prefix: '฿')),
+        );
+        final parts = _parts(tester);
+        expect([for (final part in parts) part.text], expected);
+        final digits = parts[1].style;
+        expect(digits.fontSize, large.fontSize);
+        expect(parts[2].style.fontSize, large.fontSize, reason: '$value');
+        expect(parts[2].style.color, digits.color, reason: '$value');
+        for (final other in [parts.first, if (parts.length > 3) parts.last]) {
+          expect(other.style.fontSize, small.fontSize, reason: other.text);
+          expect(other.style.color, isNot(digits.color), reason: other.text);
+        }
+      }
+    });
+
     testWidgets('a missing part takes no room', (tester) async {
       final style = await _themeStyle(tester, FontSize.s16);
       await tester.pumpWidget(

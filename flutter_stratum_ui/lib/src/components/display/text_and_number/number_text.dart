@@ -32,8 +32,9 @@ const String _emptyTextMessage =
 /// shows "--". A number that shows as zero takes the primary color and no
 /// arrow. A number wider than its place shrinks to fit. [loading] shows a
 /// skeleton and wins over [isHidden], which wins over a missing value. A
-/// compact number with a unit such as "K", or that dropped a digit other than
-/// 0, shows its full form in a tooltip. [isRolling] rolls the changed digits
+/// compact number draws its decimals as large as its digits and in their
+/// color; with a unit such as "K", or when it dropped a digit other than 0, it
+/// shows its full form in a tooltip. [isRolling] rolls the changed digits
 /// of a new value, or shows it at once while motion is reduced.
 ///
 /// ## Use when
@@ -464,6 +465,7 @@ class StratumNumberText extends StratumStatelessWidget {
           showTrend: showTrend,
           isApproximate: isApproximate && !isHidden,
           isMono: isMono,
+          isCompact: isCompact,
         ),
         strutStyle: numberTextStrutOf(
           context,

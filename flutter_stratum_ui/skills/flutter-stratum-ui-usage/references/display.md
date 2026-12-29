@@ -1682,7 +1682,8 @@ code.
   wrote them, for an exact amount a double cannot hold. `StratumNumberSign` is `plus` or `minus`.
 - **`StratumNumberText.range`** — takes two values and shows both with `prefix` and `suffix`. It has no trend.
 - **`decimals`** — 2 by default; keep one count for a whole column. **`isCompact`** shows the locale's short form with
-  at most one decimal, such as `1.2K`, and a screen reader still hears the full number.
+  at most one decimal, such as `1.2K`, drawn as large as the digits and in their color, and a screen reader still hears
+  the full number.
   When the short form has a unit, `1K` for 1000 included, or drops a digit other than 0, a mouse rest, a long press, or
   the keyboard focus of the control around the number shows the full form in a tooltip, such as `฿1,234.00`. The number
   takes no Tab stop of its own.
