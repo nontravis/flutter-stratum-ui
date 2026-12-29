@@ -635,11 +635,11 @@ abstract class StratumLabels {
   /// **'Today'**
   String get chartToday;
 
-  /// Chart no data: what a screen reader reads for a line, bar, or pie chart that has no points, bars, or slices to draw.
+  /// No data label: what a screen reader reads in place of a value or a drawing that has no data.
   ///
   /// In en, this message translates to:
   /// **'No data'**
-  String get chartNoData;
+  String get noDataLabel;
 
   /// Chart type line: the word a screen reader reads first for a line chart.
   ///
@@ -785,6 +785,54 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'Number'**
   String get numberValueLabel;
+
+  /// Number minus label: the word a screen reader reads before a number below zero, such as "Minus 12.00 baht".
+  ///
+  /// In en, this message translates to:
+  /// **'Minus'**
+  String get numberMinusLabel;
+
+  /// Number plus label: the word a screen reader reads before a number that shows a plus sign, such as "Plus 12.00 baht".
+  ///
+  /// In en, this message translates to:
+  /// **'Plus'**
+  String get numberPlusLabel;
+
+  /// Number up label: the word a screen reader reads before a number with an up arrow, in place of plus, such as "Up 1.25 percent".
+  ///
+  /// In en, this message translates to:
+  /// **'Up'**
+  String get numberUpLabel;
+
+  /// Number down label: the word a screen reader reads before a number with a down arrow, in place of minus, such as "Down 1.25 percent".
+  ///
+  /// In en, this message translates to:
+  /// **'Down'**
+  String get numberDownLabel;
+
+  /// Number about label: the word a screen reader reads first for a number marked as an estimate, such as "About 10,000 baht".
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get numberAboutLabel;
+
+  /// Number range label: the word a screen reader reads between the two ends of a range, such as "10,000 to 20,000 baht".
+  ///
+  /// In en, this message translates to:
+  /// **'to'**
+  String get numberRangeLabel;
+
+  /// Number percent label: the word a screen reader reads for a percent sign after a number, such as "1.25 percent".
+  ///
+  /// In en, this message translates to:
+  /// **'percent'**
+  String get numberPercentLabel;
+
+  /// Amount hidden label: what a screen reader reads for a number the app hides, in place of its value.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount hidden'**
+  String get amountHiddenLabel;
 
   /// Partly on label: what a screen reader reads as the value of a toggle that is neither on nor off, when the caller gave no mixed label.
   ///
@@ -1116,6 +1164,24 @@ abstract class StratumLabels {
   /// **'Copy'**
   String get copyLabel;
 
+  /// Copy item label: the action a screen reader reads on a code that a press copies, naming the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy {name}'**
+  String copyItemLabel(String name);
+
+  /// Copied label: the notice after a copy, shown and announced by a code and by the media viewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copiedLabel;
+
+  /// Copy failed label: the notice when the clipboard refuses a code, shown and announced.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy failed'**
+  String get copyFailedLabel;
+
   /// Cut label: the name of the text toolbar's Cut action.
   ///
   /// In en, this message translates to:
@@ -1385,12 +1451,6 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'Saved'**
   String get mediaViewerSaved;
-
-  /// Copied text: the media viewer's notice after a file is copied.
-  ///
-  /// In en, this message translates to:
-  /// **'Copied'**
-  String get mediaViewerCopied;
 
   /// No app text: the media viewer's notice when no app opens a file.
   ///

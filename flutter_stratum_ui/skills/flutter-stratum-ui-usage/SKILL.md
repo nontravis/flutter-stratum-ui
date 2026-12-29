@@ -144,6 +144,7 @@ Open only the reference your task needs.
 
 | Class                                 | Figma name                  | Status                                    |
 |---------------------------------------|-----------------------------|-------------------------------------------|
+| `StratumAddressText`, `StratumAddressTextLayout` | AddressText                 | built                                     |
 | `StratumCircleAvatar`                 | Avatar                      | built                                     |
 | `StratumSquaredAvatar`                | Avatar                      | built                                     |
 | `StratumAvatarGroup`                  | Avatar group                | built                                     |
@@ -177,6 +178,7 @@ Open only the reference your task needs.
 | `StratumLargeShortcutGroup`           | Large shortcut group        | built                                     |
 | `StratumSteps`, `StratumStep`         | Step                        | built                                     |
 | `StratumTable`                        | Table                       | planned                                   |
+| `StratumNumberText`                   | NumberText                  | built                                     |
 | `StratumVideo`                        | Video                       | built                                     |
 
 ### Feedback: [references/feedback.md](references/feedback.md)

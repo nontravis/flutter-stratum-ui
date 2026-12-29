@@ -2,6 +2,7 @@ export 'accordion/stratum_accordion_caret_side.dart';
 export 'accordion/stratum_accordion_custom_style.dart';
 export 'accordion/stratum_accordion_metrics.dart';
 export 'accordion/stratum_accordion_style.dart';
+export 'address_text/stratum_address_text_layout.dart';
 export 'alert/stratum_alert_custom_style.dart';
 export 'alert/stratum_alert_metrics.dart';
 export 'alert/stratum_inline_alert_custom_style.dart';
@@ -150,6 +151,9 @@ export 'modal_close_button/stratum_modal_close_button_custom_style.dart';
 export 'modal_close_button/stratum_modal_close_button_metrics.dart';
 export 'modal_layout/modal_layout_style.dart';
 export 'number_input/stratum_number_input_metrics.dart';
+export 'number_text/stratum_number_sign.dart';
+export 'number_text/stratum_number_sign_display.dart';
+export 'number_text/stratum_number_text_color.dart';
 export 'overlay/stratum_overlay_side.dart';
 export 'overlay/stratum_touch_trigger.dart';
 // page_layout/page_areas.dart stays internal: page_areas.dart, page_layout.dart,

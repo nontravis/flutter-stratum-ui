@@ -82,6 +82,7 @@ const _folderPageOrder = <String, List<String>>{
     'Status dot',
     'Status indicator',
   ],
+  CatalogFolder.textAndNumber: ['Number text', 'Address text'],
   CatalogFolder.imageAndVideoPlaceholder: ['Image', 'Video'],
   CatalogFolder.qrCodeAndBarcode: ['QR code', 'Barcode'],
   CatalogFolder.shortcut: [

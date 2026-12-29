@@ -1035,6 +1035,65 @@ one text node, and a slot child keeps its own semantics.
 
 **Catalog path:** Display / Divider
 
+## AddressText
+
+**When to use and not:** Show a long code that people check by its ends or compare, such as a wallet address, a bank
+account number, a parcel number, or a transaction code. Not for an amount, nor for source code or a command. Do not
+shorten a code on the screen that confirms a transfer, since two addresses can share both ends.
+
+**Short example:** `const StratumAddressText('0x6885f05b7DD75c45812Bb8828c0F3E5592a74123', prefix: '0x', name: 'Wallet
+address')` shows `0x6885…4123`; `const StratumAddressText('123-4-56789-0', startLength: 0, endLength: 6, layout:
+StratumAddressTextLayout.full)` shows the whole number. A press copies the whole code, never the short form.
+
+**Key props:**
+
+- **`code`** — the whole code, the first argument. An empty one stops a debug build and draws nothing in release.
+- **`layout`** — a `StratumAddressTextLayout`: `short` (default) shows the prefix, the start, `…`, and the end; `full`
+  shows the whole code on one line and, with too little room, puts `…` just before the end. A code with nothing left to
+  cut shows whole. With less room than the short form, the start is cut next, then the prefix; the end is never cut.
+- **`fontSize`** — `FontSize.s10`, `s12`, `s14`, or `s16` (default). Any other size stops a debug build; release takes
+  the nearest.
+- **`prefix`** — the part drawn light in front, such as `0x`; not drawn apart when the code does not start with it.
+- **`startLength`**, **`endLength`** — how many characters are strong at each end, 4 by default. A start of 0 draws no
+  strong start; the end is at least 1.
+- **`showCopyButton`** — false by default; true puts a tiny copy button after the code. While a mouse is connected the
+  button keeps its place and shows on hover, on keyboard focus, and after a copy, so nothing moves. With no mouse, as on
+  a phone, it takes no place, since a tap on the code copies; it always shows there when `copiesOnPress` is false.
+- **`copiesOnPress`** — true by default: a press on the code copies it. In a row that opens something, pass false: with
+  the button, the button alone copies and the row takes every other press; with no button, the code is plain text that
+  takes no press and no focus.
+- **`name`** — what the code is, read before it and named by the copy action, such as "Copy Wallet address".
+- **`onCopied`**, **`onCopyFailed`** — run once the clipboard took or refused the code; the second gets the error. A web
+  page without HTTPS has no clipboard, so every copy fails there. Neither runs when the code changed or left the
+  screen before the clipboard answered. Show no message of your own, as the widget already does.
+- **`copyLabel`**, **`copiedLabel`**, **`copyFailedLabel`** — replace the built-in "Copy" (with the name), "Copied", and
+  "Copy failed", in English or Thai.
+- **`customStyle`** — a `WidgetStyle` laid over the box around the code and its button.
+
+**Variants:** `layout` short and full; `fontSize` the four sizes.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**After a copy:** "Copied" shows for 1.5 s in a tooltip at the code, with a check on the button, or "Copy failed" with no
+check. It outlasts the pointer and the focus; Escape, another tooltip, or the code leaving the screen closes it. Another
+press starts the time again.
+
+**Accessibility:** The screen reader reads the name, then the whole code character by character, however little shows, as
+a button whose action is the copy; it hears "Copied" or "Copy failed", and focus does not move. The code and its button
+are one Tab stop, and Enter or Space copies. With `copiesOnPress` false the code reads as plain text and the button is a
+control of its own. The press target takes the platform's least size in the layout, 44 px on iOS, 48 on Android, and 24
+on desktop and web, so leave no gap for it yourself. A cut code shows whole in a tooltip on a pointer rest, a long press,
+or keyboard focus, its own or that of a row around a plain code; the tooltip needs an `Overlay` above. A cut code joins
+no text selection, so a selection never copies the short form; a whole one does, unless it holds right-to-left letters
+or digits. In right-to-left text the code still runs left to right, stands at the start edge, and has its button on the
+end side. The platform's bold text setting draws every part bold.
+
+**Related:** `StratumFile` shortens a file name and keeps its extension.
+
+**Catalog path:** Display / Text and Number / Address text
+
 ## File
 
 **When to use and not:** Show an attachment or a download as a mark beside its name, such as a row in an upload list;
@@ -1665,6 +1724,69 @@ reader and reads "Remove <name>"; with no name it reads "Remove photo", "Remove 
 **Related:** `showMediaViewer` shows the same item full screen; `StratumImage` and `StratumVideo` draw page content.
 
 **Catalog path:** Display / Media viewer / Media preview
+
+## NumberText
+
+**When to use and not:** Show an amount, a percent, or a quantity the reader compares or acts on, such as a balance or a
+daily change. Not a count of unread items (use `StratumCounter`), and not a wallet address, an account number, or a
+code.
+
+**Short example:** `StratumNumberText(12500, prefix: '฿', unitLabel: 'baht')`;
+`StratumNumberText(1.25, suffix: '%', textColor: StratumNumberTextColor.positive, showTrend: true)`;
+`StratumNumberText.range(10000, 20000, prefix: '฿', decimals: 0)`.
+
+**Key props:**
+
+- **`value`** — written in the locale's digits and marks. Null, NaN, and infinity show `--`, as does a range with a
+  missing end.
+- **`StratumNumberText.formatted`** — takes `number`, `decimal` (mark included, such as `.00`), and `sign` as the app
+  wrote them, for an exact amount a double cannot hold. `StratumNumberSign` is `plus` or `minus`.
+- **`StratumNumberText.range`** — takes two values and shows both with `prefix` and `suffix`. It has no trend.
+- **`decimals`** — 2 by default; keep one count for a whole column. **`isCompact`** shows the locale's short form with
+  at most one decimal, such as `1.2K`, drawn as large as the digits and in their color, and a screen reader still hears
+  the full number.
+  When the short form has a unit, `1K` for 1000 included, or drops a digit other than 0, a mouse rest, a long press, or
+  the keyboard focus of the control around the number shows the full form in a tooltip, such as `฿1,234.00`. The number
+  takes no Tab stop of its own.
+- **`signDisplay`** — a `StratumNumberSignDisplay`: `negativeOnly` (default) shows a minus below zero, `always` adds a
+  plus above zero, and `never` shows neither. A number that rounds to zero shows no sign.
+- **`fontSize`** — a `FontSize`, `s16` by default. The sign, `prefix`, decimals, and `suffix` take a smaller size on the
+  same baseline.
+- **`textColor`** — a `StratumNumberTextColor`: `primary` (default, with the small parts in the secondary color),
+  `secondary`, `tertiary`, `positive`, or `negative`. The last two need a sign or an arrow beside them; a debug build
+  asserts without one. A zero always takes the primary look.
+- **`showTrend`** — an arrow before the number, up above zero and down below, whatever the color. A zero has none, nor
+  has a `formatted` number with no `sign`.
+- **`showSuffixSpace`** — a gap before a unit in letters, such as `BTC`; leave it off for `%`. **`isApproximate`** puts
+  `~` first. **`isMono`** draws every part in the number type's mono font; digits line up with or without it.
+- **`isHidden`** — four dots in place of the digits, as many for every value. `prefix` and `suffix` stay; the sign,
+  decimals, compact unit, `~`, and arrow go, and the color is primary.
+- **`isRolling`** — off by default; when `value` changes, each changed digit rolls to its new one, up as the number
+  grows and down as it falls, over the theme's normal duration. Only the default constructor takes it. The first value
+  never rolls, nor does a number that becomes hidden, shown, loading, or missing. With reduced motion the new value
+  shows at once.
+- **`loading`** — a skeleton as high as the number's line and as wide as `฿10,000.00` at that size. It wins over
+  `isHidden`, which wins over a missing value.
+- **`customStyle`** — a `WidgetStyle` for the box around the number.
+- An empty text in any prop stops a debug build; pass null to leave it out.
+
+**Variants:** a value, a written number, or a range; ten sizes; five colors.
+
+**Slots:** —
+
+**Responsive props:** None; it hugs its content on one line and never wraps. A number wider than its place shrinks
+whole, and its baseline stays on the line of the text beside it.
+
+**Accessibility:** One node with no role, read as about, direction, number, then unit, such as "Up 1.25 percent".
+`unitLabel` names the unit ("baht"); without it `%` reads "percent" and any other `suffix`, else `prefix`, reads as
+written. The words are built in, in English and Thai; `minusLabel`, `plusLabel`, `upLabel`, `downLabel`, `aboutLabel`,
+`percentLabel`, `rangeLabel`, and `noDataLabel` replace one each, and `semanticsLabel` the whole phrase. A hidden
+number reads "Amount hidden" and a loading one "Loading", and neither reads `semanticsLabel`; `hiddenLabel` and
+`loadingLabel` replace those words. It takes no focus. In right-to-left text the parts keep their order and the number sits at the start edge.
+
+**Related:** `StratumChartArrowDiff` marks a change inside a chart; `StratumCounter` counts items on an icon.
+
+**Catalog path:** Display / Text and Number / Number text
 
 ## Planned
 

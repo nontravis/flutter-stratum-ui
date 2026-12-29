@@ -19,4 +19,5 @@ export 'shortcut/shortcut.dart';
 export 'shortcut/shortcut_group.dart';
 export 'step/step.dart';
 export 'step/steps.dart';
+export 'text_and_number/text_and_number.dart';
 export 'video/video.dart';

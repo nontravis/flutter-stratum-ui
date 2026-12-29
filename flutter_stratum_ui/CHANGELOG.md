@@ -9,6 +9,28 @@
 - New `StratumSparkline`: a tiny line through real values, 32 by 12 px or 24 by 9 px (`size`), with `customWidth` for
   its length and `trendColor` to say whether the move is good. A screen reader skips it unless it has a
   `semanticsLabel`.
+- New `StratumNumberText`, an amount, percent, or quantity on one line with large digits and a small sign, decimals, and
+  unit. It writes a value for the locale; `StratumNumberText.formatted` shows a number the app wrote, and
+  `StratumNumberText.range` shows two ends as one phrase. `StratumNumberTextColor` picks its color. `isHidden` shows
+  four dots and reads "Amount hidden", `loading` shows a skeleton, and a number wider than its place shrinks to fit.
+  A compact number draws its decimals as large as its digits and in their color; with a unit such as `K`, or when it
+  dropped a digit other than 0, it shows its full form in a tooltip.
+  `isRolling` rolls the changed digits of a new value; it is off by default.
+- New `StratumNumberSignDisplay`, when a number given as a value shows its sign, and `StratumNumberSign`, the sign of a
+  number the app wrote as text.
+- New `StratumAddressText`, which shows a long code such as a wallet address on one line with its ends strong:
+  `0x6885…4123` in the `short` layout, or the whole code in the `full` one of `StratumAddressTextLayout`, cut just
+  before its end when it does not fit. A cut code shows whole in a tooltip and joins no text selection.
+  A press copies the whole code and shows "Copied" or "Copy failed" at the code for 1.5 s. `showCopyButton` adds a copy
+  button, which shows on hover and focus while a mouse is connected, and `copiesOnPress: false` leaves the copy to it.
+- `StratumLabels.mediaViewerCopied` is now `copiedLabel`, as the address text reads it too. New `copyItemLabel` and
+  `copyFailedLabel`.
+- `StratumLabels.chartNoData` is now `noDataLabel`, as the number text reads it too. New `numberMinusLabel`,
+  `numberPlusLabel`, `numberUpLabel`, `numberDownLabel`, `numberAboutLabel`, `numberRangeLabel`, `numberPercentLabel`,
+  and `amountHiddenLabel`.
+- The number type of the default theme has sizes 48 and 56, with lines of 64 and 72 px. Before, they took the line
+  space of size 36 and printed a debug warning.
+- Fixed: the error box of `StratumQrCode` is 80% of the card's side, 160 px on a card of 200, up from 75%.
 - Breaking: `StratumLineChart` draws its change marker only with `showDiff: true`; `compareValue` alone now shows
   nothing, so add `showDiff: true` to keep a marker. The arrow is no longer 54 px: it runs from the level of the start
   value (`compareValue`, or the first point of the first series) to the level of the last value, so its length is the

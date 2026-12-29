@@ -216,7 +216,7 @@ class _StratumShareBarState extends State<StratumShareBar> {
   String _label(ChartReadFormat format, {required bool isEmpty}) {
     final labels = format.labels;
     if (widget.loading) return widget.loadingLabel ?? labels.loadingLabel;
-    if (isEmpty) return widget.noDataLabel ?? labels.chartNoData;
+    if (isEmpty) return widget.noDataLabel ?? labels.noDataLabel;
     return widget.semanticsLabel ??
         widget.chartTypeLabel ??
         labels.chartTypeShareBar;

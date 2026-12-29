@@ -46,9 +46,11 @@ TooltipTrigger _trigger({
   bool isEnabled = true,
   bool interactive = false,
   bool? hostHasKeyboardFocus,
+  bool isHeldOpen = false,
 }) => TooltipTrigger(
   isEnabled: isEnabled,
   hostHasKeyboardFocus: hostHasKeyboardFocus,
+  isHeldOpen: isHeldOpen,
   controller: controller,
   side: StratumOverlaySide.bottom,
   gap: 6,
@@ -1253,6 +1255,125 @@ void main() {
       await tester.pump(tooltipHoverDelay);
 
       expect(controller.isOpen, isFalse);
+    });
+  });
+
+  group('held open', () {
+    late FocusNode node;
+
+    setUp(() => node = FocusNode());
+    tearDown(() => node.dispose());
+
+    Future<void> pumpHeld(WidgetTester tester, {required bool isHeld}) async {
+      await tester.pumpWidget(
+        _app(
+          _trigger(
+            controller: controller,
+            isHeldOpen: isHeld,
+            child: _target('trigger', node: node),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('a held bubble stays through pointer leave, focus loss, and '
+        'the touch hold', (tester) async {
+      await pumpHeld(tester, isHeld: true);
+      controller.open();
+      await tester.pump();
+
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(_center(tester, 'trigger'));
+      await mouse.moveTo(const Offset(700, 500));
+      await tester.pump(tooltipLeaveDelay + _tick);
+      expect(controller.isOpen, isTrue, reason: 'pointer leave');
+
+      node.requestFocus();
+      await tester.pump();
+      node.unfocus();
+      await tester.pump();
+      expect(controller.isOpen, isTrue, reason: 'focus loss');
+
+      await tester.longPressAt(_center(tester, 'trigger'));
+      await tester.pump(tooltipTouchHold + _tick);
+      expect(controller.isOpen, isTrue, reason: 'touch hold');
+    });
+
+    testWidgets('a bubble let go closes, unless the pointer or the focus still '
+        'holds it', (tester) async {
+      await pumpHeld(tester, isHeld: true);
+      controller.open();
+      await pumpHeld(tester, isHeld: false);
+      expect(controller.isOpen, isFalse);
+
+      await pumpHeld(tester, isHeld: true);
+      controller.open();
+      node.requestFocus();
+      await tester.pump();
+      await pumpHeld(tester, isHeld: false);
+      expect(controller.isOpen, isTrue, reason: 'focus');
+      node.unfocus();
+      await tester.pump();
+      expect(controller.isOpen, isFalse);
+
+      await pumpHeld(tester, isHeld: true);
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(_center(tester, 'trigger'));
+      controller.open();
+      await tester.pump();
+      await pumpHeld(tester, isHeld: false);
+      expect(controller.isOpen, isTrue, reason: 'pointer');
+      await mouse.moveTo(const Offset(700, 500));
+      await tester.pump(tooltipLeaveDelay + _tick);
+      expect(controller.isOpen, isFalse);
+    });
+
+    testWidgets('Escape, another tooltip, and a trigger scrolled off the '
+        'screen each close a held bubble at once', (tester) async {
+      final other = StratumOverlayController();
+      final scroll = ScrollController();
+      addTearDown(other.dispose);
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(
+        _app(
+          SingleChildScrollView(
+            controller: scroll,
+            child: Column(
+              children: [
+                _trigger(
+                  controller: controller,
+                  isHeldOpen: true,
+                  child: _target('held'),
+                ),
+                _trigger(
+                  controller: other,
+                  builder: _secondBubble,
+                  child: _target('other'),
+                ),
+                const SizedBox(height: 2000),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      controller.open();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      expect(controller.isOpen, isFalse, reason: 'Escape');
+
+      controller.open();
+      await tester.pump();
+      other.open();
+      await tester.pump();
+      expect(controller.isOpen, isFalse, reason: 'another tooltip');
+
+      controller.open();
+      await tester.pump();
+      scroll.jumpTo(600);
+      await tester.pump();
+      expect(controller.isOpen, isFalse, reason: 'off the screen');
     });
   });
 
