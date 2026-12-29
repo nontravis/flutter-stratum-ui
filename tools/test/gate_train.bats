@@ -370,6 +370,10 @@ elek: 1 failing test
   test/x_test.dart :: a name
     Expected: true
 full_gate: done: elek media_actions: exit 1, 130s
+full_gate: start: elek media
+elek: 1 failing test
+  test/z_test.dart :: a name
+full_gate: done: elek media: exit 1, 90s
 full_gate: start: elek widgetbook
 elek: build_runner rewrote these generated files; run 'dart run build_runner build -d' and commit them:
 full_gate: done: elek widgetbook: exit 1, 81s
@@ -377,7 +381,7 @@ full_gate: start: test example
 full_gate: done: test example: exit 0, 144s
 LOG
   run failed_checks "${BATS_TEST_TMPDIR}/gate.log"
-  [ "${output}" = $'step\tgate scripts\nstep\tlint gate\nfiles\tflutter_stratum_ui_media_actions\ttest/x_test.dart\ngenerated\tapps/widgetbook' ]
+  [ "${output}" = $'step\tgate scripts\nstep\tlint gate\nfiles\tflutter_stratum_ui_media_actions\ttest/x_test.dart\nfiles\tflutter_stratum_ui_media\ttest/z_test.dart\ngenerated\tapps/widgetbook' ]
 }
 
 # Commits a full_gate.sh with the steps <name> <command>... on <branch>. As the
