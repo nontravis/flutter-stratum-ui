@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overla
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/inline_audio_player.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_scrubber.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_volume_slider.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_parts.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/track_vertical.dart';
@@ -203,61 +204,124 @@ void main() {
   group('pointer and drag: on the open volume panel', () {
     /// Opens the panel of a video player at a volume of a half.
     Future<(FakeVideoPlaybackController, TestGesture)> open(
-      WidgetTester tester,
-    ) async {
+      WidgetTester tester, {
+      StratumVideoPlayerStyle style = StratumVideoPlayerStyle.faded,
+    }) async {
       final controller = readyVideo();
       await controller.setVolume(0.5);
-      await tester.pumpWidget(playerHost(video(controller), width: 480));
+      await tester.pumpWidget(
+        playerHost(video(controller, style: style), width: 480),
+      );
       final mouse = await _mouse(tester);
       await mouse.moveTo(tester.getCenter(button('Mute')));
       await tester.pumpAndSettle();
       return (controller, mouse);
     }
 
-    testWidgets('a mouse and a finger set the level from 22 px beside the '
-        'track, and past its ends', (tester) async {
-      final (controller, _) = await open(tester);
-      final track = tester.getRect(_slider);
-      final handle = tester.getSize(_handle).height;
-      final travel = track.height - handle;
+    for (final style in [
+      StratumVideoPlayerStyle.faded,
+      StratumVideoPlayerStyle.float,
+    ]) {
+      testWidgets('a mouse sets the level on the whole drawn panel, and a '
+          'finger from 22 px beside the track: ${style.name}', (tester) async {
+        final (controller, _) = await open(tester, style: style);
+        final track = tester.getRect(_slider);
+        final handle = tester.getSize(_handle).height;
+        final travel = track.height - handle;
 
-      for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
-        for (final across in [-21.5, -12.0, -4.0, 0.0, 4.0, 12.0, 21.5]) {
-          for (final (along, level) in [
-            (track.top - 6, 1.0),
-            (track.top + handle / 2 + travel * 0.25, 0.75),
-            (track.bottom + 6, 0.0),
+        for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+          for (final across in [
+            for (final side in [
+              0.0,
+              4.0,
+              11.5,
+              if (kind == PointerDeviceKind.touch) 21.5,
+            ]) ...[-side, side],
           ]) {
-            final from = Offset(track.center.dx + across, along);
-            await controller.setVolume(0.5);
-            await tester.pumpAndSettle();
+            for (final (along, level) in [
+              (track.top - 6, 1.0),
+              (track.top + handle / 2 + travel * 0.25, 0.75),
+              // The time track of the faded style lies beside the panel's foot.
+              if (across.abs() < 12) (track.bottom + 6, 0.0),
+            ]) {
+              final from = Offset(track.center.dx + across, along);
+              await controller.setVolume(0.5);
+              await tester.pumpAndSettle();
 
-            await tester.tapAt(from, kind: kind);
-            await tester.pumpAndSettle();
-            expect(
-              controller.value.volume,
-              closeTo(level, 0.01),
-              reason: 'a tap at $across, $level by $kind',
-            );
+              await tester.tapAt(from, kind: kind);
+              await tester.pumpAndSettle();
+              expect(
+                controller.value.volume,
+                closeTo(level, 0.01),
+                reason: 'a tap at $across, $level by $kind',
+              );
 
-            await controller.setVolume(0.5);
-            await tester.pumpAndSettle();
-            final drag = await tester.startGesture(from, kind: kind);
-            final inward = level < 0.5 ? -1.0 : 1.0;
-            await drag.moveBy(Offset(0, 25 * inward));
-            await drag.moveBy(Offset(0, 5 * inward));
-            await tester.pumpAndSettle();
-            expect(
-              controller.value.volume,
-              isNot(closeTo(0.5, 0.001)),
-              reason: 'a drag from $across, $level by $kind',
-            );
-            await drag.up();
-            await tester.pumpAndSettle();
+              await controller.setVolume(0.5);
+              await tester.pumpAndSettle();
+              final drag = await tester.startGesture(from, kind: kind);
+              final inward = level < 0.5 ? -1.0 : 1.0;
+              await drag.moveBy(Offset(0, 25 * inward));
+              await drag.moveBy(Offset(0, 5 * inward));
+              await tester.pumpAndSettle();
+              expect(
+                controller.value.volume,
+                isNot(closeTo(0.5, 0.001)),
+                reason: 'a drag from $across, $level by $kind',
+              );
+              await drag.up();
+              await tester.pumpAndSettle();
+            }
           }
         }
+        expect(_slider, findsOneWidget);
+      }, variant: TargetPlatformVariant.only(_desktop));
+
+      testWidgets('a mouse press beside the drawn panel leaves the level: '
+          '${style.name}', (tester) async {
+        final (controller, _) = await open(tester, style: style);
+        final track = tester.getRect(_slider);
+        controller.commands.clear();
+
+        for (final across in [-21.5, -12.5, 12.5, 21.5]) {
+          for (final along in [track.top, track.center.dy, track.bottom + 6]) {
+            await tester.tapAt(
+              Offset(track.center.dx + across, along),
+              kind: PointerDeviceKind.mouse,
+            );
+            await tester.pump();
+          }
+        }
+
+        expect(
+          controller.commands.where((it) => it.startsWith('setVolume')),
+          isEmpty,
+        );
+      }, variant: TargetPlatformVariant.only(_desktop));
+    }
+
+    testWidgets('a press on the time track beside the panel seeks', (
+      tester,
+    ) async {
+      final (controller, mouse) = await open(tester);
+      final volume = tester.getCenter(button('Mute'));
+      final panel = tester.getCenter(_slider).dx;
+      final rail = tester.getRect(find.byType(MediaScrubber)).center.dy;
+
+      for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+        for (final across in [-21.0, -13.0, 13.0, 21.0]) {
+          await mouse.moveTo(volume);
+          await tester.pumpAndSettle();
+          expect(_slider, findsOneWidget);
+          controller.commands.clear();
+
+          await tester.tapAt(Offset(panel + across, rail), kind: kind);
+          await tester.pumpAndSettle();
+
+          expect(controller.commands, [
+            startsWith('seek'),
+          ], reason: '${kind.name} at $across');
+        }
       }
-      expect(_slider, findsOneWidget);
     }, variant: TargetPlatformVariant.only(_desktop));
 
     testWidgets('a press on the knob off its middle does not move it, and a '

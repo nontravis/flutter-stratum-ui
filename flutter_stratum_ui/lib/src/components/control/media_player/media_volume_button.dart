@@ -256,35 +256,37 @@ class _MediaVolumeButtonState extends State<MediaVolumeButton> {
     _followSide(side);
     return FocusTraversalOrder(
       order: const NumericFocusOrder(2),
-      // The gap to the button is part of the region, so the mouse crosses it.
-      child: MouseRegion(
-        onEnter: (_) => _hoverSlider(isOver: true),
-        onExit: (_) => _hoverSlider(isOver: false),
-        child: Listener(
-          onPointerDown: (event) => _press(event.pointer, isDown: true),
-          onPointerUp: (event) => _press(event.pointer, isDown: false),
-          onPointerCancel: (event) => _press(event.pointer, isDown: false),
-          child: ContainerLayout(
-            style: WidgetStyle(
-              padding: side == StratumOverlaySide.bottom
-                  ? EdgeInsets.only(top: gap)
-                  : EdgeInsets.only(bottom: gap),
-            ),
-            child: MediaVolumeReach(
-              child: ContainerLayout(
-                style: WidgetStyle(
-                  padding: EdgeInsets.all(theme.space.xs),
-                  backgroundColor: theme.color.background.control.input,
-                  borderRadius: BorderRadius.circular(theme.radius.md),
-                  border: Border.all(
-                    color: theme.color.border.defaults.normal,
-                    width: theme.border.md,
+      child: MediaVolumeSides(
+        // The gap to the button is part of the region, so the mouse crosses it.
+        child: MouseRegion(
+          onEnter: (_) => _hoverSlider(isOver: true),
+          onExit: (_) => _hoverSlider(isOver: false),
+          child: Listener(
+            onPointerDown: (event) => _press(event.pointer, isDown: true),
+            onPointerUp: (event) => _press(event.pointer, isDown: false),
+            onPointerCancel: (event) => _press(event.pointer, isDown: false),
+            child: ContainerLayout(
+              style: WidgetStyle(
+                padding: side == StratumOverlaySide.bottom
+                    ? EdgeInsets.only(top: gap)
+                    : EdgeInsets.only(bottom: gap),
+              ),
+              child: MediaVolumeReach(
+                child: ContainerLayout(
+                  style: WidgetStyle(
+                    padding: EdgeInsets.all(theme.space.xs),
+                    backgroundColor: theme.color.background.control.input,
+                    borderRadius: BorderRadius.circular(theme.radius.md),
+                    border: Border.all(
+                      color: theme.color.border.defaults.normal,
+                      width: theme.border.md,
+                    ),
                   ),
-                ),
-                child: MediaVolumeSlider(
-                  controller: widget.controller,
-                  words: MediaPlayerWords.of(context, widget.labels),
-                  themeMode: widget.themeMode,
+                  child: MediaVolumeSlider(
+                    controller: widget.controller,
+                    words: MediaPlayerWords.of(context, widget.labels),
+                    themeMode: widget.themeMode,
+                  ),
                 ),
               ),
             ),

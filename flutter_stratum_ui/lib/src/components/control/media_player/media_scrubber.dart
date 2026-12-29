@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart' show HitTestResult, RenderMetaData;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/media_player_words.dart';
@@ -17,6 +18,18 @@ import 'package:meta/meta.dart';
 
 /// The move of one arrow key or screen reader action, in milliseconds.
 const double _kKeyStepMillis = 5000;
+
+/// Marks the box of a scrubber in a hit path.
+const Object _kScrubberMark = 'MediaScrubber';
+
+/// Whether a press that [hit] tells of lands on a scrubber.
+@internal
+bool isScrubberHit(HitTestResult hit) => hit.path.any(
+  (entry) => switch (entry.target) {
+    RenderMetaData(:final metaData) => identical(metaData, _kScrubberMark),
+    _ => false,
+  },
+);
 
 /// What the scrubber draws from a playback value.
 @immutable
@@ -101,14 +114,17 @@ class _MediaScrubberState extends State<MediaScrubber> {
 
   /// Lays the track left to right in every language, as media controls read.
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.ltr,
-    child: TrackHandleScope(
-      glides: false,
-      child: MediaValuePart<_SeekState>(
-        controller: widget.controller,
-        select: _SeekState.new,
-        builder: _buildTrack,
+  Widget build(BuildContext context) => MetaData(
+    metaData: _kScrubberMark,
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      child: TrackHandleScope(
+        glides: false,
+        child: MediaValuePart<_SeekState>(
+          controller: widget.controller,
+          select: _SeekState.new,
+          builder: _buildTrack,
+        ),
       ),
     ),
   );
