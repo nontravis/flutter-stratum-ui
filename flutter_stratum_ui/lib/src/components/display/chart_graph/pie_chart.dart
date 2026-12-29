@@ -50,11 +50,12 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// A slice's `parts` stand in a second ring, inside exactly its angles, in
 /// shades of its color, and their own parts in a third one; a slice with none
 /// leaves its place there empty. Each ring is then 8% of the side thick, and
-/// the center has less room. New data with more or fewer rings shows at once.
-/// The least share a slice draws goes to each item with no parts, so a slice of
-/// many tiny parts takes more of the ring than its value; its share is still
-/// named as it is. A debug build stops on a fourth level and on parts that do
-/// not add up to their item's value.
+/// the center has less room. While the pie has more than one ring, or takes or
+/// loses one, new data with another shape, such as a part more or less, shows
+/// at once. The least share a slice draws goes to each item with no parts, so a
+/// slice of many tiny parts takes more of the ring than its value; its share is
+/// still named as it is. A debug build stops on a fourth level and on parts
+/// that do not add up to their item's value.
 ///
 /// A mouse that rests on the ring reads the slice at its angle: the others fade
 /// to 40%, and the ring's [center] shows its icon, name, value, and share. With
@@ -372,7 +373,7 @@ class _StratumPieChartState extends State<StratumPieChart> {
     return ChartCardHost(
       reader: _reader,
       tooltip: widget.tooltip,
-      namesItem: (hit) =>
+      namesItem: (context, hit) =>
           centerSize != null || slotBuilder?.call(context, hit) != null,
       headOf: (_) => widget.periodLabel,
       wordValue: format.value,

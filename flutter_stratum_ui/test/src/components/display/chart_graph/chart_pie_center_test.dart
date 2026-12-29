@@ -653,6 +653,43 @@ void main() {
       }
     });
 
+    testWidgets('is built only while widgets build, and the card follows from '
+        'slice to slice where the lines have no room', (tester) async {
+      var callsOutsideBuild = 0;
+      final heard = <StratumChartPlace?>[];
+      await _pump(
+        tester,
+        _app(
+          _pie(
+            formatValue: _digits(20),
+            onHeard: (hit) => heard.add(hit?.place),
+            center: StratumPieCenter(
+              slotBuilder: (context, hit) {
+                if (!context.owner!.debugBuilding) callsOutsideBuild++;
+                return hit?.place == _food ? const Text('slot Food') : null;
+              },
+            ),
+          ),
+        ),
+      );
+      final mouse = await _mouse(tester);
+      Finder onCard(String text) =>
+          find.descendant(of: _card, matching: find.text(text));
+      await _rest(tester, mouse, _over(tester, 1));
+      expect(onCard('Travel'), findsOneWidget);
+      await _rest(tester, mouse, _over(tester, 2));
+      expect(onCard('Bills'), findsOneWidget);
+      await _rest(tester, mouse, _over(tester, 0));
+      expect(_card, findsNothing);
+      expect(_lines(tester), ['slot Food']);
+      await _rest(tester, mouse, _over(tester, 1));
+      expect(onCard('Travel'), findsOneWidget);
+      await _press(tester, .escape);
+      expect(_card, findsNothing);
+      expect(heard, [_travel, _bills, _food, _travel, null]);
+      expect(callsOutsideBuild, 0);
+    });
+
     testWidgets('takes no tap and no focus', (tester) async {
       var taps = 0;
       final inSlot = FocusNode();

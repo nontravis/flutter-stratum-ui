@@ -287,6 +287,47 @@ void main() {
       }
     });
 
+    testWidgets('a part too thin for the gap on the third ring narrows it on '
+        'every ring, so the edges stay on one line', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          _pie([
+            StratumPieSlice(
+              label: 'Food',
+              value: 40,
+              color: ColorEnum.blue,
+              parts: [
+                const StratumChartPart(label: 'Groceries', value: 39),
+                StratumChartPart(
+                  label: 'Snacks',
+                  value: 1,
+                  parts: List.filled(
+                    10,
+                    const StratumChartPart(label: 'Snack', value: 0.1),
+                  ),
+                ),
+              ],
+            ),
+            const StratumPieSlice(
+              label: 'Bills',
+              value: 60,
+              color: ColorEnum.violet,
+            ),
+          ]),
+        ),
+      );
+
+      // Each snack draws 3 of 129 parts, which leaves a gap of 7.51 px at the
+      // outer edge of the third ring, less than 2.3 % of the side.
+      const endOfFood = 360 * 69 / 129;
+      for (final radius in _ringMiddles) {
+        bool isDrawn(double across) =>
+            _sliceAt(tester, _on(endOfFood, radius, across: across)) != null;
+        expect(isDrawn(-3.65), isFalse, reason: '$radius from the center');
+        expect(isDrawn(-3.87), isTrue, reason: '$radius from the center');
+      }
+    });
+
     testWidgets('a fourth level stops a debug build', (tester) async {
       await tester.pumpWidget(
         _app(

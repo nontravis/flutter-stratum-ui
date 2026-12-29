@@ -97,8 +97,9 @@ class ChartCardHost extends StatefulWidget {
   final ChartCardSurroundings? surroundings;
 
   /// Whether [child] names the item itself, as the center of a pie does, so no
-  /// card shows for it; null for a [child] that names none.
-  final bool Function(StratumChartHit hit)? namesItem;
+  /// card shows for it; null for a [child] that names none. It runs only while
+  /// widgets build, as it may ask a builder of the app.
+  final bool Function(BuildContext context, StratumChartHit hit)? namesItem;
   final ThemeMode? themeMode;
   final Widget child;
 
@@ -113,6 +114,10 @@ class _ChartCardHostState extends State<ChartCardHost> {
   /// The last card shown, which stays as it is while it fades out.
   _ShownCard? _shown;
 
+  /// The last item [ChartCardHost.namesItem] was asked about, and its answer.
+  StratumChartHit? _askedHit;
+  bool _isNamedInside = false;
+
   /// Counts this host's builds, so the card builds again with its chart while
   /// a scroll that only moves it builds nothing.
   int _revision = 0;
@@ -121,7 +126,6 @@ class _ChartCardHostState extends State<ChartCardHost> {
   void initState() {
     super.initState();
     widget.reader.addListener(_sync);
-    _syncAfterFrame();
   }
 
   @override
@@ -141,7 +145,6 @@ class _ChartCardHostState extends State<ChartCardHost> {
         ..addListener(_sync)
         ..entry.attach(context);
     }
-    _syncAfterFrame();
   }
 
   @override
@@ -154,21 +157,27 @@ class _ChartCardHostState extends State<ChartCardHost> {
   }
 
   /// The item the card names, or null for none.
-  StratumChartHit? get _cardHit {
+  StratumChartHit? get _cardHit =>
+      widget.tooltip == null || _isNamedInside ? null : widget.reader.shownHit;
+
+  /// Whether the next build is still to ask who names the item shown.
+  bool get _isUnasked {
     final hit = widget.reader.shownHit;
-    return widget.tooltip == null || hit == null || _isNamedInside(hit)
-        ? null
-        : hit;
+    return widget.namesItem != null && hit != null && hit != _askedHit;
   }
 
-  bool _isNamedInside(StratumChartHit hit) =>
-      widget.namesItem?.call(hit) ?? false;
+  void _askWhoNames(BuildContext context) {
+    final hit = widget.reader.shownHit;
+    _askedHit = hit;
+    _isNamedInside =
+        hit != null && (widget.namesItem?.call(context, hit) ?? false);
+    _syncAfterFrame();
+  }
 
   /// Whether the reading counts as open while the card [isOpen] or not.
   bool _isEntryOpen({required bool isOpen}) {
     final ChartReader(:isOwnReading, :shownHit) = widget.reader;
-    return isOwnReading &&
-        (isOpen || shownHit != null && _isNamedInside(shownHit));
+    return isOwnReading && (isOpen || shownHit != null && _isNamedInside);
   }
 
   /// A portal cannot open or close while widgets build.
@@ -183,7 +192,10 @@ class _ChartCardHostState extends State<ChartCardHost> {
     });
   }
 
+  /// Leaves all as it is for an item not asked about yet, whose build syncs
+  /// again.
   void _sync() {
+    if (_isUnasked) return;
     final isOpen = _cardHit != null && Overlay.maybeOf(context) != null;
     if (isOpen && !_portal.isShowing) _portal.show();
     _isOpen.value = isOpen;
@@ -200,7 +212,7 @@ class _ChartCardHostState extends State<ChartCardHost> {
   _ShownCard? _cardOn(Size size) {
     final ChartCardHost(:reader, :tooltip) = widget;
     final index = reader.shownIndex;
-    final hit = _cardHit;
+    final hit = _isUnasked ? null : _cardHit;
     if (tooltip == null || index == null || hit == null) return _shown;
     final anchor = widget.anchorOf(index, size);
     return _shown = _ShownCard(
@@ -307,7 +319,14 @@ class _ChartCardHostState extends State<ChartCardHost> {
     return OverlayPortal.overlayChildLayoutBuilder(
       controller: _portal,
       overlayChildBuilder: _buildOverlay,
-      child: widget.child,
+      child: ListenableBuilder(
+        listenable: widget.reader,
+        builder: (context, child) {
+          _askWhoNames(context);
+          return child!;
+        },
+        child: widget.child,
+      ),
     );
   }
 }
