@@ -362,61 +362,75 @@ Widget _panel(BuildContext context, List<Widget> children, {int flex = 1}) {
       : panel;
 }
 
-Widget _cartScene(BuildContext context) => FlexLayout(
-  direction: _axisOf(context),
-  gap: context.theme.space.md,
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    _panel(context, [
-      for (final line in _cartLines) _priceLine(context, line),
-    ], flex: 2),
-    _panel(context, [
-      Text(_cartTotal.of(context)),
-      const StratumSlot(name: 'promo code'),
-    ]),
-  ],
+/// [panes] at the height of the tallest one, so stretched panes stop there.
+Widget _ownHeight(Widget panes) => IntrinsicHeight(child: panes);
+
+Widget _cartScene(BuildContext context) => _ownHeight(
+  FlexLayout(
+    mainAxisSize: MainAxisSize.min,
+    direction: _axisOf(context),
+    gap: context.theme.space.md,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+    children: [
+      _panel(context, [
+        for (final line in _cartLines) _priceLine(context, line),
+      ], flex: 2),
+      _panel(context, [
+        Text(_cartTotal.of(context)),
+        const StratumSlot(name: 'promo code'),
+      ]),
+    ],
+  ),
 );
 
-Widget _newsScene(BuildContext context) => FlexLayout(
-  direction: _axisOf(context),
-  gap: context.theme.space.md,
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    _panel(context, [
-      const StratumSlot(name: 'article photo', height: 80),
-      Text(_headline.of(context)),
-    ], flex: 2),
-    _panel(context, [
-      Text(_relatedTitle.of(context)),
-      for (final story in _relatedStories) Text(story.of(context)),
-    ]),
-  ],
+Widget _newsScene(BuildContext context) => _ownHeight(
+  FlexLayout(
+    mainAxisSize: MainAxisSize.min,
+    direction: _axisOf(context),
+    gap: context.theme.space.md,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+    children: [
+      _panel(context, [
+        const StratumSlot(name: 'article photo', height: 80),
+        Text(_headline.of(context)),
+      ], flex: 2),
+      _panel(context, [
+        Text(_relatedTitle.of(context)),
+        for (final story in _relatedStories) Text(story.of(context)),
+      ]),
+    ],
+  ),
 );
 
-Widget _hotelScene(BuildContext context) => FlexLayout(
-  direction: _axisOf(context),
-  gap: context.theme.space.md,
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    _panel(context, [for (final line in _roomLines) _priceLine(context, line)]),
-    _panel(context, [
-      Text(_policyTitle.of(context)),
-      Text(_policyText.of(context)),
-      const StratumSlot(name: 'cancellation timeline', height: 40),
-    ]),
-  ],
+Widget _hotelScene(BuildContext context) => _ownHeight(
+  FlexLayout(
+    mainAxisSize: MainAxisSize.min,
+    direction: _axisOf(context),
+    gap: context.theme.space.md,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+    children: [
+      _panel(context, [
+        for (final line in _roomLines) _priceLine(context, line),
+      ]),
+      _panel(context, [
+        Text(_policyTitle.of(context)),
+        Text(_policyText.of(context)),
+        const StratumSlot(name: 'cancellation timeline', height: 40),
+      ]),
+    ],
+  ),
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _cartScenario, scene: _cartScene),
     ExampleScenario(name: _newsScenario, scene: _newsScene),
     ExampleScenario(name: _hotelScenario, scene: _hotelScene),
-    ...recipeScenarios(),
-  ],
+    ...recipeScenarios(wholeStage: wholeStageRecipes),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

@@ -570,12 +570,24 @@ Widget _podcastScene(BuildContext context) => _nestedScene(
 );
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _socialScenario, scene: _socialScene),
-    ExampleScenario(name: _hotelScenario, scene: _hotelScene),
-    ExampleScenario(name: _podcastScenario, scene: _podcastScene),
-    ...recipeScenarios(),
-  ],
+  scenarios: exampleScenarios([
+    ExampleScenario(
+      name: _socialScenario,
+      scene: _socialScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _hotelScenario,
+      scene: _hotelScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _podcastScenario,
+      scene: _podcastScene,
+      needsWholeStage: true,
+    ),
+    ...recipeScenarios(wholeStage: wholeStageRecipes),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

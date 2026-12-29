@@ -18,13 +18,25 @@ const recipeWindowDo =
     'Pick the tablet window size or wider in the toolbar to see the drawer '
     'slot of "Recipe - page with a drawer" in the Example story.';
 
+/// The recipes that keep the whole stage: the page with a drawer fills it.
+const wholeStageRecipes = {'Recipe - page with a drawer'};
+
 /// [recipe] on a bounded width, since the Card recipe stretches its children
-/// and needs a width to stretch to.
+/// and needs a width to stretch to, and at its own height unless it is a page.
 Widget recipeFrame(Widget recipe) => Align(
   alignment: AlignmentDirectional.topStart,
+  heightFactor: 1,
   child: ConstrainedBox(
     constraints: const BoxConstraints(maxWidth: 720),
-    child: recipe,
+    // A column gives its child no height bound, so a slot in a row stays as
+    // tall as its label; a page needs the bound.
+    child: recipe is PageWithDrawerRecipe
+        ? recipe
+        : ColumnLayout(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [recipe],
+          ),
   ),
 );
 

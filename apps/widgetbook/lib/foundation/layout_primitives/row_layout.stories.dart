@@ -320,6 +320,7 @@ const _distanceValue = SampleText(th: '5.6 กม.', en: '5.6 km');
 
 /// The pickup time, a line with the car on it, and the drop-off time.
 Widget _rideScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.stretch,
   gap: context.theme.space.md,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -357,6 +358,7 @@ Widget _rideScene(BuildContext context) => ColumnLayout(
 
 /// The price, the struck old price, and the discount tag on one baseline.
 Widget _shopScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.sm,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -399,6 +401,7 @@ Widget _stat(BuildContext context, IconData icon, SampleText value) =>
 
 /// The day's three stats side by side, over the week's chart.
 Widget _fitnessScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.stretch,
   gap: context.theme.space.md,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -426,12 +429,12 @@ Widget _fitnessScene(BuildContext context) => ColumnLayout(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _rideScenario, scene: _rideScene),
     ExampleScenario(name: _shopScenario, scene: _shopScene),
     ExampleScenario(name: _fitnessScenario, scene: _fitnessScene),
-    ...recipeScenarios(),
-  ],
+    ...recipeScenarios(wholeStage: wholeStageRecipes),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
