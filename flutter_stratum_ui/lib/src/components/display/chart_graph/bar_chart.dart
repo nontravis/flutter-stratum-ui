@@ -350,7 +350,8 @@ class StratumBarChart extends StratumStatefulWidget {
   /// The chart then takes a tap for itself, so a parent's own `onTap` does not
   /// run. The item stays selected until it is cleared; an item the app sets as
   /// `selected` on [controller] shows with no callback too, and calls none. Of
-  /// two charts on one [controller] only the one it was selected on calls.
+  /// two charts on one [controller] only the one it was selected on calls,
+  /// whichever of them clears it.
   final ValueChanged<StratumChartHit?>? onSelectionChanged;
 
   /// The chart's own style over the theme's, field by field.

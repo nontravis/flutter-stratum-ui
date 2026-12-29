@@ -273,14 +273,16 @@ class ChartReader extends ChangeNotifier
     _refresh();
   }
 
-  /// Selects the item at [index], or clears it when it is the selected one, and
-  /// tells the app; nothing on a chart that takes no pick.
+  /// Selects the item at [index] and tells the app, or clears it when it is the
+  /// selected one; nothing on a chart that takes no pick.
   void pick(int index) {
     final map = _map;
     if (map == null || !takesSelection || index >= map.count) return;
-    final isPicked = map.indexOf(_controller.selected) == index;
-    _controller.selected = isPicked ? null : map.placeAt(index);
-    _onSelectionChanged?.call(isPicked ? null : map.hitOf(index));
+    if (map.indexOf(_controller.selected) == index) {
+      return _controller.clearPick(orElse: _handlePickCleared);
+    }
+    _controller.pick(map.placeAt(index), _handlePickCleared);
+    _onSelectionChanged?.call(map.hitOf(index));
   }
 
   /// Picks the item that is marked, for a key; false when there is none or the
@@ -379,15 +381,13 @@ class ChartReader extends ChangeNotifier
     if (isTold) _tellNull();
   }
 
-  /// Clears [place] from [controller], unless another one is selected by now,
-  /// and tells the app.
+  /// Clears [place] from [controller], unless another one is selected by now.
   void _clearSelected(
     StratumChartController controller,
     StratumChartPlace place,
   ) {
     if (controller.isDisposed || controller.selected != place) return;
-    controller.selected = null;
-    _onSelectionChanged?.call(null);
+    controller.clearPick(orElse: _handlePickCleared);
   }
 
   void _tellNull() {
@@ -399,7 +399,7 @@ class ChartReader extends ChangeNotifier
     if (identical(next, _controller)) return;
     _controller
       ..removeListener(_handleController)
-      ..leave(_handleReadingEnded);
+      ..leave(_handleReadingEnded, _handlePickCleared);
     _controller = next..addListener(_handleController);
     _ownPlace = null;
   }
@@ -416,6 +416,9 @@ class ChartReader extends ChangeNotifier
     _refresh();
     if (_hasToldItem) _tellNull();
   }
+
+  /// Tells the app that its pick is gone, whichever chart cleared it.
+  void _handlePickCleared() => _onSelectionChanged?.call(null);
 
   void _refresh() {
     final view = _currentView();
@@ -469,7 +472,7 @@ class ChartReader extends ChangeNotifier
   void dispose() {
     final controller = _controller
       ..removeListener(_handleController)
-      ..leave(_handleReadingEnded);
+      ..leave(_handleReadingEnded, _handlePickCleared);
     // A chart that leaves the page takes its mark off the charts that share
     // its controller.
     if (_ownPlace case final place? when isOwnReading) {

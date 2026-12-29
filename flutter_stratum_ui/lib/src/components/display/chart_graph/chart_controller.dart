@@ -13,6 +13,7 @@ class StratumChartController extends ChangeNotifier {
   bool _isReadByPointer = false;
   bool _isDisposed = false;
   VoidCallback? _onReadingEnded;
+  VoidCallback? _onPickCleared;
 
   /// Whether the app disposed of this controller, so nothing may change it.
   @internal
@@ -48,7 +49,26 @@ class StratumChartController extends ChangeNotifier {
   set selected(StratumChartPlace? place) {
     if (place == _selected) return;
     _selected = place;
+    _onPickCleared = null;
     notifyListeners();
+  }
+
+  /// Sets [selected] for one chart's own input. [onCleared] is called when any
+  /// chart clears the pick.
+  @internal
+  void pick(StratumChartPlace place, VoidCallback onCleared) {
+    _selected = place;
+    _onPickCleared = onCleared;
+    notifyListeners();
+  }
+
+  /// Clears [selected], and tells the chart that picked it, or [orElse] when
+  /// none did or it has left.
+  @internal
+  void clearPick({required VoidCallback orElse}) {
+    final onCleared = _onPickCleared ?? orElse;
+    selected = null;
+    onCleared();
   }
 
   /// Makes one chart's own input the reader of [highlighted]. [onReadingEnded]
@@ -68,10 +88,12 @@ class StratumChartController extends ChangeNotifier {
     _onReadingEnded?.call();
   }
 
-  /// Forgets the chart that gave [onReadingEnded], when it leaves.
+  /// Forgets the chart that gave [onReadingEnded] and [onPickCleared], when it
+  /// leaves.
   @internal
-  void leave(VoidCallback onReadingEnded) {
+  void leave(VoidCallback onReadingEnded, VoidCallback onPickCleared) {
     if (_onReadingEnded == onReadingEnded) _onReadingEnded = null;
+    if (_onPickCleared == onPickCleared) _onPickCleared = null;
   }
 
   @override

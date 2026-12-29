@@ -729,6 +729,138 @@ void main() {
     expect(secondHeard.places, [_date(6)]);
   });
 
+  group('a pick on one of two charts that share a controller', () {
+    const picked = Key('picked');
+    const other = Key('other');
+
+    /// Two charts, the one the test picks on under the other one unless
+    /// [isPickedFirst].
+    Widget pair(
+      StratumChartController controller, {
+      required ValueChanged<StratumChartHit?>? onPicked,
+      required ValueChanged<StratumChartHit?>? onOther,
+      bool isPickedFirst = false,
+      List<int>? days,
+    }) {
+      Widget chart(Key key, ValueChanged<StratumChartHit?>? onHeard) => _line(
+        key: key,
+        series: [_series(days ?? _allDays)],
+        controller: controller,
+        onPicked: onHeard,
+      );
+      final charts = [chart(other, onOther), chart(picked, onPicked)];
+      return _app(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: isPickedFirst ? charts.reversed.toList() : charts,
+        ),
+      );
+    }
+
+    /// The first Escape clears what the last tap reads.
+    Future<void> escapeOnFirst(WidgetTester tester) async {
+      await _press(tester, .tab);
+      await _press(tester, .escape);
+      await _press(tester, .escape);
+    }
+
+    for (final (name, isOtherPicking) in [
+      ('one that takes picks too', true),
+      ('one that takes none', false),
+    ]) {
+      testWidgets('is told cleared where it was made at Escape on the other '
+          'chart, $name', (tester) async {
+        final heard = _Heard();
+        final otherHeard = _Heard();
+        final controller = _controller();
+        await tester.pumpWidget(
+          pair(
+            controller,
+            onPicked: heard.call,
+            onOther: isOtherPicking ? otherHeard.call : null,
+          ),
+        );
+        await _tap(tester, 3, chart: find.byKey(picked));
+        await escapeOnFirst(tester);
+        expect(controller.selected, isNull);
+        expect(heard.places, [_date(3), null]);
+        expect(otherHeard.places, isEmpty);
+      });
+
+      for (final isPickedFirst in [true, false]) {
+        testWidgets('is told cleared once where it was made when both lose '
+            'the item, the picked chart ${isPickedFirst ? 'first' : 'last'} '
+            'beside $name', (tester) async {
+          final heard = _Heard();
+          final otherHeard = _Heard();
+          final controller = _controller();
+          Widget host(List<int> days) => pair(
+            controller,
+            onPicked: heard.call,
+            onOther: isOtherPicking ? otherHeard.call : null,
+            isPickedFirst: isPickedFirst,
+            days: days,
+          );
+          await tester.pumpWidget(host(_allDays));
+          await _tap(tester, 3, chart: find.byKey(picked));
+          await tester.pumpWidget(host([0, 1]));
+          await tester.pump();
+          expect(controller.selected, isNull);
+          expect(heard.places, [_date(3), null]);
+          expect(otherHeard.places, isEmpty);
+        });
+      }
+    }
+
+    testWidgets('is told cleared where it was made at a tap on the same item '
+        'of the other chart', (tester) async {
+      final heard = _Heard();
+      final otherHeard = _Heard();
+      await tester.pumpWidget(
+        pair(_controller(), onPicked: heard.call, onOther: otherHeard.call),
+      );
+      await _tap(tester, 3, chart: find.byKey(picked));
+      await _tap(tester, 3, chart: find.byKey(other));
+      expect(heard.places, [_date(3), null]);
+      expect(otherHeard.places, isEmpty);
+    });
+
+    testWidgets('is no longer its own once the app selects another item, so '
+        'the chart that clears that one tells its own app', (tester) async {
+      final heard = _Heard();
+      final otherHeard = _Heard();
+      final controller = _controller();
+      await tester.pumpWidget(
+        pair(controller, onPicked: heard.call, onOther: otherHeard.call),
+      );
+      await _tap(tester, 3, chart: find.byKey(picked));
+      controller.selected = _date(5);
+      await escapeOnFirst(tester);
+      expect(controller.selected, isNull);
+      expect(heard.places, [_date(3)]);
+      expect(otherHeard.places, [null]);
+    });
+
+    testWidgets('is told cleared by the chart that stays, once the picked '
+        'chart has left', (tester) async {
+      final heard = _Heard();
+      final otherHeard = _Heard();
+      final controller = _controller();
+      await tester.pumpWidget(
+        pair(controller, onPicked: heard.call, onOther: otherHeard.call),
+      );
+      await _tap(tester, 3, chart: find.byKey(picked));
+      await tester.pumpWidget(
+        _app(_line(controller: controller, onPicked: otherHeard.call)),
+      );
+      await tester.pump();
+      await escapeOnFirst(tester);
+      expect(controller.selected, isNull);
+      expect(heard.places, [_date(3)]);
+      expect(otherHeard.places, [null]);
+    });
+  });
+
   group('with showHover off and a selection callback', () {
     testWidgets('the chart stays one Tab stop with its adjustable node: the '
         'arrow keys move the mark with no card and no read callback, Enter '
