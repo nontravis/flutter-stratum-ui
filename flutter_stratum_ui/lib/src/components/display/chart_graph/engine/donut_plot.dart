@@ -4,9 +4,12 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// What reading and picking change on a ring at rest, and nothing of its
-/// values: the slices that stay [lit], null for all of them, and the one that
+/// What reading and picking change on a donut at rest, and nothing of its
+/// values: the places that stay [lit], null for all of them, and the one that
 /// is [grown], null for none.
+///
+/// Places are counted through the rings, the outer one first, with the empty
+/// ones.
 @internal
 @immutable
 class DonutLook {
@@ -24,6 +27,69 @@ class DonutLook {
       Object.hash(lit == null ? null : Object.hashAllUnordered(lit!), grown);
 }
 
+/// One ring of a donut: the value and the color of each place along it, and
+/// its edges.
+@internal
+@immutable
+class DonutRing {
+  const new({
+    required this.values,
+    required this.colors,
+    required this.centerRadius,
+    required this.ringWidth,
+  });
+
+  final List<double> values;
+
+  /// A null color leaves its place empty.
+  final List<Color?> colors;
+  final double centerRadius;
+  final double ringWidth;
+
+  /// The ring [t] of the way from [a] to [b]; a slice [a] lacks starts at its
+  /// value in [b].
+  static DonutRing lerp(DonutRing a, DonutRing b, double t) => DonutRing(
+    values: [
+      for (final (index, value) in b.values.indexed)
+        lerpDouble(a.values.elementAtOrNull(index) ?? value, value, t)!,
+    ],
+    colors: [
+      for (final (index, color) in b.colors.indexed)
+        Color.lerp(a.colors.elementAtOrNull(index) ?? color, color, t),
+    ],
+    centerRadius: lerpDouble(a.centerRadius, b.centerRadius, t)!,
+    ringWidth: lerpDouble(a.ringWidth, b.ringWidth, t)!,
+  );
+
+  /// This ring with [growth] more of its width toward the center.
+  DonutRing grownBy(double growth) => DonutRing(
+    values: values,
+    colors: colors,
+    centerRadius: centerRadius - growth,
+    ringWidth: ringWidth + growth,
+  );
+
+  /// Whether the slices of [other] have the same paths, whatever their colors.
+  bool hasShapeOf(DonutRing other) =>
+      listEquals(values, other.values) &&
+      centerRadius == other.centerRadius &&
+      ringWidth == other.ringWidth;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DonutRing &&
+      hasShapeOf(other) &&
+      listEquals(colors, other.colors);
+
+  @override
+  int get hashCode => Object.hash(
+    Object.hashAll(values),
+    Object.hashAll(colors),
+    centerRadius,
+    ringWidth,
+  );
+}
+
 /// The donut behind `piePlot`, which documents its parameters.
 ///
 /// The chart engine is not used here: it rounds a slice and only then cuts
@@ -33,10 +99,7 @@ class DonutLook {
 class DonutPlot extends ImplicitlyAnimatedWidget {
   const new({
     super.key,
-    required this.values,
-    required this.colors,
-    required this.centerRadius,
-    required this.ringWidth,
+    required this.rings,
     required this.gap,
     required this.cornerRadius,
     required this.look,
@@ -48,10 +111,7 @@ class DonutPlot extends ImplicitlyAnimatedWidget {
     super.curve,
   });
 
-  final List<double> values;
-  final List<Color> colors;
-  final double centerRadius;
-  final double ringWidth;
+  final List<DonutRing> rings;
   final double gap;
   final double cornerRadius;
   final ValueListenable<DonutLook> look;
@@ -68,35 +128,28 @@ class DonutPlot extends ImplicitlyAnimatedWidget {
 
 class _DonutPlotState extends AnimatedWidgetBaseState<DonutPlot> {
   final _paths = _SlicePaths();
-  _RingTween? _ring;
+  _DonutTween? _donut;
 
   // MARK: - Lifecycle
 
   @override
   void forEachTween(TweenVisitor<dynamic> visitor) {
-    _ring = visitor(
-      _ring,
-      _Ring(
-        values: widget.values,
-        colors: widget.colors,
-        centerRadius: widget.centerRadius,
-        ringWidth: widget.ringWidth,
-        gap: _restingGap(
-          widget.values,
-          widget.centerRadius + widget.ringWidth,
-          widget.gap,
-        ),
+    _donut = visitor(
+      _donut,
+      _Donut(
+        rings: widget.rings,
+        gap: _restingGap(widget.rings, widget.gap),
         cornerRadius: widget.cornerRadius,
       ),
-      (value) => _RingTween(begin: value as _Ring),
-    ) as _RingTween?;
+      (value) => _DonutTween(begin: value as _Donut),
+    ) as _DonutTween?;
   }
 
   // MARK: - Build
 
   @override
-  Widget build(BuildContext context) => _LitRing(
-    ring: _ring!.evaluate(animation),
+  Widget build(BuildContext context) => _LitDonut(
+    donut: _donut!.evaluate(animation),
     paths: _paths,
     look: widget.look,
     growth: widget.growth,
@@ -106,11 +159,11 @@ class _DonutPlotState extends AnimatedWidgetBaseState<DonutPlot> {
   );
 }
 
-/// Draws [ring] in its [look], and fades its slices to a new one by paint
+/// Draws [donut] in its [look], and fades its slices to a new one by paint
 /// alone.
-class _LitRing extends StatefulWidget {
+class _LitDonut extends StatefulWidget {
   const new({
-    required this.ring,
+    required this.donut,
     required this.paths,
     required this.look,
     required this.growth,
@@ -119,7 +172,7 @@ class _LitRing extends StatefulWidget {
     required this.fadeCurve,
   });
 
-  final _Ring ring;
+  final _Donut donut;
   final _SlicePaths paths;
   final ValueListenable<DonutLook> look;
   final double growth;
@@ -128,10 +181,10 @@ class _LitRing extends StatefulWidget {
   final Curve fadeCurve;
 
   @override
-  State<_LitRing> createState() => _LitRingState();
+  State<_LitDonut> createState() => _LitDonutState();
 }
 
-class _LitRingState extends State<_LitRing>
+class _LitDonutState extends State<_LitDonut>
     with SingleTickerProviderStateMixin {
   late final AnimationController _fade = AnimationController(
     vsync: this,
@@ -139,7 +192,7 @@ class _LitRingState extends State<_LitRing>
   );
   late DonutLook _look = widget.look.value;
 
-  /// The opacity of each slice where the fade starts and where it ends.
+  /// The opacity of each place where the fade starts and where it ends.
   late List<double> _opacities = _opacitiesOf(_look);
   late List<double> _fadeStart = _opacities;
 
@@ -150,7 +203,7 @@ class _LitRingState extends State<_LitRing>
   }
 
   @override
-  void didUpdateWidget(_LitRing oldWidget) {
+  void didUpdateWidget(_LitDonut oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.look != widget.look) {
       oldWidget.look.removeListener(_handleLook);
@@ -190,7 +243,7 @@ class _LitRingState extends State<_LitRing>
   }
 
   List<double> _opacitiesOf(DonutLook look) => [
-    for (var index = 0; index < widget.ring.values.length; index++)
+    for (var index = 0; index < widget.donut.placeCount; index++)
       if (look.lit?.contains(index) ?? true) 1 else widget.fadedOpacity,
   ];
 
@@ -198,7 +251,7 @@ class _LitRingState extends State<_LitRing>
   Widget build(BuildContext context) => CustomPaint(
     size: Size.infinite,
     painter: _DonutPainter(
-      ring: widget.ring,
+      donut: widget.donut,
       paths: widget.paths,
       grown: _look.grown,
       growth: widget.growth,
@@ -220,99 +273,96 @@ List<double> _sweeps(List<double> values) {
   ];
 }
 
-/// The gap the slices of [values] share at rest: [gap], less where it would be
-/// wider than what the thinnest slice draws beside it at the [outer] edge.
+/// The gap the slices of all [rings] share at rest: [gap], less where it would
+/// be wider than what the thinnest slice of a ring draws beside it at its outer
+/// edge.
 ///
-/// Taken from a ring at rest, never from a frame of a run, where a slice on
+/// Taken from a donut at rest, never from a frame of a run, where a slice on
 /// its way in or out is thinner than any that stays.
-double _restingGap(List<double> values, double outer, double gap) {
-  final thinnest = _sweeps(values)
-      .where((sweep) => sweep > 0)
-      .fold(math.pi, math.min);
-  return math.min(math.max(gap, 0), outer * math.sin(thinnest / 2));
+double _restingGap(List<DonutRing> rings, double gap) =>
+    rings.map(_widestGapIn).fold(math.max(gap, 0), math.min);
+
+double _widestGapIn(DonutRing ring) {
+  var thinnest = math.pi;
+  for (final (index, sweep) in _sweeps(ring.values).indexed) {
+    if (sweep > 0 && ring.colors[index] != null) {
+      thinnest = math.min(thinnest, sweep);
+    }
+  }
+  return (ring.centerRadius + ring.ringWidth) * math.sin(thinnest / 2);
 }
 
 /// What one frame of the donut draws.
 @immutable
-class _Ring {
+class _Donut {
   const new({
-    required this.values,
-    required this.colors,
-    required this.centerRadius,
-    required this.ringWidth,
+    required this.rings,
     required this.gap,
     required this.cornerRadius,
   });
 
-  final List<double> values;
-  final List<Color> colors;
-  final double centerRadius;
-  final double ringWidth;
+  final List<DonutRing> rings;
   final double gap;
   final double cornerRadius;
 
-  /// The ring [t] of the way from [a] to [b]; a slice [a] lacks starts at its
-  /// value in [b].
-  static _Ring lerp(_Ring a, _Ring b, double t) => _Ring(
-    values: [
-      for (final (index, value) in b.values.indexed)
-        lerpDouble(a.values.elementAtOrNull(index) ?? value, value, t)!,
+  /// The donut [t] of the way from [a] to [b]; a ring [a] lacks shows at once.
+  static _Donut lerp(_Donut a, _Donut b, double t) => _Donut(
+    rings: [
+      for (final (index, ring) in b.rings.indexed)
+        DonutRing.lerp(a.rings.elementAtOrNull(index) ?? ring, ring, t),
     ],
-    colors: [
-      for (final (index, color) in b.colors.indexed)
-        Color.lerp(a.colors.elementAtOrNull(index) ?? color, color, t)!,
-    ],
-    centerRadius: lerpDouble(a.centerRadius, b.centerRadius, t)!,
-    ringWidth: lerpDouble(a.ringWidth, b.ringWidth, t)!,
     gap: lerpDouble(a.gap, b.gap, t)!,
     cornerRadius: lerpDouble(a.cornerRadius, b.cornerRadius, t)!,
   );
 
-  /// This ring with [growth] more of its width toward the center.
-  _Ring grownBy(double growth) => _Ring(
-    values: values,
-    colors: colors,
-    centerRadius: centerRadius - growth,
-    ringWidth: ringWidth + growth,
-    gap: gap,
-    cornerRadius: cornerRadius,
-  );
+  /// How many places all rings hold, the empty ones counted.
+  int get placeCount => rings.fold(0, (sum, ring) => sum + ring.values.length);
+
+  /// The color of each place, null for an empty one.
+  Iterable<Color?> get colors => rings.expand((ring) => ring.colors);
 
   /// Whether the slices of [other] have the same paths, whatever their colors.
-  bool hasShapeOf(_Ring other) =>
-      listEquals(values, other.values) &&
-      centerRadius == other.centerRadius &&
-      ringWidth == other.ringWidth &&
+  bool hasShapeOf(_Donut other) {
+    if (rings.length != other.rings.length) return false;
+    for (final (index, ring) in rings.indexed) {
+      if (!ring.hasShapeOf(other.rings[index])) return false;
+    }
+    return gap == other.gap && cornerRadius == other.cornerRadius;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Donut &&
+      listEquals(rings, other.rings) &&
       gap == other.gap &&
       cornerRadius == other.cornerRadius;
 
   @override
-  bool operator ==(Object other) =>
-      other is _Ring && hasShapeOf(other) && listEquals(colors, other.colors);
-
-  @override
-  int get hashCode => Object.hash(
-    Object.hashAll(values),
-    Object.hashAll(colors),
-    centerRadius,
-    ringWidth,
-    gap,
-    cornerRadius,
-  );
+  int get hashCode => Object.hash(Object.hashAll(rings), gap, cornerRadius);
 }
 
-class _RingTween extends Tween<_Ring> {
+class _DonutTween extends Tween<_Donut> {
   new({super.begin});
 
   @override
-  _Ring lerp(double t) => _Ring.lerp(begin!, end!, t);
+  _Donut lerp(double t) => _Donut.lerp(begin!, end!, t);
 }
 
-/// The slice paths of one ring at one size, built once and kept until its
+/// Where one place stands: its [ring], and its angle in radians.
+class _Stretch {
+  const new({required this.ring, required this.start, required this.sweep});
+
+  final DonutRing ring;
+  final double start;
+  final double sweep;
+}
+
+/// The slice paths of one donut at one size, built once and kept until its
 /// shape or the size changes.
 class _SlicePaths {
-  _Ring? _ring;
+  _Donut? _donut;
   Size? _size;
+  List<_Stretch> _stretches = const [];
   List<Path?> _paths = const [];
 
   /// The path of the slice at [_grown], larger by [_growth].
@@ -320,51 +370,63 @@ class _SlicePaths {
   int? _grown;
   double _growth = 0;
 
-  /// One entry for each value of [ring], null where the slice draws nothing.
-  List<Path?> of(_Ring ring, Size size) {
-    final kept = _ring;
-    if (kept == null || !ring.hasShapeOf(kept) || size != _size) {
-      _ring = ring;
+  /// One entry for each place of [donut], null where the slice draws nothing.
+  List<Path?> of(_Donut donut, Size size) {
+    final kept = _donut;
+    if (kept == null || !donut.hasShapeOf(kept) || size != _size) {
+      final center = size.center(Offset.zero);
+      _donut = donut;
       _size = size;
-      _paths = _build(ring, size.center(Offset.zero));
+      _stretches = [for (final ring in donut.rings) ..._stretchesOf(ring)];
+      _paths = [
+        for (final _Stretch(:ring, :start, :sweep) in _stretches)
+          if (sweep > 0) _slice(donut, ring, center, start, sweep) else null,
+      ];
       _grown = null;
     }
     return _paths;
   }
 
-  /// The path of the slice at [index] of [ring], larger by [growth] toward the
+  /// The path of the slice at [index] of [donut], larger by [growth] toward the
   /// center; null where it draws nothing.
-  Path? grownOf(int index, _Ring ring, Size size, double growth) {
-    of(ring, size);
+  Path? grownOf(int index, _Donut donut, Size size, double growth) {
+    of(donut, size);
     if (index != _grown || growth != _growth) {
       _grown = index;
       _growth = growth;
-      final sweeps = _sweeps(ring.values);
-      _grownPath = sweeps[index] <= 0
-          ? null
-          : _slice(
+      final _Stretch(:ring, :start, :sweep) = _stretches[index];
+      _grownPath = sweep > 0
+          ? _slice(
+              donut,
               ring.grownBy(growth),
               size.center(Offset.zero),
-              sweeps.take(index).fold(0, (sum, sweep) => sum + sweep),
-              sweeps[index],
-            );
+              start,
+              sweep,
+            )
+          : null;
     }
     return _grownPath;
   }
 
-  List<Path?> _build(_Ring ring, Offset center) {
-    final paths = <Path?>[];
+  List<_Stretch> _stretchesOf(DonutRing ring) {
+    final stretches = <_Stretch>[];
     var start = 0.0;
     for (final sweep in _sweeps(ring.values)) {
-      paths.add(sweep > 0 ? _slice(ring, center, start, sweep) : null);
+      stretches.add(_Stretch(ring: ring, start: start, sweep: sweep));
       start += sweep;
     }
-    return paths;
+    return stretches;
   }
 
   /// The path of the slice from [start] over [sweep], both in radians, or
   /// null when the gap leaves nothing of it.
-  Path? _slice(_Ring ring, Offset center, double start, double sweep) {
+  Path? _slice(
+    _Donut donut,
+    DonutRing ring,
+    Offset center,
+    double start,
+    double sweep,
+  ) {
     final inner = ring.centerRadius;
     final outer = inner + ring.ringWidth;
     final outerRect = Rect.fromCircle(center: center, radius: outer);
@@ -376,16 +438,18 @@ class _SlicePaths {
         ..addOval(innerRect);
     }
 
-    final halfGap = ring.gap / 2;
+    final halfGap = donut.gap / 2;
     // The sine of half the sweep: how fast the two edges part, per px out.
     final spread = math.sin(math.min(sweep, math.pi) / 2);
     if (outer * spread <= halfGap) return null;
     // The largest circles that touch both edges and their own arc.
     final outerCorner = _corner(
+      donut,
       ring,
       (outer * spread - halfGap) / (1 + spread),
     );
     final innerCorner = _corner(
+      donut,
       ring,
       spread < 1 ? (inner * spread - halfGap) / (1 - spread) : double.infinity,
     );
@@ -437,10 +501,10 @@ class _SlicePaths {
       ..close();
   }
 
-  /// The corner radius of [ring] that fits its width and [limit].
-  double _corner(_Ring ring, double limit) => math.max(
+  /// The corner radius of [donut] that fits the width of [ring] and [limit].
+  double _corner(_Donut donut, DonutRing ring, double limit) => math.max(
     0,
-    math.min(ring.cornerRadius, math.min(ring.ringWidth / 2, limit)),
+    math.min(donut.cornerRadius, math.min(ring.ringWidth / 2, limit)),
   );
 }
 
@@ -468,7 +532,7 @@ extension on Path {
 
 class _DonutPainter extends CustomPainter {
   const new({
-    required this.ring,
+    required this.donut,
     required this.paths,
     required this.grown,
     required this.growth,
@@ -478,7 +542,7 @@ class _DonutPainter extends CustomPainter {
     required this.fadeCurve,
   }) : super(repaint: fade);
 
-  final _Ring ring;
+  final _Donut donut;
   final _SlicePaths paths;
   final int? grown;
   final double growth;
@@ -491,12 +555,12 @@ class _DonutPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final paint = Paint();
     final progress = fadeCurve.transform(fade.value);
-    for (final (index, atRest) in paths.of(ring, size).indexed) {
+    final atRest = paths.of(donut, size);
+    for (final (index, color) in donut.colors.indexed) {
       final path = index == grown
-          ? paths.grownOf(index, ring, size, growth)
-          : atRest;
-      if (path == null) continue;
-      final color = ring.colors[index];
+          ? paths.grownOf(index, donut, size, growth)
+          : atRest[index];
+      if (path == null || color == null) continue;
       final opacity = lerpDouble(fadeStart[index], opacities[index], progress)!;
       paint.color = color.withValues(alpha: color.a * opacity);
       canvas.drawPath(path, paint);
@@ -505,7 +569,7 @@ class _DonutPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DonutPainter oldDelegate) =>
-      ring != oldDelegate.ring ||
+      donut != oldDelegate.donut ||
       grown != oldDelegate.grown ||
       growth != oldDelegate.growth ||
       fadeStart != oldDelegate.fadeStart ||

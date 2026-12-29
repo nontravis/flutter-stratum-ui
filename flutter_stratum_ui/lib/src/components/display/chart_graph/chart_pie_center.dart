@@ -6,7 +6,6 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_center.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
-import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_color.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_marks.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_reader.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_text_height.dart';
@@ -60,8 +59,8 @@ bool _fits(
   });
 }
 
-/// Names the slice a pie reads or has selected in the hole of its ring, or
-/// shows what [center] gives for rest.
+/// Names the slice or the part a pie reads or has selected in the hole of its
+/// innermost ring, or shows what [center] gives for rest.
 ///
 /// The value stands in the middle of the ring, whatever stands above and below
 /// it. The lines fade in and out on the theme's fast level and jump from slice
@@ -79,6 +78,7 @@ class ChartPieCenter extends StatelessWidget {
     required this.wordValue,
     required this.wordShare,
     required this.iconOf,
+    required this.markColorOf,
     this.themeMode,
   });
 
@@ -94,7 +94,10 @@ class ChartPieCenter extends StatelessWidget {
 
   /// Words a share from 0 to 1.
   final String Function(double share) wordShare;
-  final Widget? Function(StratumChartHit hit) iconOf;
+  final Widget? Function(int index) iconOf;
+
+  /// The color of an item's icon.
+  final Color Function(BuildContext context, int index) markColorOf;
   final ThemeMode? themeMode;
 
   @override
@@ -107,7 +110,7 @@ class ChartPieCenter extends StatelessWidget {
               dimension: hole,
               child: ListenableBuilder(
                 listenable: reader,
-                builder: (context, _) => _fading(context, reader.shownHit),
+                builder: (context, _) => _fading(context),
               ),
             ),
           ),
@@ -116,7 +119,8 @@ class ChartPieCenter extends StatelessWidget {
     ),
   );
 
-  Widget _fading(BuildContext context, StratumChartHit? hit) {
+  Widget _fading(BuildContext context) {
+    final hit = reader.shownHit;
     final theme = StratumTheme.of(context, themeMode: themeMode);
     final motion = chartFadeMotion(context, theme.animation);
     final size = this.size;
@@ -161,22 +165,20 @@ class ChartPieCenter extends StatelessWidget {
       size,
       name: hit.label,
       value: value.value,
-      icon: _icon(context, hit, size),
+      icon: _icon(context, size),
       share: center.showPercent && share != null ? wordShare(share) : null,
     );
   }
 
-  Widget? _icon(BuildContext context, StratumChartHit hit, WidgetSize size) {
-    final icon = iconOf(hit);
-    if (icon == null) return null;
+  Widget? _icon(BuildContext context, WidgetSize size) {
+    final index = reader.shownIndex;
+    final icon = index == null ? null : iconOf(index);
+    if (index == null || icon == null) return null;
     final side = _CenterLook.of(context, size).iconSide;
     return SizedBox.square(
       dimension: side,
       child: IconTheme(
-        data: IconThemeData(
-          color: chartColorOf(context, hit.values.first.color),
-          size: side,
-        ),
+        data: IconThemeData(color: markColorOf(context, index), size: side),
         child: icon,
       ),
     );

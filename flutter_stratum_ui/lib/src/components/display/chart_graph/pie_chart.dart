@@ -9,7 +9,6 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_tooltip.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_center.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_detail.dart';
@@ -17,14 +16,16 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_card_host.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_card_placement.dart';
-import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_color.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_frame.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_levels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_marks.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_pie_center.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_read_layer.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_reader.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_ring_angles.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_semantics.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_shade.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/donut_plot.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/fl_chart_adapter.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/pie_read_map.dart';
@@ -42,9 +43,18 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// neighbors keep a gap. A slice whose value is zero, negative, or not finite
 /// draws nothing. With one slice the ring is whole and has no gap; with no
 /// positive slice it draws an empty ring. [loading] draws the ring as a
-/// shimmer. The ring is round: it takes one side for both axes, the Figma
+/// shimmer. The chart is round: it takes one side for both axes, the Figma
 /// size or [customSize]. The slices move to new values over the theme's
 /// motion, at once while `context.reducesMotion` is true.
+///
+/// A slice's `parts` stand in a second ring, inside exactly its angles, in
+/// shades of its color, and their own parts in a third one; a slice with none
+/// leaves its place there empty. Each ring is then 8% of the side thick, and
+/// the center has less room. New data with more or fewer rings shows at once.
+/// The least share a slice draws goes to each item with no parts, so a slice of
+/// many tiny parts takes more of the ring than its value; its share is still
+/// named as it is. A debug build stops on a fourth level and on parts that do
+/// not add up to their item's value.
 ///
 /// A mouse that rests on the ring reads the slice at its angle: the others fade
 /// to 40%, and the ring's [center] shows its icon, name, value, and share. With
@@ -54,8 +64,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// haptic tick at each new slice; a vertical drag scrolls the page. The hole
 /// and the corners around the ring read nothing. What a finger read stays until
 /// a press elsewhere, a scroll of the page, or data without that slice. A tap
-/// reaches the app's own parent too. [showHover] turns all of this off, and
-/// [controller] sets the slice from the app or ties the chart to its legend.
+/// reaches the app's own parent too. A part reads and selects as a slice does:
+/// the slice it belongs to and its own parts stay full with it, and the chart
+/// names the part alone. [showHover] turns all of this off, and [controller]
+/// sets the slice from the app or ties the chart to its legend.
 /// With [onSelectionChanged] a click or a tap selects the slice, and the parent
 /// hears no tap: the slice stays full and thicker toward the center until the
 /// same again clears it.
@@ -68,8 +80,11 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   end; with none read, Right takes the first slice and Left the last, and
 ///   in right-to-left text both turn around
 /// - Home and End read the first and the last slice
-/// - Up and Down scroll the page, or with a screen reader on read the next
-///   slice and the one before
+/// - With parts, Down reads the first part of the item read and Up the item it
+///   is a part of, or the first slice with none read; the other keys stay on
+///   that ring, and the page never scrolls
+/// - With no parts, Up and Down scroll the page, or with a screen reader on
+///   read the next slice and the one before
 /// - Enter and Space select the slice read, or clear it when it is the selected
 ///   one, with [onSelectionChanged] only
 /// - Escape clears the slice read, then the selected one, then goes on to the
@@ -91,7 +106,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   for each drawn slice in order, such as "Food, 12,000, 50%", its value and
 ///   its share, each node over its own sector, or, with more than 32
 ///   drawn slices, over 32 nodes that each read a run of neighboring slices
-///   in order; the summary holds no
+///   in order; a part comes right after what it belongs to and reads its names
+///   down to it, "Food, Eating out, 4,080, 17%"; the summary holds no
 ///   total or lead slice because a ring's parts carry the meaning and a
 ///   total of shares is always 100%; reads the loading word instead while
 ///   [loading], or the no-data word when no slice has a share
@@ -199,9 +215,9 @@ class StratumPieChart extends StratumStatefulWidget {
   /// another chart or a [StratumChartLegend]; null keeps it in the chart.
   ///
   /// The slice at index 1 as given is `StratumChartPlace.slice(1)`, slices that
-  /// draw nothing counted. A slice the app sets as `highlighted` or `selected`
-  /// shows with [showHover] off too and calls no callback. One the ring does
-  /// not draw shows nothing.
+  /// draw nothing counted, and its first part `.slice(1, part: 0)`. A slice the
+  /// app sets as `highlighted` or `selected` shows with [showHover] off too and
+  /// calls no callback. One the ring does not draw shows nothing.
   final StratumChartController? controller;
 
   /// Whether a mouse, a finger, a pen, a key, a screen reader's swipe, or a
@@ -259,15 +275,13 @@ class StratumPieChart extends StratumStatefulWidget {
 class _StratumPieChartState extends State<StratumPieChart> {
   static const double _defaultSize = 250;
 
-  /// The gap between neighbors as a share of the side.
-  static const double _gapShare = 0.03;
-
   /// How far a selected slice grows toward the center, as a share of the side.
   static const double _growthShare = 0.011;
 
   final ChartReader _reader = ChartReader();
-  late final _ReaderLook _look = _ReaderLook(_reader);
   late PieReadMap _map;
+  late List<List<RingPlace>> _rings;
+  late _ReaderLook _look;
 
   @override
   void initState() {
@@ -288,7 +302,18 @@ class _StratumPieChartState extends State<StratumPieChart> {
   }
 
   void _updateReader() {
-    _map = PieReadMap(widget.slices);
+    final levels = ChartLevels.of([
+      for (final slice in widget.slices)
+        ChartCategory(
+          label: slice.label,
+          value: slice.value,
+          color: slice.color,
+          parts: slice.parts,
+        ),
+    ]);
+    _map = PieReadMap(levels);
+    _rings = chartRingPlaces(levels);
+    _look = _ReaderLook(_reader, levels, _rings);
     _reader.update(
       map: _map,
       isLoading: widget.loading,
@@ -317,7 +342,7 @@ class _StratumPieChartState extends State<StratumPieChart> {
           style: style,
           child: widget.loading
               ? const ExcludeSemantics(
-                  child: _ShimmerRing(innerShare: PieReadMap.innerShare),
+                  child: _ShimmerRing(innerShare: chartOneRingHole),
                 )
               : Center(
                   child: AspectRatio(
@@ -337,9 +362,9 @@ class _StratumPieChartState extends State<StratumPieChart> {
             _named(context, format, constraints.maxWidth),
       );
 
-  /// The ring of [side] that names its slices in the center or in the card.
+  /// The rings of [side] that name their items in the center or in the card.
   Widget _named(BuildContext context, ChartReadFormat format, double side) {
-    final hole = side * PieReadMap.innerShare;
+    final hole = chartRingBands(side, _map.rings).last.inner * 2;
     final hasCenter =
         widget.detail == StratumPieDetail.center && _map.count > 0;
     final centerSize = hasCenter ? _centerSizeIn(context, format, hole) : null;
@@ -352,7 +377,8 @@ class _StratumPieChartState extends State<StratumPieChart> {
       headOf: (_) => widget.periodLabel,
       wordValue: format.value,
       placeOf: (_) => ChartCardPlace.above,
-      anchorOf: _markOf,
+      anchorOf: _map.anchorOf,
+      markColorOf: _markColorOf,
       gap: StratumTheme.of(context, themeMode: widget.themeMode).space.xs4,
       themeMode: widget.themeMode,
       child: ChartReadLayer(
@@ -362,7 +388,7 @@ class _StratumPieChartState extends State<StratumPieChart> {
           fit: StackFit.expand,
           children: [
             ExcludeSemantics(
-              child: RepaintBoundary(child: _ring(context, side)),
+              child: RepaintBoundary(child: _plot(context, side)),
             ),
             if (_map.count > 0) _nodes(context, format),
             if (centerSize != null || slotBuilder != null)
@@ -374,6 +400,7 @@ class _StratumPieChartState extends State<StratumPieChart> {
                 wordValue: format.value,
                 wordShare: chartShareFormatter(builtInLocaleOf(context)),
                 iconOf: _iconOf,
+                markColorOf: _markColorOf,
                 themeMode: widget.themeMode,
               ),
           ],
@@ -401,33 +428,21 @@ class _StratumPieChartState extends State<StratumPieChart> {
         );
   }
 
-  Widget? _iconOf(StratumChartHit hit) => switch (hit.place) {
-    StratumChartSlicePlace(:final index) => widget.slices[index].icon,
-    _ => null,
-  };
+  /// The icon of the slice the item at [index] is or belongs to.
+  Widget? _iconOf(int index) =>
+      widget.slices[_map.items[index].place.index].icon;
 
-  /// The box as thick as the ring around the middle of the slice at [index].
-  Rect _markOf(int index, Size ring) => Rect.fromCircle(
-    center: _map.anchorOf(index, ring).center,
-    radius: ring.shortestSide / 4 * (1 - PieReadMap.innerShare),
-  );
+  Color _markColorOf(BuildContext context, int index) =>
+      chartItemColorOf(context, _map.items[index]);
 
-  Widget _ring(BuildContext context, double side) {
+  Widget _plot(BuildContext context, double side) {
     final theme = StratumTheme.of(context, themeMode: widget.themeMode);
     final motion = ChartMotion.of(context, theme.animation);
     final fade = chartFadeMotion(context, theme.animation);
-    final empty = _map.count == 0;
     final whole = _map.count < 2;
-    final outer = side / 2;
     final plot = piePlot(
-      values: [..._map.sweeps, if (empty) 1],
-      colors: [
-        for (final item in _map.items) chartColorOf(context, item.color),
-        if (empty) theme.color.background.control.progress,
-      ],
-      centerRadius: outer * PieReadMap.innerShare,
-      ringWidth: outer * (1 - PieReadMap.innerShare),
-      gap: whole ? 0 : side * _gapShare,
+      rings: _donutRings(context, side),
+      gap: whole ? 0 : chartRingGap(side, _map.rings),
       cornerRadius: whole ? 0 : theme.radius.xs,
       look: _look,
       growth: side * _growthShare,
@@ -437,9 +452,46 @@ class _StratumPieChartState extends State<StratumPieChart> {
       duration: motion.duration,
       curve: motion.curve,
     );
-    return Directionality.of(context) == TextDirection.rtl
-        ? Transform.flip(flipX: true, child: plot)
-        : plot;
+    return KeyedSubtree(
+      key: ValueKey(_shape),
+      child: Directionality.of(context) == TextDirection.rtl
+          ? Transform.flip(flipX: true, child: plot)
+          : plot,
+    );
+  }
+
+  /// Which part stands under which item, empty with one ring. Rings of another
+  /// shape cannot move into these, so they get a plot of their own.
+  String get _shape => _map.rings == 1
+      ? ''
+      : _map.items.map((item) => item.parent ?? '').join(',');
+
+  /// The rings with each item in its shade, or one muted ring with no item.
+  List<DonutRing> _donutRings(BuildContext context, double side) {
+    final track = StratumTheme.of(
+      context,
+      themeMode: widget.themeMode,
+    ).color.background.control.progress;
+    final isEmpty = _map.count == 0;
+    return [
+      for (final (ring, RingBand(:inner, :outer)) in chartRingBands(
+        side,
+        _map.rings,
+      ).indexed)
+        DonutRing(
+          values: [
+            for (final place in _rings[ring]) place.value,
+            if (isEmpty) 1,
+          ],
+          colors: [
+            for (final RingPlace(:index) in _rings[ring])
+              if (index == null) null else _markColorOf(context, index),
+            if (isEmpty) track,
+          ],
+          centerRadius: inner,
+          ringWidth: outer - inner,
+        ),
+    ];
   }
 
   /// The loading word while loading, the no-data word with no share to draw,
@@ -484,19 +536,31 @@ class _StratumPieChartState extends State<StratumPieChart> {
   }
 }
 
-/// The look a ring takes from what its reader reads and what is selected; the
-/// selected slice decides what is lit only while none is read.
+/// The look the rings take from what the reader reads and what is selected; the
+/// selected item decides what is lit only while none is read.
 class _ReaderLook implements ValueListenable<DonutLook> {
-  const new(this._reader);
+  new(this._reader, this._levels, List<List<RingPlace>> rings)
+    : _places = [
+        for (final ring in rings)
+          for (final place in ring) place.index,
+      ];
 
   final ChartReader _reader;
+  final ChartLevels _levels;
+
+  /// The item at each place through the rings, null for an empty one.
+  final List<int?> _places;
 
   @override
   DonutLook get value {
     final ChartReadView(:read, :cursor, :selected) = _reader.value;
     final marked = {?read, ?cursor};
-    final lit = marked.isEmpty ? {?selected} : marked;
-    return DonutLook(lit: lit.isEmpty ? null : lit, grown: selected);
+    final leading = marked.isEmpty ? {?selected} : marked;
+    final lit = {for (final index in leading) ..._levels.litBy(index)};
+    return DonutLook(
+      lit: lit.isEmpty ? null : lit.map(_places.indexOf).toSet(),
+      grown: selected == null ? null : _places.indexOf(selected),
+    );
   }
 
   @override

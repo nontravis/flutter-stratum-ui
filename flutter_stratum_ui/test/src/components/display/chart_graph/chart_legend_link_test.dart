@@ -7,9 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_part.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_slice.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_share.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
@@ -17,7 +20,10 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_card
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_marks.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/donut_plot.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/pie_chart.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/share_bar.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -29,6 +35,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/fake_stratum_theme.dart';
 import 'chart_mark_probe.dart';
 import 'chart_painted_text.dart';
+import 'share_bar_probe.dart';
 
 const _dayCount = 10;
 
@@ -773,6 +780,95 @@ void main() {
       await _hover(tester, mouse, 'e1');
       expect(heard.places, [_bar(1)]);
     });
+  });
+
+  testWidgets('one controller lights the same part in a pie and in a share '
+      'bar, and a pick calls back once', (tester) async {
+    const part = StratumChartPlace.slice(0, part: 1);
+    const parts = [
+      StratumChartPart(label: 'Groceries', value: 3),
+      StratumChartPart(label: 'Eating out', value: 1),
+    ];
+    final inPie = _Heard();
+    final inBar = _Heard();
+    final controller = _controller();
+    await tester.pumpWidget(
+      _app([
+        StratumPieChart(
+          customSize: 250,
+          slices: const [
+            StratumPieSlice(
+              label: 'Food',
+              value: 4,
+              color: ColorEnum.blue,
+              parts: parts,
+            ),
+            StratumPieSlice(label: 'Bills', value: 4, color: ColorEnum.violet),
+          ],
+          controller: controller,
+          onSelectionChanged: inPie.call,
+        ),
+        const SizedBox(height: 60),
+        SizedBox(
+          width: 300,
+          child: StratumShareBar(
+            shares: const [
+              StratumShare(
+                label: 'Food',
+                value: 4,
+                color: ColorEnum.blue,
+                parts: parts,
+              ),
+              StratumShare(label: 'Bills', value: 4, color: ColorEnum.violet),
+            ],
+            controller: controller,
+            onSelectionChanged: inBar.call,
+          ),
+        ),
+      ]),
+    );
+    List<double> inPieAlphas() {
+      final alphas = <double>[];
+      expect(
+        tester.renderObject(
+          find.descendant(
+            of: find.byType(DonutPlot),
+            matching: find.byType(CustomPaint),
+          ),
+        ),
+        paints..everything((method, arguments) {
+          if (method == #drawPath) alphas.add((arguments[1] as Paint).color.a);
+          return true;
+        }),
+      );
+      return alphas;
+    }
+
+    final full = closeTo(1, 0.001);
+    final faded = closeTo(0.4, 0.001);
+    void expectPartLit() {
+      // The pie draws ring by ring, the bar in outline order.
+      expect(inPieAlphas(), [full, faded, faded, full]);
+      expect(
+        [for (final (_, color) in shareBarParts(tester)) color.a],
+        [full, faded, full, faded],
+      );
+    }
+
+    controller.highlighted = part;
+    await tester.pumpAndSettle();
+    expectPartLit();
+
+    controller.highlighted = null;
+    // Eating out ends its half of the bar, in the second of two rows.
+    await tester.tapAt(
+      tester.getTopLeft(find.byType(StratumShareBar)) + const Offset(130, 30),
+    );
+    await tester.pumpAndSettle();
+    expect(controller.selected, part);
+    expectPartLit();
+    expect(inBar.places, [part]);
+    expect(inPie.places, isEmpty);
   });
 
   group('the entry as a button', () {

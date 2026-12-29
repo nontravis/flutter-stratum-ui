@@ -113,8 +113,13 @@
   the ring names the slice instead, under the `periodLabel`. At rest a chart with no `center` looks as before.
 - A screen reader hears the value of a `StratumPieChart` slice before its share: "Direct, 28, 28%", no longer
   "Direct, 28%".
-- New `StratumChartPart`, a part of a category with a `label`, a `value`, and `parts` of its own, and
-  `StratumPieSlice.parts`, what a slice is made of, up to two levels down. No chart draws parts yet.
+- `StratumPieChart` draws what a slice is made of: its `parts` (`StratumChartPart`s, each with a `label`, a `value`, and
+  `parts` of its own) stand in a second ring inside its angles, in shades of its color, and their own parts in a third
+  one. Each ring is then 8% of the side thick, so the center has less room; a chart with no parts looks as before.
+  Reading a part keeps its slice and its own parts in full color, Up and Down move between the rings, and the center or
+  the card names the part alone. A place is `StratumChartPlace.slice(index, part: 1)`, and the `StratumChartLegend`
+  entry of the slice looks read meanwhile. A debug build stops on a fourth level and on parts that do not add up to
+  their item's value.
 - `StratumChartBarItem` takes `customWidth`, from 12 to 40 px; a debug build stops outside that range.
 - `StratumChartLegend` takes `size`: `WidgetSize.medium` draws a 12 px dot and 14 px text. Without it the entry
   looks as before. It also takes `customWidth` and `customHeight`.

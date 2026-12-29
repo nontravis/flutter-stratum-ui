@@ -84,15 +84,15 @@ void main() {
       final data = await _data(tester, _slices);
       final context = tester.element(find.byType(DonutPlot));
 
-      expect(data.values, [28, 22, 50]);
-      expect(data.colors, [
+      expect(data.rings.single.values, [28, 22, 50]);
+      expect(data.rings.single.colors, [
         chartColorOf(context, ColorEnum.red),
         chartColorOf(context, ColorEnum.green),
         chartColorOf(context, ColorEnum.blue),
       ]);
       expect(data.gap, 250 * 0.03);
       expect(data.cornerRadius, context.theme.radius.xs);
-      expect(data.centerRadius, closeTo(250 / 2 * 0.8, 0.001));
+      expect(data.rings.single.centerRadius, closeTo(250 / 2 * 0.8, 0.001));
     });
 
     testWidgets('no positive slice draws the empty ring', (tester) async {
@@ -107,9 +107,12 @@ void main() {
         final data = await _data(tester, slices);
         final theme = tester.element(find.byType(DonutPlot)).theme;
 
-        expect(data.values, hasLength(1));
-        expect(data.colors.single, theme.color.background.control.progress);
-        expect(data.values.single.isFinite, isTrue);
+        expect(data.rings.single.values, hasLength(1));
+        expect(
+          data.rings.single.colors.single,
+          theme.color.background.control.progress,
+        );
+        expect(data.rings.single.values.single.isFinite, isTrue);
         expect(data.gap, 0);
         expect(tester.takeException(), isNull);
       }
@@ -120,7 +123,7 @@ void main() {
         StratumPieSlice(label: 'a', value: 9, color: ColorEnum.red),
       ]);
 
-      expect(data.values, hasLength(1));
+      expect(data.rings.single.values, hasLength(1));
       expect(data.gap, 0);
       expect(data.cornerRadius, 0);
       expect(tester.takeException(), isNull);
@@ -138,7 +141,7 @@ void main() {
         ),
       ]);
 
-      expect(data.values, [5, 5]);
+      expect(data.rings.single.values, [5, 5]);
     });
 
     testWidgets('a tiny slice keeps a visible share of the ring', (
@@ -148,10 +151,10 @@ void main() {
         StratumPieSlice(label: 'a', value: 99.95, color: ColorEnum.red),
         StratumPieSlice(label: 'b', value: 0.05, color: ColorEnum.green),
       ]);
-      final sum = data.values.fold<double>(0, (sum, v) => sum + v);
+      final sum = data.rings.single.values.fold<double>(0, (sum, v) => sum + v);
 
-      expect(data.values, hasLength(2));
-      expect(data.values.last / sum, greaterThanOrEqualTo(0.02));
+      expect(data.rings.single.values, hasLength(2));
+      expect(data.rings.single.values.last / sum, greaterThanOrEqualTo(0.02));
     });
 
     testWidgets('values whose sum overflows draw the empty ring', (
@@ -162,8 +165,8 @@ void main() {
         StratumPieSlice(label: 'b', value: 1e308, color: ColorEnum.green),
       ]);
 
-      expect(data.values, hasLength(1));
-      expect(data.values.single, 1);
+      expect(data.rings.single.values, hasLength(1));
+      expect(data.rings.single.values.single, 1);
       expect(tester.takeException(), isNull);
     });
 
@@ -648,7 +651,12 @@ void main() {
     ) async {
       Future<Color?> slice(StratumThemeData theme) async {
         await tester.pumpWidget(themedHost(_chart(_slices), theme: theme));
-        return tester.widget<DonutPlot>(find.byType(DonutPlot)).colors.first;
+        return tester
+            .widget<DonutPlot>(find.byType(DonutPlot))
+            .rings
+            .single
+            .colors
+            .first;
       }
 
       final light = await slice(defaultThemeSet.light);

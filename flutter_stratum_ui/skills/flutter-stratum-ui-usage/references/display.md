@@ -1269,9 +1269,19 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   does, with the same `showHover`, `tooltip`, `controller`, `onHighlightChanged`, `onSelectionChanged`, `readerLabel`,
   and `formatValue`. The slice at the pointer's angle is read, and the hole reads nothing. It stays full while the others
   fade to 40%; the selected one does too, and is thicker toward the center. The place of
-  a slice is `StratumChartPlace.slice(index)`, with the index in `slices`, also for its `StratumChartLegend` entry. `parts` (`StratumChartPart`s) is not drawn
-  yet, so do not build on it. **`customSize`** sets the side of the round
-  ring.
+  a slice is `StratumChartPlace.slice(index)`, with the index in `slices`, also for its `StratumChartLegend` entry. **`customSize`** sets the side of the round
+  chart.
+  - **`StratumPieSlice.parts`** — what a slice is made of, `StratumChartPart`s (`label`, `value`, and `parts` once
+    more): `StratumPieSlice(label: 'Food', value: 12000, color: ColorEnum.blue, parts: [StratumChartPart(label:
+    'Groceries', value: 7000), StratumChartPart(label: 'Eating out', value: 5000)])`. The parts stand in a second ring
+    inside the slice's angles, in shades of its color, and their own parts in a third ring; a slice with none leaves its
+    place there empty, and pointing there reads that slice. The values of the parts add up to their item's, else a debug
+    build stops, as it does on a fourth level.
+  - The place of a part is `.slice(index, part: 1)`, and of a part of that one `.slice(index, part: 1, subpart: 0)`. The
+    part read stays full, with the slice it belongs to and the parts it holds, while the others fade; a selected part
+    alone is thicker. The center or the card names the part alone, with the slice's `icon` in the part's shade. Legend
+    entries name the slices: one looks read while a part of its slice is read or selected, and a tap on it selects the
+    slice.
 - **`StratumPieChart.detail`** — a `StratumPieDetail`, where the chart names the slice read, or with none read the
   selected one: `center` (the default) in the hole of the ring, or `tooltip` in a card above the ring, never both. The
   center shows the slice's `icon` (`StratumPieSlice(label: 'Food', value: 12000, color: ColorEnum.blue, icon:
@@ -1283,7 +1293,7 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
     empty label asserts. Without them the hole is empty at rest. A screen reader skips them, so put a total into
     `semanticsLabel` too.
   - **`size`** — `WidgetSize.small`, `medium`, or `large`, meant for a hole of about 112, 200, and 280 px (the hole is
-    80% of the ring's side). Leave it out: the chart takes the largest one in which its widest value clears the ring,
+    80% of the side with one ring, 63% with two, and 43% with three). Leave it out: the chart takes the largest one in which its widest value clears the ring,
     one for all slices, and steps down for larger text. When none fits, the card names the slice instead, so keep
     `tooltip` and an `Overlay`, or shorten the values with `formatValue`. A size you set stays, even where a value is
     cut.
@@ -1470,7 +1480,8 @@ and day when it marks today, the latest value, the change, and the threshold, ov
 neighboring points share a node read as first and last date, low, high, and last value); the words pinned to a point come
 after its value, and a shared node reads all of its points' words; points on one day read their time of day, and each
 series of two or more reads its own summary node. With no data it reads the no-data word, then today when marked. A pie reads its type word over one node per drawn slice, such as "Food, 12,000, 50%", its value and its share, and a slice under 1%
-reads "<1%"; with more than 32 drawn slices, neighboring slices share a node that reads each one in order. A share
+reads "<1%"; a part of a slice reads right after it with both names, "Food, Eating out, 4,080, 17%"; with more than 32
+drawn slices and parts, neighbors share a node that reads each one in order. A share
 bar reads "Share bar" over one node per part with its name, value, and share, such as "Food, 4,800, 20%"; a part of a
 share reads right after it with both names, "Food, Eating out, 4,080, 17%". It takes the keys, the adjustable node, and the
 picks described below as a bar chart does, and with more than one row Down reads the first part of the item read and Up
@@ -1483,7 +1494,8 @@ screen (with none read, Right takes the first item and Left the last; right-to-l
 the first and the last, and Escape clears the item read, then the selected one. With `onSelectionChanged`, Enter and
 Space pick the item read or clear the picked one. Every other key, and Escape after that, goes on to the page, but with a screen reader on Up reads the next item and Down
 the one before. What the keys read clears when the focus leaves or the reader presses elsewhere. A pie
-chart takes the same keys, where Right is the next slice and Left the one before, the adjustable node, and the picks. All charts hold still under reduced motion. What a pointer, a key, or a screen reader reads
+chart takes the same keys, where Right is the next slice and Left the one before, the adjustable node, and the picks;
+with more than one ring Up and Down move between them as between the rows of a share bar. All charts hold still under reduced motion. What a pointer, a key, or a screen reader reads
 is marked and named in a card, or in a pie's center, and handed to the app; Escape clears it. A screen reader skips the card
 and a pie's center and reads the values from the nodes above. Right after the summary it finds one adjustable node, "Read values", which is the same
 stop: a swipe up reads the next item and a swipe down the one before, all of them even with 365 dates, each with its

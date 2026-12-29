@@ -253,24 +253,21 @@ Widget barPlot({
   );
 }
 
-/// Builds a donut plot with one slice per entry of [values], each in the color
-/// at the same index of [colors]; no values draws nothing.
+/// Builds a donut plot of [rings], each with one slice per value in the color
+/// at the same index; no values draws nothing, and no color an empty place.
 ///
-/// The ring runs from [centerRadius] out by [ringWidth], starts at the three
-/// o'clock mark, and goes clockwise. Neighbors keep [gap] between them, less
-/// when it would be wider than what the thinnest slice draws, so every value
-/// above zero shows. Every slice rounds its corners by [cornerRadius], less
-/// where the slice or the ring is too thin for it. One value above zero draws
-/// a whole ring. The package paints it itself. Touch is off.
+/// Each ring starts at the three o'clock mark and goes once around, clockwise.
+/// Neighbors keep [gap] between them, one gap for all rings, less when it would
+/// be wider than what the thinnest slice draws, so every value above zero
+/// shows. Every slice rounds its corners by [cornerRadius], less where the
+/// slice or its ring is too thin for it. One value above zero draws a whole
+/// ring. The package paints it itself. Touch is off.
 ///
-/// The ring listens to [look] and draws it with no build above it: the slices
+/// The donut listens to [look] and draws it with no build above it: the slices
 /// that are not lit fade to [fadedOpacity] over [fadeDuration] on [fadeCurve],
 /// and the grown one reaches [growth] px farther toward the center at once.
 Widget piePlot({
-  required List<double> values,
-  required List<Color> colors,
-  required double centerRadius,
-  required double ringWidth,
+  required List<DonutRing> rings,
   required double gap,
   required double cornerRadius,
   required Duration duration,
@@ -281,12 +278,12 @@ Widget piePlot({
   Duration fadeDuration = Duration.zero,
   Curve fadeCurve = Curves.easeInOutSine,
 }) {
-  assert(values.length == colors.length, 'piePlot needs one color per value');
+  assert(
+    rings.every((ring) => ring.values.length == ring.colors.length),
+    'piePlot needs one color per value',
+  );
   return DonutPlot(
-    values: values,
-    colors: colors,
-    centerRadius: centerRadius,
-    ringWidth: ringWidth,
+    rings: rings,
     gap: gap,
     cornerRadius: cornerRadius,
     look: look,

@@ -26,11 +26,11 @@ class StratumPieSlice with _$StratumPieSlice {
   final ColorEnum color;
 
   /// Stands over the label in the ring's center, in [color] unless it has a
-  /// color of its own; null draws none.
+  /// color of its own; null draws none. For a part it takes the part's shade.
   final Widget? icon;
 
-  /// What the slice is made of, up to two levels down. No chart draws them
-  /// yet.
+  /// What the slice is made of, up to two levels down, drawn as rings inside it
+  /// in shades of [color].
   ///
   /// Their values add up to [value], within a millionth of it.
   final List<StratumChartPart> parts;

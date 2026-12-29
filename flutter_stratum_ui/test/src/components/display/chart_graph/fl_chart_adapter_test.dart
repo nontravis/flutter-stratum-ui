@@ -43,10 +43,14 @@ Widget _donut(
       child: SizedBox.square(
         dimension: _side,
         child: piePlot(
-          values: values,
-          colors: colors,
-          centerRadius: _inner,
-          ringWidth: _outer - _inner,
+          rings: [
+            DonutRing(
+              values: values,
+              colors: colors,
+              centerRadius: _inner,
+              ringWidth: _outer - _inner,
+            ),
+          ],
           gap: _halfGap * 2,
           cornerRadius: 6,
           look: look,
@@ -220,10 +224,14 @@ void main() {
         curve: Curves.easeInOutSine,
       ),
       piePlot(
-        values: const [1, 2],
-        colors: const [color, Color(0xFFE91E63)],
-        centerRadius: 40,
-        ringWidth: 20,
+        rings: const [
+          DonutRing(
+            values: [1, 2],
+            colors: [color, Color(0xFFE91E63)],
+            centerRadius: 40,
+            ringWidth: 20,
+          ),
+        ],
         gap: 4,
         cornerRadius: 4,
         duration: Duration.zero,
@@ -491,10 +499,14 @@ void main() {
           width: 200,
           height: 100,
           child: piePlot(
-            values: const [],
-            colors: const [],
-            centerRadius: 40,
-            ringWidth: 20,
+            rings: const [
+              DonutRing(
+                values: [],
+                colors: [],
+                centerRadius: 40,
+                ringWidth: 20,
+              ),
+            ],
             gap: 4,
             cornerRadius: 4,
             duration: Duration.zero,
@@ -505,7 +517,10 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
-    expect(tester.widget<DonutPlot>(find.byType(DonutPlot)).values, isEmpty);
+    expect(
+      tester.widget<DonutPlot>(find.byType(DonutPlot)).rings.single.values,
+      isEmpty,
+    );
   });
 
   testWidgets('a donut slice rounds its four corners and keeps the gap', (

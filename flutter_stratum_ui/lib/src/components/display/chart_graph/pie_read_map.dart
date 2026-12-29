@@ -4,47 +4,33 @@ import 'dart:ui';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit_value.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_slice.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_levels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_read_map.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_ring_angles.dart';
 import 'package:meta/meta.dart';
 
 const double _fullTurn = 2 * math.pi;
 const double _quarterTurn = math.pi / 2;
 
-/// The slices of a pie chart, each one item over its angle of the ring and
-/// half the gap on each side.
+/// The slices of a pie chart and their parts in outline order, each one item
+/// over its angle of its ring and half the gap on each side.
 ///
-/// The ring is the largest one that fits the plot, clockwise from the three
-/// o'clock mark, before right-to-left text mirrors it.
+/// The outer ring is the largest one that fits the plot, clockwise from the
+/// three o'clock mark, before right-to-left text mirrors it.
 @internal
 class PieReadMap implements ChartReadMap {
-  new(List<StratumPieSlice> slices)
-    : items = ChartLevels.of([
-        for (final slice in slices)
-          ChartCategory(
-            label: slice.label,
-            value: slice.value,
-            color: slice.color,
-          ),
-      ]).items;
+  new(this.levels);
 
-  /// The inner edge of the ring as a share of its outer radius.
-  static const double innerShare = 0.8;
+  final ChartLevels levels;
 
-  /// The least share of the ring a slice draws, so a slice never shrinks to
-  /// the gap beside it and vanishes: about the gap plus a visible sliver.
-  static const double _minSliceShare = 0.03;
+  late final List<RingArc> _arcs = chartRingArcs(levels);
 
-  /// The slices drawn, first one first.
-  final List<ChartLevelItem> items;
+  /// The items drawn: a slice, its first part and what that holds, its next
+  /// part, then the next slice.
+  List<ChartLevelItem> get items => levels.items;
 
-  /// The value each slice draws by: its own, raised to the least share when
-  /// the ring holds more than one slice.
-  late final List<double> sweeps = _sweepsOf(items);
-
-  /// The angle each slice takes, gaps counted, in radians.
-  late final List<double> _angles = _anglesOf(sweeps);
+  /// How many rings the pie has.
+  int get rings => levels.depth;
 
   @override
   int get count => items.length;
@@ -58,25 +44,33 @@ class PieReadMap implements ChartReadMap {
     return index < 0 ? null : index;
   }
 
+  /// Over the empty place inside an item with no parts it is that item.
   @override
   int? indexAt(Offset local, Size size) {
     if (count == 0) return null;
-    final radius = size.shortestSide / 2;
     final spoke = local - size.center(Offset.zero);
-    if (spoke.distance > radius || spoke.distance < radius * innerShare) {
+    final bands = _bandsOn(size);
+    final distance = spoke.distance;
+    if (distance > bands.first.outer || distance < bands.last.inner) {
       return null;
     }
-    final angle = spoke.direction % _fullTurn;
-    var end = 0.0;
-    for (final (index, sweep) in _angles.indexed) {
-      end += sweep;
-      if (angle < end) return index;
+    final turn = spoke.direction % _fullTurn / _fullTurn;
+    int nearest(List<int> along) => along.firstWhere(
+      (index) => turn < _arcs[index].start + _arcs[index].sweep,
+      orElse: () => along.last,
+    );
+    final halfGap = _halfGapOn(size);
+    var index = nearest(levels.itemsOn(0));
+    for (final band in bands.take(rings - 1)) {
+      final children = items[index].children;
+      if (distance >= band.inner - halfGap || children.isEmpty) break;
+      index = nearest(children);
     }
-    return count - 1;
+    return index;
   }
 
   @override
-  int? step(int? from, ChartReadStep step) => stepAlongRow(count, from, step);
+  int? step(int? from, ChartReadStep step) => levels.step(from, step);
 
   @override
   StratumChartHit hitOf(int index) {
@@ -98,14 +92,20 @@ class PieReadMap implements ChartReadMap {
     );
   }
 
-  /// The box around the slice, which holds a part of its neighbors too.
+  /// The box around the item, which holds a part of its neighbors too.
   @override
   Rect bandOf(int index, Size size) {
     final center = size.center(Offset.zero);
-    final outer = size.shortestSide / 2;
-    final inner = outer * innerShare;
-    final start = _startOf(index);
-    final end = start + _angles[index];
+    final item = items[index];
+    final bands = _bandsOn(size);
+    final band = bands[item.level];
+    final halfGap = _halfGapOn(size);
+    final outer = item.level == 0 ? band.outer : band.outer + halfGap;
+    final inner = item.children.isEmpty
+        ? bands.last.inner
+        : band.inner - halfGap;
+    final start = _arcs[index].start * _fullTurn;
+    final end = start + _arcs[index].sweep * _fullTurn;
     final edges = [
       for (final angle in [start, end])
         for (final radius in [outer, inner])
@@ -122,34 +122,26 @@ class PieReadMap implements ChartReadMap {
         );
   }
 
-  /// The point in the middle of the slice, halfway through its angle and its
-  /// ring.
+  /// The box as thick as the item's ring around the item's middle.
   @override
   Rect anchorOf(int index, Size size) {
-    final radius = size.shortestSide / 2 * (1 + innerShare) / 2;
-    final angle = _startOf(index) + _angles[index] / 2;
-    final spoke = Offset.fromDirection(angle, radius);
-    return size.center(Offset.zero) + spoke & Size.zero;
+    final RingBand(:inner, :outer) = _bandsOn(size)[items[index].level];
+    final RingArc(:start, :sweep) = _arcs[index];
+    final spoke = Offset.fromDirection(
+      (start + sweep / 2) * _fullTurn,
+      (inner + outer) / 2,
+    );
+    return Rect.fromCircle(
+      center: size.center(Offset.zero) + spoke,
+      radius: (outer - inner) / 2,
+    );
   }
 
   @override
   StratumChartHit? hitOfSeries(int series) => null;
 
-  double _startOf(int index) =>
-      _angles.take(index).fold(0, (sum, angle) => sum + angle);
+  List<RingBand> _bandsOn(Size size) =>
+      chartRingBands(size.shortestSide, rings);
 
-  static List<double> _sweepsOf(List<ChartLevelItem> items) {
-    final values = [for (final item in items) item.value.toDouble()];
-    if (values.length < 2) return values;
-    final floor = _sumOf(values) * _minSliceShare;
-    return [for (final value in values) math.max(value, floor)];
-  }
-
-  static List<double> _anglesOf(List<double> sweeps) {
-    final total = _sumOf(sweeps);
-    return [for (final sweep in sweeps) sweep / total * _fullTurn];
-  }
-
-  static double _sumOf(List<double> values) =>
-      values.fold(0, (sum, value) => sum + value);
+  double _halfGapOn(Size size) => chartRingGap(size.shortestSide, rings) / 2;
 }

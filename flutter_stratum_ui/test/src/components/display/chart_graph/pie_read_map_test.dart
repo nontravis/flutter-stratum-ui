@@ -4,7 +4,7 @@ import 'dart:ui';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit_value.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_slice.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_levels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_read_map.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/pie_read_map.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
@@ -14,10 +14,12 @@ import 'package:flutter_test/flutter_test.dart';
 const _plot = Size.square(200);
 const _middleOfRing = 90.0;
 
-PieReadMap _map(List<num> values) => PieReadMap([
-  for (final (index, value) in values.indexed)
-    StratumPieSlice(label: 's$index', value: value, color: ColorEnum.blue),
-]);
+PieReadMap _map(List<num> values) => PieReadMap(
+  ChartLevels.of([
+    for (final (index, value) in values.indexed)
+      ChartCategory(label: 's$index', value: value, color: ColorEnum.blue),
+  ]),
+);
 
 /// The point at [degrees], clockwise from three o'clock, on a plot of [size].
 Offset _at(
