@@ -4,8 +4,14 @@
 
 - New `StratumShareBar`: one whole split into parts by share, in one low bar as wide as its parent. It takes 2 to 6
   `StratumShare`s, each with a `label`, a `value`, and a `color`, and is 8, 16, or 32 px high (`size`). A tiny part
-  keeps 8 px while there is room, and a screen reader hears each part's true share. It takes `periodLabel` and
-  `StratumShare.parts` but does not draw them yet; a debug build stops on a share with parts.
+  keeps 8 px while there is room, and a screen reader hears each part's true share. `StratumShare.parts` does not
+  draw yet; a debug build stops on a share with parts.
+- `StratumShareBar` reads a part under a pointer, by the keys, and with a screen reader, as the line and bar charts do,
+  and takes the same `controller`, `showHover`, `tooltip`, `onHighlightChanged`, `onSelectionChanged`, and
+  `readerLabel`. The other parts fade to 40%, and a selected part is 2 px taller above and below. The card stands above
+  the bar, or below it with no room above, and opens with `periodLabel`. Under `StratumApplication` a low bar takes a
+  touch in a strip of 44 px on iOS, 48 on Android, and 24 elsewhere, with no room taken in the layout. A
+  `StratumChartLegend` ties to a part with `StratumChartPlace.slice(index)`.
 - New `StratumTrendText`: how far a number moved, which way, and since when, on one line, such as a small line, "+10%",
   and "vs last month". `number` takes a `StratumNumberText`, `mark` (`StratumTrendMark`) draws a line through `values`,
   an arrow, or nothing, `trendColor` says whether the move is good, and `style` (`StratumTrendTextStyle`) puts the

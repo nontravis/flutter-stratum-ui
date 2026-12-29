@@ -1363,8 +1363,9 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   series color, the label, and the value; one per series beside the chart. `size` is `WidgetSize.small` (the default,
   12 px text) or `WidgetSize.medium` (14 px text and a 12 px dot), for a large chart or reading from farther away.
   `customWidth` and `customHeight` set the box; a height of 24 px or more draws the medium step.
-  - **`controller`** and **`place`** — tie the entry to a line or bar chart: give both the chart's `controller`, and the
-    entry the item it stands for, `.bar(index)` or `.series(index)` for a whole line. One without the other asserts.
+  - **`controller`** and **`place`** — tie the entry to a line or bar chart or a share bar: give both the chart's `controller`, and the
+    entry the item it stands for, `.bar(index)`, `.slice(index)` for a part of a share bar, or `.series(index)` for a
+    whole line. One without the other asserts.
     `StratumChartLegend(label: 'Income', color: ColorEnum.blue, controller: _chart, place: const
     StratumChartPlace.series(0))`. A mouse on the entry or on the item lights both, and the other tied entries fade to
     40%; an entry of a line fades the other lines too. A read date fades no entry, as it holds every line. The entry of
@@ -1406,10 +1407,20 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   wide while there is room, and a value that is zero, negative, or not finite draws nothing. `size` is the height:
   `WidgetSize.small` 8 px, `medium` 16 px (the default), or `large` 32 px. The bar fills its parent's width, which
   must be bounded, unless `customWidth` sets the length; `customHeight` sets the height. `formatValue` words the
-  values a screen reader hears, and `loading`, `loadingLabel`, `noDataLabel`, `chartTypeLabel`, and `semanticsLabel`
-  work as on the charts. It draws no legend, so put a `StratumChartLegend` for each share beside it. `periodLabel`
-  shows nowhere yet, and `StratumShare.parts` asserts, so do not build on them. For progress use
-  `StratumProgressBar`, or `StratumSegmentedBar` for stages.
+  values in the card and for a screen reader, and `loading`, `loadingLabel`, `noDataLabel`, `chartTypeLabel`, and `semanticsLabel`
+  work as on the charts. It draws no legend, so put a `StratumChartLegend` for each share beside it. `StratumShare.parts`
+  asserts, so do not build on it yet. For progress use `StratumProgressBar`, or `StratumSegmentedBar` for stages.
+  - It reads and selects as a line or bar chart does, with the same `showHover`, `tooltip`, `controller`,
+    `onHighlightChanged`, `onSelectionChanged`, and `readerLabel`. The part read stays full while the others fade to
+    40%; the selected part does too, and is 2 px taller above and below, over whatever is there. The card stands above
+    the bar, or below it with no room above, and shows **`periodLabel`** (`periodLabel: 'March 2026'`; an empty text
+    asserts), the part's label, and its value.
+  - A part's place is `StratumChartPlace.slice(index)`, with the index in `shares`. Give the bar and its legend entries
+    one `controller`: `StratumChartLegend(label: 'Food', color: ColorEnum.blue, controller: _chart, place: const
+    StratumChartPlace.slice(0))`.
+  - Under `StratumApplication` a finger or a mouse finds a low bar in a strip 44 px high on iOS, 48 on Android, and 24
+    elsewhere. The strip takes no room, and a button inside it keeps its own taps. Elsewhere wrap the page in a
+    `HitOnlyRegion`, or only the bar itself takes a touch.
 - **`customStyle`** — a `WidgetStyle` laid over each widget's theme look; on a sparkline `foregroundColor` colors the
   line.
 
@@ -1426,7 +1437,8 @@ neighboring points share a node read as first and last date, low, high, and last
 after its value, and a shared node reads all of its points' words; points on one day read their time of day, and each
 series of two or more reads its own summary node. With no data it reads the no-data word, then today when marked. A pie reads its type word over one node per drawn slice, such as "Direct, 28%", and a slice under 1%
 reads "<1%"; with more than 32 drawn slices, neighboring slices share a node that reads each one in order. A share
-bar reads "Share bar" over one node per part with its name, value, and share, such as "Food, 4,800, 20%". A trend text
+bar reads "Share bar" over one node per part with its name, value, and share, such as "Food, 4,800, 20%"; it takes the
+keys, the adjustable node, and the picks described below as a bar chart does. A trend text
 reads one phrase, such as "Up 10 percent, vs last month", with its mark silent; its `semanticsLabel` replaces the phrase,
 but not for a hidden or loading number.
 Color never carries the meaning alone: pair each series with a `StratumChartLegend` or a label beside the chart. A line

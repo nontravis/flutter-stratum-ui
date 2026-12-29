@@ -599,32 +599,39 @@ ChartReadingNode _joined(List<ChartReadingNode> run) => ChartReadingNode(
 /// The least share that reads as itself; one that rounds to 0% reads "<1%".
 const double _minReadShare = 0.01;
 
-/// Returns one node for each of [items] over its box in [rects], reading its
-/// names, its value, and its true share, such as "Food, 4,800, 20%"; with more
-/// items than the budget, neighbors share a node.
+/// Returns what words an item for a reader: its names, its value, and its true
+/// share, such as "Food, 4,800, 20%".
 @internal
-List<ChartReadingNode> chartShareNodes(
-  ChartReadFormat format, {
-  required List<ChartLevelItem> items,
-  required List<Rect> rects,
-  required Locale locale,
-}) {
+String Function(ChartLevelItem item) chartShareWording(
+  ChartReadFormat format,
+  Locale locale,
+) {
   final percent = NumberFormat.percentPattern(locale.toLanguageTag());
   String shareText(double share) => (share * 100).round() == 0
       ? '<${percent.format(_minReadShare)}'
       : percent.format(share);
-  return _withinBudget([
-    for (final (index, item) in items.indexed)
-      ChartReadingNode(
-        label: [
-          ...item.names,
-          format.value(item.value),
-          shareText(item.share),
-        ].join(_partSeparator),
-        rect: rects[index],
-      ),
-  ]);
+  return (item) => [
+    ...item.names,
+    format.value(item.value),
+    shareText(item.share),
+  ].join(_partSeparator);
 }
+
+/// Returns one node for each of [items] over its box in [rects], read as
+/// [wordsOf] words it; with more items than the budget, neighbors share a node.
+@internal
+List<ChartReadingNode> chartShareNodes({
+  required List<ChartLevelItem> items,
+  required List<Rect> rects,
+  required String Function(ChartLevelItem item) wordsOf,
+}) => _withinBudget([
+  for (final (index, item) in items.indexed)
+    ChartReadingNode(
+      label: wordsOf(item),
+      rect: rects[index],
+      itemIndex: index,
+    ),
+]);
 
 /// The box, in a unit square, around the ring sector from [start] to [end]
 /// of a turn.

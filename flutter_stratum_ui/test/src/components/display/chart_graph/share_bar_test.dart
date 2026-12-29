@@ -5,9 +5,11 @@ import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_frame.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_levels.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_reader.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_semantics.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/share_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/share_bar_plot.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/share_read_map.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -195,20 +197,25 @@ void main() {
       expect(tester.takeException(), isAssertionNaming('"Other"'));
 
       // The plot holds no assert, so it draws what a release build does.
+      final reader = ChartReader();
+      addTearDown(reader.dispose);
       await tester.pumpWidget(
         _host(
           SizedBox(
             height: 16,
             child: Builder(
               builder: (context) => ShareBarPlot(
-                levels: ChartLevels.of([
-                  for (final share in many(7))
-                    ChartCategory(
-                      label: share.label,
-                      value: share.value,
-                      color: share.color,
-                    ),
-                ]),
+                map: ShareReadMap(
+                  ChartLevels.of([
+                    for (final share in many(7))
+                      ChartCategory(
+                        label: share.label,
+                        value: share.value,
+                        color: share.color,
+                      ),
+                  ]),
+                ),
+                reader: reader,
                 format: ChartReadFormat.of(context),
                 radius: 6,
                 motion: ChartMotion.none,
@@ -489,6 +496,10 @@ void main() {
         (
           'semanticsLabel',
           () => StratumShareBar(shares: const [], semanticsLabel: ''),
+        ),
+        (
+          'readerLabel',
+          () => StratumShareBar(shares: const [], readerLabel: ''),
         ),
       ]) {
         expect(build, throwsAssertionNaming('StratumShareBar.$prop'));
