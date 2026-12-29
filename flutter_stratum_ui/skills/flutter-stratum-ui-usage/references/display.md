@@ -1335,7 +1335,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   StratumNumberText(8, suffix: '%', decimals: 0), values: costs, trendColor: StratumTrendColor.negative, note: 'vs last
   month')`. `number` is a `StratumNumberText`, a value or a `.formatted` one with its `sign`; the trend reads its
   value, unit, words, `isCompact`, `isApproximate`, `isHidden`, and `loading`, and sets the size, color, mono font, sign,
-  and arrow itself. A range asserts. `mark` is a `StratumTrendMark`: `line` (the default) through `values`, and nothing
+  and arrow itself. The number's `fontSize`, `textColor`, `isMono`, `signDisplay`, `showTrend`, `isRolling`, `themeMode`,
+  and `customStyle` are not read, so it never rolls. A range asserts. `mark` is a `StratumTrendMark`: `line` (the default) through `values`, and nothing
   when there are none; `arrow`, which follows the number's sign; or `none`. `trendColor` colors the mark and the number
   together by whether the move is good; a number that shows as zero is neutral, with no sign and no arrow, and a
   `.formatted` number with no `sign` asserts in the positive and negative colors. `fontSize` is `FontSize.s14` (the

@@ -27,6 +27,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:meta/meta.dart';
 
 /// Start and end a text that runs left to right whatever stands around it;
 /// both take no width and draw nothing.
@@ -38,15 +39,17 @@ const String _popIsolate = '\u2069';
 ///
 /// Also called: Delta, Badge Delta, Trend.
 ///
-/// [number] gives the value or the ready text, its unit, and its words; its
-/// size, color, mono font, sign, and arrow are not read, as the trend sets
-/// them. [mark] is a line through [values], an arrow that follows the number's
-/// sign, or nothing. [trendColor] says whether the move is good and colors the
-/// mark and the number together; a number that shows as zero is neutral and
-/// has no sign or arrow. [style] puts the number and an arrow in a badge, and
-/// leaves a line outside. A missing number shows "--" and the [note] alone,
-/// and [loading] shows one skeleton bar. The [note] takes the next line when
-/// there is no room; a number wider than its place shrinks to fit.
+/// [number] gives the value or the ready text, its unit, and its words. Its
+/// size, color, mono font, sign display, and arrow are not read, as the trend
+/// sets them, nor are its `isRolling`, `themeMode`, and `customStyle`.
+///
+/// [mark] is a line through [values], an arrow that follows the number's sign,
+/// or nothing. [trendColor] says whether the move is good and colors the mark
+/// and the number together; a number that shows as zero is neutral and has no
+/// sign or arrow. [style] puts the number and an arrow in a badge, and leaves a
+/// line outside. A missing number shows "--" and the [note] alone, and
+/// [loading] shows one skeleton bar. The [note] takes the next line when there
+/// is no room; a number wider than its place shrinks to fit.
 ///
 /// ## Use when
 ///
@@ -142,25 +145,35 @@ class StratumTrendText extends StratumStatelessWidget {
         builder: _skeleton,
       );
     }
-    final from = _startParts(locale);
-    final to = number.isRange ? _valueParts(number.rangeEnd, locale) : null;
-    final isMissing = from == null || (number.isRange && to == null);
+    final ends = shownEnds(locale);
     assert(
-      isMissing ||
-          number.isHidden ||
-          from.isZero ||
-          from.sign.isNotEmpty ||
-          trendColor == StratumTrendColor.neutral,
+      ends.isEmpty ||
+          _shownColor(ends) == StratumTrendColor.neutral ||
+          ends.any((end) => end.sign.isNotEmpty),
       'StratumTrendText shows the ${trendColor.name} color with no sign, so '
       'color is the only cue. Give the written number its sign, or use the '
       'neutral color.',
     );
     return _box(
       context,
-      label: _reading(locale, from, to),
-      builder: (context) =>
-          isMissing ? _line(context, null, null) : _line(context, from, to),
+      label: _reading(locale, ends),
+      builder: (context) => _line(context, ends),
     );
+  }
+
+  /// The one or two numbers drawn; empty for a missing number.
+  ///
+  /// A hidden number, a range too, is one group of dots. Only a release build
+  /// draws a range, so a test asks here for what one shows.
+  @internal
+  List<NumberTextParts> shownEnds(Locale locale) {
+    if (number.isHidden) return const [numberTextHiddenParts];
+    final from = _startParts(locale);
+    final to = number.isRange
+        ? _valueParts(number.rangeEnd, locale, isCompact: number.isCompact)
+        : null;
+    final isMissing = from == null || (number.isRange && to == null);
+    return isMissing ? const [] : [from, ?to];
   }
 
   /// The one node of the trend, in its own box style.
@@ -203,12 +216,8 @@ class StratumTrendText extends StratumStatelessWidget {
     );
   }
 
-  /// The value and the note; a null [from] shows no data.
-  Widget _line(
-    BuildContext context,
-    NumberTextParts? from,
-    NumberTextParts? to,
-  ) {
+  /// The value and the note; empty [ends] show no data.
+  Widget _line(BuildContext context, List<NumberTextParts> ends) {
     final space = StratumTheme.of(context).space;
     final note = this.note;
     return WrapLayout(
@@ -216,24 +225,20 @@ class StratumTrendText extends StratumStatelessWidget {
       gap: _step == FontSize.s14 ? space.xs3 : space.xs4,
       runGap: 0,
       children: [
-        _value(context, from, to),
+        _value(context, ends),
         if (note != null) Text(note, style: _noteStyle.build(context)),
       ],
     );
   }
 
-  Widget _value(
-    BuildContext context,
-    NumberTextParts? from,
-    NumberTextParts? to,
-  ) {
+  Widget _value(BuildContext context, List<NumberTextParts> ends) {
     final space = StratumTheme.of(context).space;
-    final variant = from == null ? null : _badgeVariant;
-    final color = _shownColor(from);
-    final hidesMark = from == null || number.isHidden || number.isRange;
+    final variant = ends.isEmpty ? null : _badgeVariant;
+    final color = _shownColor(ends);
+    final hidesMark = ends.isEmpty || number.isHidden || number.isRange;
     final arrow = hidesMark || mark != StratumTrendMark.arrow
         ? null
-        : _arrowOf(from.direction);
+        : _arrowOf(ends.first.direction);
     return RowLayout(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -250,9 +255,9 @@ class StratumTrendText extends StratumStatelessWidget {
         Flexible(
           child: ShrinkToWidth(
             child: variant == null
-                ? _plainNumber(context, from, to, color: color, arrow: arrow)
+                ? _plainNumber(context, ends, color: color, arrow: arrow)
                 : _NumberBadge(
-                    label: _badgeLabel(context, from!, to),
+                    label: _badgeLabel(context, ends),
                     icon: arrow == null ? null : Icon(arrow),
                     variant: variant,
                     color: switch (color) {
@@ -276,8 +281,7 @@ class StratumTrendText extends StratumStatelessWidget {
   /// keeps the start side in right-to-left text.
   Widget _plainNumber(
     BuildContext context,
-    NumberTextParts? from,
-    NumberTextParts? to, {
+    List<NumberTextParts> ends, {
     required StratumTrendColor color,
     required IconData? arrow,
   }) {
@@ -286,21 +290,22 @@ class StratumTrendText extends StratumStatelessWidget {
       StratumTrendColor.negative => StratumNumberTextColor.negative,
       StratumTrendColor.neutral => StratumNumberTextColor.secondary,
     };
+    final isMono = ends.isNotEmpty;
     final text = Text.rich(
       numberTextSpan(
         context,
-        from: from,
-        to: to,
+        from: ends.firstOrNull,
+        to: ends.elementAtOrNull(1),
         fontSize: _step,
         textColor: textColor,
         prefix: number.prefix,
         suffix: number.suffix,
         showSuffixSpace: number.showSuffixSpace,
         isApproximate: number.isApproximate && !number.isHidden,
-        isMono: true,
+        isMono: isMono,
         isCompact: number.isCompact,
       ),
-      strutStyle: numberTextStrutOf(context, fontSize: _step, isMono: true),
+      strutStyle: numberTextStrutOf(context, fontSize: _step, isMono: isMono),
       textDirection: TextDirection.ltr,
       softWrap: false,
       maxLines: 1,
@@ -332,35 +337,26 @@ class StratumTrendText extends StratumStatelessWidget {
   ///
   /// A badge's text runs with the app, so in right-to-left text the number
   /// runs left to right on its own.
-  String _badgeLabel(
-    BuildContext context,
-    NumberTextParts from,
-    NumberTextParts? to,
-  ) {
-    final shown = _phrase(builtInLocaleOf(context), from, to).shown;
+  String _badgeLabel(BuildContext context, List<NumberTextParts> ends) {
+    final shown = _phrase(builtInLocaleOf(context), ends).shown;
     return Directionality.of(context) == TextDirection.ltr
         ? shown
         : '$_leftToRightIsolate$shown$_popIsolate';
   }
 
-  String _reading(Locale locale, NumberTextParts? from, NumberTextParts? to) {
+  String _reading(Locale locale, List<NumberTextParts> ends) {
     if (!number.isHidden && semanticsLabel != null) return semanticsLabel!;
     final read = number.isHidden
         ? number.hiddenLabel ?? builtInLabelsFor(locale).amountHiddenLabel
-        : number.semanticsLabel ?? _phrase(locale, from, to).read;
+        : number.semanticsLabel ?? _phrase(locale, ends).read;
     return [read, ?note].join(', ');
   }
 
-  NumberTextPhrase _phrase(
-    Locale locale,
-    NumberTextParts? from,
-    NumberTextParts? to,
-  ) {
+  NumberTextPhrase _phrase(Locale locale, List<NumberTextParts> ends) {
     final isCompact = number.isCompact && !number.isHidden;
     return numberTextOf(
-      from: from,
-      to: to,
-      isRange: number.isRange && !number.isHidden,
+      from: ends.firstOrNull,
+      to: ends.elementAtOrNull(1),
       fullFrom: isCompact ? _valueParts(number.value, locale) : null,
       fullTo: isCompact ? _valueParts(number.rangeEnd, locale) : null,
       words: numberTextWordsOf(
@@ -384,7 +380,6 @@ class StratumTrendText extends StratumStatelessWidget {
   }
 
   NumberTextParts? _startParts(Locale locale) {
-    if (number.isHidden) return numberTextHiddenParts;
     if (number.number == null) {
       return _valueParts(number.value, locale, isCompact: number.isCompact);
     }
@@ -412,8 +407,8 @@ class StratumTrendText extends StratumStatelessWidget {
 
   /// Neutral for a zero, which has no sign to go with a color, and for a
   /// hidden number, whose color would tell its direction.
-  StratumTrendColor _shownColor(NumberTextParts? from) =>
-      number.isHidden || (from != null && from.isZero)
+  StratumTrendColor _shownColor(List<NumberTextParts> ends) =>
+      number.isHidden || ends.every((end) => end.isZero)
       ? StratumTrendColor.neutral
       : trendColor;
 

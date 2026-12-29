@@ -562,6 +562,9 @@ void main() {
   group('the other states', () {
     testWidgets('with no number it shows two dashes and the note, with no mark '
         'and no badge, in every style', (tester) async {
+      final plain = await _built(tester, StratumTextStyle.number.s14);
+      final mono = await _built(tester, StratumTextStyle.number.s14.mono);
+      expect(plain.fontFamily, isNot(mono.fontFamily));
       for (final style in StratumTrendTextStyle.values) {
         for (final mark in StratumTrendMark.values) {
           await tester.pumpWidget(
@@ -581,6 +584,7 @@ void main() {
           expect(_colorsOf(tester, '--'), {
             fakeTheme.color.text.defaults.tertiary,
           });
+          expect(_stylesOf(tester, '--').single.fontFamily, plain.fontFamily);
           expect(_lineMark, findsNothing);
           expect(_arrowMark, findsNothing);
           expect(_badge, findsNothing);
@@ -677,6 +681,38 @@ void main() {
         }
       }
       handle.dispose();
+    });
+  });
+
+  group('a range, which only a release build draws,', () {
+    List<String> endsOf(StratumNumberText number) => [
+      for (final end in StratumTrendText(
+        number: number,
+      ).shownEnds(const Locale('en')))
+        '${end.sign}${end.number}${end.decimal}${end.compactUnit}',
+    ];
+
+    test('is one group of dots while hidden, an end missing or not', () {
+      for (final range in const [
+        StratumNumberText.range(10000, 20000, isHidden: true),
+        StratumNumberText.range(10000, 20000, isHidden: true, isCompact: true),
+        StratumNumberText.range(10000, null, isHidden: true),
+        StratumNumberText.range(null, 20000, isHidden: true),
+      ]) {
+        expect(endsOf(range), ['••••']);
+      }
+    });
+
+    test('shows both ends in the short form when compact', () {
+      expect(
+        endsOf(const StratumNumberText.range(1000, 20000, isCompact: true)),
+        ['+1K', '+20K'],
+      );
+    });
+
+    test('shows no data when an end is missing', () {
+      expect(endsOf(const StratumNumberText.range(10000, null)), isEmpty);
+      expect(endsOf(const StratumNumberText.range(null, 20000)), isEmpty);
     });
   });
 
