@@ -16,6 +16,10 @@ import 'package:meta/meta.dart';
 /// How far Left and Right seek.
 const Duration _kSeekStep = Duration(seconds: 5);
 
+/// How far a double tap on a side of a video seeks.
+@internal
+const Duration kMediaDoubleTapSeekStep = Duration(seconds: 10);
+
 enum _MediaKey {
   space,
   playPause,
@@ -121,6 +125,31 @@ class MediaPlayerKeys extends StatelessWidget {
       controller;
 }
 
+/// Seeks the clip of [controller] by [step], held to its ends, and tells
+/// whether it did; one that failed or has no length seeks nothing.
+@internal
+bool seekMediaBy(MediaPlaybackController controller, Duration step) {
+  final value = controller.value;
+  final duration = value.duration;
+  if (value.phase == MediaPlaybackPhase.failed ||
+      duration == null ||
+      duration <= Duration.zero) {
+    return false;
+  }
+  // From what is drawn, which stops at the length.
+  final to = mediaPastOf(value) + step;
+  unawaited(
+    controller.seek(
+      to.isNegative
+          ? Duration.zero
+          : to > duration
+          ? duration
+          : to,
+    ),
+  );
+  return true;
+}
+
 /// Whether the focus is in a menu that a control under [context] opened.
 @internal
 bool isFocusInMenuUnder(BuildContext context) {
@@ -169,9 +198,9 @@ class _MediaKeyAction extends Action<_MediaKeyIntent> {
       case _MediaKey.mute:
         unawaited(MediaVolume.toggleMute(_controller));
       case _MediaKey.back:
-        _seek(-_kSeekStep);
+        seekMediaBy(_controller, -_kSeekStep);
       case _MediaKey.forward:
-        _seek(_kSeekStep);
+        seekMediaBy(_controller, _kSeekStep);
       case _MediaKey.louder:
         _turn(kMediaVolumeStep);
       case _MediaKey.quieter:
@@ -192,27 +221,6 @@ class _MediaKeyAction extends Action<_MediaKeyIntent> {
     return press != null &&
         press != Actions.maybeFind<ActivateIntent>(context) &&
         press.isEnabled(const ActivateIntent());
-  }
-
-  void _seek(Duration step) {
-    final value = _controller.value;
-    final duration = value.duration;
-    if (value.phase == MediaPlaybackPhase.failed ||
-        duration == null ||
-        duration <= Duration.zero) {
-      return;
-    }
-    // From what is drawn, which stops at the length.
-    final to = mediaPastOf(value) + step;
-    unawaited(
-      _controller.seek(
-        to.isNegative
-            ? Duration.zero
-            : to > duration
-            ? duration
-            : to,
-      ),
-    );
   }
 
   void _turn(double step) {

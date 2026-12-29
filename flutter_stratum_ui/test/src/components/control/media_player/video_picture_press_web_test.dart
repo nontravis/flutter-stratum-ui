@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../common/media_playback/fake_playback_controller.dart';
 import 'media_player_host.dart';
+import 'video_full_screen_host.dart';
 import 'video_player_host.dart';
 
 /// A clip whose view is an element of the page, as a browser's video is.
@@ -56,9 +57,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.commands, ['pause']);
 
+    // The next click is no second one of a double click.
+    await tester.pump(kDoubleTapTimeout);
     await tester.tapAt(_picture(tester), kind: PointerDeviceKind.mouse);
     await tester.pumpAndSettle();
     expect(controller.commands, ['pause', 'play']);
+  });
+
+  testWidgets('a double click on the picture opens full screen, and the clip '
+      'goes on playing', (tester) async {
+    final controller = await _pumpPlaying(tester);
+
+    for (var click = 0; click < 2; click++) {
+      await tester.tapAt(_picture(tester), kind: PointerDeviceKind.mouse);
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle();
+
+    expect(exitButton, findsOneWidget);
+    expect(controller.value.isPlaying, isTrue);
   });
 
   testWidgets('a finger tap on the picture hides the bar and plays on', (

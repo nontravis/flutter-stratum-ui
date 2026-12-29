@@ -372,6 +372,8 @@ void main() {
       await tester.pump();
       expect(tester.getRect(caption).top, greaterThan(above.top));
       await expectSettled(caption, '$style hides');
+      // The next tap is no second one of a double tap.
+      await tester.pump(kDoubleTapTimeout);
 
       await tester.tapAt(tester.getCenter(_picture) - const Offset(0, 60));
       await tester.pump();

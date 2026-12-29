@@ -45,7 +45,10 @@ then. A clip that has moved past its start, or ended, has its bar at once,
 and full screen has one from the start.
 
 With the bar there, a tap by finger shows or hides it, and a click by mouse
-plays or pauses. With no bar, both play or pause.
+plays or pauses. With no bar, both play or pause. Once the clip has played,
+a double click opens or leaves full screen, and so does a double tap on the
+middle third; one on the left third seeks 10 s back, and one on the right
+third 10 s on. Neither changes whether the clip plays.
 
 The settings button opens a menu of [speeds] and [captionTracks]; with no
 track and one speed it is left out. The caption of the track the controller
@@ -54,10 +57,10 @@ has on shows above the controls, and moves down as they hide.
 While the clip plays, the controls hide after 3 s with no pointer move,
 tap, or key, or at once as the mouse leaves the player, and a move, a tap,
 or a key brings them back. Once there, they stay while the clip does not
-play, while the volume slider or the settings menu is open or the keyboard's
-focus is on one of them, while a screen reader runs, and on a disabled
-player. The scrubber takes the platform's minimum
-target above and below its rail.
+play, while the volume slider or the settings menu is open, while a control
+has the focus that keys moved there, while a screen reader runs, and on a
+disabled player. The scrubber takes the platform's minimum target above and
+below its rail.
 
 The app needs a `StratumApplication`, or a `HitOnlyRegion` of its own,
 above the player: a debug build stops on an assertion without one, and a

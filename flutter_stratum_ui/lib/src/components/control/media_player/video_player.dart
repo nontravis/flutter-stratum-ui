@@ -1,5 +1,10 @@
 import 'package:flutter/gestures.dart'
-    show PointerDeviceKind, PointerExitEvent, PointerMoveEvent, kTouchSlop;
+    show
+        PointerDeviceKind,
+        PointerDownEvent,
+        PointerExitEvent,
+        PointerMoveEvent,
+        kTouchSlop;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
@@ -22,8 +27,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/style/backdrop_root.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_failure_line.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_picture_press.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_play_focus.dart';
-import 'package:flutter_stratum_ui/src/components/control/media_player/media_play_glyph.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_group.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_keys.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_sizing.dart';
@@ -64,7 +69,10 @@ import 'package:meta/meta.dart';
 /// and full screen has one from the start.
 ///
 /// With the bar there, a tap by finger shows or hides it, and a click by mouse
-/// plays or pauses. With no bar, both play or pause.
+/// plays or pauses. With no bar, both play or pause. Once the clip has played,
+/// a double click opens or leaves full screen, and so does a double tap on the
+/// middle third; one on the left third seeks 10 s back, and one on the right
+/// third 10 s on. Neither changes whether the clip plays.
 ///
 /// The settings button opens a menu of [speeds] and [captionTracks]; with no
 /// track and one speed it is left out. The caption of the track the controller
@@ -369,11 +377,16 @@ class _PlayerState extends State<_Player> {
   /// Whether the bar came to a player that had none.
   bool _barArrived = false;
 
+  final _press = MediaPicturePress();
+
   /// The kind of the pointer of the last press on the picture.
   PointerDeviceKind _pointer = PointerDeviceKind.touch;
 
-  /// Where the last press on the picture began.
+  /// Where the last press on the picture began, on the window.
   Offset _pressedAt = Offset.zero;
+
+  /// How far across the picture it began, from 0 at the left to 1.
+  double _pressedAcross = 0;
 
   StratumVideoPlayer get _player => widget.player;
 
@@ -413,6 +426,7 @@ class _PlayerState extends State<_Player> {
   void dispose() {
     _player.controller.removeListener(_followClip);
     _visibility?.dispose();
+    _press.dispose();
     super.dispose();
   }
 
@@ -445,10 +459,7 @@ class _PlayerState extends State<_Player> {
       clipBehavior: Clip.none,
       children: [
         Listener(
-          onPointerDown: (event) {
-            _pointer = event.kind;
-            _pressedAt = event.position;
-          },
+          onPointerDown: _handleDown,
           onPointerMove: _handleMove,
           child: _buildSurface(
             context,
@@ -502,7 +513,7 @@ class _PlayerState extends State<_Player> {
       builder: (context, name) => ContainerLayout(
         style: WidgetStyle(borderRadius: radius),
         interaction: Interaction(
-          onTap: _press,
+          onTap: _handleTap,
           excludeFromSemantics: !isButton,
           canRequestFocus: isButton,
           focusNode: isButton ? widget.playNode : null,
@@ -653,6 +664,13 @@ class _PlayerState extends State<_Player> {
     }
   }
 
+  void _handleDown(PointerDownEvent event) {
+    _pointer = event.kind;
+    _pressedAt = event.position;
+    _pressedAcross = event.localPosition.dx / context.size!.width;
+    _press.down(event);
+  }
+
   /// A pointer that moves while pressed is a use. A finger or a pen within the
   /// slop of a tap is not: its lift turns the controls, which a use would have
   /// shown first.
@@ -670,15 +688,33 @@ class _PlayerState extends State<_Player> {
       ? words.pause
       : words.play;
 
-  void _press() {
+  void _handleTap() {
     // A failure keeps the bar, so a tap has nothing to hide or play.
     if (widget.failure != null) return;
+    final controller = _player.controller;
+    final isDisabled = StratumDisabledScope.of(context);
+    final isDouble = _press.tap(canDouble: controller.hasPlayed && !isDisabled);
     final isFinger =
         _pointer == PointerDeviceKind.touch ||
         _pointer == PointerDeviceKind.stylus;
-    if (_showsBar && isFinger) return _visibility!.toggle();
-    if (StratumDisabledScope.of(context)) return;
-    toggleMediaPlayback(_player.controller);
+    if (_showsBar && isFinger) {
+      _visibility!.toggle();
+    } else if (!isDisabled) {
+      _press.toggle(controller, isDouble: isDouble);
+    }
+    if (isDouble) _handleDouble(isFinger: isFinger);
+  }
+
+  /// Time runs from the left in every language, as on the track.
+  void _handleDouble({required bool isFinger}) {
+    final isBack = _pressedAcross < 1 / 3;
+    final isSide = isBack || _pressedAcross > 2 / 3;
+    if (!isFinger || !isSide) return widget.onFullScreen?.call();
+    final hasSought = seekMediaBy(
+      _player.controller,
+      isBack ? -kMediaDoubleTapSeekStep : kMediaDoubleTapSeekStep,
+    );
+    if (hasSought) _visibility?.noteUse();
   }
 }
 

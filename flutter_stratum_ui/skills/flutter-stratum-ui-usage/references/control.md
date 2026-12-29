@@ -3243,6 +3243,12 @@ void initState() {
     with the bar there, a tap by finger shows or hides it, and a click by mouse plays or pauses. With no bar,
     before the first play or with no controls, both play or pause, and the picture is one button named by what the press
     does, then `semanticLabel`; as the bar comes, its play button takes the focus the picture had.
+  - **Double press:** once the clip has played, a double click anywhere on the picture, or a double tap by finger on its
+    middle third, opens or leaves full screen. A double tap on the left third seeks 10 s back and on the right third 10 s
+    on, in every language, held to the clip's ends; the bar then shows. The first press still acts at once, and the second
+    undoes it, so the clip plays on or stays paused. With no length, as a live clip, nothing seeks; with no controls,
+    there is no full screen. A disabled or failed player takes neither. No option turns this off; the button, the keys,
+    and the scrubber do the same.
   - **Hiding:** while the clip plays, the faded and floating bars hide after 3 s with no pointer move, tap, or key,
     and a move, a tap, or a key brings them back. A mouse that leaves the player hides them at once while the clip
     plays. Once the bar is there, they stay while it is paused, loading, failed, or ended, while the volume slider or
@@ -3253,10 +3259,10 @@ void initState() {
   - **Bars:** the faded style has the scrubber above play and the times; the floating one has one blurred row. Both
     read the dark theme. A narrow player drops the volume button first, then the settings button, then the duration;
     play, the scrubber, and the full screen button stay, and a player too narrow for them shrinks its whole bar.
-  - **Full screen:** the corner button, or F with the focus inside, opens the player over the whole app window on the
-    root navigator with the same controller, so the clip plays on; the button, F, Escape, and the system's back leave
-    it, and the focus returns. The web also asks the browser for full screen, and leaving by the browser's own key
-    closes it; a refusal keeps the layer over the page.
+  - **Full screen:** the corner button, a double press, or F with the focus inside, opens the player over the whole
+    app window on the root navigator with the same controller, so the clip plays on; the button, a double press, F,
+    Escape, and the system's back leave it, and the focus returns. The web also asks the browser for full screen, and
+    leaving by the browser's own key closes it; a refusal keeps the layer over the page.
     In a browser, a media key pressed within half a second after full screen opens or closes is undone. Android and iOS hide the system bars and turn a wide video to
     landscape, and both come back. macOS, Windows, and Linux fill the app's window, not the display. It also closes when
     the controller is swapped or disposed of, the player leaves the tree, or it is disabled. The style with no controls
