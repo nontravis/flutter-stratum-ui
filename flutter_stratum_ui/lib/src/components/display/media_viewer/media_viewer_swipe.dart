@@ -226,6 +226,9 @@ class MediaViewerSwipe implements MediaViewerHandOff {
     final finger = _fingers[pointer];
     // One touch moves one item, whatever other fingers came and went.
     if (finger == null || _dragging != null || finger.hasPaged) return;
+    // The page hears only its own fingers, and another one may hold a control
+    // above it.
+    if (_fingers.length > 1) return;
     if (from != null) finger.countFrom(from);
     finger
       ..isLost = false

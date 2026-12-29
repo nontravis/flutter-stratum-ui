@@ -195,6 +195,49 @@ void main() {
     });
   });
 
+  for (final isVideo in [true, false]) {
+    testWidgets('pointer and drag: a finger that swipes the page while another '
+        'holds the scrubber of a ${isVideo ? 'video' : 'sound'} never pages', (
+      tester,
+    ) async {
+      final poster = await readyPicture(tester);
+      final items = [
+        if (isVideo) _video(poster) else _sound,
+        MediaViewerItem.image(poster),
+      ];
+      if (isVideo) {
+        await openPlaying(tester, factory, items);
+      } else {
+        await openClips(tester, items, factory: factory);
+        await tester.tap(iconButton('Play'));
+        await settleClips(tester);
+        final sound = factory.sounds.single;
+        sound.value = sound.value.copyWith(
+          duration: const Duration(seconds: 60),
+        );
+        await settleClips(tester);
+      }
+      final holding = await tester.startGesture(
+        tester.getCenter(find.byType(MediaScrubber)),
+      );
+      for (var i = 0; i < 3; i++) {
+        await holding.moveBy(const Offset(12, 0));
+        await tester.pump(_frame);
+      }
+      final swiping = await tester.startGesture(_onClip);
+      for (var i = 0; i < 6; i++) {
+        await swiping.moveBy(const Offset(-50, 0));
+        await tester.pump(_frame);
+      }
+      await swiping.up();
+      await holding.up();
+      await settleClips(tester);
+
+      expect(viewerOf(tester).index, 0);
+      expect(factory.all.single.isDisposed, isFalse);
+    });
+  }
+
   group('a sideways', () {
     Future<void> wheel(WidgetTester tester, Offset over) async {
       tester.binding.handlePointerEvent(
