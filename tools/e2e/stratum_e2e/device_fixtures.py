@@ -53,6 +53,7 @@ from stratum_e2e.round.runner import Runner
 from stratum_e2e.round.state import ROUND_KEY, RoundTarget
 from stratum_e2e.selection import probe_selected, skip_reason
 from stratum_e2e.web.browsers import launch_browser, launch_error, toolchain_playwright
+from stratum_e2e.web.keys import wait_for_the_app_to_cancel_slider_keys
 from stratum_e2e.web.server import StaticServer
 
 _CONSOLE_LOCKED = re.compile(r'"CGSSessionScreenIsLocked"\s*=\s*Yes')
@@ -245,12 +246,14 @@ def driver(request: pytest.FixtureRequest, platform: str, app_id: str) -> Iterat
     if platform == "web":
         launch: Callable[[], Browser] = request.getfixturevalue("browser")
         browser = launch()
+        name: str = request.getfixturevalue("browser_name")
         server = request.getfixturevalue("static_server")
         _ready_device(request)
         try:
             page = browser.new_page(base_url=server.url)
+            if name == "firefox":
+                wait_for_the_app_to_cancel_slider_keys(page)
         except PlaywrightError as error:
-            name: str = request.getfixturevalue("browser_name")
             raise RoundEnvError(f"{name} page failed: {_first_line(str(error))}") from error
         try:
             yield page
