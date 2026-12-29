@@ -159,7 +159,9 @@ class StratumFloatedAudioPlayer extends StratumStatelessWidget {
   /// This player's own look, over the theme's.
   final StratumFloatedAudioPlayerCustomStyle? customStyle;
 
-  /// The lengths this player draws in place of its layout's.
+  /// The lengths this player draws in place of its layout's. One value stands
+  /// for both layouts, so pass [platform] with it: without it, lengths tuned
+  /// for a desktop draw on a phone too.
   final StratumFloatedAudioPlayerMetrics? metrics;
 
   // MARK: - Build
