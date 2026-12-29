@@ -614,7 +614,7 @@ class _StratumBarChartState extends State<StratumBarChart> {
     if (widget.bars.isEmpty) {
       return chartSummary(
         format,
-        type: widget.noDataLabel ?? labels.chartNoData,
+        type: widget.noDataLabel ?? labels.noDataLabel,
         today: widget.semanticsLabel == null ? today?.readingOf(context) : null,
       );
     }

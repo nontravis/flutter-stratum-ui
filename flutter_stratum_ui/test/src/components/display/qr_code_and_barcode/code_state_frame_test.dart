@@ -377,13 +377,16 @@ void main() {
 
       for (final (name, code, boxOf) in [
         (
-          'a square of 75% of the QR code side',
+          'a 160 px square on the QR code card of 200',
           const StratumQrCode(data: ''),
-          (Rect area) => Rect.fromCenter(
-            center: area.center,
-            width: area.width * 0.75,
-            height: area.height * 0.75,
-          ),
+          (Rect area) =>
+              Rect.fromCenter(center: area.center, width: 160, height: 160),
+        ),
+        (
+          'a 256 px square on a QR code card of 320',
+          const StratumQrCode(data: '', customSize: 320),
+          (Rect area) =>
+              Rect.fromCenter(center: area.center, width: 256, height: 256),
         ),
         (
           '11 px in from each side of the barcode area',

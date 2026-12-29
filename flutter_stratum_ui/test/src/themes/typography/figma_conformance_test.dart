@@ -17,7 +17,16 @@ const _header = {56: 72, 36: 48, 24: 34, 20: 28, 18: 24, 14: 20, 12: 20};
 const _paragraph = {20: 32, 18: 30, 16: 26, 14: 24};
 const _body = {18: 28, 16: 24, 14: 24, 12: 16, 10: 16};
 const _table = {18: 28, 16: 24, 14: 24, 12: 16};
-const _number = {36: 48, 24: 32, 18: 24, 16: 24, 14: 24, 12: 16};
+const _number = {
+  56: 72,
+  48: 64,
+  36: 48,
+  24: 32,
+  18: 24,
+  16: 24,
+  14: 24,
+  12: 16,
+};
 const _code = {18: 24, 16: 24, 14: 24, 12: 16};
 
 StratumTextStyle _at(StratumTextStyle style, int size) => switch (size) {
@@ -118,8 +127,8 @@ void main() {
     textScaler: TextScaler.noScaling,
   );
 
-  test('covers the 45 Figma text styles', () {
-    expect(_figma, hasLength(45));
+  test('covers the 47 Figma text styles', () {
+    expect(_figma, hasLength(47));
   });
 
   for (final style in _figma) {
@@ -154,6 +163,8 @@ void main() {
       'body/12': (StratumTextStyle.body.s12, 16.0),
       'table/18': (StratumTextStyle.table.s18, 28.0),
       'number/36': (StratumTextStyle.number.s36, 48.0),
+      'number/48': (StratumTextStyle.number.s48, 64.0),
+      'number/56': (StratumTextStyle.number.s56, 72.0),
       'code/14': (StratumTextStyle.code.s14, 24.0),
     };
     for (final MapEntry(key: name, value: (recipe, lineHeight))

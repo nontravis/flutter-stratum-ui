@@ -22,7 +22,12 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_lege
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_semantics.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/pie_chart.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/sparkline.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/trend_text.dart';
+import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../kit/example_gallery.dart';
@@ -132,6 +137,31 @@ final List<GalleryExample> chartLegendExamples = [
   _legendAlone(_spendingCaption, _fullWidth, _spendingLegend),
 ];
 
+/// The Figma examples of the trend text, in Figma order.
+final List<GalleryExample> trendTextExamples = [
+  (
+    caption: 'Revenue this month',
+    build: (context) => _figure(
+      context,
+      label: _revenue,
+      amount: 128400,
+      change: 12,
+      color: StratumTrendColor.positive,
+    ),
+  ),
+  (
+    caption: 'Costs went up',
+    build: (context) => _figure(
+      context,
+      label: _costs,
+      amount: 48250,
+      change: 8,
+      color: StratumTrendColor.negative,
+    ),
+  ),
+  (caption: 'Sales by product', build: _productTable),
+];
+
 // MARK: - Texts
 
 const _revenueCaption = 'Revenue over a month';
@@ -145,6 +175,8 @@ const _income = SampleText(th: 'รายรับ', en: 'Income');
 const _expense = SampleText(th: 'รายจ่าย', en: 'Expense');
 const _visits = SampleText(th: 'การเข้าชม', en: 'Visits');
 const _balance = SampleText(th: 'ยอดคงเหลือ', en: 'Balance');
+const _costs = SampleText(th: 'ค่าใช้จ่าย', en: 'Costs');
+const _baht = SampleText(th: 'บาท', en: 'baht');
 const _year2026 = SampleText(th: '2569', en: '2026');
 const _topUpWords = SampleText(
   th: r'+$1,000 เติมเงินอัตโนมัติ',
@@ -154,6 +186,9 @@ const _topUpLimit = SampleText(
   th: r'เติมเงินอัตโนมัติเมื่อเหลือ $250',
   en: r'Auto top-up at $250',
 );
+
+/// The note of a trend that compares two months.
+const vsLastMonth = SampleText(th: 'เทียบกับเดือนก่อน', en: 'vs last month');
 
 const _sources = [
   (SampleText(th: 'ทางตรง', en: 'Direct'), 40, ColorEnum.green),
@@ -195,6 +230,43 @@ const _months = [
 ];
 
 // MARK: - Data
+
+/// Sample values that end higher than they start.
+const risingValues = <num>[44, 35, 32, 44, 39, 50, 41, 50, 47, 56, 56];
+
+/// Sample values that end lower than they start.
+const fallingValues = <num>[46, 53, 56, 45, 51, 40, 49, 52, 32];
+
+/// Sample values that end where they start.
+const steadyValues = <num>[45, 47, 43, 46, 42, 46, 44, 47, 44, 45];
+
+/// The sales of each product; a product with none yet has no line.
+const _products = [
+  _Product(
+    name: SampleText(th: 'ลาเต้', en: 'Latte'),
+    amount: 42600,
+    values: risingValues,
+    color: StratumTrendColor.positive,
+    move: SampleText(th: 'ยอดขายเพิ่มขึ้น', en: 'Sales rising'),
+  ),
+  _Product(
+    name: SampleText(th: 'ครัวซองต์', en: 'Croissant'),
+    amount: 18240,
+    values: steadyValues,
+    color: StratumTrendColor.neutral,
+    move: SampleText(th: 'ยอดขายทรงตัว', en: 'Sales steady'),
+  ),
+  _Product(
+    name: SampleText(th: 'ชาเย็น', en: 'Iced tea'),
+    amount: 9875,
+    values: fallingValues,
+    color: StratumTrendColor.negative,
+    move: SampleText(th: 'ยอดขายลดลง', en: 'Sales falling'),
+  ),
+  _Product(
+    name: SampleText(th: 'คุกกี้ข้าวโอ๊ต', en: 'Oat cookie'),
+  ),
+];
 
 /// The revenue of March 2025, by day of the month.
 const _revenueByDay = <int, num>{
@@ -313,6 +385,111 @@ const _barGap = 16.0;
 
 /// The gap between a change and its label, in px.
 const _changeGap = 24.0;
+
+/// The width of the product table in Figma, in px.
+const _tableWidth = 320.0;
+
+/// The width of the column of lines, in px.
+const _trendWidth = 64.0;
+
+/// The width of the column of amounts, in px.
+const _amountWidth = 88.0;
+
+/// One row of the product table.
+class _Product {
+  const _Product({
+    required this.name,
+    this.amount,
+    this.values = const [],
+    this.color = StratumTrendColor.neutral,
+    this.move,
+  });
+
+  final SampleText name;
+  final num? amount;
+  final List<num> values;
+  final StratumTrendColor color;
+
+  /// What a screen reader reads for the line.
+  final SampleText? move;
+}
+
+/// [amount] under its [label], with how far it moved under it.
+Widget _figure(
+  BuildContext context, {
+  required SampleText label,
+  required num amount,
+  required num change,
+  required StratumTrendColor color,
+}) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: context.theme.space.xs4,
+  children: [
+    Text(
+      label.of(context),
+      style: StratumTextStyle.body.s14.colorSecondary.build(context),
+    ),
+    StratumNumberText(
+      amount,
+      fontSize: FontSize.s36,
+      prefix: '฿',
+      unitLabel: _baht.of(context),
+    ),
+    StratumTrendText(
+      number: StratumNumberText(change, decimals: 0, suffix: '%'),
+      values: risingValues,
+      note: vsLastMonth.of(context),
+      trendColor: color,
+    ),
+  ],
+);
+
+Widget _productTable(BuildContext context) => SizedBox(
+  width: _tableWidth,
+  child: ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
+    gap: context.theme.space.sm,
+    children: [
+      for (final product in _products)
+        RowLayout(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          gap: context.theme.space.sm,
+          children: [
+            Expanded(
+              child: Text(
+                product.name.of(context),
+                style: StratumTextStyle.body.s14.build(context),
+              ),
+            ),
+            SizedBox(
+              width: _trendWidth,
+              child: product.values.isEmpty
+                  ? null
+                  : StratumSparkline(
+                      values: product.values,
+                      semanticsLabel: product.move?.of(context),
+                      trendColor: product.color,
+                      customWidth: _trendWidth,
+                    ),
+            ),
+            SizedBox(
+              width: _amountWidth,
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: StratumNumberText(
+                  product.amount,
+                  fontSize: FontSize.s14,
+                  prefix: '฿',
+                  unitLabel: _baht.of(context),
+                ),
+              ),
+            ),
+          ],
+        ),
+    ],
+  ),
+);
 
 /// [chart] with [legend] centered under it.
 Widget _charted(

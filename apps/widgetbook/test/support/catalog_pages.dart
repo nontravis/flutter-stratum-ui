@@ -97,6 +97,8 @@ final _loopingScenarios = <String, _Looping>{
       '${CatalogFolder.chartAndGraphs}/Line chart':
           'its loading state shimmers',
       '${CatalogFolder.chartAndGraphs}/Pie chart': 'its loading state shimmers',
+      '${CatalogFolder.chartAndGraphs}/Trend text':
+          'its loading state shimmers',
       '${CatalogFolder.chat}/Chat view': 'a pending message loops',
       '${CatalogFolder.comment}/Comment form': 'its posting state spins',
       '${CatalogFolder.dropdown}/Dropdown': 'its loading state spins',
@@ -105,6 +107,8 @@ final _loopingScenarios = <String, _Looping>{
       '${CatalogFolder.mediaViewer}/Media viewer': 'its PDF page waits, spinning, on an engine the test clock never runs',
       '${CatalogFolder.qrCodeAndBarcode}/QR code': 'its loading state shimmers',
       '${CatalogFolder.qrCodeAndBarcode}/Barcode': 'its loading state shimmers',
+      '${CatalogFolder.textAndNumber}/Number text':
+          'its loading state shimmers',
     },
   ),
 };

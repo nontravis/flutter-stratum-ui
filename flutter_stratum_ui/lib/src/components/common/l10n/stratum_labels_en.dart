@@ -316,7 +316,7 @@ class StratumLabelsEn extends StratumLabels {
   String get chartToday => 'Today';
 
   @override
-  String get chartNoData => 'No data';
+  String get noDataLabel => 'No data';
 
   @override
   String get chartTypeLine => 'Line chart';
@@ -326,6 +326,9 @@ class StratumLabelsEn extends StratumLabels {
 
   @override
   String get chartTypePie => 'Pie chart';
+
+  @override
+  String get chartTypeShareBar => 'Share bar';
 
   @override
   String chartSummaryPeriod(String from, String to) {
@@ -443,6 +446,30 @@ class StratumLabelsEn extends StratumLabels {
 
   @override
   String get numberValueLabel => 'Number';
+
+  @override
+  String get numberMinusLabel => 'Minus';
+
+  @override
+  String get numberPlusLabel => 'Plus';
+
+  @override
+  String get numberUpLabel => 'Up';
+
+  @override
+  String get numberDownLabel => 'Down';
+
+  @override
+  String get numberAboutLabel => 'About';
+
+  @override
+  String get numberRangeLabel => 'to';
+
+  @override
+  String get numberPercentLabel => 'percent';
+
+  @override
+  String get amountHiddenLabel => 'Amount hidden';
 
   @override
   String get partlyOnLabel => 'Partly on';
@@ -688,6 +715,17 @@ class StratumLabelsEn extends StratumLabels {
   String get copyLabel => 'Copy';
 
   @override
+  String copyItemLabel(String name) {
+    return 'Copy $name';
+  }
+
+  @override
+  String get copiedLabel => 'Copied';
+
+  @override
+  String get copyFailedLabel => 'Copy failed';
+
+  @override
   String get cutLabel => 'Cut';
 
   @override
@@ -861,9 +899,6 @@ class StratumLabelsEn extends StratumLabels {
 
   @override
   String get mediaViewerSaved => 'Saved';
-
-  @override
-  String get mediaViewerCopied => 'Copied';
 
   @override
   String get mediaViewerNoApp => 'No app opens this file';

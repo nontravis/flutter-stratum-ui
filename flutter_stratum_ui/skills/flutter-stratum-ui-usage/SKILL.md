@@ -144,6 +144,7 @@ Open only the reference your task needs.
 
 | Class                                 | Figma name                  | Status                                    |
 |---------------------------------------|-----------------------------|-------------------------------------------|
+| `StratumAddressText`, `StratumAddressTextLayout` | AddressText                 | built                                     |
 | `StratumCircleAvatar`                 | Avatar                      | built                                     |
 | `StratumSquaredAvatar`                | Avatar                      | built                                     |
 | `StratumAvatarGroup`                  | Avatar group                | built                                     |
@@ -158,6 +159,9 @@ Open only the reference your task needs.
 | `StratumChartLegend`                  | Chart and graph             | built                                     |
 | `StratumChartArrowDiff`               | Chart and graph             | built                                     |
 | `StratumChartBarItem`                 | Chart and graph             | built                                     |
+| `StratumSparkline`                    | Chart and graph             | planned                                   |
+| `StratumTrendText`                    | Chart and graph             | planned                                   |
+| `StratumShareBar`                     | Chart and graph             | planned                                   |
 | `StratumCodeSnippet`                  | Code snippet                | planned                                   |
 | `StratumQrCode`                       | QR code                     | built                                     |
 | `StratumBarcode`, `StratumBarcodeType` | Barcode                     | built                                     |
@@ -175,6 +179,7 @@ Open only the reference your task needs.
 | `StratumLargeShortcutGroup`           | Large shortcut group        | built                                     |
 | `StratumSteps`, `StratumStep`         | Step                        | built                                     |
 | `StratumTable`                        | Table                       | planned                                   |
+| `StratumNumberText`                   | NumberText                  | built                                     |
 | `StratumVideo`                        | Video                       | built                                     |
 
 ### Feedback: [references/feedback.md](references/feedback.md)

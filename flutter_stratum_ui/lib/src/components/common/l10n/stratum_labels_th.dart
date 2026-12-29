@@ -316,7 +316,7 @@ class StratumLabelsTh extends StratumLabels {
   String get chartToday => 'วันนี้';
 
   @override
-  String get chartNoData => 'ไม่มีข้อมูล';
+  String get noDataLabel => 'ไม่มีข้อมูล';
 
   @override
   String get chartTypeLine => 'แผนภูมิเส้น';
@@ -326,6 +326,9 @@ class StratumLabelsTh extends StratumLabels {
 
   @override
   String get chartTypePie => 'แผนภูมิวงกลม';
+
+  @override
+  String get chartTypeShareBar => 'แถบสัดส่วน';
 
   @override
   String chartSummaryPeriod(String from, String to) {
@@ -430,6 +433,30 @@ class StratumLabelsTh extends StratumLabels {
 
   @override
   String get numberValueLabel => 'ตัวเลข';
+
+  @override
+  String get numberMinusLabel => 'ลบ';
+
+  @override
+  String get numberPlusLabel => 'บวก';
+
+  @override
+  String get numberUpLabel => 'เพิ่มขึ้น';
+
+  @override
+  String get numberDownLabel => 'ลดลง';
+
+  @override
+  String get numberAboutLabel => 'ประมาณ';
+
+  @override
+  String get numberRangeLabel => 'ถึง';
+
+  @override
+  String get numberPercentLabel => 'เปอร์เซ็นต์';
+
+  @override
+  String get amountHiddenLabel => 'ซ่อนจำนวนเงินไว้';
 
   @override
   String get partlyOnLabel => 'เปิดบางส่วน';
@@ -668,6 +695,17 @@ class StratumLabelsTh extends StratumLabels {
   String get copyLabel => 'คัดลอก';
 
   @override
+  String copyItemLabel(String name) {
+    return 'คัดลอก $name';
+  }
+
+  @override
+  String get copiedLabel => 'คัดลอกแล้ว';
+
+  @override
+  String get copyFailedLabel => 'คัดลอกไม่สำเร็จ';
+
+  @override
   String get cutLabel => 'ตัด';
 
   @override
@@ -839,9 +877,6 @@ class StratumLabelsTh extends StratumLabels {
 
   @override
   String get mediaViewerSaved => 'บันทึกแล้ว';
-
-  @override
-  String get mediaViewerCopied => 'คัดลอกแล้ว';
 
   @override
   String get mediaViewerNoApp => 'ไม่มีแอปที่เปิดไฟล์นี้ได้';

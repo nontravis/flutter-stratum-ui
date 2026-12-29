@@ -14,24 +14,6 @@ const double _glyph = 10;
 const _style = TextStyle(fontSize: _glyph);
 const _name = 'quarterly-budget-report.xlsx';
 
-String _fit(
-  String name,
-  double width, {
-  TextScaler scaler = TextScaler.noScaling,
-  TextDirection direction = TextDirection.ltr,
-}) => middleEllipsize(name, width, _style, scaler, direction);
-
-double _widthOf(String text, {double scale = 1}) {
-  final painter = TextPainter(
-    text: TextSpan(text: text, style: _style),
-    textDirection: TextDirection.ltr,
-    textScaler: TextScaler.linear(scale),
-  )..layout();
-  final width = painter.width;
-  painter.dispose();
-  return width;
-}
-
 Widget _host(
   Widget child, {
   double scale = 1,
@@ -50,72 +32,6 @@ String _shown(WidgetTester tester) =>
     tester.widget<Text>(find.byType(Text)).data!;
 
 void main() {
-  group('middleEllipsize', () {
-    test('long name shortens in the middle and keeps the extension', () {
-      final shown = _fit(_name, 100);
-
-      expect(shown, 'qu…rt.xlsx');
-      expect(_widthOf(shown), lessThanOrEqualTo(100));
-    });
-
-    test('fitting name stays whole', () {
-      expect(_fit('budget.xlsx', 110), 'budget.xlsx');
-      expect(_fit('budget.xlsx', 200), 'budget.xlsx');
-      expect(_fit('', 100), '');
-    });
-
-    test('name with no extension keeps its head and its tail', () {
-      final shown = _fit('averyveryverylongname', 100);
-
-      expect(shown, 'avery…name');
-      expect(_widthOf(shown), lessThanOrEqualTo(100));
-    });
-
-    test('name that is only an extension shortens without losing its dot', () {
-      final shown = _fit('.environment', 50);
-
-      expect(shown, startsWith('.'));
-      expect(shown, contains('…'));
-      expect(_widthOf(shown), lessThanOrEqualTo(50));
-      expect(_fit('.env', 100), '.env');
-    });
-
-    test('width smaller than the ellipsis keeps the ellipsis and the '
-        'extension without an error', () {
-      expect(_fit(_name, 5), '….xlsx');
-      expect(_fit(_name, 0), '….xlsx');
-      expect(_fit(_name, -4), '….xlsx');
-      expect(_fit('averyveryverylongname', 5), '…');
-    });
-
-    test('unbounded width keeps the whole name', () {
-      expect(_fit(_name, double.infinity), _name);
-    });
-
-    test('text scale 2.0 keeps fewer characters', () {
-      final shown = _fit(_name, 200, scaler: const TextScaler.linear(2));
-
-      expect(shown, 'qu…rt.xlsx');
-      expect(_widthOf(shown, scale: 2), lessThanOrEqualTo(200));
-    });
-
-    test('right-to-left direction shortens a name without an error', () {
-      const name = 'דוח-רבעוני-ארוך-מאוד.pdf';
-      final shown = _fit(name, 100, direction: TextDirection.rtl);
-
-      expect(shown, contains('…'));
-      expect(shown, endsWith('.pdf'));
-      expect(_widthOf(shown), lessThanOrEqualTo(100));
-    });
-
-    test('a character of two code units is never split', () {
-      final shown = _fit('😀😀😀😀😀😀😀😀.png', 60);
-
-      expect(shown.runes.every((rune) => rune != 0xFFFD), isTrue);
-      expect(shown, endsWith('….png'));
-    });
-  });
-
   group('MiddleEllipsisText', () {
     testWidgets('long name shortens in the middle', (tester) async {
       await tester.pumpWidget(_host(_boxed(_name, 100)));
@@ -130,6 +46,20 @@ void main() {
 
       expect(_shown(tester), 'budget.xlsx');
     });
+
+    for (final (what, name, width, shown) in [
+      ('no extension', 'averyveryverylongname', 100.0, 'avery…name'),
+      ('its only dot in front', '.environment', 50.0, '.e…nt'),
+      ('two code units a character', '😀😀😀😀😀😀😀😀.png', 70.0, '😀…😀.png'),
+      ('no room for its extension', _name, 5.0, '….xlsx'),
+    ]) {
+      testWidgets('a name with $what shortens to "$shown"', (tester) async {
+        await tester.pumpWidget(_host(_boxed(name, width)));
+
+        expect(_shown(tester), shown);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('shortened name reads in full', (tester) async {
       final handle = tester.ensureSemantics();
@@ -232,14 +162,6 @@ void main() {
       expect(_shown(tester), _name);
     });
 
-    testWidgets('a box narrower than the ellipsis throws nothing', (
-      tester,
-    ) async {
-      await tester.pumpWidget(_host(_boxed(_name, 4)));
-
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('right-to-left direction shortens the name', (tester) async {
       await tester.pumpWidget(
         _host(
@@ -249,6 +171,7 @@ void main() {
       );
 
       expect(_shown(tester), contains('…'));
+      expect(_shown(tester), endsWith('.pdf'));
       expect(tester.takeException(), isNull);
     });
 

@@ -614,7 +614,7 @@ void main() {
       final context = tester.element(find.byType(StratumBarChart));
 
       expect(find.byType(ChartLoadingBars), findsNothing);
-      expect(chartReadingLabel(tester), builtInLabelsOf(context).chartNoData);
+      expect(chartReadingLabel(tester), builtInLabelsOf(context).noDataLabel);
       expect(tester.takeException(), isNull);
       handle.dispose();
     });
@@ -683,7 +683,7 @@ void main() {
         tester.widget<BarChart>(find.byType(BarChart)).data.barGroups,
         isEmpty,
       );
-      expect(chartReadingLabel(tester), builtInLabelsOf(context).chartNoData);
+      expect(chartReadingLabel(tester), builtInLabelsOf(context).noDataLabel);
       handle.dispose();
     });
 

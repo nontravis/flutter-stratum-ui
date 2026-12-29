@@ -69,6 +69,8 @@ the app's own parent too. [showHover] turns all of this off, and
 [controller] sets the date from the app. With [onSelectionChanged] a click
 or a tap selects the date, and the parent hears no tap: it keeps a solid
 line and a ring around each of its dots until the same again clears it.
+A whole line that a [StratumChartLegend] on the same [controller] reads or
+selects fades the other lines to 40%.
 
 ## Keyboard
 

@@ -1035,6 +1035,66 @@ one text node, and a slot child keeps its own semantics.
 
 **Catalog path:** Display / Divider
 
+## AddressText
+
+**When to use and not:** Show a long code that people check by its ends or compare, such as a wallet address, a bank
+account number, a parcel number, or a transaction code. Not for an amount, nor for source code or a command. Do not
+shorten a code on the screen that confirms a transfer, since two addresses can share both ends.
+
+**Short example:** `const StratumAddressText('0x6885f05b7DD75c45812Bb8828c0F3E5592a74123', prefix: '0x', name: 'Wallet
+address')` shows `0x6885…4123`; `const StratumAddressText('123-4-56789-0', startLength: 0, endLength: 6, layout:
+StratumAddressTextLayout.full)` shows the whole number. A press copies the whole code, never the short form.
+
+**Key props:**
+
+- **`code`** — the whole code, the first argument. An empty one stops a debug build and draws nothing in release.
+- **`layout`** — a `StratumAddressTextLayout`: `short` (default) shows the prefix, the start, `…`, and the end; `full`
+  shows the whole code on one line and, with too little room, puts `…` just before the end. A code with nothing left to
+  cut shows whole. With less room than the short form, the start is cut next, then the prefix; the end is never cut.
+- **`fontSize`** — `FontSize.s10`, `s12`, `s14`, or `s16` (default). Any other size stops a debug build; release takes
+  the nearest.
+- **`prefix`** — the part drawn light in front, such as `0x`; not drawn apart when the code does not start with it.
+- **`startLength`**, **`endLength`** — how many characters are strong at each end, 4 by default. A start of 0 draws no
+  strong start; the end is at least 1.
+- **`showCopyButton`** — false by default; true puts a tiny copy button after the code. While a mouse is connected the
+  button keeps its place and shows on hover, on keyboard focus, and after a copy, so nothing moves. With no mouse, as on
+  a phone, it takes no place, since a tap on the code copies; it always shows there when `copiesOnPress` is false.
+- **`copiesOnPress`** — true by default: a press on the code copies it. In a row that opens something, pass false: with
+  the button, the button alone copies and the row takes every other press; with no button, the code is plain text that
+  takes no press and no focus.
+- **`name`** — what the code is, read before it and named by the copy action, such as "Copy Wallet address".
+- **`onCopied`**, **`onCopyFailed`** — run once the clipboard took or refused the code; the second gets the error. A web
+  page without HTTPS has no clipboard, so every copy fails there. Neither runs when the code changed or left the
+  screen before the clipboard answered. Show no message of your own, as the widget already does.
+- **`copyLabel`**, **`copiedLabel`**, **`copyFailedLabel`** — replace the built-in "Copy" (with the name), "Copied", and
+  "Copy failed", in English or Thai.
+- **`customStyle`** — a `WidgetStyle` laid over the box around the code and its button.
+- An empty `prefix`, `name`, or label text stops a debug build; pass null to leave it out.
+
+**Variants:** `layout` short and full; `fontSize` the four sizes.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**After a copy:** "Copied" shows for 1.5 s in a tooltip at the code, with a check on the button, or "Copy failed" with no
+check. It outlasts the pointer and the focus; Escape, another tooltip, or the code leaving the screen closes it. Another
+press starts the time again.
+
+**Accessibility:** The screen reader reads the name, then the whole code character by character, however little shows, as
+a button whose action is the copy; it hears "Copied" or "Copy failed", and focus does not move. The code and its button
+are one Tab stop, and Enter or Space copies. With `copiesOnPress` false the code reads as plain text and the button is a
+control of its own. The press target takes the platform's least size in the layout, 44 px on iOS, 48 on Android, and 24
+on desktop and web, so leave no gap for it yourself. A cut code shows whole in a tooltip on a pointer rest, a long press,
+or keyboard focus, its own or that of a row around a plain code; the tooltip needs an `Overlay` above. A cut code joins
+no text selection, so a selection never copies the short form; a whole one does, unless it holds right-to-left letters
+or digits. In right-to-left text the code still runs left to right, stands at the start edge, and has its button on the
+end side. The platform's bold text setting draws every part bold.
+
+**Related:** `StratumFile` shortens a file name and keeps its extension.
+
+**Catalog path:** Display / Text and Number / Address text
+
 ## File
 
 **When to use and not:** Show an attachment or a download as a mark beside its name, such as a row in an upload list;
@@ -1156,8 +1216,10 @@ the description states the problem.
 ## Chart and graph
 
 **When to use and not:** Plot values over a period as lines (`StratumLineChart`), as bars (`StratumBarChart`), or as the
-parts of one whole (`StratumPieChart`); `StratumChartBarItem` is a single share from 0 to 100 percent,
-`StratumChartLegend` names a series, and `StratumChartArrowDiff` shows a change. Not a table of exact figures.
+parts of one whole (`StratumPieChart`, or `StratumShareBar` where a pie has no room); `StratumChartBarItem` is a single share from 0 to 100 percent,
+`StratumChartLegend` names a series, `StratumChartArrowDiff` shows a change, `StratumSparkline` shows which way a
+number has moved, beside the number or in a table row, and `StratumTrendText` says how far it moved and since when, under
+a main number. Not a table of exact figures.
 
 **Short example:**
 `StratumLineChart(series: [StratumLineSeries(points: [StratumLinePoint(date: DateTime(2026, 3, 1), value: 4),
@@ -1203,7 +1265,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   `red`). **`seriesLabel`** and **`downSeriesLabel`** name the two amounts in the card and to a screen reader, as "May 2026, Income
   7,000, Expense 4,000"; with null it reads the amounts alone, the up one first, and an empty text asserts.
 - **`StratumPieChart.slices`** — `StratumPieSlice`s (`label`, `value`, `color`) drawn as a donut, clockwise from three
-  o'clock; a slice of zero, negative, or non-finite value draws nothing. **`customSize`** sets the side of the round
+  o'clock; a slice of zero, negative, or non-finite value draws nothing. `parts` (`StratumChartPart`s) is not drawn
+  yet, so do not build on it. **`customSize`** sets the side of the round
   ring.
 - **Line and bar grid** — **`layout`** a `StratumChartLayout` (`full`, or `compact` with fewer rows and no numbers);
   **`showNumbers`**, **`showGridRows`**, **`showBaseRow`**, **`showTopDates`** and **`showBottomDates`** (the first and
@@ -1316,7 +1379,39 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   tall, since it has no axis; a line chart's `showDiff` marker draws its own length.
 - **`StratumChartBarItem`** — `percent` (0 to 100), `color`, `showBackground` (the gray track), `selected`, `loading`,
   and `customWidth` (12 to 40 px; unset, 12 px or the width the parent gives).
-- **`customStyle`** — a `WidgetStyle` laid over each widget's theme look.
+- **`StratumSparkline`** — `values` (the real values, first to last: the lowest sits at the bottom, equal values or one
+  value draw a flat line in the middle, a value that is not finite is left out, and no value draws nothing in the same
+  box), `trendColor` (`StratumTrendColor.positive`, `negative`, or `neutral`, the default: whether the move is good, not
+  which way it goes), `size` (`WidgetSize.medium`, 32 by 12 px, or `small`, 24 by 9 px), `customWidth` (the length; the
+  stroke stays 1.5 px), and `semanticsLabel` (without it a screen reader skips the line). Right-to-left text runs it
+  from the right. It has no axis, label, card, or motion.
+- **`StratumTrendText`** — a mark, a signed number, and a note on one line: `StratumTrendText(number:
+  StratumNumberText(8, suffix: '%', decimals: 0), values: costs, trendColor: StratumTrendColor.negative, note: 'vs last
+  month')`. `number` is a `StratumNumberText`, a value or a `.formatted` one with its `sign`; the trend reads its
+  value, unit, words, `isCompact`, `isApproximate`, `isHidden`, and `loading`, and sets the size, color, mono font, sign,
+  and arrow itself. The number's `fontSize`, `textColor`, `isMono`, `signDisplay`, `showTrend`, `isRolling`, `themeMode`,
+  and `customStyle` are not read, so it never rolls. A range asserts. `mark` is a `StratumTrendMark`: `line` (the default) through `values`, and nothing
+  when there are none; `arrow`, which follows the number's sign; or `none`. `trendColor` colors the mark and the number
+  together by whether the move is good; a number that shows as zero is neutral, with no sign and no arrow, and a
+  `.formatted` number with no `sign` asserts in the positive and negative colors. `fontSize` is `FontSize.s14` (the
+  default), `s12`, or `s10`; any other asserts. `style` is a `StratumTrendTextStyle`: `ghost` (the default) is text for
+  lists and tables, `subtle` a tinted badge for a card, and `filled` a solid badge for the one change that must stand
+  out; an arrow sits in the badge and a line stays outside. The `note` goes to the next line when there is no room, and an
+  empty one asserts. For a missing earlier period give a null value, never 0: it shows `--` and the note. `loading`
+  shows one skeleton bar. A compact number opens no tooltip here.
+- **`StratumShareBar.shares`** — 2 to 6 `StratumShare`s (`label`, `value`, `color`), drawn as one low bar from the
+  start side in the order given: `StratumShareBar(shares: [StratumShare(label: 'Food', value: 4800, color:
+  ColorEnum.blue), StratumShare(label: 'Rent', value: 12000, color: ColorEnum.violet)])`. Give amounts; the bar works
+  out the shares. More than six assert, so group the smallest into one named "Other". A part stays at least 8 px
+  wide while there is room, and a value that is zero, negative, or not finite draws nothing. `size` is the height:
+  `WidgetSize.small` 8 px, `medium` 16 px (the default), or `large` 32 px. The bar fills its parent's width, which
+  must be bounded, unless `customWidth` sets the length; `customHeight` sets the height. `formatValue` words the
+  values a screen reader hears, and `loading`, `loadingLabel`, `noDataLabel`, `chartTypeLabel`, and `semanticsLabel`
+  work as on the charts. It draws no legend, so put a `StratumChartLegend` for each share beside it. `periodLabel`
+  shows nowhere yet, and `StratumShare.parts` asserts, so do not build on them. For progress use
+  `StratumProgressBar`, or `StratumSegmentedBar` for stages.
+- **`customStyle`** — a `WidgetStyle` laid over each widget's theme look; on a sparkline `foregroundColor` colors the
+  line.
 
 **Variants:** `color` any `ColorEnum` hue; line, area, steps, dots, pinned labels in three colors, and several lines;
 bars with a negative value or a `downValue`; a threshold in five colors; full and compact layout; loading and no data.
@@ -1330,7 +1425,10 @@ and day when it marks today, the latest value, the change, and the threshold, ov
 neighboring points share a node read as first and last date, low, high, and last value); the words pinned to a point come
 after its value, and a shared node reads all of its points' words; points on one day read their time of day, and each
 series of two or more reads its own summary node. With no data it reads the no-data word, then today when marked. A pie reads its type word over one node per drawn slice, such as "Direct, 28%", and a slice under 1%
-reads "<1%"; with more than 32 drawn slices, neighboring slices share a node that reads each one in order.
+reads "<1%"; with more than 32 drawn slices, neighboring slices share a node that reads each one in order. A share
+bar reads "Share bar" over one node per part with its name, value, and share, such as "Food, 4,800, 20%". A trend text
+reads one phrase, such as "Up 10 percent, vs last month", with its mark silent; its `semanticsLabel` replaces the phrase,
+but not for a hidden or loading number.
 Color never carries the meaning alone: pair each series with a `StratumChartLegend` or a label beside the chart. A line
 or bar chart with something to read is one Tab stop with the focus ring. Left and Right read the item on that side of the
 screen (with none read, Right takes the first item and Left the last; right-to-left text turns both around), Home and End
@@ -1347,9 +1445,9 @@ share does neither. A `StratumChartLegend` tied to a chart that takes a pick is 
 "selected"; Enter and Space pick its item or clear it. At a large text size the names in the card wrap and it grows.
 
 **Related:** `StratumBarChart` for values side by side, `StratumLineChart` for change over time, `StratumPieChart` for
-parts of one whole, `StratumChartBarItem` for one share.
+parts of one whole, `StratumShareBar` for the same in a low bar, `StratumChartBarItem` for one share.
 
-**Catalog path:** Display / Chart & Graphs / Line chart, Bar chart, Pie chart, Chart legend, Chart arrow diff, Chart bar item
+**Catalog path:** Display / Chart & Graphs / Line chart, Bar chart, Pie chart, Chart legend, Chart arrow diff, Chart bar item, Sparkline, Trend text
 
 ## Avatar group
 
@@ -1710,6 +1808,69 @@ reader and reads "Remove <name>"; with no name it reads "Remove photo", "Remove 
 **Related:** `showMediaViewer` shows the same item full screen; `StratumImage` and `StratumVideo` draw page content.
 
 **Catalog path:** Display / Media viewer / Media preview
+
+## NumberText
+
+**When to use and not:** Show an amount, a percent, or a quantity the reader compares or acts on, such as a balance or a
+daily change. Not a count of unread items (use `StratumCounter`), and not a wallet address, an account number, or a
+code.
+
+**Short example:** `StratumNumberText(12500, prefix: '฿', unitLabel: 'baht')`;
+`StratumNumberText(1.25, suffix: '%', textColor: StratumNumberTextColor.positive, showTrend: true)`;
+`StratumNumberText.range(10000, 20000, prefix: '฿', decimals: 0)`.
+
+**Key props:**
+
+- **`value`** — written in the locale's digits and marks. Null, NaN, and infinity show `--`, as does a range with a
+  missing end.
+- **`StratumNumberText.formatted`** — takes `number`, `decimal` (mark included, such as `.00`), and `sign` as the app
+  wrote them, for an exact amount a double cannot hold. `StratumNumberSign` is `plus` or `minus`.
+- **`StratumNumberText.range`** — takes two values and shows both with `prefix` and `suffix`. It has no trend.
+- **`decimals`** — 2 by default; keep one count for a whole column. **`isCompact`** shows the locale's short form with
+  at most one decimal, such as `1.2K`, drawn as large as the digits and in their color, and a screen reader still hears
+  the full number.
+  When the short form has a unit, `1K` for 1000 included, or drops a digit other than 0, a mouse rest, a long press, or
+  the keyboard focus of the control around the number shows the full form in a tooltip, such as `฿1,234.00`. The number
+  takes no Tab stop of its own.
+- **`signDisplay`** — a `StratumNumberSignDisplay`: `negativeOnly` (default) shows a minus below zero, `always` adds a
+  plus above zero, and `never` shows neither. A number that rounds to zero shows no sign.
+- **`fontSize`** — a `FontSize`, `s16` by default. The sign, `prefix`, decimals, and `suffix` take a smaller size on the
+  same baseline.
+- **`textColor`** — a `StratumNumberTextColor`: `primary` (default, with the small parts in the secondary color),
+  `secondary`, `tertiary`, `positive`, or `negative`. The last two need a sign or an arrow beside them; a debug build
+  asserts without one. A zero always takes the primary look.
+- **`showTrend`** — an arrow before the number, up above zero and down below, whatever the color. A zero has none, nor
+  has a `formatted` number with no `sign`.
+- **`showSuffixSpace`** — a gap before a unit in letters, such as `BTC`; leave it off for `%`. **`isApproximate`** puts
+  `~` first. **`isMono`** draws every part in the number type's mono font; digits line up with or without it.
+- **`isHidden`** — four dots in place of the digits, as many for every value. `prefix` and `suffix` stay; the sign,
+  decimals, compact unit, `~`, and arrow go, and the color is primary.
+- **`isRolling`** — off by default; when `value` changes, each changed digit rolls to its new one, up as the number
+  grows and down as it falls, over the theme's normal duration. Only the default constructor takes it. The first value
+  never rolls, nor does a number that becomes hidden, shown, loading, or missing. With reduced motion the new value
+  shows at once.
+- **`loading`** — a skeleton as high as the number's line and as wide as `฿10,000.00` at that size. It wins over
+  `isHidden`, which wins over a missing value.
+- **`customStyle`** — a `WidgetStyle` for the box around the number.
+- An empty text in any prop stops a debug build; pass null to leave it out.
+
+**Variants:** a value, a written number, or a range; ten sizes; five colors.
+
+**Slots:** —
+
+**Responsive props:** None; it hugs its content on one line and never wraps. A number wider than its place shrinks
+whole, and its baseline stays on the line of the text beside it.
+
+**Accessibility:** One node with no role, read as about, direction, number, then unit, such as "Up 1.25 percent".
+`unitLabel` names the unit ("baht"); without it `%` reads "percent" and any other `suffix`, else `prefix`, reads as
+written. The words are built in, in English and Thai; `minusLabel`, `plusLabel`, `upLabel`, `downLabel`, `aboutLabel`,
+`percentLabel`, `rangeLabel`, and `noDataLabel` replace one each, and `semanticsLabel` the whole phrase. A hidden
+number reads "Amount hidden" and a loading one "Loading", and neither reads `semanticsLabel`; `hiddenLabel` and
+`loadingLabel` replace those words. It takes no focus. In right-to-left text the parts keep their order and the number sits at the start edge.
+
+**Related:** `StratumChartArrowDiff` marks a change inside a chart; `StratumCounter` counts items on an icon.
+
+**Catalog path:** Display / Text and Number / Number text
 
 ## Planned
 

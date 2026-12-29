@@ -592,7 +592,7 @@ class _StratumLineChartState extends State<StratumLineChart> {
     if (!dated.any((points) => points.isNotEmpty)) {
       return chartSummary(
         format,
-        type: widget.noDataLabel ?? labels.chartNoData,
+        type: widget.noDataLabel ?? labels.noDataLabel,
         today: widget.semanticsLabel == null ? today?.readingOf(context) : null,
       );
     }

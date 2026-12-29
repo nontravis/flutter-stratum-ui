@@ -218,7 +218,7 @@ void main() {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(themedHost(_chart(const [])));
       final context = tester.element(find.byType(StratumPieChart));
-      expect(chartReadingLabel(tester), builtInLabelsOf(context).chartNoData);
+      expect(chartReadingLabel(tester), builtInLabelsOf(context).noDataLabel);
 
       await tester.pumpWidget(
         themedHost(_chart(const [], noDataLabel: 'Nothing here')),

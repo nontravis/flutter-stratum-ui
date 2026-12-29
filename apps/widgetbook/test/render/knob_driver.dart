@@ -206,10 +206,11 @@ final _heightOnlyPagePaths = {
 };
 
 /// The pages whose component takes a `customWidth` knob and no height: a
-/// field or a floating panel that grows to its content, or a bar whose height
-/// follows its parent.
+/// field or a floating panel that grows to its content, a bar whose height
+/// follows its parent, or a line whose height follows its step.
 final _widthOnlyPagePaths = {
   '${CatalogFolder.chartAndGraphs}/Chart bar item',
+  '${CatalogFolder.chartAndGraphs}/Sparkline',
   '${CatalogFolder.popover}/Popover',
   '${CatalogFolder.popover}/Base popover',
   '${CatalogFolder.tooltip}/Rich tooltip',

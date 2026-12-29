@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+- New `StratumShareBar`: one whole split into parts by share, in one low bar as wide as its parent. It takes 2 to 6
+  `StratumShare`s, each with a `label`, a `value`, and a `color`, and is 8, 16, or 32 px high (`size`). A tiny part
+  keeps 8 px while there is room, and a screen reader hears each part's true share. It takes `periodLabel` and
+  `StratumShare.parts` but does not draw them yet; a debug build stops on a share with parts.
+- New `StratumTrendText`: how far a number moved, which way, and since when, on one line, such as a small line, "+10%",
+  and "vs last month". `number` takes a `StratumNumberText`, `mark` (`StratumTrendMark`) draws a line through `values`,
+  an arrow, or nothing, `trendColor` says whether the move is good, and `style` (`StratumTrendTextStyle`) puts the
+  number in a badge. A screen reader hears one phrase, such as "Up 10 percent, vs last month".
+- New `StratumSparkline`: a tiny line through real values, 32 by 12 px or 24 by 9 px (`size`), with `customWidth` for
+  its length and `trendColor` to say whether the move is good. A screen reader skips it unless it has a
+  `semanticsLabel`.
+- New `StratumNumberText`, an amount, percent, or quantity on one line with large digits and a small sign, decimals, and
+  unit. It writes a value for the locale; `StratumNumberText.formatted` shows a number the app wrote, and
+  `StratumNumberText.range` shows two ends as one phrase. `StratumNumberTextColor` picks its color. `isHidden` shows
+  four dots and reads "Amount hidden", `loading` shows a skeleton, and a number wider than its place shrinks to fit.
+  A compact number draws its decimals as large as its digits and in their color; with a unit such as `K`, or when it
+  dropped a digit other than 0, it shows its full form in a tooltip.
+  `isRolling` rolls the changed digits of a new value; it is off by default.
+- New `StratumNumberSignDisplay`, when a number given as a value shows its sign, and `StratumNumberSign`, the sign of a
+  number the app wrote as text.
+- New `StratumAddressText`, which shows a long code such as a wallet address on one line with its ends strong:
+  `0x6885…4123` in the `short` layout, or the whole code in the `full` one of `StratumAddressTextLayout`, cut just
+  before its end when it does not fit. A cut code shows whole in a tooltip and joins no text selection.
+  A press copies the whole code and shows "Copied" or "Copy failed" at the code for 1.5 s. `showCopyButton` adds a copy
+  button, which shows on hover and focus while a mouse is connected, and `copiesOnPress: false` leaves the copy to it.
+- `StratumLabels.mediaViewerCopied` is now `copiedLabel`, as the address text reads it too. New `copyItemLabel` and
+  `copyFailedLabel`.
+- `StratumLabels.chartNoData` is now `noDataLabel`, as the number text reads it too. New `numberMinusLabel`,
+  `numberPlusLabel`, `numberUpLabel`, `numberDownLabel`, `numberAboutLabel`, `numberRangeLabel`, `numberPercentLabel`,
+  and `amountHiddenLabel`.
+- The number type of the default theme has sizes 48 and 56, with lines of 64 and 72 px. Before, they took the line
+  space of size 36 and printed a debug warning.
+- Fixed: the error box of `StratumQrCode` is 80% of the card's side, 160 px on a card of 200, up from 75%.
 - Breaking: `StratumLineChart` draws its change marker only with `showDiff: true`; `compareValue` alone now draws
   nothing, so add `showDiff: true` to keep a marker. The arrow is no longer 54 px: it runs from the level of the start
   value (`compareValue`, or the first point of the first series) to the level of the last value, so its length is the
@@ -56,6 +89,8 @@
   the chart takes the tap, so a parent's own `onTap` does not run. With `showHover: false` too the chart is still a Tab
   stop: the keys and a screen reader move the mark alone, with no card. A place the app sets as `selected` on the
   `controller` shows the same look with no callback.
+- New `StratumChartPart`, a part of a category with a `label`, a `value`, and `parts` of its own, and
+  `StratumPieSlice.parts`, what a slice is made of, up to two levels down. No chart draws parts yet.
 - `StratumChartBarItem` takes `customWidth`, from 12 to 40 px; a debug build stops outside that range.
 - `StratumChartLegend` takes `size`: `WidgetSize.medium` draws a 12 px dot and 14 px text. Without it the entry
   looks as before. It also takes `customWidth` and `customHeight`.

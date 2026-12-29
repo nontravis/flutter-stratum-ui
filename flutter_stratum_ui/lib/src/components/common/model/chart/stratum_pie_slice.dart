@@ -1,3 +1,4 @@
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_part.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -10,9 +11,20 @@ part 'generated/stratum_pie_slice.freezed.dart';
 /// the share [value] holds of the sum of every slice, and draws in [color].
 @valueModel
 class StratumPieSlice with _$StratumPieSlice {
-  const new({required this.label, required this.value, required this.color});
+  const new({
+    required this.label,
+    required this.value,
+    required this.color,
+    this.parts = const [],
+  });
 
   final String label;
   final num value;
   final ColorEnum color;
+
+  /// What the slice is made of, up to two levels down. No chart draws them
+  /// yet.
+  ///
+  /// Their values add up to [value], within a millionth of it.
+  final List<StratumChartPart> parts;
 }

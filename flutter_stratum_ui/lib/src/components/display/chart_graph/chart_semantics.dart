@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_cha
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_levels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_percent.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_period.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_read_layer.dart';
@@ -570,24 +571,59 @@ List<ChartReadingNode> chartPieNodes(
     );
     start = end;
   }
+  return _withinBudget(points);
+}
+
+/// [points], or, with more than the budget, one node for each run of
+/// neighbors, read as every one's label in order over the union of their
+/// boxes.
+List<ChartReadingNode> _withinBudget(List<ChartReadingNode> points) {
+  final count = points.length;
   if (count <= chartNodeBudget) return points;
   return [
     for (var run = 0; run < chartNodeBudget; run++)
-      _pieRun(
-        points,
-        run * count ~/ chartNodeBudget,
-        (run + 1) * count ~/ chartNodeBudget,
+      _joined(
+        points.sublist(
+          run * count ~/ chartNodeBudget,
+          (run + 1) * count ~/ chartNodeBudget,
+        ),
       ),
   ];
 }
 
-/// The node of the slices from [start] up to [end].
-ChartReadingNode _pieRun(List<ChartReadingNode> points, int start, int end) {
-  final run = points.sublist(start, end);
-  return ChartReadingNode(
-    label: run.map((point) => point.label).join(', '),
-    rect: run.map((point) => point.rect).reduce((a, b) => a.expandToInclude(b)),
-  );
+ChartReadingNode _joined(List<ChartReadingNode> run) => ChartReadingNode(
+  label: run.map((point) => point.label).join(_partSeparator),
+  rect: run.map((point) => point.rect).reduce((a, b) => a.expandToInclude(b)),
+);
+
+/// The least share that reads as itself; one that rounds to 0% reads "<1%".
+const double _minReadShare = 0.01;
+
+/// Returns one node for each of [items] over its box in [rects], reading its
+/// names, its value, and its true share, such as "Food, 4,800, 20%"; with more
+/// items than the budget, neighbors share a node.
+@internal
+List<ChartReadingNode> chartShareNodes(
+  ChartReadFormat format, {
+  required List<ChartLevelItem> items,
+  required List<Rect> rects,
+  required Locale locale,
+}) {
+  final percent = NumberFormat.percentPattern(locale.toLanguageTag());
+  String shareText(double share) => (share * 100).round() == 0
+      ? '<${percent.format(_minReadShare)}'
+      : percent.format(share);
+  return _withinBudget([
+    for (final (index, item) in items.indexed)
+      ChartReadingNode(
+        label: [
+          ...item.names,
+          format.value(item.value),
+          shareText(item.share),
+        ].join(_partSeparator),
+        rect: rects[index],
+      ),
+  ]);
 }
 
 /// The box, in a unit square, around the ring sector from [start] to [end]

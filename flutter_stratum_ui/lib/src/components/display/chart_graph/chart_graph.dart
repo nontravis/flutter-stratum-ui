@@ -7,3 +7,6 @@ export 'chart_controller.dart' show StratumChartController;
 export 'chart_legend.dart';
 export 'line_chart.dart';
 export 'pie_chart.dart';
+export 'share_bar.dart';
+export 'sparkline.dart';
+export 'trend_text.dart';

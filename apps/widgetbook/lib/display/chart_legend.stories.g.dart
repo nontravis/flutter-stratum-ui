@@ -39,6 +39,20 @@ draws an 8 px dot and 12 px text, and [WidgetSize.medium] a 12 px dot and
 widget size does not apply. A [customHeight] of 24 px or more picks the
 medium step, and [customWidth] and [customHeight] set the legend's box.
 
+With a [controller] and a [place] the entry is tied to the chart on that
+controller that has the item. A mouse on either lights both, and the other
+tied entries fade to 40%; the selected item's entry has a border. An entry
+of a whole line lights that line and fades the others. A tap selects the
+item, or clears the selected one, once the chart has an
+`onSelectionChanged`, which hears it as it hears a tap on the chart. An
+entry whose item no chart has, and one that is [loading], stay as with no
+controller.
+
+## Keyboard
+
+- Tab stops at an entry that can be selected, with the focus ring around it
+- Enter and Space select its item, or clear it when it is the selected one
+
 ## Use when
 
 - A chart has several series or categories the reader must tell apart
@@ -54,8 +68,11 @@ medium step, and [customWidth] and [customHeight] set the legend's box.
 - Reads as one node, the [label] then the [value]; the dot adds none, so
   the color never carries the meaning alone
 - Reads "Loading" instead while [loading]
-- Takes no focus and no tap
-- Holds the shimmer still while reduced motion is on''',
+- Is a button that says "selected" when its chart takes a selection, 44 px
+  on iOS, 48 px on Android, and 24 px elsewhere at the least; else takes no
+  focus and no tap
+- Holds the shimmer still and changes its look at once while reduced motion
+  is on''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',

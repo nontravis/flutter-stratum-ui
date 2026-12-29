@@ -419,9 +419,9 @@
   "@chartToday": {
     "description": "Chart today: the word on the chart marker that shows today's place in the period."
   },
-  "chartNoData": "No data",
-  "@chartNoData": {
-    "description": "Chart no data: what a screen reader reads for a line, bar, or pie chart that has no points, bars, or slices to draw."
+  "noDataLabel": "No data",
+  "@noDataLabel": {
+    "description": "No data label: what a screen reader reads in place of a value or a drawing that has no data."
   },
   "chartTypeLine": "Line chart",
   "@chartTypeLine": {
@@ -434,6 +434,10 @@
   "chartTypePie": "Pie chart",
   "@chartTypePie": {
     "description": "Chart type pie: the word a screen reader reads first for a pie chart."
+  },
+  "chartTypeShareBar": "Share bar",
+  "@chartTypeShareBar": {
+    "description": "Chart type share bar: the word a screen reader reads first for a share bar, one low bar split into parts by share."
   },
   "chartSummaryPeriod": "{from} to {to}",
   "@chartSummaryPeriod": {
@@ -562,6 +566,38 @@
   "numberValueLabel": "Number",
   "@numberValueLabel": {
     "description": "Number value label: the name a screen reader reads for a number field or stepper that has no label of its own, and what its increase and decrease buttons name."
+  },
+  "numberMinusLabel": "Minus",
+  "@numberMinusLabel": {
+    "description": "Number minus label: the word a screen reader reads before a number below zero, such as \"Minus 12.00 baht\"."
+  },
+  "numberPlusLabel": "Plus",
+  "@numberPlusLabel": {
+    "description": "Number plus label: the word a screen reader reads before a number that shows a plus sign, such as \"Plus 12.00 baht\"."
+  },
+  "numberUpLabel": "Up",
+  "@numberUpLabel": {
+    "description": "Number up label: the word a screen reader reads before a number with an up arrow, in place of plus, such as \"Up 1.25 percent\"."
+  },
+  "numberDownLabel": "Down",
+  "@numberDownLabel": {
+    "description": "Number down label: the word a screen reader reads before a number with a down arrow, in place of minus, such as \"Down 1.25 percent\"."
+  },
+  "numberAboutLabel": "About",
+  "@numberAboutLabel": {
+    "description": "Number about label: the word a screen reader reads first for a number marked as an estimate, such as \"About 10,000 baht\"."
+  },
+  "numberRangeLabel": "to",
+  "@numberRangeLabel": {
+    "description": "Number range label: the word a screen reader reads between the two ends of a range, such as \"10,000 to 20,000 baht\"."
+  },
+  "numberPercentLabel": "percent",
+  "@numberPercentLabel": {
+    "description": "Number percent label: the word a screen reader reads for a percent sign after a number, such as \"1.25 percent\"."
+  },
+  "amountHiddenLabel": "Amount hidden",
+  "@amountHiddenLabel": {
+    "description": "Amount hidden label: what a screen reader reads for a number the app hides, in place of its value."
   },
   "partlyOnLabel": "Partly on",
   "@partlyOnLabel": {
@@ -840,6 +876,21 @@
   "@copyLabel": {
     "description": "Copy label: the name of an assistant message's copy button and of a code block's copy button."
   },
+  "copyItemLabel": "Copy {name}",
+  "@copyItemLabel": {
+    "description": "Copy item label: the action a screen reader reads on a code that a press copies, naming the code.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "copiedLabel": "Copied",
+  "@copiedLabel": {
+    "description": "Copied label: the notice after a copy, shown and announced by a code and by the media viewer."
+  },
+  "copyFailedLabel": "Copy failed",
+  "@copyFailedLabel": {
+    "description": "Copy failed label: the notice when the clipboard refuses a code, shown and announced."
+  },
   "cutLabel": "Cut",
   "@cutLabel": {
     "description": "Cut label: the name of the text toolbar's Cut action."
@@ -1050,10 +1101,6 @@
   "mediaViewerSaved": "Saved",
   "@mediaViewerSaved": {
     "description": "Saved text: the media viewer's notice after a file is downloaded."
-  },
-  "mediaViewerCopied": "Copied",
-  "@mediaViewerCopied": {
-    "description": "Copied text: the media viewer's notice after a file is copied."
   },
   "mediaViewerNoApp": "No app opens this file",
   "@mediaViewerNoApp": {
