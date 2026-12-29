@@ -279,4 +279,18 @@ void main() {
 
     expect(seeksOf(controller), isEmpty);
   });
+
+  testWidgets('a position past the length steps back from the length', (
+    tester,
+  ) async {
+    final controller = await _focused(
+      tester,
+      position: _seconds(60),
+      duration: _seconds(51),
+    );
+
+    await _key(tester, LogicalKeyboardKey.arrowLeft);
+
+    expect(controller.value.position, _seconds(46));
+  });
 }

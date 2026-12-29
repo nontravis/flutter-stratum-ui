@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/media_playback/media_vo
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_room.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_play_glyph.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_timeline.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_volume_slider.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:meta/meta.dart';
@@ -201,7 +202,8 @@ class _MediaKeyAction extends Action<_MediaKeyIntent> {
         duration <= Duration.zero) {
       return;
     }
-    final to = value.position + step;
+    // From what is drawn, which stops at the length.
+    final to = mediaPastOf(value) + step;
     unawaited(
       _controller.seek(
         to.isNegative
