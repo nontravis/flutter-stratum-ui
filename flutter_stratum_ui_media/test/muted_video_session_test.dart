@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media/flutter_stratum_ui_media.dart';
@@ -175,6 +177,132 @@ void main() {
       expect(engine.count('play'), 2);
       expect(muted.value.isPlaying, isTrue);
       await endVideo(tester, muted);
+    });
+  });
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets('an unmute on $platform while the audio is being given back '
+        'waits for it, then takes it, and the clip plays', (tester) async {
+      await onPlatform(platform, () async {
+        final controller = await playingVideo(tester);
+        session
+          ..log = engine.calls
+          ..releaseGate = Completer();
+        engine.calls.clear();
+
+        unawaited(controller.setMuted(true));
+        await tester.pump();
+        if (platform == TargetPlatform.iOS) {
+          expect(engine.calls, containsAllInOrder(['pause', 'active:false']));
+        }
+        unawaited(controller.setMuted(false));
+        await tester.pump();
+        expect(session.activations, [true, false]);
+
+        session.releaseGate!.complete();
+        await tester.pump();
+
+        expect(session.activations, [true, false, true]);
+        expect(controller.value.isPlaying, isTrue);
+        if (platform == TargetPlatform.iOS) {
+          expect(
+            engine.calls.lastIndexOf('play'),
+            greaterThan(engine.calls.lastIndexOf('pause')),
+          );
+          expect(mixes(), isFalse);
+        }
+        await endVideo(tester, controller);
+      });
+    });
+
+    testWidgets('a release asked for on $platform while another is under way '
+        'still gives the audio back', (tester) async {
+      await onPlatform(platform, () async {
+        final first = await playingVideo(tester);
+        session.releaseGate = Completer();
+        unawaited(first.setMuted(true));
+        await tester.pump();
+        final second = makeVideo();
+        unawaited(second.play());
+        await tester.pump();
+        second.dispose();
+        await tester.pump();
+
+        session.releaseGate!.complete();
+        await tester.pump();
+
+        expect(session.activations, [true, false, true, false]);
+        // A muted video takes no part in the turn.
+        expect(first.value.isPlaying, isTrue);
+        await endVideo(tester, first);
+      });
+    });
+
+    testWidgets('a mute on $platform while the audio is being asked for gives '
+        'it back once it comes', (tester) async {
+      await onPlatform(platform, () async {
+        session.activeGate = Completer();
+        final controller = makeVideo();
+        unawaited(controller.play());
+        await tester.pump();
+        unawaited(controller.setMuted(true));
+        await tester.pump();
+
+        session.activeGate!.complete();
+        await tester.pump();
+
+        expect(session.activations, [true, false]);
+        expect(controller.value.isPlaying, isTrue);
+        await endVideo(tester, controller);
+      });
+    });
+
+    testWidgets('a clip muted on $platform while its ask, then refused, is out '
+        'plays on', (tester) async {
+      await onPlatform(platform, () async {
+        session
+          ..activeGate = Completer()
+          ..grants = false;
+        final controller = makeVideo();
+        unawaited(controller.play());
+        await tester.pump();
+        unawaited(controller.setMuted(true));
+        await tester.pump();
+
+        session.activeGate!.complete();
+        await tester.pump();
+
+        tester.takeException();
+        expect(controller.value.isPlaying, isTrue);
+        expect(engine.count('play'), 1);
+        await endVideo(tester, controller);
+      });
+    });
+  }
+
+  testWidgets('on iOS a clip with sound that loads beside a muted one stops '
+      'the mixing', (tester) async {
+    await onPlatform(TargetPlatform.iOS, () async {
+      final muted = await mutedPlaying(tester, pausesOthers: false);
+      final sounding = await playingVideo(tester, pausesOthers: false);
+
+      expect(engine.mixWithOthers, isFalse);
+      await endVideo(tester, muted, sounding);
+    });
+  });
+
+  testWidgets('on iOS a paused muted clip no longer makes the next one mix', (
+    tester,
+  ) async {
+    await onPlatform(TargetPlatform.iOS, () async {
+      final muted = await mutedPlaying(tester);
+      await muted.pause();
+
+      final loaded = makeVideo();
+      await loaded.load();
+
+      expect(engine.mixWithOthers, isFalse);
+      await endVideo(tester, muted, loaded);
     });
   });
 }

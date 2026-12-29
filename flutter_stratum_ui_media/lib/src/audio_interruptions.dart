@@ -40,9 +40,8 @@ class AudioInterruptions {
   /// Whether iOS's session was last set to mix with other apps' sound.
   static bool _isMixing = false;
 
-  /// The activation under way. Players asking at once share its answer, since
-  /// Android answers a second one true while it still keeps a refused request.
-  static Future<bool>? _asking;
+  /// The end of the last change asked of the session; null with none under way.
+  static Future<void>? _last;
 
   @visibleForTesting
   static void reset() {
@@ -50,7 +49,7 @@ class AudioInterruptions {
     _silent.clear();
     _isHeld = false;
     _isMixing = false;
-    _asking = null;
+    _last = null;
   }
 
   final VoidCallback onInterrupt;
@@ -137,13 +136,29 @@ class AudioInterruptions {
     if (!_isPhone) return true;
     final shared = await _connect();
     if (shared == null) return true;
-    await _applyMix(shared);
-    if (_silent.contains(this)) return true;
-    final isGranted = await (_asking ??= _ask(shared)
-        .whenComplete(() => _asking = null));
-    // It may have finished while the system answered.
-    if (_isFinished) unawaited(_giveBack());
-    return isGranted;
+    return _inOrder(() async {
+      await _applyMix(shared);
+      if (_silent.contains(this)) return true;
+      return _ask(shared);
+    });
+  }
+
+  /// Runs [change] once the changes asked before it are done, so that a release
+  /// and an activation never overlap, and each one reads who plays as it runs:
+  /// the last wish wins.
+  static Future<T> _inOrder<T>(Future<T> Function() change) {
+    final before = _last;
+    final done = Completer<void>();
+    _last = done.future;
+    return () async {
+      if (before != null) await before;
+      try {
+        return await change();
+      } finally {
+        if (identical(_last, done.future)) _last = null;
+        done.complete();
+      }
+    }();
   }
 
   /// Android refuses by false and iOS by an error.
@@ -215,7 +230,9 @@ class AudioInterruptions {
     // without asking, even during a call.
     if (defaultTargetPlatform == TargetPlatform.android && _isHeld) {
       _isHeld = false;
-      unawaited(shared.setActive(false).then((_) {}, onError: _report));
+      unawaited(
+        _inOrder(() => shared.setActive(false).then((_) {}, onError: _report)),
+      );
     }
   }
 
@@ -242,29 +259,34 @@ class AudioInterruptions {
     }
   }
 
-  Future<void> _giveBack() async {
+  Future<void> _giveBack() => _inOrder(_release);
+
+  Future<void> _release() async {
     if (!_isHeld || _playing.isNotEmpty) return;
-    _isHeld = false;
+    // iOS stops what still sounds as the session goes, muted or not, so the
+    // muted clips are paused first and started again after.
+    final isApple = defaultTargetPlatform == TargetPlatform.iOS;
+    final paused = isApple ? _silent.toList() : <AudioInterruptions>[];
     try {
       final shared = await session();
       // Before it is given back, so that a muted clip takes it again mixed.
       await _applyMix(shared);
-      if (defaultTargetPlatform == TargetPlatform.iOS) {
-        await Future.wait([
-          for (final player in _silent.toList()) ?player.onYield?.call(),
-        ]);
+      await Future.wait([for (final player in paused) ?player.onYield?.call()]);
+      // One with sound may have started meanwhile.
+      if (_playing.isEmpty) {
+        _isHeld = false;
+        await shared.setActive(
+          false,
+          // Tells the app that played before that it may go on.
+          avAudioSessionSetActiveOptions:
+              AVAudioSessionSetActiveOptions.notifyOthersOnDeactivation,
+        );
       }
-      await shared.setActive(
-        false,
-        // Tells the app that played before that it may go on.
-        avAudioSessionSetActiveOptions:
-            AVAudioSessionSetActiveOptions.notifyOthersOnDeactivation,
-      );
     } on Object catch (error, stack) {
       _report(error, stack);
     }
-    // iOS stops what still sounds as the session goes, muted or not.
-    for (final player in _silent.toList()) {
+    // Also one muted while the session went.
+    for (final player in {...paused, if (isApple) ..._silent}) {
       player.onStalled?.call();
     }
   }

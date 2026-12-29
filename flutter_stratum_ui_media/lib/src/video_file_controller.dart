@@ -632,7 +632,7 @@ class VideoFileController extends VideoPlaybackController {
   void _restart() {
     final engine = _engine;
     if (engine == null || !_isPrepared) return;
-    if (value.isPlaying && value.isMuted) unawaited(_run(engine.play));
+    if (value.isPlaying) unawaited(_run(engine.play));
   }
 
   bool _isCurrent(VideoEngine engine) =>

@@ -228,6 +228,9 @@ class FakeAudioSession extends Fake implements AudioSession {
   /// Holds each activation until completed.
   Completer<void>? activeGate;
 
+  /// Holds each release until completed.
+  Completer<void>? releaseGate;
+
   /// Also takes a line per activation, to order it among the engine's calls.
   List<String>? log;
   final List<AudioSessionConfiguration> configurations = [];
@@ -271,6 +274,7 @@ class FakeAudioSession extends Fake implements AudioSession {
     log?.add('active:$active');
     if (!active) releaseOptions.add(avAudioSessionSetActiveOptions);
     if (!active) {
+      await releaseGate?.future;
       hasRequest = hasFocus = false;
       return true;
     }
