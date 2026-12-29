@@ -7,6 +7,7 @@ import '../../integration_test/perf/perf_host.dart';
 import '../../integration_test/perf/perf_kit.dart';
 import '../../integration_test/perf/budget_scenes.dart';
 import '../../integration_test/perf/perf_scenes.dart';
+import '../../integration_test/widgets/chart_reading.dart';
 
 /// A kit that fails the test when a scene draws through it.
 class _RefusingKit implements PerfKit {
@@ -209,7 +210,7 @@ void main() {
       'S12-container',
       'S13-container-drag',
     ];
-    const budget = [...pageScenes, 'S14-media-ground'];
+    const budget = [...pageScenes, 'S14-media-ground', 'S15-chart-read'];
 
     test(
       'resolves the budget scenes by name and keeps them out of the catalog',
@@ -282,6 +283,50 @@ void main() {
       expect(tester.takeException(), isNull);
       // Unmounts the grounds, whose quiet-wait timers must not outlive the
       // test.
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('S15-chart-read reads new days in both directions', (
+      tester,
+    ) async {
+      final days = <DateTime>[];
+      var cardsSeen = 0;
+      // The card is internal to the package, so it is found by its name.
+      final card = find.byWidgetPredicate(
+        (widget) => widget.runtimeType.toString() == 'ChartCard',
+      );
+      await tester.pumpWidget(
+        perfHost(
+          ChartReading(
+            kit: const CurrentKit(),
+            onHighlightChanged: (hit) {
+              if (hit?.date case final date?) {
+                days.add(date);
+                if (card.evaluate().isNotEmpty) cardsSeen++;
+              }
+            },
+          ),
+        ),
+      );
+      await tester.pump(settleTime);
+
+      await perfScenesNamed('S15-chart-read').single.drive(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(days.length, greaterThanOrEqualTo(100));
+      // The first day is told before its card is built.
+      expect(cardsSeen, greaterThanOrEqualTo(days.length - 1));
+      final turn = days.indexOf(days.reduce((a, b) => a.isAfter(b) ? a : b));
+      final rising = days.sublist(0, turn + 1);
+      final falling = days.sublist(turn);
+      expect(rising.length, greaterThan(1));
+      expect(falling.length, greaterThan(1));
+      expect(rising, orderedEquals([...rising]..sort()));
+      expect(
+        falling,
+        orderedEquals([...falling]..sort((a, b) => b.compareTo(a))),
+      );
+      // Unmounts the chart and its card.
       await tester.pumpWidget(const SizedBox());
     });
   });

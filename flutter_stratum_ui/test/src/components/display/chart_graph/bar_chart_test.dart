@@ -1,14 +1,19 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit_value.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_color.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_loading_plot.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_threshold_line.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_today_marker.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_value_rows.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
@@ -41,16 +46,26 @@ Widget _chart(
   String? chartTypeLabel,
   String? semanticsLabel,
   String Function(num value)? formatValue,
+  StratumChartThreshold? threshold,
+  String? thresholdLabel,
   WidgetStyle? customStyle,
   bool showBackground = false,
+  String? seriesLabel,
+  String? downSeriesLabel,
+  ColorEnum downColor = ColorEnum.red,
 }) => SizedBox(
   width: 400,
   child: StratumBarChart(
     chartTypeLabel: chartTypeLabel,
     semanticsLabel: semanticsLabel,
     formatValue: formatValue,
+    threshold: threshold,
+    thresholdLabel: thresholdLabel,
     customStyle: customStyle,
     showBackground: showBackground,
+    seriesLabel: seriesLabel,
+    downSeriesLabel: downSeriesLabel,
+    downColor: downColor,
     bars: bars,
     from: _from,
     to: _to,
@@ -72,8 +87,63 @@ Future<BarChartData> _data(
   return tester.widget<BarChart>(find.byType(BarChart)).data;
 }
 
+/// The rod that draws the up value of bar [index], between the one that holds
+/// its track and the one that draws its down value.
 BarChartRodData _rod(BarChartData data, int index) =>
-    data.barGroups[index].barRods.single;
+    data.barGroups[index].barRods[1];
+
+/// The track behind bar [index], which a rod of no length holds.
+BackgroundBarChartRodData _track(BarChartData data, int index) =>
+    data.barGroups[index].barRods.first.backDrawRodData;
+
+/// A bar whose amounts skip the checks of a debug build, as in a release one.
+class _UncheckedBar extends Fake implements StratumBar {
+  new({required this.label, required this.value, this.downValue});
+
+  @override
+  final String label;
+  @override
+  final num value;
+  @override
+  final num? downValue;
+  @override
+  ColorEnum? get color => null;
+  @override
+  ColorEnum? get downColor => null;
+}
+
+const _incomeAndExpense = StratumBar(
+  label: 'May 2026',
+  value: 7000,
+  downValue: 4000,
+);
+
+/// Seven bars in a plot 300 px wide: the compact layout draws no value
+/// numbers, and its plot sits 2 px in from each side.
+Widget _sevenBars({double maxBarWidth = 40, bool loading = false}) => SizedBox(
+  width: 304,
+  child: StratumBarChart(
+    bars: [
+      for (var day = 0; day < 7; day++) StratumBar(label: 'd$day', value: 1),
+    ],
+    from: _from,
+    to: _to,
+    layout: StratumChartLayout.compact,
+    maxBarWidth: maxBarWidth,
+    loading: loading,
+  ),
+);
+
+double _drawnWidth(WidgetTester tester) {
+  expect(tester.getSize(find.byType(BarChart)).width, 300);
+  return tester
+      .widget<BarChart>(find.byType(BarChart))
+      .data
+      .barGroups
+      .first
+      .barRods[1]
+      .width;
+}
 
 /// [child] on the page background of [theme], else [fakeTheme], so contrast
 /// reads real colors.
@@ -156,11 +226,7 @@ void main() {
       final data = tester.widget<BarChart>(find.byType(BarChart)).data;
 
       for (var index = 0; index < 2; index++) {
-        expect(
-          _rod(data, index).backDrawRodData.show,
-          isFalse,
-          reason: 'bar $index',
-        );
+        expect(_track(data, index).show, isFalse, reason: 'bar $index');
       }
     });
 
@@ -179,7 +245,7 @@ void main() {
       final theme = StratumTheme.of(tester.element(find.byType(BarChart)));
 
       for (var index = 0; index < 2; index++) {
-        final track = _rod(data, index).backDrawRodData;
+        final track = _track(data, index);
         expect(track.show, isTrue, reason: 'bar $index');
         expect(track.fromY, data.minY, reason: 'bar $index');
         expect(track.toY, data.maxY, reason: 'bar $index');
@@ -202,6 +268,14 @@ void main() {
 
       expect(_rod(data, 0).borderRadius, BorderRadius.vertical(top: radius));
       expect(_rod(data, 1).borderRadius, BorderRadius.vertical(bottom: radius));
+      // A track rounds like its bar.
+      for (var index = 0; index < 2; index++) {
+        expect(
+          data.barGroups[index].barRods.first.borderRadius,
+          _rod(data, index).borderRadius,
+          reason: 'track of bar $index',
+        );
+      }
     });
 
     testWidgets('no bars, equal bars, and all-zero bars never read NaN', (
@@ -255,13 +329,52 @@ void main() {
       expect(rod, lessThanOrEqualTo(12));
     });
 
-    testWidgets('few bars keep the widest rod', (tester) async {
-      final data = await _data(tester, const [
-        StratumBar(label: 'a', value: 1),
-        StratumBar(label: 'b', value: 2),
-      ]);
+    testWidgets('seven bars in 300 px are 30 px wide', (tester) async {
+      await tester.pumpWidget(themedHost(_sevenBars()));
 
-      expect(_rod(data, 0).width, 12);
+      expect(_drawnWidth(tester), closeTo(30, 0.1));
+    });
+
+    testWidgets('maxBarWidth caps the bar', (tester) async {
+      await tester.pumpWidget(themedHost(_sevenBars(maxBarWidth: 12)));
+
+      expect(_drawnWidth(tester), 12);
+    });
+
+    test('a maxBarWidth that is not a finite number above zero asserts', () {
+      for (final width in [0.0, -1.0, double.nan, double.infinity]) {
+        expect(
+          () => _sevenBars(maxBarWidth: width),
+          throwsA(
+            isA<AssertionError>().having(
+              (error) => error.message,
+              'message',
+              contains('maxBarWidth'),
+            ),
+          ),
+          reason: '$width',
+        );
+      }
+    });
+
+    testWidgets('loading bars are as wide as the drawn ones', (tester) async {
+      double placeholderWidth() {
+        final plot = find.byType(ChartLoadingBars);
+        expect(tester.getSize(plot).width, 300);
+        final rod = find.descendant(
+          of: plot,
+          matching: find.byType(SkeletonShape),
+        );
+        return tester.getSize(rod.first).width;
+      }
+
+      await tester.pumpWidget(themedHost(_sevenBars(loading: true)));
+      expect(placeholderWidth(), closeTo(30, 0.1));
+
+      await tester.pumpWidget(
+        themedHost(_sevenBars(loading: true, maxBarWidth: 20)),
+      );
+      expect(placeholderWidth(), 20);
     });
 
     testWidgets('right-to-left text flips the bars to start at the right', (
@@ -501,7 +614,7 @@ void main() {
       final context = tester.element(find.byType(StratumBarChart));
 
       expect(find.byType(ChartLoadingBars), findsNothing);
-      expect(chartReadingLabel(tester), builtInLabelsOf(context).chartNoData);
+      expect(chartReadingLabel(tester), builtInLabelsOf(context).noDataLabel);
       expect(tester.takeException(), isNull);
       handle.dispose();
     });
@@ -570,7 +683,7 @@ void main() {
         tester.widget<BarChart>(find.byType(BarChart)).data.barGroups,
         isEmpty,
       );
-      expect(chartReadingLabel(tester), builtInLabelsOf(context).chartNoData);
+      expect(chartReadingLabel(tester), builtInLabelsOf(context).noDataLabel);
       handle.dispose();
     });
 
@@ -655,6 +768,307 @@ void main() {
       }
 
       expect(failures, isEmpty);
+    });
+  });
+
+  group('a down value', () {
+    testWidgets('a down value hangs from the zero line in its own place', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(_chart(const [_incomeAndExpense])));
+
+      final plot = tester.getRect(find.byType(BarChart));
+      final [up, down] = drawnRods(tester);
+      expect(up.bottom, closeTo(plot.center.dy, 0.01));
+      expect(up.height, closeTo(plot.height * 7000 / 20000, 0.01));
+      expect(down.top, closeTo(plot.center.dy, 0.01));
+      expect(down.height, closeTo(plot.height * 4000 / 20000, 0.01));
+      expect((down.left, down.width), (up.left, up.width));
+    });
+
+    testWidgets("a down value takes red, then the chart's down color, then "
+        "the bar's own", (tester) async {
+      Future<void> expectDownColor(
+        ColorEnum expected,
+        StratumBar bar, {
+        ColorEnum downColor = ColorEnum.red,
+      }) async {
+        await tester.pumpWidget(
+          themedHost(_chart([bar], downColor: downColor)),
+        );
+        final context = tester.element(find.byType(StratumBarChart));
+        final rods = tester
+            .widget<BarChart>(find.byType(BarChart))
+            .data
+            .barGroups
+            .single
+            .barRods;
+        expect(
+          [for (final rod in rods.skip(1)) rod.color],
+          [
+            chartColorOf(context, ColorEnum.brand),
+            chartColorOf(context, expected),
+          ],
+        );
+      }
+
+      await expectDownColor(ColorEnum.red, _incomeAndExpense);
+      await expectDownColor(
+        ColorEnum.orange,
+        _incomeAndExpense,
+        downColor: ColorEnum.orange,
+      );
+      await expectDownColor(
+        ColorEnum.pink,
+        const StratumBar(
+          label: 'a',
+          value: 1,
+          downValue: 1,
+          downColor: ColorEnum.pink,
+        ),
+        downColor: ColorEnum.orange,
+      );
+    });
+
+    testWidgets('the up bar rounds its top and the down bar its bottom', (
+      tester,
+    ) async {
+      final data = await _data(tester, const [_incomeAndExpense]);
+      final radius = Radius.circular(
+        StratumTheme.of(tester.element(find.byType(BarChart))).radius.xs,
+      );
+
+      expect(
+        [
+          for (final rod in data.barGroups.single.barRods.skip(1))
+            rod.borderRadius,
+        ],
+        [
+          BorderRadius.vertical(top: radius),
+          BorderRadius.vertical(bottom: radius),
+        ],
+      );
+    });
+
+    testWidgets('the axis counts the down side below zero', (tester) async {
+      await tester.pumpWidget(themedHost(_chart(const [_incomeAndExpense])));
+
+      expect(
+        [
+          for (final row in tester.widgetList<ChartEstimateLine>(
+            find.byType(ChartEstimateLine),
+          ))
+            row.number,
+        ],
+        ['-10,000', '-5,000', '0', '5,000', '10,000'],
+      );
+      expect(
+        tester.getSize(find.byType(StratumBarChart)).height,
+        const StratumChartMetrics().defaultHeightOf(
+          StratumChartLayout.full,
+          isMirrored: true,
+        ),
+      );
+    });
+
+    testWidgets('a down value of zero, or not finite, draws nothing below '
+        'the line', (tester) async {
+      for (final downValue in [0, double.nan, double.infinity]) {
+        await tester.pumpWidget(
+          themedHost(
+            _chart([StratumBar(label: 'a', value: 5, downValue: downValue)]),
+          ),
+        );
+
+        expect(drawnRods(tester), hasLength(1), reason: '$downValue');
+        expect(
+          tester.widget<BarChart>(find.byType(BarChart)).data.minY,
+          0,
+          reason: '$downValue',
+        );
+      }
+    });
+
+    test('a down value below zero, and a value below zero beside a down '
+        'value, stop a debug build', () {
+      for (final (value, downValue) in [(5, -1), (-1, 5)]) {
+        expect(
+          () => StratumBar(label: 'a', value: value, downValue: downValue),
+          throwsAssertionError,
+          reason: '$value and $downValue',
+        );
+      }
+    });
+
+    testWidgets('an amount below zero that reaches the chart draws as zero', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          _chart([
+            _UncheckedBar(label: 'a', value: 5, downValue: -3),
+            _UncheckedBar(label: 'b', value: -3, downValue: 5),
+          ]),
+        ),
+      );
+
+      final zeroRow = tester.getRect(find.byType(BarChart)).center.dy;
+      final [up, down] = drawnRods(tester);
+      expect(up.bottom, closeTo(zeroRow, 0.01));
+      expect(down.top, closeTo(zeroRow, 0.01));
+      expect(down.left, greaterThan(up.right));
+    });
+
+    testWidgets('one track stands behind both, rounded at both ends', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(_chart(const [_incomeAndExpense], showBackground: true)),
+      );
+      final data = tester.widget<BarChart>(find.byType(BarChart)).data;
+      final radius = Radius.circular(
+        StratumTheme.of(tester.element(find.byType(BarChart))).radius.xs,
+      );
+      final rods = data.barGroups.single.barRods;
+
+      expect(
+        [for (final rod in rods) rod.backDrawRodData.show],
+        [true, false, false],
+      );
+      final track = _track(data, 0);
+      expect((track.fromY, track.toY), (data.minY, data.maxY));
+      expect(rods.first.toY, rods.first.fromY, reason: 'it draws no bar');
+      expect(rods.first.borderRadius, BorderRadius.all(radius));
+    });
+
+    testWidgets('a down value that comes or goes on a live chart moves inside '
+        'the plot', (tester) async {
+      final theme = motionTheme(normal: const Duration(milliseconds: 400));
+      Widget host({num? downValue}) => themedHost(
+        _chart([StratumBar(label: 'a', value: 7000, downValue: downValue)]),
+        theme: theme,
+      );
+
+      void expectInsidePlot(String when) {
+        final plot = tester.getRect(find.byType(BarChart));
+        for (final rod in drawnRods(tester)) {
+          expect(rod.top, greaterThanOrEqualTo(plot.top - 0.01), reason: when);
+          expect(
+            rod.bottom,
+            lessThanOrEqualTo(plot.bottom + 0.01),
+            reason: when,
+          );
+        }
+      }
+
+      await tester.pumpWidget(host());
+      await tester.pumpWidget(host(downValue: 4000));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      expectInsidePlot('early in coming');
+      await tester.pump(const Duration(milliseconds: 200));
+      expectInsidePlot('halfway in');
+      await tester.pumpAndSettle();
+      expect(drawnRods(tester), hasLength(2));
+
+      await tester.pumpWidget(host());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      expectInsidePlot('early in going');
+      expect(drawnRods(tester), hasLength(2), reason: 'it shrinks away');
+      await tester.pump(const Duration(milliseconds: 200));
+      expectInsidePlot('halfway out');
+      await tester.pumpAndSettle();
+      expect(drawnRods(tester), hasLength(1));
+    });
+
+    testWidgets('a reader hears both amounts as given', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          _chart(
+            const [
+              StratumBar(label: 'Apr 2026', value: 900),
+              _incomeAndExpense,
+            ],
+            seriesLabel: 'Income',
+            downSeriesLabel: 'Expense',
+          ),
+        ),
+      );
+      expect(chartReadingPoints(tester), [
+        'Apr 2026, 900',
+        'May 2026, Income 7,000, Expense 4,000',
+      ]);
+      expect(
+        chartReadingLabel(tester),
+        endsWith('Latest Income 7,000, Expense 4,000'),
+      );
+
+      await tester.pumpWidget(themedHost(_chart(const [_incomeAndExpense])));
+      expect(chartReadingPoints(tester), ['May 2026, 7,000, 4,000']);
+      handle.dispose();
+    });
+
+    testWidgets('a run of many bars reads the low and high of each series', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          _chart(
+            [
+              for (var i = 0; i < 40; i++)
+                StratumBar(
+                  label: 'd$i',
+                  value: i,
+                  downValue: i < 20 ? null : 200 - i,
+                ),
+            ],
+            seriesLabel: 'Income',
+            downSeriesLabel: 'Expense',
+          ),
+        ),
+      );
+
+      final runs = chartReadingPoints(tester);
+      expect(runs, hasLength(32));
+      expect(runs.first, 'd0 to d0, low 0, high 0, last 0');
+      expect(
+        runs.last,
+        'd38 to d39, low Income 38, Expense 161, '
+        'high Income 39, Expense 162, last Income 39, Expense 161',
+      );
+
+      await tester.pumpWidget(
+        themedHost(
+          _chart(
+            [
+              for (var i = 0; i < 40; i++)
+                StratumBar(
+                  label: 'd$i',
+                  value: i,
+                  downValue: i < 20 || i == 39 ? null : 200 - i,
+                ),
+            ],
+            seriesLabel: 'Income',
+            downSeriesLabel: 'Expense',
+          ),
+        ),
+      );
+
+      expect(
+        chartReadingPoints(tester).last,
+        'd38 to d39, low Income 38, Expense 162, '
+        'high Income 39, Expense 162, last Income 39',
+        reason: 'the last bar has no down value',
+      );
+      handle.dispose();
+    });
+
+    test('an empty series label asserts', () {
+      expect(() => _chart(const [], seriesLabel: ''), throwsAssertionError);
+      expect(() => _chart(const [], downSeriesLabel: ''), throwsAssertionError);
     });
   });
 
@@ -965,7 +1379,9 @@ void main() {
       final root = find
           .descendant(
             of: find.byType(StratumBarChart),
-            matching: find.byType(DecoratedBox),
+            matching: find.byWidgetPredicate(
+              (box) => box is DecoratedBox && box.decoration is StyleDecoration,
+            ),
           )
           .first;
       expect(
@@ -975,6 +1391,193 @@ void main() {
       expect(tester.getSize(find.byType(StratumBarChart)), plain);
     });
   });
+
+  group('a threshold', () {
+    const zeroToEight = [
+      StratumBar(label: 'a', value: 0),
+      StratumBar(label: 'b', value: 8),
+    ];
+    Future<List<String?>> numbersWith(
+      WidgetTester tester,
+      StratumChartThreshold threshold,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(_chart(zeroToEight, threshold: threshold)),
+      );
+      return [
+        for (final row in tester.widgetList<ChartEstimateLine>(
+          find.byType(ChartEstimateLine),
+        ))
+          row.number,
+      ];
+    }
+
+    testWidgets('a threshold outside the values widens the range by whole '
+        'ticks', (tester) async {
+      expect(
+        await numbersWith(tester, const StratumChartThreshold(value: 12)),
+        ['0', '5', '10', '15'],
+      );
+      expect(
+        await numbersWith(tester, const StratumChartThreshold(value: -4)),
+        ['-10', '-5', '0', '5', '10'],
+      );
+      expect(
+        tester.getSize(find.byType(StratumBarChart)).height,
+        const StratumChartMetrics().defaultHeightOf(
+          StratumChartLayout.full,
+          isMirrored: true,
+        ),
+      );
+    });
+
+    testWidgets('a threshold that is not finite, a chart with no data, and a '
+        'loading chart draw none', (tester) async {
+      final handle = tester.ensureSemantics();
+      const threshold = StratumChartThreshold(value: 12, label: 'Limit');
+      await tester.pumpWidget(
+        themedHost(_chart(zeroToEight, threshold: threshold)),
+      );
+      expect(find.byType(ChartThresholdLine), findsOneWidget);
+
+      for (final (chart, reading) in [
+        (
+          _chart(
+            zeroToEight,
+            threshold: const StratumChartThreshold(
+              value: double.infinity,
+              label: 'Limit',
+            ),
+          ),
+          'Bar chart, Jan 1, 2026 to Jan 7, 2026, Latest 8',
+        ),
+        (_chart(const [], threshold: threshold), 'No data'),
+        (_chart(zeroToEight, threshold: threshold, loading: true), 'Loading'),
+      ]) {
+        await tester.pumpWidget(themedHost(chart));
+        expect(find.byType(ChartThresholdLine), findsNothing);
+        expect(chartReadingLabel(tester), reading);
+      }
+      handle.dispose();
+    });
+
+    for (final (language, summary, word) in [
+      ('en', 'Bar chart, Jan 1, 2026 to Jan 7, 2026, Latest 8', 'Threshold'),
+      ('th', 'แผนภูมิแท่ง, 1 ม.ค. 2569 ถึง 7 ม.ค. 2569, ล่าสุด 8', 'เกณฑ์'),
+    ]) {
+      testWidgets('the summary ends with the threshold in $language', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        Future<String> reading(Widget chart) async {
+          await tester.pumpWidget(themedHost(chartInLocale(language, chart)));
+          await tester.pump();
+          return chartReadingLabel(tester);
+        }
+
+        const bare = StratumChartThreshold(value: 250);
+        expect(
+          await reading(_chart(zeroToEight, threshold: bare)),
+          '$summary, $word 250',
+        );
+        expect(
+          await reading(
+            _chart(zeroToEight, threshold: bare, thresholdLabel: 'Limit'),
+          ),
+          '$summary, Limit 250',
+        );
+        expect(
+          await reading(
+            _chart(
+              zeroToEight,
+              threshold: const StratumChartThreshold(
+                value: 250,
+                label: 'Auto top-up',
+              ),
+              thresholdLabel: 'Limit',
+            ),
+          ),
+          '$summary, Auto top-up',
+        );
+        expect(
+          await reading(
+            _chart(
+              zeroToEight,
+              threshold: bare,
+              formatValue: (value) => '$value kg',
+            ),
+          ),
+          '$summary kg, $word 250 kg',
+        );
+        handle.dispose();
+      });
+    }
+
+    test('an empty threshold label asserts', () {
+      expect(
+        () => _chart(zeroToEight, thresholdLabel: ''),
+        throwsAssertionError,
+      );
+    });
+  });
+
+  testWidgets(
+    'a bar that is read hands the app its label and its amounts in the '
+    'colors drawn',
+    (tester) async {
+      final heard = <StratumChartHit?>[];
+      await tester.pumpWidget(
+        themedHost(
+          SizedBox(
+            width: 400,
+            child: StratumBarChart(
+              bars: const [
+                StratumBar(label: 'Apr', value: 1),
+                StratumBar(
+                  label: 'May',
+                  value: 7,
+                  downValue: 4,
+                  downColor: ColorEnum.orange,
+                ),
+              ],
+              from: DateTime(2026, 4),
+              to: DateTime(2026, 5, 31),
+              seriesLabel: 'Income',
+              downSeriesLabel: 'Expense',
+              color: ColorEnum.green,
+              onHighlightChanged: heard.add,
+            ),
+          ),
+        ),
+      );
+      final plot = tester.getRect(find.byType(BarChart));
+
+      await tester.tapAt(plot.topRight - const Offset(5, -5));
+
+      expect(heard, const [
+        StratumChartHit(
+          place: StratumChartPlace.bar(1),
+          label: 'May',
+          values: [
+            StratumChartHitValue(
+              seriesIndex: 0,
+              seriesLabel: 'Income',
+              index: 1,
+              value: 7,
+              color: ColorEnum.green,
+            ),
+            StratumChartHitValue(
+              seriesIndex: 1,
+              seriesLabel: 'Expense',
+              index: 1,
+              value: 4,
+              color: ColorEnum.orange,
+            ),
+          ],
+        ),
+      ]);
+    },
+  );
 
   group('data motion', () {
     final theme = motionTheme(normal: const Duration(milliseconds: 400));

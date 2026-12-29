@@ -4,9 +4,11 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_color.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
-import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
+import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -19,22 +21,38 @@ import 'chart_painted_text.dart';
 
 Finder get _subject => find.byType(StratumChartLegend);
 
+/// The shape that stands where the swatch goes while loading.
+Finder get _loadingSquare => find.byType(SkeletonShape).first;
+
 Widget _legend({
   String label = 'Direct',
   String? value = '28%',
   ColorEnum color = ColorEnum.brand,
   bool loading = false,
+  WidgetSize? size,
   WidgetStyle? customStyle,
 }) => StratumChartLegend(
   label: label,
   value: value,
   color: color,
   loading: loading,
+  size: size,
   customStyle: customStyle,
 );
 
-/// The 8 px mark the legend draws before its label.
+/// The mark the legend draws before its label.
 final Finder _swatch = find.byKey(const ValueKey('chart-legend-swatch'));
+
+/// A mobile-wide window, where the theme adds nothing to a text size.
+void _useMobileWindow(WidgetTester tester) {
+  tester.view
+    ..physicalSize = const Size(400, 800)
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+double? _fontSize(WidgetTester tester, String text) =>
+    tester.widget<Text>(find.text(text)).style?.fontSize;
 
 /// The fill of the dot inside the legend.
 Color? _dotFill(WidgetTester tester) {
@@ -182,12 +200,9 @@ void main() {
       expect(find.text('Direct'), findsNothing);
       expect(find.text('28%'), findsNothing);
       expect(_swatch, findsNothing);
-      expect(find.byType(StratumSquareSkeleton), findsOneWidget);
       expect(find.byType(StratumTextSkeleton), findsOneWidget);
-      expect(
-        tester.getSize(find.byType(StratumSquareSkeleton)),
-        const Size(8, 8),
-      );
+      expect(tester.getSize(_loadingSquare), const Size(8, 8));
+      expect(tester.widget<SkeletonShape>(_loadingSquare).radius, 3);
       expect(tester.getSize(find.byType(StratumTextSkeleton)).width, 42);
     });
 
@@ -237,6 +252,106 @@ void main() {
       await tester.pump();
       expect(FocusManager.instance.primaryFocus?.context, isNull);
       handle.dispose();
+    });
+
+    testWidgets('an entry with no size keeps its look', (tester) async {
+      _useMobileWindow(tester);
+      await tester.pumpWidget(themedHost(_legend()));
+
+      expect(tester.getSize(_swatch), const Size(8, 8));
+      expect(_fontSize(tester, 'Direct'), 12);
+      expect(_fontSize(tester, '28%'), 12);
+    });
+
+    testWidgets('a medium entry draws a 12 px dot and 14 px text', (
+      tester,
+    ) async {
+      _useMobileWindow(tester);
+      await tester.pumpWidget(
+        themedHost(
+          _legend(size: WidgetSize.medium),
+          theme: defaultThemeSet.light,
+        ),
+      );
+
+      expect(tester.getSize(_swatch), const Size(12, 12));
+      expect(_fontSize(tester, 'Direct'), 14);
+      expect(_fontSize(tester, '28%'), 14);
+      final legend = tester.getRect(_subject);
+      final swatch = tester.getRect(_swatch);
+      final label = tester.getRect(find.text('Direct'));
+      final value = tester.getRect(find.text('28%'));
+      expect(swatch.left - legend.left, 6);
+      expect(label.left - swatch.right, 6);
+      expect(value.left - label.right, 6);
+      expect(legend.right - value.right, 6);
+      expect(legend.height, 24);
+      final box = tester.widget<DecoratedBox>(
+        find.descendant(of: _swatch, matching: find.byType(DecoratedBox)),
+      );
+      expect(
+        (box.decoration as StyleDecoration).borderRadius,
+        BorderRadius.circular(4),
+      );
+    });
+
+    testWidgets('a loading medium entry holds the medium line', (tester) async {
+      _useMobileWindow(tester);
+      await tester.pumpWidget(
+        themedHost(
+          _legend(loading: true, size: WidgetSize.medium),
+          theme: defaultThemeSet.light,
+        ),
+      );
+
+      expect(tester.getSize(_loadingSquare), const Size(12, 12));
+      expect(tester.widget<SkeletonShape>(_loadingSquare).radius, 3);
+      expect(tester.getSize(find.byType(StratumTextSkeleton)).width, 48);
+      expect(tester.getSize(_subject).height, 24);
+    });
+
+    testWidgets('any other size takes the nearer of the two steps', (
+      tester,
+    ) async {
+      for (final size in WidgetSize.values) {
+        await tester.pumpWidget(themedHost(_legend(size: size)));
+
+        final side = size.index < WidgetSize.medium.index ? 8.0 : 12.0;
+        expect(tester.getSize(_swatch), Size(side, side), reason: size.name);
+      }
+    });
+
+    testWidgets('a custom height picks the step, and a custom size sets the '
+        'box', (tester) async {
+      for (final (height, side) in [(16.0, 8.0), (23.0, 8.0), (30.0, 12.0)]) {
+        await tester.pumpWidget(
+          themedHost(
+            StratumChartLegend(
+              label: 'Direct',
+              customWidth: 150,
+              customHeight: height,
+            ),
+          ),
+        );
+
+        expect(tester.getSize(_subject), Size(150, height));
+        expect(tester.getSize(_swatch), Size(side, side), reason: '$height');
+        expect(tester.getCenter(_swatch).dy, tester.getCenter(_subject).dy);
+      }
+    });
+
+    testWidgets("an entry with no size stays small whatever the theme's "
+        'default size is', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _legend(),
+          theme: fakeTheme.copyWith(
+            defaultWidgetSize: const StratumByWindowSize.all(WidgetSize.huge),
+          ),
+        ),
+      );
+
+      expect(tester.getSize(_swatch), const Size(8, 8));
     });
 
     testWidgets('a legend with no text asserts', (tester) async {
@@ -334,6 +449,23 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('contrast in every theme: the value at rest misses its floor '
+        'on the light theme alone', (tester) async {
+      final misses = <String, String>{};
+      for (final MapEntry(:key, :value) in themes.entries) {
+        await tester.pumpWidget(_pageHost(_legend(), theme: value));
+        final page = value.color.background.defaults.normal;
+        for (final PaintedText(:text, :ratio) in lowContrastText(
+          page,
+          within: _subject,
+        )) {
+          misses['$key $text'] = ratio.toStringAsFixed(2);
+        }
+      }
+
+      expect(misses, {'light 28%': '3.98'});
+    });
+
     test('contrast in every theme: every dot color meets 3:1 against the '
         'page', () {
       final failures = [
@@ -403,6 +535,87 @@ void main() {
         greaterThan(16),
         reason: 'the legend grows with the text',
       );
+    });
+
+    testWidgets('text scale: a medium entry at twice the text size shows no '
+        'overflow', (tester) async {
+      _useMobileWindow(tester);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: themedHost(
+            SizedBox(
+              width: 120,
+              child: _legend(
+                label: 'Organic search',
+                value: '22%',
+                size: WidgetSize.medium,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_subject).width, lessThanOrEqualTo(120));
+      expect(_fontSize(tester, 'Organic search'), 14);
+      expect(tester.getSize(_subject).height, greaterThan(24));
+    });
+
+    for (final (axis, width, height) in [
+      ('width', 80.0, null),
+      ('height', null, 16.0),
+    ]) {
+      testWidgets('text scale: at twice the text size an entry with a custom '
+          '$axis cuts no text', (tester) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: themedHost(
+              StratumChartLegend(
+                label: 'Direct',
+                value: '28%',
+                customWidth: width,
+                customHeight: height,
+              ),
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        final legend = tester.getRect(_subject);
+        if (width != null) expect(legend.width, width);
+        for (final text in ['Direct', '28%']) {
+          final box = tester.renderObject<RenderBox>(find.text(text));
+          expect(
+            box.size.height,
+            box.getMaxIntrinsicHeight(box.size.width),
+            reason: text,
+          );
+          final drawn = tester.getRect(find.text(text));
+          expect(legend.expandToInclude(drawn), legend, reason: text);
+        }
+      });
+    }
+
+    testWidgets("custom style: the style's height wins over a custom height, "
+        'and its least height does not', (tester) async {
+      for (final (style, height) in [
+        (const WidgetStyle(height: 20), 20.0),
+        (const WidgetStyle(minHeight: 20), 40.0),
+      ]) {
+        await tester.pumpWidget(
+          themedHost(
+            StratumChartLegend(
+              label: 'Direct',
+              customHeight: 40,
+              customStyle: style,
+            ),
+          ),
+        );
+
+        expect(tester.getSize(_subject).height, height);
+      }
     });
 
     // The dot is color alone, so the label and the value carry the meaning.

@@ -27,20 +27,20 @@ $StratumLinePointCopyWith<StratumLinePoint> get copyWith => _$StratumLinePointCo
 @override
 bool operator ==(Object other) {
   final _this = this as StratumLinePoint;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumLinePoint&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.value, _this.value) || other.value == _this.value));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumLinePoint&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.value, _this.value) || other.value == _this.value)&&(identical(other.pinnedLabel, _this.pinnedLabel) || other.pinnedLabel == _this.pinnedLabel));
 }
 
 
 @override
 int get hashCode {
   final _this = this as StratumLinePoint;
-  return Object.hash(runtimeType,_this.date,_this.value);
+  return Object.hash(runtimeType,_this.date,_this.value,_this.pinnedLabel);
 }
 
 @override
 String toString() {
   final _this = this as StratumLinePoint;
-  return 'StratumLinePoint(date: ${_this.date}, value: ${_this.value})';
+  return 'StratumLinePoint(date: ${_this.date}, value: ${_this.value}, pinnedLabel: ${_this.pinnedLabel})';
 }
 
 
@@ -51,11 +51,11 @@ abstract mixin class $StratumLinePointCopyWith<$Res>  {
   factory $StratumLinePointCopyWith(StratumLinePoint value, $Res Function(StratumLinePoint) _then) = _$StratumLinePointCopyWithImpl;
 @useResult
 $Res call({
- DateTime date, num value
+ DateTime date, num value, StratumChartPointLabel? pinnedLabel
 });
 
 
-
+$StratumChartPointLabelCopyWith<$Res>? get pinnedLabel;
 
 }
 /// @nodoc
@@ -68,14 +68,27 @@ class _$StratumLinePointCopyWithImpl<$Res>
 
 /// Create a copy of StratumLinePoint
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? date = null,Object? value = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? date = null,Object? value = null,Object? pinnedLabel = freezed,}) {
   return _then(StratumLinePoint(
 date: null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
 as DateTime,value: null == value ? _self.value : value // ignore: cast_nullable_to_non_nullable
-as num,
+as num,pinnedLabel: freezed == pinnedLabel ? _self.pinnedLabel : pinnedLabel // ignore: cast_nullable_to_non_nullable
+as StratumChartPointLabel?,
   ));
 }
+/// Create a copy of StratumLinePoint
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$StratumChartPointLabelCopyWith<$Res>? get pinnedLabel {
+    if (_self.pinnedLabel == null) {
+    return null;
+  }
 
+  return $StratumChartPointLabelCopyWith<$Res>(_self.pinnedLabel!, (value) {
+    return _then(_self.copyWith(pinnedLabel: value));
+  });
+}
 }
 
 

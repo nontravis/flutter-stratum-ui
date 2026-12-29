@@ -60,6 +60,12 @@ def test_ios_caps_reuse_the_wda_build_and_wait_for_a_cold_one() -> None:
     assert caps["appium:wdaConnectionTimeout"] == 600000
 
 
+def test_ios_caps_keep_the_session_while_the_round_saves_the_device_log() -> None:
+    caps = session.ios_capabilities(UDID, BUNDLE_ID, DERIVED_DATA, 8100)
+
+    assert caps["appium:newCommandTimeout"] == 300
+
+
 def test_default_derived_data_is_the_dot_folder_beside_the_package() -> None:
     assert session.WDA_DERIVED_DATA == Path(session.__file__).resolve().parents[2] / ".wda-derived"
 

@@ -17,6 +17,8 @@ from typing import Protocol
 
 _NOT_FOUND_STATUS = 127
 _TIMEOUT_STATUS = -signal.SIGKILL
+# How long a killed command's output is awaited: a process that left its group can hold the pipes open.
+_DRAIN_TIMEOUT_S = 10.0
 
 
 @dataclass(frozen=True)
@@ -68,6 +70,8 @@ class SubprocessRunner:
         """Run `argv` and capture its output; on timeout kill its whole process group, and on any exception (an
         interrupt included) kill and reap it before the exception goes on.
 
+        A timed-out command whose output a process outside the group still holds returns what came until then.
+
         A binary that does not exist yields status 127 with the reason on stderr, as a shell would.
         With `log`, stdout then stderr are also written to that file.
         """
@@ -93,14 +97,12 @@ class SubprocessRunner:
             stdout, stderr = process.communicate(timeout=timeout_s)
         except subprocess.TimeoutExpired:
             timed_out = True
-            with contextlib.suppress(ProcessLookupError):
-                os.killpg(process.pid, signal.SIGKILL)
-            stdout, stderr = process.communicate()
+            _kill_group(process)
+            stdout, stderr = _drain(process)
         except BaseException:
             # A KeyboardInterrupt (a round's SIGTERM) lands here; the child runs in its own session, so no signal
             # reaches it unless the group is ended before the interrupt goes on.
-            with contextlib.suppress(ProcessLookupError):
-                os.killpg(process.pid, signal.SIGKILL)
+            _kill_group(process)
             process.wait()
             raise
 
@@ -129,6 +131,29 @@ class SubprocessRunner:
                 env=_overlay(env),
                 start_new_session=True,
             )
+
+
+def _kill_group(process: subprocess.Popen[str]) -> None:
+    """Kill the process group of `process`; a group whose processes have all exited is left as it is.
+
+    macOS answers such a group with EPERM while its leader is not reaped, and with ESRCH after.
+    """
+    with contextlib.suppress(ProcessLookupError, PermissionError):
+        os.killpg(process.pid, signal.SIGKILL)
+
+
+def _drain(process: subprocess.Popen[str]) -> tuple[str, str]:
+    """The output of a killed `process`, or the part that came when its pipes stay open for `_DRAIN_TIMEOUT_S`."""
+    try:
+        return process.communicate(timeout=_DRAIN_TIMEOUT_S)
+    except subprocess.TimeoutExpired as held:
+        process.poll()
+        return _text(held.output), _text(held.stderr)
+
+
+def _text(captured: bytes | str | None) -> str:
+    """`TimeoutExpired` carries bytes even for a text process."""
+    return captured.decode(errors="replace") if isinstance(captured, bytes) else captured or ""
 
 
 def _overlay(env: Mapping[str, str] | None) -> dict[str, str] | None:

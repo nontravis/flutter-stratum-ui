@@ -3,11 +3,18 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_pins.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_card_host.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_compare_marker.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_point_labels.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_read_layer.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_reader.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_threshold_line.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_today_marker.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_value_rows.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
@@ -55,6 +62,10 @@ class ChartMotion {
 /// Every part it draws is left out of semantics; the [overlay], a
 /// `ChartReadingOverlay`, fills the plot's box and keeps its own nodes.
 ///
+/// A pointer over the plot reads items of [reader], when it is given. The
+/// [band] behind the plot and the marks of [marksFor] over it repaint alone,
+/// and [cardFor] adds the card that names the item.
+///
 /// The markers move to a new place by [motion], the plot's own, so they stay
 /// with the data; the first build places them at once.
 ///
@@ -71,8 +82,14 @@ class ChartFrame extends StatelessWidget {
     this.bottomDates,
     this.today,
     this.compare,
+    this.threshold,
+    this.pins,
     this.plotFor,
     this.motion = ChartMotion.none,
+    this.reader,
+    this.band,
+    this.marksFor,
+    this.cardFor,
     this.overlay,
     required this.plot,
     this.customHeight,
@@ -85,8 +102,29 @@ class ChartFrame extends StatelessWidget {
   final ChartDates? bottomDates;
   final ChartToday? today;
   final ChartCompare? compare;
+
+  /// The line to draw at a value of [grid], which must hold it, or null for
+  /// none.
+  final StratumChartThreshold? threshold;
+
+  /// The labels pinned to points of the plot's lines, over [grid], or null for
+  /// none.
+  final ChartPins? pins;
   final bool loading;
   final ChartMotion motion;
+  final ChartReader? reader;
+
+  /// What marks the item read behind the plot, or null for nothing there.
+  final Widget? band;
+
+  /// Builds what marks the item read over the plot, for the grid shown, or null
+  /// for nothing there.
+  final Widget Function(ChartGrid shown)? marksFor;
+
+  /// Wraps the plot in the host of its card, or null for no card. Only a chart
+  /// with a [reader] has one.
+  final Widget Function(ChartCardSurroundings surroundings, Widget plot)?
+  cardFor;
   final Widget? overlay;
   final Widget plot;
 
@@ -110,13 +148,16 @@ class ChartFrame extends StatelessWidget {
   static bool _isLength(double? value) =>
       value != null && value.isFinite && value > 0;
 
-  /// The plot with the today marker over it, and the compare marker when
-  /// [showsCompare], when there are any and the chart is not [loading].
+  /// From back to front, each when there is one: the [band], the plot, the
+  /// threshold, the marks of the item read, the today marker, the pinned
+  /// labels, then the compare marker when [showsCompare]. A [loading] chart
+  /// draws no marker.
   ///
   /// The plot sits at the same place in the same widgets whether or not a
   /// marker shows, so a marker toggling never remounts the engine and drops
   /// its animation.
   Widget _marked(
+    BuildContext context,
     double baseline, {
     required ChartMarkerRoom? room,
     required bool showsCompare,
@@ -124,13 +165,42 @@ class ChartFrame extends StatelessWidget {
     double lineLead = 0,
   }) {
     final today = this.today;
+    final threshold = this.threshold;
     final shown = room?.grid;
     var compare = this.compare;
     final isPercentAbove = room?.isPercentAbove ?? (compare?.percent ?? 0) >= 0;
     if (shown != null) {
       compare = compare?.copyWith(minY: shown.minY, maxY: shown.maxY);
     }
-    return TweenAnimationBuilder<double>(
+    final pins = shown == null
+        ? null
+        : this.pins?.copyWith(minY: shown.minY, maxY: shown.maxY);
+    List<PlacedPointLabel> placedOn(Size plot) => pins == null || loading
+        ? const []
+        : _placedPins(
+            context,
+            pins,
+            plot: plot,
+            baseline: baseline,
+            bottomRoom: bottomRoom,
+            compare: showsCompare ? compare : null,
+            isPercentAbove: isPercentAbove,
+          );
+    // Built once, so the zero row's move does not place the labels again.
+    final pinned = pins == null || loading
+        ? null
+        : LayoutBuilder(
+            builder: (context, constraints) => ChartPointLabels(
+              pins: pins,
+              placed: placedOn(constraints.biggest),
+              plot: constraints.biggest,
+              duration: motion.duration,
+              curve: motion.curve,
+              themeMode: shown?.themeMode,
+            ),
+          );
+    final marks = shown == null ? null : marksFor?.call(shown);
+    final marked = TweenAnimationBuilder<double>(
       tween: Tween(end: baseline),
       duration: motion.duration,
       curve: motion.curve,
@@ -141,7 +211,18 @@ class ChartFrame extends StatelessWidget {
         fit: StackFit.expand,
         clipBehavior: Clip.none,
         children: [
-          plot!,
+          ?band,
+          RepaintBoundary(child: plot),
+          if (!loading && threshold != null && shown != null)
+            ChartThresholdMarker(
+              threshold: threshold,
+              minY: shown.minY,
+              maxY: shown.maxY,
+              duration: motion.duration,
+              curve: motion.curve,
+              themeMode: shown.themeMode,
+            ),
+          ?marks,
           if (!loading && today != null)
             ChartTodayMarker(
               today: today,
@@ -149,10 +230,81 @@ class ChartFrame extends StatelessWidget {
               bottomRoom: bottomRoom,
               lineLead: lineLead,
             ),
+          ?pinned,
           if (showsCompare && compare != null)
             _compareMarker(compare, isPercentAbove: isPercentAbove),
         ],
       ),
+    );
+    final reader = this.reader;
+    if (reader == null) return marked;
+    final read = ChartReadLayer(
+      reader: reader,
+      isMirrored: Directionality.of(context) == TextDirection.rtl,
+      child: marked,
+    );
+    final surroundings = ChartCardSurroundings(
+      chartBox: () => context.findRenderObject()! as RenderBox,
+      pinnedAt: (x, size) => [
+        for (final (index, label) in placedOn(size).indexed)
+          if (label.dot.dx == x)
+            ChartPinnedWords(
+              text: pins!.pins[index].label.text,
+              box: label.text,
+            ),
+      ],
+    );
+    return cardFor?.call(surroundings, read) ?? read;
+  }
+
+  /// Where the labels of [pins] stand in [plot], at rest: clear of the change
+  /// marker of [compare] and of the today card, and off the threshold's label
+  /// when one of their sides is.
+  List<PlacedPointLabel> _placedPins(
+    BuildContext context,
+    ChartPins pins, {
+    required Size plot,
+    required double baseline,
+    required double bottomRoom,
+    required ChartCompare? compare,
+    required bool isPercentAbove,
+  }) {
+    final themeMode = grid?.themeMode;
+    final threshold = this.threshold;
+    return placeChartPins(
+      context,
+      pins,
+      plot: plot,
+      taken: [
+        if (compare != null)
+          for (final box in chartCompareRects(
+            context,
+            compare,
+            plot: plot,
+            isPercentAbove: isPercentAbove,
+          ))
+            chartMirrored(context, box, plot),
+        ?today?.cardRectFor(
+          context,
+          plot: plot,
+          baseline: baseline,
+          bottomRoom: bottomRoom,
+        ),
+      ],
+      avoided: [
+        if (threshold != null)
+          ?chartThresholdLabelBox(
+            context,
+            threshold,
+            plot: plot,
+            y:
+                (pins.maxY - threshold.value) /
+                (pins.maxY - pins.minY) *
+                plot.height,
+            themeMode: themeMode,
+          ),
+      ],
+      themeMode: themeMode,
     );
   }
 
@@ -206,6 +358,7 @@ class ChartFrame extends StatelessWidget {
               final grid? => ChartValueRows(
                 grid: grid,
                 plot: (room, bottomRoom, lineLead) => _marked(
+                  context,
                   room.grid.zeroFraction,
                   room: room,
                   showsCompare: showsCompare,
@@ -213,8 +366,13 @@ class ChartFrame extends StatelessWidget {
                   lineLead: lineLead,
                 ),
                 withRoom: showsCompare && compare != null
-                    ? (grid, plot) =>
-                          chartMarkerRoom(context, grid, compare, plot)
+                    ? (grid, plot) => chartMarkerRoom(
+                        context,
+                        grid,
+                        compare,
+                        plot,
+                        threshold: threshold,
+                      )
                     : null,
                 plotFloor: showsCompare ? chartPlotFloor(context, grid) : null,
                 today: loading ? null : today,
@@ -226,7 +384,12 @@ class ChartFrame extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   ExcludeSemantics(
-                    child: _marked(1, room: null, showsCompare: showsCompare),
+                    child: _marked(
+                      context,
+                      1,
+                      room: null,
+                      showsCompare: showsCompare,
+                    ),
                   ),
                   ?overlay,
                 ],

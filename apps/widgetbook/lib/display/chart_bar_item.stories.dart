@@ -80,12 +80,16 @@ WidgetStyle _wide(BuildContext context) => const WidgetStyle(width: 32);
 WidgetStyle _tall(BuildContext context) => const WidgetStyle(height: 160);
 
 /// A fresh set of knobs: one per constructor param, in constructor order.
-ChartBarItemKnobsArgs _knobs() =>
-    ChartBarItemKnobsArgs(customStyle: presetKnob('customStyle', _styles));
+ChartBarItemKnobsArgs _knobs() => ChartBarItemKnobsArgs(
+  customWidth: presetKnob('customWidth', chartBarItemCustomWidthPresets),
+  customStyle: presetKnob('customStyle', _styles),
+);
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
-ChartBarItemKnobsArgs _fixedKnobs() =>
-    ChartBarItemKnobsArgs.fixed(customStyle: _styles.first);
+ChartBarItemKnobsArgs _fixedKnobs() => ChartBarItemKnobsArgs.fixed(
+  customWidth: chartBarItemCustomWidthPresets.first,
+  customStyle: _styles.first,
+);
 
 /// The page widget Widgetbook's builder must return; the frame stories show
 /// their own layout through `setup`, which drops this child.
@@ -100,6 +104,7 @@ final $Playground = _Story(
   builder: (context, args) => StratumChartBarItem(
     percent: args.percent,
     color: args.color,
+    customWidth: args.customWidth.build(context),
     showBackground: args.showBackground,
     selected: args.selected,
     loading: args.loading,
@@ -208,6 +213,10 @@ Widget _variantsGrid() => VariantsGrid(
         VariantCell(
           caption: _variantCaption('40000541:13634', state: 'LOADING'),
           child: const StratumChartBarItem(percent: 60, loading: true),
+        ),
+        const VariantCell(
+          caption: '40 px wide',
+          child: StratumChartBarItem(percent: 60, customWidth: 40),
         ),
       ],
     ),

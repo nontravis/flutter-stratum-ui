@@ -323,13 +323,14 @@ class LayoutStoryScope extends StatefulWidget {
 
   final Widget child;
 
-  /// The [T] the nearest scope above [context] holds, made by [create] on the
-  /// first ask. A scope holds one controller of each type, since a page
-  /// offers one kind.
+  /// The [T] the nearest scope above [context] holds for [key], made by
+  /// [create] on the first ask. Presets that build different controllers of
+  /// one type pass different keys.
   static T held<T extends ChangeNotifier>(
     BuildContext context,
-    T Function() create,
-  ) => _of(context)._hold(create);
+    T Function() create, {
+    Object? key,
+  }) => _of(context)._hold(create, key);
 
   /// Whether [value] differs from the last one asked for [key] in the
   /// nearest scope above [context], and remembers it: a page refits a held
@@ -350,7 +351,7 @@ class LayoutStoryScope extends StatefulWidget {
 }
 
 class _LayoutStoryScopeState extends State<LayoutStoryScope> {
-  final _held = <Type, ChangeNotifier>{};
+  final _held = <(Type, Object?), ChangeNotifier>{};
   final _seen = <Object, Object?>{};
   StratumWidgetSettingsController? _settings;
   bool _settingsLoaded = false;
@@ -373,8 +374,8 @@ class _LayoutStoryScopeState extends State<LayoutStoryScope> {
     if (mounted) setState(() => _settingsLoaded = true);
   }
 
-  T _hold<T extends ChangeNotifier>(T Function() create) =>
-      (_held[T] ??= create()) as T;
+  T _hold<T extends ChangeNotifier>(T Function() create, Object? key) =>
+      (_held[(T, key)] ??= create()) as T;
 
   bool _changed(Object key, Object? value) {
     if (_seen.containsKey(key) && _seen[key] == value) return false;
