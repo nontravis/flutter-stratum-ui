@@ -29,6 +29,9 @@ class StratumChartHitValue with _$StratumChartHitValue {
   /// order the app gave.
   final int index;
   final num value;
+
+  /// The color the app gave; a part has its category's, not the shade it draws
+  /// in.
   final ColorEnum color;
 
   /// The change from the start in percent units, such as 33.3, or null when

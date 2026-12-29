@@ -88,7 +88,7 @@ class PieReadMap implements ChartReadMap {
         StratumChartHitValue(
           seriesIndex: 0,
           seriesLabel: name,
-          index: item.place.index,
+          index: item.indexInParent,
           value: item.value,
           color: item.color,
           share: item.share,

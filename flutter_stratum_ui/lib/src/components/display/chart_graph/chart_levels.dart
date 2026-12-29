@@ -54,6 +54,10 @@ class ChartLevelItem {
   /// Its indexes as the app gave them, dropped parts counted.
   final StratumChartSlicePlace place;
 
+  /// Its index among the items it stands with: the categories, or the parts of
+  /// its parent.
+  int get indexInParent => place.subpart ?? place.part ?? place.index;
+
   /// 0 is the outer ring or the top row.
   final int level;
 

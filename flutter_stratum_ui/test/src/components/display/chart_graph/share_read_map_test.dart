@@ -121,6 +121,9 @@ void main() {
       ChartCategory(label: 'Rent', value: 50, color: ColorEnum.violet),
     ]);
 
+    expect(rows.hitOf(2).place, const StratumChartPlace.slice(0, part: 1));
+    expect(rows.hitOf(2).values.single.index, 1);
+
     // Food stands at 0 to 148 px, Groceries at 0 to 72, and Coffee from 76.
     for (final (index, band) in const [
       (0, Rect.fromLTRB(0, 0, 150, 18)),

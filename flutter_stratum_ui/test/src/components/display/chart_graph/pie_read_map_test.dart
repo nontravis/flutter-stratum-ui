@@ -31,6 +31,27 @@ Offset _at(
     size.center(Offset.zero) +
     Offset.fromDirection(degrees * math.pi / 180, radius);
 
+/// Parts of which some draw nothing.
+const _nested = [
+  ChartCategory(
+    label: 'Food',
+    value: 10,
+    color: ColorEnum.orange,
+    parts: [
+      StratumChartPart(label: 'Groceries', value: 6),
+      StratumChartPart(label: 'None', value: 0),
+      StratumChartPart(
+        label: 'Eating out',
+        value: 4,
+        parts: [
+          StratumChartPart(label: 'None', value: 0),
+          StratumChartPart(label: 'Delivery', value: 4),
+        ],
+      ),
+    ],
+  ),
+];
+
 void main() {
   // Half, a quarter, and a quarter: they start at 0, 180, and 270 degrees.
   final three = _map([2, 1, 1]);
@@ -182,6 +203,19 @@ void main() {
         ],
       ),
     );
+  });
+
+  test('a part gives its index among the parts it stands with, in the order '
+      'the app gave', () {
+    final map = PieReadMap(ChartLevels.of(_nested));
+
+    expect(map.hitOf(2).place, const StratumChartPlace.slice(0, part: 2));
+    expect(map.hitOf(2).values.single.index, 2);
+    expect(
+      map.hitOf(3).place,
+      const StratumChartPlace.slice(0, part: 2, subpart: 1),
+    );
+    expect(map.hitOf(3).values.single.index, 1);
   });
 
   test('a ring with no slice reads nothing', () {
