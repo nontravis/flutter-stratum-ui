@@ -300,6 +300,24 @@ def test_boot_and_bootstatus_share_one_boot_timeout() -> None:
     assert runner.timeouts[status_argv] == 360.0
 
 
+def test_notification_server_has_a_limit_of_its_own_past_the_boot_timeout() -> None:
+    udid = _pair().udid
+    clock = FakeClock()
+    runner = TimedRunner(_boot_script(udid), clock, cost={})
+
+    IosBooter(runner, LANE, monotonic=clock.monotonic).boot(IPHONE, Path("boot.log"))
+
+    assert {limit for call, limit in runner.timeouts.items() if "push" in call} == {900.0}
+
+
+def test_notification_server_that_takes_the_push_counts_as_ready() -> None:
+    udid = _pair().udid
+    script = [entry for entry in _boot_script(udid) if entry[0] != _push(udid)[:4]]
+    booter, _ = _booter([*script, (_push(udid)[:4], _done())])
+
+    assert booter.boot(IPHONE, Path("boot.log")).device_id == udid
+
+
 def test_boot_that_spends_the_whole_timeout_skips_bootstatus_and_shuts_down() -> None:
     udid = _pair().udid
     boot_argv = ("xcrun", "simctl", "boot", udid)

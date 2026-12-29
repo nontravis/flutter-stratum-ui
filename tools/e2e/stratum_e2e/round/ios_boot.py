@@ -249,7 +249,7 @@ class IosBooter(Booter):
             )
 
     def _wait_notification_server(self, udid: str, log: Path) -> None:
-        """Return once the simulator's notification server answers a silent push, which it refuses.
+        """Return once the simulator's notification server answers a silent push; taking it is an answer too.
 
         Raises `RoundEnvError` when it gives no answer within `_NOTIFICATION_SERVER_TIMEOUT_S`.
         """
