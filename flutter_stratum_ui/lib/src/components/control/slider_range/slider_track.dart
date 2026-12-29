@@ -235,6 +235,21 @@ class _VerticalDrag extends VerticalDragGestureRecognizer
 /// A drag in every direction. It wins at the slop of a drag along one axis,
 /// not the longer one of a pan, or a drag of the page's would win first.
 class _AnyDrag extends PanGestureRecognizer with _FirstPointerOnly {
+  /// Takes each later finger of a drag and moves nothing by it, so that what
+  /// lies around the track gets none of them.
+  final _later = EagerGestureRecognizer();
+
+  @override
+  void handleNonAllowedPointer(PointerDownEvent event) {
+    if (_first != null) _later.addPointer(event);
+  }
+
+  @override
+  void dispose() {
+    _later.dispose();
+    super.dispose();
+  }
+
   @override
   bool hasSufficientGlobalDistanceToAccept(
     PointerDeviceKind pointerDeviceKind,

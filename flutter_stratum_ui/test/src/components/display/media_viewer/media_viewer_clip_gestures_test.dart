@@ -314,6 +314,54 @@ void main() {
     semantics.dispose();
   });
 
+  // A second finger that lands on the scrubber is the scrubber's too.
+  for (final isVideo in [true, false]) {
+    for (final firstDrags in [false, true]) {
+      for (final by in const [Offset(0, 40), Offset(-40, 0)]) {
+        testWidgets('pointer and drag: a later finger on the scrubber neither '
+            'closes nor pages: ${isVideo ? 'video' : 'sound'}, $by, '
+            '${firstDrags ? 'during' : 'before'} the first drag', (
+          tester,
+        ) async {
+          final poster = await readyPicture(tester);
+          if (isVideo) {
+            await openPlaying(tester, factory, clipFirst(poster));
+          } else {
+            await openClips(tester, [
+              const MediaViewerItem.file(
+                MediaViewerFile.path('/files/a.mp3', name: 'a.mp3'),
+              ),
+              MediaViewerItem.image(poster),
+            ], factory: factory);
+            await tester.tap(iconButton('Play'));
+            await settleClips(tester);
+          }
+          final middle = tester.getCenter(find.byType(MediaScrubber));
+          final first = await tester.startGesture(middle);
+          if (firstDrags) {
+            for (var i = 0; i < 3; i++) {
+              await first.moveBy(const Offset(12, 0));
+              await tester.pump(const Duration(milliseconds: 16));
+            }
+          }
+          final second = await tester.startGesture(
+            middle - const Offset(30, 0),
+          );
+          for (var i = 0; i < 10; i++) {
+            await second.moveBy(by);
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+          await second.up();
+          await first.up();
+          await settleClips(tester);
+
+          expect(find.byType(MediaViewer), findsOneWidget);
+          expect(viewerOf(tester).index, 0);
+        });
+      }
+    }
+  }
+
   testWidgets('a double tap and a pinch zoom the picture and leave the '
       'controls their size', (tester) async {
     final poster = await readyPicture(tester);
