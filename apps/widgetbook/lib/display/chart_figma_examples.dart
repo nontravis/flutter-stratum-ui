@@ -310,7 +310,7 @@ const _revenueUnderFinger = <int, num>{..._revenueByDay, 22: 4.5};
 
 /// The revenue as a day with its own detail draws it, a touch higher on the
 /// day it reads.
-final _salesByDay = <int, num>{..._revenueByDay}..[13] = 5.9;
+final _salesByDay = <int, num>{..._revenueByDay}..[13] = _detailSales;
 
 /// The cups and pieces sold on the day Figma reads, when its sales were
 /// [_detailSales]; another day's counts follow its own sales.
@@ -883,6 +883,8 @@ class _BestMonthState extends State<_BestMonth> {
         to: DateTime(2026, 12, 31),
         layout: StratumChartLayout.compact,
         showNumbers: false,
+        // Figma draws no card here; the line under the chart names the amount.
+        tooltip: null,
         controller: _controller,
         onSelectionChanged: (_) {},
       ),

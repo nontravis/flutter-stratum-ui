@@ -1,3 +1,5 @@
+import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_tooltip.dart';
@@ -163,6 +165,9 @@ Future<void> _expectSelectionReport<T extends Widget>(
   expect(find.textContaining('onSelectionChanged called'), findsOneWidget);
 }
 
+/// Long enough for a fade and a scroll, on a page that never settles.
+const _oneSecond = Duration(seconds: 1);
+
 void main() {
   testWidgets("each line example shows its item's card with Figma's words", (
     tester,
@@ -209,15 +214,16 @@ void main() {
 
     final cards = await _cardsInTurn<StratumBarChart>(
       tester,
-      (chart) => chart.controller,
+      // The best month has a picked bar, and reads nothing.
+      (chart) =>
+          chart.controller?.highlighted == null ? null : chart.controller,
     );
 
-    // The read day and the picked best month, both in sight at each stop.
-    const words = [
-      ['Thu, Mar 12, 2026', 'Visits', '8'],
-      ['August 2026', 'Income', '50,000'],
-    ];
-    expect(cards, [words, words]);
+    expect(cards, [
+      [
+        ['Thu, Mar 12, 2026', 'Visits', '8'],
+      ],
+    ]);
   });
 
   testWidgets('the line chart Accessibility story names the tap beside the '
@@ -321,6 +327,12 @@ void main() {
         month == 7 ? 1 : closeTo(0.4, 0.01),
     ]);
     expect(find.text('Highest income:'), findsOneWidget);
+    final amount = find.descendant(
+      of: find.ancestor(of: finder, matching: find.byType(ColumnLayout)).first,
+      matching: find.byType(StratumNumberText),
+    );
+    expect(tester.widget<StratumNumberText>(amount).value, 50000);
+    expect(_cardWords(tester), isNot(contains(contains('August 2026'))));
   });
 
   testWidgets("picking a day shows that day's detail under the chart", (
@@ -409,6 +421,47 @@ void main() {
       find.byType(StratumLineChart),
     );
     expect(chart.controller?.selected, const StratumChartPlace.series(0));
+  });
+
+  testWidgets('a mouse and a tap leave a tied legend Variants cell in its '
+      'state', (tester) async {
+    await openStory<VariantsGrid>(
+      tester,
+      '${legend.StratumChartLegendComponent.fullPath}/${StoryNames.variants}',
+      catalog: [legend.StratumChartLegendComponent],
+    );
+    final charts = find.byType(StratumBarChart);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+
+    expect(charts, findsNWidgets(6));
+    for (var cell = 0; cell < 6; cell++) {
+      await tester.ensureVisible(charts.at(cell));
+      await tester.pump(_oneSecond);
+      final controller = tester
+          .widget<StratumBarChart>(charts.at(cell))
+          .controller!;
+      final state = (controller.highlighted, controller.selected);
+      // The left bar, then the right one: one of them is not the cell's own.
+      final rect = tester.getRect(charts.at(cell));
+      for (final share in const [0.25, 0.75]) {
+        final point = Offset(rect.left + rect.width * share, rect.center.dy);
+        await mouse.moveTo(point);
+        await tester.pump(_oneSecond);
+        await mouse.moveTo(Offset.zero);
+        await tester.pump(_oneSecond);
+        await tester.tapAt(point);
+        await tester.pump(_oneSecond);
+
+        expect(
+          (controller.highlighted, controller.selected),
+          state,
+          reason: 'cell $cell at $share',
+        );
+      }
+    }
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('the legend Variants draw each state at each size', (

@@ -389,7 +389,12 @@ Widget _variantsGrid() => VariantsGrid(
           for (final state in _TiedState.values)
             VariantCell(
               caption: '📐 size=$name, 🚦 state=${state.name.toUpperCase()}',
-              child: _TiedLegend(size: size, state: state),
+              // A cell shows one state, so no pointer or key changes it.
+              child: ExcludeFocus(
+                child: IgnorePointer(
+                  child: _TiedLegend(size: size, state: state),
+                ),
+              ),
             ),
       ],
     ),
