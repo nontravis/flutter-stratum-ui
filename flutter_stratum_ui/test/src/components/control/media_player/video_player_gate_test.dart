@@ -204,12 +204,23 @@ void main() {
       'screen', (tester) async {
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     final semantics = tester.ensureSemantics();
-    Future<void> check(String reason) async {
-      await expectLater(
-        tester,
-        meetsGuideline(textContrastGuideline),
-        reason: reason,
-      );
+    Future<void> check(String reason, {bool failed = false}) async {
+      // Figma look: Retry is the page's primary button, whose white word reads
+      // 3.76:1 on the light theme's blue.
+      for (final guideline in [
+        if (failed) ...[
+          CustomMinimumContrastGuideline(
+            finder: find.text('Video unavailable'),
+          ),
+          CustomMinimumContrastGuideline(
+            finder: find.text('Retry'),
+            minimumRatio: 3.7,
+          ),
+        ] else
+          textContrastGuideline,
+      ]) {
+        await expectLater(tester, meetsGuideline(guideline), reason: reason);
+      }
       await expectLater(
         tester,
         meetsGuideline(labeledTapTargetGuideline),
@@ -227,11 +238,11 @@ void main() {
       await check('$style full screen');
       _fail(controller);
       await tester.pumpAndSettle();
-      await check('$style full screen failed');
+      await check('$style full screen failed', failed: true);
 
       _fail(await _pump(tester, style));
       await tester.pumpAndSettle();
-      await check('$style failed');
+      await check('$style failed', failed: true);
 
       await _pump(tester, style, play: false);
       await _openFullScreen(tester);

@@ -35,6 +35,7 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/video_pla
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_scrubber_reach.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_settings_button.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/given_theme_mode.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -56,6 +57,7 @@ class VideoPlayerControls extends StratumStatefulWidget {
     this.captionTracks = const [],
     this.speeds = const [],
     this.isFullScreen = false,
+    this.retryThemeMode,
     required this.style,
     this.onFullScreen,
     this.customStyle,
@@ -89,6 +91,9 @@ class VideoPlayerControls extends StratumStatefulWidget {
   final VoidCallback? onFullScreen;
 
   final bool isFullScreen;
+
+  /// The theme mode of Retry in place of the one around these controls.
+  final ThemeMode? retryThemeMode;
 
   @override
   State<VideoPlayerControls> createState() => _VideoPlayerControlsState();
@@ -137,6 +142,8 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
       textStyle: textStyle,
       playNode: widget.playNode,
       isInBar: true,
+      // Read above the dark scope of these controls.
+      retryThemeMode: widget.retryThemeMode ?? GivenThemeMode.maybeOf(context),
     );
     if (!widget.isFullScreen) return line;
     return RowLayout(
@@ -513,6 +520,7 @@ class VideoFailure extends StatelessWidget {
     required this.textStyle,
     required this.playNode,
     this.isInBar = false,
+    required this.retryThemeMode,
     required this.metrics,
   });
 
@@ -529,28 +537,36 @@ class VideoFailure extends StatelessWidget {
   /// it, and Retry ends it.
   final bool isInBar;
 
+  /// The theme mode of Retry, which is the app's own where null: it is the
+  /// page's primary button, while the line around it stays dark.
+  final ThemeMode? retryThemeMode;
+
   // MARK: - Build
 
   @override
   Widget build(BuildContext context) {
     final words = MediaPlayerWords.of(context, labels);
     final space = StratumTheme.of(context).space;
-    return ButtonFocusNode(
-      focusNode: playNode,
-      child: MediaFailureLine(
-        message: words.videoUnavailable,
-        messageStyle: textStyle,
-        retryLabel: words.retry,
-        onRetry: failure.canRetry ? controller.load : null,
-        size: metrics.buttonSize,
-        gap: metrics.leftControlsGap,
-        // Alone, the message takes its start from the panel.
-        messageStartGap: !isInBar
-            ? (failure.canRetry ? 0 : null)
-            : metrics.step == WidgetSize.large
-            ? space.sm
-            : space.xs2,
-        spreads: isInBar,
+    // The message keeps the dark color its style holds.
+    return GivenThemeMode(
+      mode: retryThemeMode,
+      child: ButtonFocusNode(
+        focusNode: playNode,
+        child: MediaFailureLine(
+          message: words.videoUnavailable,
+          messageStyle: textStyle,
+          retryLabel: words.retry,
+          onRetry: failure.canRetry ? controller.load : null,
+          size: metrics.buttonSize,
+          gap: metrics.leftControlsGap,
+          // Alone, the message takes its start from the panel.
+          messageStartGap: !isInBar
+              ? (failure.canRetry ? 0 : null)
+              : metrics.step == WidgetSize.large
+              ? space.sm
+              : space.xs2,
+          spreads: isInBar,
+        ),
       ),
     );
   }
@@ -568,6 +584,7 @@ class VideoBareFailure extends StratumStatelessWidget {
     required this.failure,
     required this.playNode,
     this.foreground,
+    required this.retryThemeMode,
     required this.metrics,
   }) : super(themeMode: ThemeMode.dark);
 
@@ -582,6 +599,9 @@ class VideoBareFailure extends StratumStatelessWidget {
   /// The color of the message in place of the theme's.
   final Color? foreground;
 
+  /// The theme mode of Retry; the app's own where null.
+  final ThemeMode? retryThemeMode;
+
   // MARK: - Build
 
   @override
@@ -590,6 +610,7 @@ class VideoBareFailure extends StratumStatelessWidget {
     labels: labels,
     failure: failure,
     metrics: metrics,
+    retryThemeMode: retryThemeMode,
     textStyle: metrics.timeStyle
         .build(context)
         .copyWith(

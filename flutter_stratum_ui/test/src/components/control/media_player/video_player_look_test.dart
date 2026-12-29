@@ -11,6 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stra
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_scrubber.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_play_badge.dart';
@@ -921,6 +922,52 @@ void main() {
       await tester.pump();
 
       expect(shade, findsNothing, reason: '${style.name} loading');
+    }
+  });
+
+  testWidgets("Retry takes the app's theme mode in every bar, so it is the "
+      "blue of the page's primary buttons", (tester) async {
+    await _useDesignTextAndWindow(tester);
+    for (final mode in modes) {
+      for (final style in StratumVideoPlayerStyle.values) {
+        final reason = '${mode.name} ${style.name}';
+        final controller = _paused();
+        await tester.pumpWidget(const SizedBox());
+        await _pump(
+          tester,
+          controller,
+          size: _large.size,
+          style: style,
+          themeMode: mode,
+        );
+        controller.value = controller.value.copyWith(
+          phase: MediaPlaybackPhase.failed,
+          failure: const MediaPlaybackFailure(canRetry: true),
+        );
+        await tester.pumpAndSettle();
+
+        final context = tester.element(find.byType(StratumVideoPlayer));
+        final fill = tester
+            .widgetList<ContainerLayout>(
+              find.descendant(
+                of: find.byType(StratumButton),
+                matching: find.byType(ContainerLayout),
+              ),
+            )
+            .map((layout) => layout.style?.backgroundColor)
+            .nonNulls
+            .first;
+        expect(
+          fill,
+          StratumTheme.of(context, themeMode: mode).color.button.primary.normal,
+          reason: reason,
+        );
+        expect(
+          tester.widget<Text>(find.text('Video unavailable')).style!.color,
+          _dark(tester).color.text.defaults.primaryOnColor,
+          reason: reason,
+        );
+      }
     }
   });
 

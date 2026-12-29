@@ -36,6 +36,7 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/video_pla
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_controls.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/given_theme_mode.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
@@ -567,6 +568,8 @@ class _PlayerState extends State<_Player> {
         speeds: _player.speeds,
         onFullScreen: widget.onFullScreen,
         isFullScreen: widget.isFullScreen,
+        // Full screen has no scope of the player's mode above it.
+        retryThemeMode: _player.themeMode,
       ),
     );
   }
@@ -597,6 +600,8 @@ class _PlayerState extends State<_Player> {
         controller: _player.controller,
         labels: _player.labels,
         foreground: _player.customStyle?.foreground,
+        retryThemeMode:
+            _player.themeMode ?? GivenThemeMode.maybeOf(this.context),
         metrics: widget.metrics,
         failure: failure,
         playNode: widget.playNode,
