@@ -33,7 +33,7 @@ void main() {
 
   for (final (address, isWeb) in [
     ('file://secret-host/share/a.mp4', false),
-    ('rtsp://secret-host/a.mp4', false),
+    ('ftp://secret-host/a.mp4', false),
     ('//secret-host/share/a.mp4', false),
     ('file://secret-host/share/a.mp4', true),
   ]) {
