@@ -148,6 +148,7 @@ final _getters = <String, String Function(StratumLabels)>{
   'chartTypeLine': (labels) => labels.chartTypeLine,
   'chartTypeBar': (labels) => labels.chartTypeBar,
   'chartTypePie': (labels) => labels.chartTypePie,
+  'chartTypeShareBar': (labels) => labels.chartTypeShareBar,
   'chartSummaryPeriod': (labels) => labels.chartSummaryPeriod(
     _placeholders['from']! as String,
     _placeholders['to']! as String,
@@ -448,9 +449,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 242 built-in string kinds', () {
+  test('the table holds exactly the 243 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(242));
+    expect(_getters, hasLength(243));
   });
 
   test('the back label reads in English and Thai', () {

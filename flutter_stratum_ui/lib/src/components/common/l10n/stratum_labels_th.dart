@@ -328,6 +328,9 @@ class StratumLabelsTh extends StratumLabels {
   String get chartTypePie => 'แผนภูมิวงกลม';
 
   @override
+  String get chartTypeShareBar => 'แถบสัดส่วน';
+
+  @override
   String chartSummaryPeriod(String from, String to) {
     return '$from ถึง $to';
   }

@@ -435,6 +435,10 @@
   "@chartTypePie": {
     "description": "Chart type pie: the word a screen reader reads first for a pie chart."
   },
+  "chartTypeShareBar": "Share bar",
+  "@chartTypeShareBar": {
+    "description": "Chart type share bar: the word a screen reader reads first for a share bar, one low bar split into parts by share."
+  },
   "chartSummaryPeriod": "{from} to {to}",
   "@chartSummaryPeriod": {
     "description": "Chart summary period: the span a line or bar chart covers, read from its first date to its last.",

@@ -328,6 +328,9 @@ class StratumLabelsEn extends StratumLabels {
   String get chartTypePie => 'Pie chart';
 
   @override
+  String get chartTypeShareBar => 'Share bar';
+
+  @override
   String chartSummaryPeriod(String from, String to) {
     return '$from to $to';
   }

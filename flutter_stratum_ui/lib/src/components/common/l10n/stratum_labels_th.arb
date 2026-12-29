@@ -94,6 +94,7 @@
   "chartTypeLine": "แผนภูมิเส้น",
   "chartTypeBar": "แผนภูมิแท่ง",
   "chartTypePie": "แผนภูมิวงกลม",
+  "chartTypeShareBar": "แถบสัดส่วน",
   "chartSummaryPeriod": "{from} ถึง {to}",
   "chartLatest": "ล่าสุด {value}",
   "chartThreshold": "เกณฑ์ {value}",

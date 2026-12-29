@@ -1156,7 +1156,7 @@ the description states the problem.
 ## Chart and graph
 
 **When to use and not:** Plot values over a period as lines (`StratumLineChart`), as bars (`StratumBarChart`), or as the
-parts of one whole (`StratumPieChart`); `StratumChartBarItem` is a single share from 0 to 100 percent,
+parts of one whole (`StratumPieChart`, or `StratumShareBar` where a pie has no room); `StratumChartBarItem` is a single share from 0 to 100 percent,
 `StratumChartLegend` names a series, `StratumChartArrowDiff` shows a change, and `StratumSparkline` shows which way a
 number has moved, beside the number or in a table row. Not a table of exact figures.
 
@@ -1270,6 +1270,17 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   which way it goes), `size` (`WidgetSize.medium`, 32 by 12 px, or `small`, 24 by 9 px), `customWidth` (the length; the
   stroke stays 1.5 px), and `semanticsLabel` (without it a screen reader skips the line). Right-to-left text runs it
   from the right. It has no axis, label, card, or motion.
+- **`StratumShareBar.shares`** — 2 to 6 `StratumShare`s (`label`, `value`, `color`), drawn as one low bar from the
+  start side in the order given: `StratumShareBar(shares: [StratumShare(label: 'Food', value: 4800, color:
+  ColorEnum.blue), StratumShare(label: 'Rent', value: 12000, color: ColorEnum.violet)])`. Give amounts; the bar works
+  out the shares. More than six assert, so group the smallest into one named "Other". A part stays at least 8 px
+  wide while there is room, and a value that is zero, negative, or not finite draws nothing. `size` is the height:
+  `WidgetSize.small` 8 px, `medium` 16 px (the default), or `large` 32 px. The bar fills its parent's width, which
+  must be bounded, unless `customWidth` sets the length; `customHeight` sets the height. `formatValue` words the
+  values a screen reader hears, and `loading`, `loadingLabel`, `noDataLabel`, `chartTypeLabel`, and `semanticsLabel`
+  work as on the charts. It draws no legend, so put a `StratumChartLegend` for each share beside it. `periodLabel`
+  shows nowhere yet, and `StratumShare.parts` asserts, so do not build on them. For progress use
+  `StratumProgressBar`, or `StratumSegmentedBar` for stages.
 - **`customStyle`** — a `WidgetStyle` laid over each widget's theme look; on a sparkline `foregroundColor` colors the
   line.
 
@@ -1285,12 +1296,13 @@ and day when it marks today, the latest value, the change, and the threshold, ov
 neighboring points share a node read as first and last date, low, high, and last value); the words pinned to a point come
 after its value, and a shared node reads all of its points' words; points on one day read their time of day, and each
 series of two or more reads its own summary node. With no data it reads the no-data word, then today when marked. A pie reads its type word over one node per drawn slice, such as "Direct, 28%", and a slice under 1%
-reads "<1%"; with more than 32 drawn slices, neighboring slices share a node that reads each one in order.
+reads "<1%"; with more than 32 drawn slices, neighboring slices share a node that reads each one in order. A share
+bar reads "Share bar" over one node per part with its name, value, and share, such as "Food, 4,800, 20%".
 Color never carries the meaning alone: pair each series with a `StratumChartLegend` or a label beside the chart. The
 charts take no touch, hover, or focus, and hold still under reduced motion.
 
 **Related:** `StratumBarChart` for values side by side, `StratumLineChart` for change over time, `StratumPieChart` for
-parts of one whole, `StratumChartBarItem` for one share.
+parts of one whole, `StratumShareBar` for the same in a low bar, `StratumChartBarItem` for one share.
 
 **Catalog path:** Display / Chart & Graphs / Line chart, Bar chart, Pie chart, Chart legend, Chart arrow diff, Chart bar item, Sparkline
 

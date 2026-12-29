@@ -56,6 +56,7 @@ export 'chart/stratum_line_curve.dart';
 export 'chart/stratum_line_point.dart';
 export 'chart/stratum_line_series.dart';
 export 'chart/stratum_pie_slice.dart';
+export 'chart/stratum_share.dart';
 export 'chart/stratum_trend_color.dart';
 export 'chat/stratum_chat_attachment.dart';
 export 'chat/stratum_chat_first_load.dart';

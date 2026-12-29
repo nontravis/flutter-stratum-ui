@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- New `StratumShareBar`: one whole split into parts by share, in one low bar as wide as its parent. It takes 2 to 6
+  `StratumShare`s, each with a `label`, a `value`, and a `color`, and is 8, 16, or 32 px high (`size`). A tiny part
+  keeps 8 px while there is room, and a screen reader hears each part's true share. It takes `periodLabel` and
+  `StratumShare.parts` but does not draw them yet; a debug build stops on a share with parts.
 - New `StratumSparkline`: a tiny line through real values, 32 by 12 px or 24 by 9 px (`size`), with `customWidth` for
   its length and `trendColor` to say whether the move is good. A screen reader skips it unless it has a
   `semanticsLabel`.

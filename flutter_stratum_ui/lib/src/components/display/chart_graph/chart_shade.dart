@@ -12,14 +12,14 @@ import 'package:meta/meta.dart';
 /// [step] nearer the page; it starts again after the last.
 ///
 /// - [shade]: the shade of the part on [level] 1, which its own parts share
-/// - [step]: the order among the parts of a part, on [level] 2 alone
+/// - [step]: the order among the parts of a part, on [level] 2; 0 above it
 @internal
 Color chartShadeOf(
   BuildContext context,
   ColorEnum color,
   int shade, {
   required int level,
-  int step = 0,
+  required int step,
 }) {
   if (level == 0) return chartColorOf(context, color);
   final shades = _shadesOf(StratumTheme.of(context).color, color);

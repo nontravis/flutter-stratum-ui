@@ -659,6 +659,12 @@ abstract class StratumLabels {
   /// **'Pie chart'**
   String get chartTypePie;
 
+  /// Chart type share bar: the word a screen reader reads first for a share bar, one low bar split into parts by share.
+  ///
+  /// In en, this message translates to:
+  /// **'Share bar'**
+  String get chartTypeShareBar;
+
   /// Chart summary period: the span a line or bar chart covers, read from its first date to its last.
   ///
   /// In en, this message translates to:
