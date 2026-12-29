@@ -260,17 +260,19 @@ void main() {
     expect(tester.getSize(_subject), _medium);
   });
 
-  testWidgets('contrast in every theme: the three colors on the page', (
+  testWidgets('contrast in every theme: the three colors hold 3 to 1 on the '
+      'page and on a surface, but where the design draws them paler', (
     tester,
   ) async {
-    final themes = [
-      defaultThemeSet.light,
-      defaultThemeSet.dark,
-      defaultThemeSet.highContrastLight,
-      defaultThemeSet.highContrastDark,
-    ].nonNulls;
-    for (final theme in themes) {
-      final page = theme.color.background.defaults.normal;
+    final themes = {
+      'light': defaultThemeSet.light,
+      'dark': defaultThemeSet.dark!,
+      'high-contrast light': defaultThemeSet.highContrastLight!,
+      'high-contrast dark': defaultThemeSet.highContrastDark!,
+    };
+    final under = <String, String>{};
+    for (final MapEntry(key: name, value: theme) in themes.entries) {
+      final background = theme.color.background.defaults;
       for (final trend in StratumTrendColor.values) {
         await tester.pumpWidget(
           _pageHost(
@@ -281,13 +283,21 @@ void main() {
         await tester.pumpAndSettle();
         final color = _lines(tester).single.$2.color;
         expect(color, isSameColorAs(_colorOf(theme, trend)));
-        expect(
-          _contrast(Color.alphaBlend(color, page), page),
-          greaterThanOrEqualTo(3),
-          reason: '${trend.name} on $page',
-        );
+        for (final (ground, fill) in [
+          ('page', background.normal),
+          ('surface', background.surface),
+        ]) {
+          final ratio = _contrast(Color.alphaBlend(color, fill), fill);
+          if (ratio < 3) {
+            under['$name ${trend.name} on $ground'] = ratio.toStringAsFixed(2);
+          }
+        }
       }
     }
+    expect(under, {
+      'light positive on surface': '2.97',
+      'high-contrast light positive on surface': '2.97',
+    });
   });
 
   testWidgets('color-only meaning: under high contrast the shape draws the '
