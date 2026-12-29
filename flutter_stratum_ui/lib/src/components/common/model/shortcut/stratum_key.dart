@@ -156,10 +156,12 @@ sealed class StratumKey with _$StratumKey {
   /// The symbol a cap draws as an icon in place of text: a modifier, arrow,
   /// return, or backspace symbol. Null for every other text.
   @internal
-  String? iconSymbol() {
-    final text = glyph();
-    return _iconSymbols.contains(text) ? text : null;
-  }
+  String? iconSymbol() => iconSymbolOf(glyph());
+
+  /// [text] when it is a symbol a cap draws as an icon, else null.
+  @internal
+  static String? iconSymbolOf(String text) =>
+      _iconSymbols.contains(text) ? text : null;
 
   /// A large cap's word: the label exactly as given, else the built-in
   /// modifier word in lower case, else the character.

@@ -184,6 +184,8 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
   Widget _modifierFace(BuildContext context, StratumTheme theme) {
     final isShift = _bareKey == LargeShortcutCap._shift;
     final wraps = widget.layoutWidth != null;
+    final word = widget.keyboardKey.word(builtInLabelsOf(context));
+    final wordSymbol = StratumKey.iconSymbolOf(word);
     return ColumnLayout(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: isShift
@@ -195,13 +197,16 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
           symbol: _bareKey.glyph(),
           style: _modifierGlyphStyle(context),
         ),
-        Text(
-          widget.keyboardKey.word(builtInLabelsOf(context)),
-          style: _wordStyle(context),
-          textAlign: isShift ? TextAlign.start : TextAlign.end,
-          maxLines: wraps ? null : 1,
-          softWrap: wraps,
-        ),
+        if (wordSymbol != null)
+          ShortcutKeyIcon(symbol: wordSymbol, style: _wordStyle(context))
+        else
+          Text(
+            word,
+            style: _wordStyle(context),
+            textAlign: isShift ? TextAlign.start : TextAlign.end,
+            maxLines: wraps ? null : 1,
+            softWrap: wraps,
+          ),
       ],
     );
   }
@@ -286,17 +291,21 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
   }) {
     if (widget.layoutWidth == null) return null;
     if (isModifier) {
+      final word = widget.keyboardKey.word(builtInLabelsOf(context));
+      final wordSymbol = StratumKey.iconSymbolOf(word);
       return math.max(
             ShortcutKeyIcon.inkWidth(
               context,
               _bareKey.glyph(),
               _modifierGlyphStyle(context),
             ),
-            shortcutWidestCharacter(
-              context,
-              widget.keyboardKey.word(builtInLabelsOf(context)),
-              _wordStyle(context),
-            ),
+            wordSymbol != null
+                ? ShortcutKeyIcon.inkWidth(
+                    context,
+                    wordSymbol,
+                    _wordStyle(context),
+                  )
+                : shortcutWidestCharacter(context, word, _wordStyle(context)),
           ) +
           2 * theme.space.xs2;
     }

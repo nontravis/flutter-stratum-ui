@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/display/shortcut/large_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_key_icon.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -139,6 +140,13 @@ void _expectBox(Rect ink, Rect drawn) {
 
 Widget _cap(StratumKey key, {WidgetSize size = WidgetSize.large}) =>
     StratumShortcut(keyboardKey: key, size: size, customStyle: _plainFace);
+
+List<String> _iconSymbols(WidgetTester tester) => [
+  for (final icon in tester.widgetList<ShortcutKeyIcon>(
+    find.byType(ShortcutKeyIcon),
+  ))
+    icon.symbol,
+];
 
 void _expectNoSymbolText() {
   for (final symbol in _symbols) {
@@ -331,8 +339,23 @@ void main() {
         await tester.pumpWidget(themedHost(StratumShortcut(keyboardKey: key)));
 
         _expectNoSymbolText();
+        expect(_iconSymbols(tester), ['⌘']);
       });
     }
+
+    testWidgets('given as the word of a large cap draws the icon under the '
+        "key's own", (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          const StratumLargeShortcut(
+            keyboardKey: StratumKey.control(label: '⌘'),
+          ),
+        ),
+      );
+
+      _expectNoSymbolText();
+      expect(_iconSymbols(tester), ['⌃', '⌘']);
+    });
   });
 
   group('a large cap icon', () {
