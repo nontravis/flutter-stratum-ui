@@ -315,11 +315,11 @@ Widget _regionalScene(BuildContext context) => _column(context, [
 ]);
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _footerScenario, scene: _footerScene),
     ExampleScenario(name: _onboardingScenario, scene: _onboardingScene),
     ExampleScenario(name: _regionalScenario, scene: _regionalScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

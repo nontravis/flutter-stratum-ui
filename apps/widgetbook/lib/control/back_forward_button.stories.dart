@@ -320,6 +320,7 @@ Widget _pager(
   children: [
     Expanded(
       child: ColumnLayout(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         gap: context.theme.space.xs2,
         children: [Text(title.of(context)), Text(subtitle.of(context))],
@@ -365,11 +366,11 @@ Widget _reportScene(BuildContext context) => _pager(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _calendarScenario, scene: _calendarScene),
     ExampleScenario(name: _carouselScenario, scene: _carouselScene),
     ExampleScenario(name: _reportScenario, scene: _reportScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

@@ -303,6 +303,7 @@ Widget _drawerHeader(
   );
   final text = Expanded(
     child: ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       gap: context.theme.space.xs2,
       children: [Text(title.of(context)), Text(subtitle.of(context))],
@@ -343,11 +344,11 @@ Widget _accountScene(BuildContext context) => _drawerHeader(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _chatScenario, scene: _chatScene),
     ExampleScenario(name: _filterScenario, scene: _filterScene),
     ExampleScenario(name: _accountScenario, scene: _accountScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

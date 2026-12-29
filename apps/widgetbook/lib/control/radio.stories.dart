@@ -441,6 +441,7 @@ Widget _option(
 Widget _shopScene(BuildContext context) => _Live(
   initial: 'express',
   builder: (context, group) => ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     gap: context.theme.space.sm,
     style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -454,6 +455,7 @@ Widget _shopScene(BuildContext context) => _Live(
 );
 
 Widget _surveyScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.md,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -462,6 +464,7 @@ Widget _surveyScene(BuildContext context) => ColumnLayout(
       _Live(
         initial: null,
         builder: (context, group) => ColumnLayout(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           gap: context.theme.space.xs,
           children: [
@@ -488,6 +491,7 @@ Widget _surveyScene(BuildContext context) => ColumnLayout(
 Widget _bookingScene(BuildContext context) => _Live(
   initial: 'saver',
   builder: (context, group) => ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     gap: context.theme.space.sm,
     style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -501,11 +505,11 @@ Widget _bookingScene(BuildContext context) => _Live(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _shopScenario, scene: _shopScene),
     ExampleScenario(name: _surveyScenario, scene: _surveyScene),
     ExampleScenario(name: _bookingScenario, scene: _bookingScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
