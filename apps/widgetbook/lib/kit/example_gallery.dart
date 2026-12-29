@@ -20,7 +20,7 @@ const figmaExamplesScenarioName = 'Figma examples';
 const realUsesScenarioName = 'Real uses';
 
 /// The recipe of an example caption.
-final _captionStyle = StratumTextStyle.body.s12.colorTertiary;
+final _captionStyle = StratumTextStyle.body.s12.colorPrimary;
 
 /// The gap between an example and its caption.
 const _captionGap = 4.0;
