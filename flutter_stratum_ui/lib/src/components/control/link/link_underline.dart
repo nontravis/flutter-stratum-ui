@@ -40,9 +40,9 @@ enum LinkUnderlinePart {
 class LinkUnderline extends SingleChildRenderObjectWidget {
   const new({
     super.key,
-    required this.color,
-    required this.thickening,
     required super.child,
+    required this.thickening,
+    required this.color,
   });
 
   /// The color of the line; null paints none.
