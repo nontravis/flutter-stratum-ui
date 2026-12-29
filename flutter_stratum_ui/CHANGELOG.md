@@ -79,10 +79,13 @@
   on; a finger or a pen reads by a tap or a sideways drag, with a light haptic tick at each new item. A date gets a
   dashed line and a dot on each line, a bar a gray band behind it. A tap still reaches the app's own parent and a
   vertical drag still scrolls the page, but a sideways drag that starts on a chart no longer moves a swipe page around
-  it. Pass `showHover: false` to turn this off.
+  it, and a chart that only reads shows the arrow cursor, also inside a card of the app that shows the hand. Pass
+  `showHover: false` to turn this off.
 - `StratumLineChart` and `StratumBarChart` take `onHighlightChanged`, called with the `StratumChartHit` that is read and
-  with null when it clears, and `controller`, a `StratumChartController` that lets the app set the item read or two charts
-  share it; when one of the two starts to read, the other one's callback hears null.
+  with null when it clears, and `controller`, a `StratumChartController` that lets the app set the item read or two
+  charts share it; when one of the two starts to read, the other one's callback hears null. Escape on an item the app
+  set calls it with null too. A chart that leaves the page calls neither callback; give it a `controller` to keep the
+  pick.
 - `StratumLineChart` and `StratumBarChart` show a small card by the item that is read, on by default: its date or label, a
   row for each value, and on a chart of one line the change from the start. `tooltip` takes a `StratumChartTooltip`, which
   words or hides the date and the change and fills a slot with a widget of your own; pass `tooltip: null` for no card.
@@ -113,7 +116,8 @@
   (`StratumPieSlice.icon`), name, value, and share. `center` takes a `StratumPieCenter`: a `label` and a `value` to show
   at rest, such as a total, a `size`, `showPercent`, and a `slotBuilder` for a widget of your own. The center has three
   sizes and takes the largest one that fits. When none fits, and with `detail: StratumPieDetail.tooltip`, a card above
-  the ring names the slice instead, under the `periodLabel`. At rest a chart with no `center` looks as before.
+  the ring names the slice instead, under the `periodLabel`. At rest a chart with no `center` looks as before. An app
+  that stacks its own words in the hole moves them to `center`, or sets `detail: StratumPieDetail.tooltip`.
 - A screen reader hears the value of a `StratumPieChart` slice before its share: "Direct, 28, 28%", no longer
   "Direct, 28%".
 - Fixed: the node a screen reader finds for a `StratumPieChart` slice is a box inside that slice. It was a box around it,
@@ -126,6 +130,8 @@
   entry of the slice looks read meanwhile. A debug build stops on a fourth level and on parts that do not add up to
   their item's value.
 - `StratumChartBarItem` takes `customWidth`, from 12 to 40 px; a debug build stops outside that range.
+- `StratumLineChart`, `StratumBarChart`, `StratumPieChart`, and `StratumChartLegend` take `themeMode`, which the card and
+  the pie's center follow too. Give a chart and its legend entries the same one.
 - `StratumChartLegend` takes `size`: `WidgetSize.medium` draws a 12 px dot and 14 px text. Without it the entry
   looks as before. It also takes `customWidth`, and `customHeight` as its least height: the entry grows past it with its
   text. `StratumChartLegendMetrics` holds the lengths of the two steps.
