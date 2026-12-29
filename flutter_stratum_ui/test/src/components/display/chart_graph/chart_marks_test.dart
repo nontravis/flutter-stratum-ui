@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
@@ -113,11 +115,25 @@ final _themes = <String, StratumThemeData>{
 /// the color of its line, and the value handed to the app carry the reading.
 const _faintMarks = {
   'light band': '1.09',
+  'light selected band': '1.14',
   'light line': '2.60',
   'dark band': '1.10',
+  'dark selected band': '1.17',
   'high contrast light band': '1.09',
+  'high contrast light selected band': '1.14',
   'high contrast light line': '2.60',
   'high contrast dark band': '1.10',
+  'high contrast dark selected band': '1.17',
+};
+
+/// The faintest of the faded bars on the page; every hue is under 3:1 there.
+/// The selected bar has its band and full color, and a faded one shows its
+/// value in the card once it is read.
+const _faintestFadedBar = {
+  'light': '1.52',
+  'dark': '1.94',
+  'high contrast light': '1.52',
+  'high contrast dark': '1.94',
 };
 
 void main() {
@@ -265,6 +281,71 @@ void main() {
     });
   }
 
+  testWidgets('a selected date shows a solid line and a ring in the color of '
+      'the line around each dot', (tester) async {
+    final controller = StratumChartController(
+      selected: StratumChartPlace.date(_day(4)),
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      themedHost(
+        _line([
+          _series({0: 2, 4: 8}, ColorEnum.blue),
+          _series({4: 5}, ColorEnum.green),
+        ], controller: controller),
+      ),
+    );
+
+    final plot = chartPlotRect(tester);
+    final marks = paintedPointMarks(tester);
+    expect(marks.dashes, isEmpty);
+    final line = marks.solids.single;
+    final x = plot.left + plot.width * 4 / _dayCount;
+    expect(line.start, offsetMoreOrLessEquals(Offset(x, plot.top)));
+    expect(line.end, offsetMoreOrLessEquals(Offset(x, plot.bottom)));
+    expect(line.paint.strokeWidth, fakeTheme.border.md);
+    expect(line.paint.color, isSameColorAs(fakeTheme.color.border.muted.gray));
+
+    for (final (index, color) in [ColorEnum.blue, ColorEnum.green].indexed) {
+      final halo = marks.halos[index];
+      final shown = fakeTheme.color.icon.color[color]!;
+      expect(halo.radius, 9);
+      expect(halo.color, isSameColorAs(shown));
+      expect(halo.center, marks.dots[index].center);
+      expect(marks.rings[index].radius, 5 + fakeTheme.border.lg);
+      expect(marks.dots[index].color, isSameColorAs(shown));
+    }
+  });
+
+  testWidgets(
+    'a selected bar keeps a stronger band while another one is read',
+    (tester) async {
+      final controller = _reading(const StratumChartPlace.bar(0))
+        ..selected = const StratumChartPlace.bar(1);
+      await tester.pumpWidget(
+        themedHost(
+          _bars(const [
+            StratumBar(label: 'a', value: 4),
+            StratumBar(label: 'b', value: 7),
+          ], controller: controller),
+        ),
+      );
+      final plot = chartPlotRect(tester);
+      final [read, selected] = paintedBands(tester);
+      expect(read.box.center.dx, lessThan(plot.center.dx));
+      expect(read.color, isSameColorAs(fakeTheme.color.state.hover));
+      expect(selected.box.center.dx, greaterThan(plot.center.dx));
+      expect(selected.color, isSameColorAs(fakeTheme.color.state.press));
+
+      controller.highlighted = const StratumChartPlace.bar(1);
+      await tester.pump();
+      expect(
+        paintedBands(tester).single.color,
+        isSameColorAs(fakeTheme.color.state.press),
+      );
+    },
+  );
+
   testWidgets('the marks jump from item to item and move with new data', (
     tester,
   ) async {
@@ -346,7 +427,7 @@ void main() {
     );
   });
 
-  test('contrast in every theme: the band and the line on the page meet 3:1 '
+  test('contrast in every theme: the bands and the line on the page meet 3:1 '
       'except the pairs listed', () {
     final misses = <String, String>{};
     for (final MapEntry(key: name, value: StratumThemeData(:color))
@@ -354,6 +435,7 @@ void main() {
       final page = color.background.defaults.normal;
       for (final (part, mark) in [
         ('band', color.state.hover),
+        ('selected band', color.state.press),
         ('line', color.border.muted.gray),
       ]) {
         final ratio = contrastRatio(Color.alphaBlend(mark, page), page);
@@ -362,5 +444,27 @@ void main() {
     }
 
     expect(misses, _faintMarks);
+  });
+
+  test('contrast in every theme: a faded bar on the page is no fainter than '
+      'listed', () {
+    final faintest = <String, String>{};
+    for (final MapEntry(key: name, value: StratumThemeData(:color))
+        in _themes.entries) {
+      final page = color.background.defaults.normal;
+      final ratios = [
+        for (final hue in ColorEnum.values)
+          contrastRatio(
+            Color.alphaBlend(
+              chartFadedColor(color.icon.color[hue]!, isFaded: true),
+              page,
+            ),
+            page,
+          ),
+      ];
+      faintest[name] = ratios.reduce(math.min).toStringAsFixed(2);
+    }
+
+    expect(faintest, _faintestFadedBar);
   });
 }

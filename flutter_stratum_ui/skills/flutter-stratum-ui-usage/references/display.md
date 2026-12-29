@@ -1275,13 +1275,22 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
 - **`onHighlightChanged`** (line and bar) — called with the `StratumChartHit` a pointer, a key, or a screen reader reads and with null when it clears:
   `onHighlightChanged: (hit) => setState(() => _read = hit)`. New values of the same item call nothing. Of two charts on
   one `controller`, the one that read hears null when the other one reads instead or Escape clears the item.
+- **`onSelectionChanged`** (line and bar) — lets the user pick an item, and is called with its `StratumChartHit`, or with
+  null when the pick clears: `onSelectionChanged: (hit) => setState(() => _picked = hit)`, then show your own detail of
+  `_picked`. A click, a tap, Enter, Space, or a screen reader's double tap picks; the same again, Escape, or data without
+  the item clears. A picked date has a solid line and a ring around each dot; a picked bar has a stronger band and the
+  other bars fade to 40%. The card names the picked item while no other one is read. With the callback the chart takes
+  the tap, so a parent's own `onTap` does not run; leave it null inside a card that opens on a tap. With
+  `showHover: false` a tap still picks and the keys still move the mark, with no card and no `onHighlightChanged`.
 - **`controller`** (line and bar) — a `StratumChartController`, for an app that sets the item itself
   (`controller.highlighted = StratumChartPlace.date(day)`) or gives one to two charts, which then mark the same item. A
   place the app sets shows with `showHover: false` too and calls no `onHighlightChanged` until a pointer, a key, or a screen reader takes it over;
-  a place the data lacks shows nothing. Each of the two charts shows its own card.
+  a place the data lacks shows nothing. Each of the two charts shows its own card. `controller.selected` picks an item the
+  same way: its look shows with no `onSelectionChanged` too, and setting it calls none. A pick on one of two charts shows
+  on both and calls back on that one alone.
 - **`StratumChartController`** — holds the `highlighted` and the `selected` item of a chart, each a `StratumChartPlace`
   or null, and tells its listeners when one changes; make it in a `State` and dispose of it there. A `selected` item
-  shows its card while none is read and `showHover` is on, with no mark yet, and a pie chart takes no controller. A place is `StratumChartPlace.date(date)` on a line chart, `.bar(index)`,
+  shows its mark, and its card while none is read and `showHover` is on. A pie chart takes no controller. A place is `StratumChartPlace.date(date)` on a line chart, `.bar(index)`,
   `.slice(index, part: 1, subpart: 0)` (a `subpart` with no `part` asserts), or `.series(index)` for a whole line, with
   each index as the app gave the data; places with equal fields are equal. `StratumChartHit` is a place with its
   `date`, `label`, and `values`, each a `StratumChartHitValue` (`seriesIndex`, `seriesLabel`, `index`, `value`,
@@ -1314,14 +1323,16 @@ reads "<1%"; with more than 32 drawn slices, neighboring slices share a node tha
 Color never carries the meaning alone: pair each series with a `StratumChartLegend` or a label beside the chart. A line
 or bar chart with something to read is one Tab stop with the focus ring. Left and Right read the item on that side of the
 screen (with none read, Right takes the first item and Left the last; right-to-left text turns both around), Home and End
-the first and the last, and Escape clears the item read, then the selected one. Every other key, and Escape after that,
-goes on to the page. What the keys read clears when the focus leaves or the reader presses elsewhere. A pie chart takes
+the first and the last, and Escape clears the item read, then the selected one. With `onSelectionChanged`, Enter and
+Space pick the item read or clear the picked one. Every other key, and Escape after that, goes on to the page. What the keys read clears when the focus leaves or the reader presses elsewhere. A pie chart takes
 no focus, touch, or hover, and all charts hold still under reduced motion. What a pointer, a key, or a screen reader reads
 is marked and named in a card on screen and handed to the app; Escape closes that card. A screen reader skips the card
 and reads the values from the nodes above. Right after the summary it finds one adjustable node, "Read values", which is the same
 stop: a swipe up reads the next item and a swipe down the one before, all of them even with 365 dates, each with its
 mark and card, as "Mar 21, 2026, 4.4, up 33.33 percent". What it read clears when the reader leaves the node. `showHover: false`
-takes the node away. At a large text size the names in the card wrap and it grows.
+takes the node away, unless the chart takes a pick. With `onSelectionChanged` a double tap on that node picks the item it
+reads, and the node of one bar or point is a button that picks it; both say "selected". A node that neighboring points
+share does neither. At a large text size the names in the card wrap and it grows.
 
 **Related:** `StratumBarChart` for values side by side, `StratumLineChart` for change over time, `StratumPieChart` for
 parts of one whole, `StratumChartBarItem` for one share.

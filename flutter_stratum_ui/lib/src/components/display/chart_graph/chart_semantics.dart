@@ -11,6 +11,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_lin
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_percent.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_period.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_read_layer.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_reader.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_ticks.dart';
 
 /// The decimals a chart change shows and reads.
@@ -638,15 +640,21 @@ class ChartReading extends StatelessWidget {
 /// Fills its parent with one semantics node for each of [nodes], each over
 /// its own part of the parent, in the order given, after the [readerNode].
 ///
+/// A node of one item of [reader] is a button that picks it when the reader
+/// takes a pick, and says whether it is the selected one.
+///
 /// The nodes draw nothing, and a pointer passes through them to the plot.
 /// Right-to-left text mirrors them to follow the plot, which draws from the
 /// right.
 ///
 /// Internal: no barrel exports this file.
 class ChartReadingOverlay extends StatelessWidget {
-  const new({super.key, required this.nodes, this.readerNode});
+  const new({super.key, required this.nodes, this.readerNode, this.reader});
 
   final List<ChartReadingNode> nodes;
+
+  /// Null for a chart whose items cannot be read or picked.
+  final ChartReader? reader;
 
   /// The node that steps through the items, under all of [nodes] so a touch
   /// finds those; null for a chart with nothing to read.
@@ -654,27 +662,47 @@ class ChartReadingOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final reader = this.reader;
     // A node that builds again has the layout builder above it paint again.
     return RepaintBoundary(
       child: LayoutBuilder(
-        builder: (context, constraints) => StackLayout(
-          fit: StackFit.expand,
-          children: [
-            ?readerNode,
-            for (var index = 0; index < nodes.length; index++)
-              Positioned.fromRect(
-                rect: _placed(nodes[index].rect, constraints.biggest, isRtl),
-                child: Semantics(
-                  container: true,
-                  label: nodes[index].label,
-                  sortKey: OrdinalSortKey(index.toDouble()),
-                  child: const SizedBox.expand(),
-                ),
+        builder: (context, constraints) => reader == null
+            ? _nodesOn(context, constraints.biggest)
+            : ChartSelectionBuilder(
+                reader: reader,
+                builder: (context, _) => _nodesOn(context, constraints.biggest),
               ),
-          ],
-        ),
       ),
+    );
+  }
+
+  Widget _nodesOn(BuildContext context, Size plot) {
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    return StackLayout(
+      fit: StackFit.expand,
+      children: [
+        ?readerNode,
+        for (final (index, node) in nodes.indexed)
+          Positioned.fromRect(
+            rect: _placed(node.rect, plot, isRtl),
+            child: _node(node, order: index.toDouble()),
+          ),
+      ],
+    );
+  }
+
+  Widget _node(ChartReadingNode node, {required double order}) {
+    final item = node.itemIndex;
+    final reader = item == null ? null : this.reader;
+    final takesPick = reader != null && reader.takesSelection;
+    return Semantics(
+      container: true,
+      label: node.label,
+      sortKey: OrdinalSortKey(order),
+      button: takesPick ? true : null,
+      selected: reader?.selectedStateOf(item),
+      onTap: takesPick && item != null ? () => reader.pick(item) : null,
+      child: const SizedBox.expand(),
     );
   }
 

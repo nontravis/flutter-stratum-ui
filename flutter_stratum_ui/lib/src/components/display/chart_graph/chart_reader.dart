@@ -28,6 +28,7 @@ enum ChartReadSource {
 class ChartReadView {
   const new({
     this.read,
+    this.cursor,
     this.selected,
     this.readSeries,
     this.selectedSeries,
@@ -36,6 +37,9 @@ class ChartReadView {
   });
 
   final int? read;
+
+  /// What the keys or a screen reader stand on while the chart reads nothing.
+  final int? cursor;
   final int? selected;
   final int? readSeries;
   final int? selectedSeries;
@@ -51,6 +55,7 @@ class ChartReadView {
   bool operator ==(Object other) =>
       other is ChartReadView &&
       other.read == read &&
+      other.cursor == cursor &&
       other.selected == selected &&
       other.readSeries == readSeries &&
       other.selectedSeries == selectedSeries &&
@@ -60,6 +65,7 @@ class ChartReadView {
   @override
   int get hashCode => Object.hash(
     read,
+    cursor,
     selected,
     readSeries,
     selectedSeries,
@@ -95,6 +101,7 @@ class ChartReader extends ChangeNotifier
   bool _isLoading = false;
   bool _isReadable = false;
   ValueChanged<StratumChartHit?>? _onHighlightChanged;
+  ValueChanged<StratumChartHit?>? _onSelectionChanged;
 
   /// Whether the app heard an item last, and so is still to hear null.
   bool _hasToldItem = false;
@@ -102,6 +109,11 @@ class ChartReader extends ChangeNotifier
   /// The place this chart's own input made the controller hold.
   StratumChartPlace? _ownPlace;
   ChartReadSource _source = ChartReadSource.app;
+
+  /// The item the keys or a screen reader stand on while [_isReadable] is off,
+  /// which the controller never hears.
+  StratumChartPlace? _cursor;
+  ChartReadSource _cursorSource = ChartReadSource.key;
 
   /// The item under a mouse that rests on this chart, read or not.
   StratumChartPlace? _restedPlace;
@@ -112,7 +124,21 @@ class ChartReader extends ChangeNotifier
   ChartReadView get value => _view;
 
   /// Whether a pointer or a key finds an item to read.
-  bool get canRead => _isReadable && !_isLoading && (_map?.count ?? 0) > 0;
+  bool get canRead => _isReadable && _hasItems;
+
+  /// Whether the reader picks items here: the app asked to hear it, and there
+  /// is one to pick.
+  bool get takesSelection => _onSelectionChanged != null && _hasItems;
+
+  /// Whether the chart is a stop for the keys and for a screen reader.
+  bool get isStop => canRead || takesSelection;
+
+  bool get _hasItems => !_isLoading && (_map?.count ?? 0) > 0;
+
+  /// The index of the item the keys or a screen reader stand on while the chart
+  /// reads nothing, or null for none. Its mark shows, and the app hears
+  /// nothing.
+  int? get cursor => _view.cursor;
 
   /// Whether this chart's own mouse, finger, key, or reader reads the item.
   bool get isOwnReading =>
@@ -132,29 +158,42 @@ class ChartReader extends ChangeNotifier
 
   /// The index of the item a screen reader hears as read, or null for none; an
   /// item under a mouse or a finger is not announced.
-  int? get announcedIndex => _view.isReadByPointer ? null : _view.read;
+  int? get announcedIndex =>
+      cursor ?? (_view.isReadByPointer ? null : _view.read);
+
+  /// Whether a screen reader hears the item at [index] as selected; null when
+  /// it hears nothing of it, as on a chart that takes no pick.
+  bool? selectedStateOf(int? index) {
+    final isSelected = index != null && index == _view.selected;
+    return takesSelection || isSelected ? isSelected : null;
+  }
 
   /// The item under [local] on a plot of [size], or null when none is there or
-  /// the chart reads nothing.
+  /// the chart takes no pointer.
   int? indexAt(Offset local, Size size) =>
-      canRead ? _map?.indexAt(local, size) : null;
+      isStop ? _map?.indexAt(local, size) : null;
 
   /// Takes the chart's new data and settings, while the chart builds.
   ///
-  /// An item the last data held and [map] lacks clears, and so does one this
-  /// chart's own input reads when the chart can read no more; the app hears
-  /// null once.
+  /// An item the last data held and [map] lacks clears, read or selected, and
+  /// so does one this chart's own input reads when the chart can read no more;
+  /// the app hears null once.
   void update({
     required ChartReadMap map,
     required bool isLoading,
     required StratumChartController? controller,
     required bool isReadable,
     ValueChanged<StratumChartHit?>? onHighlightChanged,
+    ValueChanged<StratumChartHit?>? onSelectionChanged,
   }) {
     final before = _controller;
     final next = controller ?? _ownController;
     final place = before.highlighted;
-    final isGone = !isLoading && _holds(_map, place) && !_holds(map, place);
+    final selected = next.selected;
+    bool isLost(StratumChartPlace? place) =>
+        !isLoading && _holds(_map, place) && !_holds(map, place);
+    final isGone = isLost(place);
+    final isSelectedGone = isLost(selected);
     final isEnded =
         isOwnReading && (isLoading || !isReadable || !identical(next, before));
     final wasReadable = _isReadable;
@@ -164,9 +203,16 @@ class ChartReader extends ChangeNotifier
     _isLoading = isLoading;
     _isReadable = isReadable;
     _onHighlightChanged = onHighlightChanged;
+    _onSelectionChanged = onSelectionChanged;
+    if (_isReadable || !takesSelection || !_holds(_map, _cursor)) {
+      _cursor = null;
+    }
     if (!canRead || isGone || isEnded) _restedPlace = null;
     if (place != null && (isGone || isEnded)) {
       _afterFrame(() => _clear(before, place, isTold: wasReadable));
+    }
+    if (selected != null && isSelectedGone) {
+      _afterFrame(() => _clearSelected(next, selected));
     }
     _refresh();
   }
@@ -185,23 +231,26 @@ class ChartReader extends ChangeNotifier
   /// A move inside the same item reads nothing, so an item that Escape cleared
   /// stays clear, and one the keys read since stays read.
   void readUnderMouse(int? index) {
-    final place = index == null ? null : _map?.placeAt(index);
+    final place = index == null || !canRead ? null : _map?.placeAt(index);
     if (place != null && place == _restedPlace) return;
     _restedPlace = place;
     read(index, ChartReadSource.mouse);
   }
 
-  /// The index of the item [step] leads to from the one read, itself at an end;
-  /// null when this chart has no use for the step.
+  /// The index of the item [step] leads to from the one marked, itself at an
+  /// end; null when this chart has no use for the step.
   int? indexAfter(ChartReadStep step) =>
-      canRead ? _map?.step(_view.read, step) : null;
+      isStop ? _map?.step(_markedIndex, step) : null;
+
+  /// The item the keys act on.
+  int? get _markedIndex => cursor ?? _view.read;
 
   /// Reads the item [step] leads to, for a key; false when this chart has no
   /// use for the step. At an end the item stays as it is.
   bool readStep(ChartReadStep step) {
     final index = indexAfter(step);
     if (index == null) return false;
-    if (index != _view.read) read(index, ChartReadSource.key);
+    if (index != _markedIndex) _stepTo(index, ChartReadSource.key);
     return true;
   }
 
@@ -212,7 +261,40 @@ class ChartReader extends ChangeNotifier
   void readStepAloud(ChartReadStep step) {
     final index = indexAfter(step);
     if (index == null || index == announcedIndex) return;
-    read(index, ChartReadSource.screenReader);
+    _stepTo(index, ChartReadSource.screenReader);
+  }
+
+  /// Reads the item at [index], or on a chart that reads nothing moves the
+  /// cursor to it.
+  void _stepTo(int index, ChartReadSource source) {
+    if (canRead) return read(index, source);
+    _cursor = _map?.placeAt(index);
+    _cursorSource = source;
+    _refresh();
+  }
+
+  /// Selects the item at [index], or clears it when it is the selected one, and
+  /// tells the app; nothing on a chart that takes no pick.
+  void pick(int index) {
+    final map = _map;
+    if (map == null || !takesSelection || index >= map.count) return;
+    final isPicked = map.indexOf(_controller.selected) == index;
+    _controller.selected = isPicked ? null : map.placeAt(index);
+    _onSelectionChanged?.call(isPicked ? null : map.hitOf(index));
+  }
+
+  /// Picks the item that is marked, for a key; false when there is none or the
+  /// chart takes no pick.
+  bool pickMarked() {
+    final index = _markedIndex;
+    if (index == null || !takesSelection) return false;
+    pick(index);
+    return true;
+  }
+
+  /// Picks the item a screen reader hears as read, if there is one.
+  void pickAnnounced() {
+    if (announcedIndex case final index?) pick(index);
   }
 
   /// Clears what this chart's keys or its screen reader read, once the chart
@@ -228,6 +310,10 @@ class ChartReader extends ChangeNotifier
   /// Clears what [source] reads; an item this chart's mouse still rests on goes
   /// over to the mouse.
   void _endReadingOf(ChartReadSource source) {
+    if (_cursor != null && _cursorSource == source) {
+      _cursor = null;
+      _refresh();
+    }
     if (!isOwnReading || _source != source) return;
     if (_restedPlace == _ownPlace) {
       read(_view.read, ChartReadSource.mouse);
@@ -236,16 +322,21 @@ class ChartReader extends ChangeNotifier
     }
   }
 
-  /// Clears the item read, whatever set it, else the selected one; false when
-  /// the chart shows neither.
+  /// Clears the item the keys stand on, else the one read, whatever set it,
+  /// else the selected one; false when the chart shows none of them.
   bool clearOnEscape() {
+    if (cursor != null) {
+      _cursor = null;
+      _refresh();
+      return true;
+    }
     final StratumChartController(:highlighted, :selected) = _controller;
     if (highlighted != null && _shows(highlighted)) {
       _controller.endReading();
       return true;
     }
     if (selected != null && _shows(selected)) {
-      _controller.selected = null;
+      _clearSelected(_controller, selected);
       return true;
     }
     return false;
@@ -286,6 +377,17 @@ class ChartReader extends ChangeNotifier
     if (controller.isDisposed || controller.highlighted != place) return;
     controller.highlighted = null;
     if (isTold) _tellNull();
+  }
+
+  /// Clears [place] from [controller], unless another one is selected by now,
+  /// and tells the app.
+  void _clearSelected(
+    StratumChartController controller,
+    StratumChartPlace place,
+  ) {
+    if (controller.isDisposed || controller.selected != place) return;
+    controller.selected = null;
+    _onSelectionChanged?.call(null);
   }
 
   void _tellNull() {
@@ -330,6 +432,7 @@ class ChartReader extends ChangeNotifier
     final StratumChartController(:highlighted, :selected) = _controller;
     return ChartReadView(
       read: map.indexOf(highlighted),
+      cursor: map.indexOf(_cursor),
       selected: map.indexOf(selected),
       readSeries: _seriesOf(map, highlighted),
       selectedSeries: _seriesOf(map, selected),
@@ -374,6 +477,7 @@ class ChartReader extends ChangeNotifier
     }
     _isDisposed = true;
     _onHighlightChanged = null;
+    _onSelectionChanged = null;
     _ownController.dispose();
     hasFocus.dispose();
     focusNode.dispose();

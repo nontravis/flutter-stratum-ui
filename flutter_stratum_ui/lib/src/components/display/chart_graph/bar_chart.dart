@@ -5,6 +5,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
@@ -29,6 +30,7 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_sema
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_today_marker.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_value_rows.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/fl_chart_adapter.dart';
+import 'package:flutter_stratum_ui/src/themes/animation.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -67,7 +69,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// new bar; a vertical drag scrolls the page. What it read stays until a press
 /// elsewhere, a scroll of the page, or data without that bar. A tap reaches the
 /// app's own parent too. [showHover] turns all of this off, and [controller]
-/// sets the bar from the app.
+/// sets the bar from the app. With [onSelectionChanged] a click or a tap
+/// selects the bar, and the parent hears no tap: it keeps a stronger band and
+/// the other bars fade to 40% until the same again clears it.
 ///
 /// ## Keyboard
 ///
@@ -77,6 +81,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   Right takes the first bar and Left the last, and in right-to-left text
 ///   the other way around
 /// - Home and End read the first and the last bar
+/// - Enter and Space select the bar read, or clear it when it is the selected
+///   one, with [onSelectionChanged] only
 /// - Escape clears the bar read, then the selected one, then goes on to the
 ///   page, as every other key does
 ///
@@ -107,6 +113,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   or down reads the next bar or the one before, every bar in turn, with its
 ///   mark and card; it is the stop the keys use, named "Read values" or
 ///   [readerLabel], and what it read clears when the reader leaves it
+/// - With [onSelectionChanged] a double tap on that node selects the bar it
+///   reads, and each bar node is a button that selects its bar; both say
+///   "selected". A node of several bars does neither
 /// - Reads both amounts of a bar with a `downValue` as given, each after its
 ///   [seriesLabel] or [downSeriesLabel], as "May 2026, Income 7,000,
 ///   Expense 4,000"
@@ -150,6 +159,7 @@ class StratumBarChart extends StratumStatefulWidget {
     super.customHeight,
     super.loading,
     this.onHighlightChanged,
+    this.onSelectionChanged,
     this.customStyle,
   }) : assert(
          thresholdLabel != '',
@@ -300,24 +310,26 @@ class StratumBarChart extends StratumStatefulWidget {
   /// Holds the item the chart reads, for an app that sets it or shares it with
   /// another chart; null keeps it in the chart.
   ///
-  /// An item the app sets as `highlighted` shows with [showHover] off too and
-  /// calls no [onHighlightChanged]. One the data does not have shows nothing.
+  /// An item the app sets as `highlighted` or `selected` shows with [showHover]
+  /// off too and calls no callback. One the data does not have shows nothing.
   final StratumChartController? controller;
 
   /// Whether a mouse, a finger, a pen, a key, or a screen reader's swipe reads
   /// the chart, item by item.
   ///
   /// With reading off no card shows but for an item the app sets as
-  /// `highlighted` on [controller].
+  /// `highlighted` on [controller]. With [onSelectionChanged] the chart still
+  /// takes a pick, and the keys and a screen reader move its mark alone.
   final bool showHover;
 
-  /// What the card by the item read shows, or null for no card.
+  /// What the card by the item read shows, or null for no card. With none read
+  /// it names the selected one, while [showHover] is on.
   ///
   /// The card shows the bar's label and its value, or both amounts of a bar
   /// with a `downValue`, each after its [seriesLabel] or [downSeriesLabel].
-  /// It stands beside the item for a mouse, a key, or a screen reader, and above
-  /// the plot for a finger and on a compact chart. It needs an [Overlay] above
-  /// the chart, which an app with a navigator has.
+  /// It stands beside the item for a mouse, a key, or a screen reader, and
+  /// above the plot for a finger and on a compact chart. It needs an [Overlay]
+  /// above the chart, which an app with a navigator has.
   final StratumChartTooltip? tooltip;
 
   /// Called with the item a pointer, a key, or a screen reader reads, and with
@@ -331,6 +343,16 @@ class StratumBarChart extends StratumStatefulWidget {
   /// has no such item. New values of an item call nothing.
   final ValueChanged<StratumChartHit?>? onHighlightChanged;
 
+  /// Called with the item a click, a tap, Enter, Space, or a screen reader's
+  /// double tap selects, and with null when the same again, Escape, or data
+  /// without the item clears it; null for a chart nobody selects on.
+  ///
+  /// The chart then takes a tap for itself, so a parent's own `onTap` does not
+  /// run. The item stays selected until it is cleared; an item the app sets as
+  /// `selected` on [controller] shows with no callback too, and calls none. Of
+  /// two charts on one [controller] only the one it was selected on calls.
+  final ValueChanged<StratumChartHit?>? onSelectionChanged;
+
   /// The chart's own style over the theme's, field by field.
   final WidgetStyle? customStyle;
 
@@ -341,6 +363,10 @@ class StratumBarChart extends StratumStatefulWidget {
 class _StratumBarChartState extends State<StratumBarChart> {
   final ChartReader _reader = ChartReader();
   late BarReadMap _map;
+
+  /// What the plot was built with last, to tell a pick from new data.
+  int? _drawnSelected;
+  List<StratumBar>? _drawnBars;
 
   @override
   void initState() {
@@ -374,6 +400,7 @@ class _StratumBarChartState extends State<StratumBarChart> {
       controller: widget.controller,
       isReadable: widget.showHover,
       onHighlightChanged: widget.onHighlightChanged,
+      onSelectionChanged: widget.onSelectionChanged,
     );
   }
 
@@ -400,19 +427,19 @@ class _StratumBarChartState extends State<StratumBarChart> {
       formatValue: widget.formatValue,
       themeMode: widget.themeMode,
     );
-    Widget plot(double rodWidth) => barPlot(
+    Widget plot(double rodWidth, int? selected, ChartMotion motion) => barPlot(
       bars: [
         for (var index = 0; index < values.length; index++)
           BarPlotBar(
             value: values[index],
-            color: chartColorOf(
-              context,
+            color: _barColor(
               widget.bars[index].color ?? widget.color ?? ColorEnum.brand,
+              isFaded: selected != null && selected != index,
             ),
             down: downValues[index],
-            downColor: chartColorOf(
-              context,
+            downColor: _barColor(
               widget.bars[index].downColor ?? widget.downColor,
+              isFaded: selected != null && selected != index,
             ),
           ),
       ],
@@ -483,7 +510,14 @@ class _StratumBarChartState extends State<StratumBarChart> {
                         maxBarWidth: widget.maxBarWidth,
                         themeMode: widget.themeMode,
                       )
-                    : plot(_rodWidthFor(constraints.maxWidth));
+                    : ChartSelectionBuilder(
+                        reader: _reader,
+                        builder: (context, selected) => plot(
+                          _rodWidthFor(constraints.maxWidth),
+                          selected,
+                          _motionTo(selected, motion, theme.animation),
+                        ),
+                      );
                 return Directionality.of(context) == TextDirection.rtl
                     ? Transform.flip(flipX: true, child: drawn)
                     : drawn;
@@ -493,6 +527,23 @@ class _StratumBarChartState extends State<StratumBarChart> {
         ),
       ),
     );
+  }
+
+  Color _barColor(ColorEnum color, {required bool isFaded}) =>
+      chartFadedColor(chartColorOf(context, color), isFaded: isFaded);
+
+  /// How the plot moves to its next look: a pick fades the bars on a level of
+  /// its own, and new data moves them by [motion].
+  ChartMotion _motionTo(
+    int? selected,
+    ChartMotion motion,
+    StratumAnimation animation,
+  ) {
+    final isPick =
+        selected != _drawnSelected && listEquals(widget.bars, _drawnBars);
+    _drawnSelected = selected;
+    _drawnBars = widget.bars;
+    return isPick ? chartFadeMotion(context, animation) : motion;
   }
 
   /// The threshold to draw, null with no bar or a value that is not finite.
@@ -592,7 +643,8 @@ class _StratumBarChartState extends State<StratumBarChart> {
   ) {
     if (widget.loading || widget.bars.isEmpty) return null;
     return ChartReadingOverlay(
-      readerNode: _reader.canRead
+      reader: _reader,
+      readerNode: _reader.isStop
           ? ChartReaderNode(
               reader: _reader,
               label: widget.readerLabel ?? format.labels.chartReaderLabel,

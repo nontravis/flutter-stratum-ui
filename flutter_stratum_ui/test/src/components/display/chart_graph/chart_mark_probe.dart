@@ -3,6 +3,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_marks.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+const double _dashLength = 4.01;
+const double _haloRadius = 9;
+
 /// The one plot on screen, or those under [chart].
 Finder chartPlots({Finder? chart}) {
   final plots = find.byWidgetPredicate(
@@ -32,14 +35,22 @@ class PaintedDot {
   final Color color;
 }
 
-/// What a line chart paints for the date it reads: nothing when it reads none.
+/// What a line chart paints for the date it reads and the one selected: nothing
+/// when there is neither.
 class PaintedPointMarks {
-  const new(this.dashes, this.circles);
+  const new(this.dashes, this.solids, this.circles, this.halos);
 
   final List<PaintedDash> dashes;
 
-  /// Every circle in paint order: for each dot its ring, then the dot.
+  /// The lines longer than a dash: that of the selected date.
+  final List<PaintedDash> solids;
+
+  /// Every circle in paint order but the [halos]: for each dot its ring, then
+  /// the dot.
   final List<PaintedDot> circles;
+
+  /// The rings in a line's color around the dots of the selected date.
+  final List<PaintedDot> halos;
 
   List<PaintedDot> get rings => [
     for (final (index, circle) in circles.indexed)
@@ -54,30 +65,31 @@ class PaintedPointMarks {
 
 PaintedPointMarks paintedPointMarks(WidgetTester tester, {Finder? chart}) {
   final dashes = <PaintedDash>[];
+  final solids = <PaintedDash>[];
   final circles = <PaintedDot>[];
+  final halos = <PaintedDot>[];
   final (box, calls) = _paint(tester, ChartPointMarks, chart);
   for (final call in calls) {
     final arguments = call.positionalArguments;
     if (call.memberName == #drawLine) {
-      dashes.add(
-        PaintedDash(
-          box.localToGlobal(arguments[0] as Offset),
-          box.localToGlobal(arguments[1] as Offset),
-          arguments[2] as Paint,
-        ),
+      final line = PaintedDash(
+        box.localToGlobal(arguments[0] as Offset),
+        box.localToGlobal(arguments[1] as Offset),
+        arguments[2] as Paint,
       );
+      final isDash = (line.end - line.start).distance <= _dashLength;
+      (isDash ? dashes : solids).add(line);
     }
     if (call.memberName == #drawCircle) {
-      circles.add(
-        PaintedDot(
-          box.localToGlobal(arguments[0] as Offset),
-          arguments[1] as double,
-          (arguments[2] as Paint).color,
-        ),
+      final circle = PaintedDot(
+        box.localToGlobal(arguments[0] as Offset),
+        arguments[1] as double,
+        (arguments[2] as Paint).color,
       );
+      (circle.radius == _haloRadius ? halos : circles).add(circle);
     }
   }
-  return PaintedPointMarks(dashes, circles);
+  return PaintedPointMarks(dashes, solids, circles, halos);
 }
 
 /// The band a bar chart paints behind the bar it reads, on screen.
@@ -90,19 +102,23 @@ class PaintedBand {
   Rect get box => shape.outerRect;
 }
 
-/// Null when the chart reads no bar.
-PaintedBand? paintedBand(WidgetTester tester, {Finder? chart}) {
+/// The first band painted, or null when the chart marks no bar.
+PaintedBand? paintedBand(WidgetTester tester, {Finder? chart}) =>
+    paintedBands(tester, chart: chart).firstOrNull;
+
+/// The bands of the bar read and of the selected one, in paint order.
+List<PaintedBand> paintedBands(WidgetTester tester, {Finder? chart}) {
   final (box, calls) = _paint(tester, ChartHoverBand, chart);
-  for (final call in calls) {
-    if (call.memberName != #drawRRect) continue;
-    return PaintedBand(
-      (call.positionalArguments[0] as RRect).shift(
-        box.localToGlobal(Offset.zero),
-      ),
-      (call.positionalArguments[1] as Paint).color,
-    );
-  }
-  return null;
+  return [
+    for (final call in calls)
+      if (call.memberName == #drawRRect)
+        PaintedBand(
+          (call.positionalArguments[0] as RRect).shift(
+            box.localToGlobal(Offset.zero),
+          ),
+          (call.positionalArguments[1] as Paint).color,
+        ),
+  ];
 }
 
 /// The x on screen of the date or bar a chart marks, or null for none.

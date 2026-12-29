@@ -81,7 +81,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// date; a vertical drag scrolls the page. What it read stays until a press
 /// elsewhere, a scroll of the page, or data without that date. A tap reaches
 /// the app's own parent too. [showHover] turns all of this off, and
-/// [controller] sets the date from the app.
+/// [controller] sets the date from the app. With [onSelectionChanged] a click
+/// or a tap selects the date, and the parent hears no tap: it keeps a solid
+/// line and a ring around each of its dots until the same again clears it.
 ///
 /// ## Keyboard
 ///
@@ -91,6 +93,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   Right takes the first date and Left the last, and in right-to-left text
 ///   the other way around
 /// - Home and End read the first and the last date
+/// - Enter and Space select the date read, or clear it when it is the selected
+///   one, with [onSelectionChanged] only
 /// - Escape clears the date read, then the selected one, then goes on to the
 ///   page, as every other key does
 ///
@@ -127,6 +131,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   every date in turn, with its mark and card, as "Mar 21, 2026, 4.4,
 ///   up 33.33 percent"; it is the stop the keys use, named "Read values" or
 ///   [readerLabel], and what it read clears when the reader leaves it
+/// - With [onSelectionChanged] a double tap on that node selects the date it
+///   reads, and each point node is a button that selects its date; both say
+///   "selected". A node of several points does neither
 /// - [chartTypeLabel] replaces the type word, [upLabel] and [downLabel]
 ///   replace the change phrase, [thresholdLabel] replaces the threshold word,
 ///   and [semanticsLabel] replaces the whole
@@ -168,6 +175,7 @@ class StratumLineChart extends StratumStatefulWidget {
     super.customHeight,
     super.loading,
     this.onHighlightChanged,
+    this.onSelectionChanged,
     this.customStyle,
   }) : assert(
          thresholdLabel != '',
@@ -332,26 +340,28 @@ class StratumLineChart extends StratumStatefulWidget {
   /// Holds the item the chart reads, for an app that sets it or shares it with
   /// another chart; null keeps it in the chart.
   ///
-  /// An item the app sets as `highlighted` shows with [showHover] off too and
-  /// calls no [onHighlightChanged]. One the data does not have shows nothing.
+  /// An item the app sets as `highlighted` or `selected` shows with [showHover]
+  /// off too and calls no callback. One the data does not have shows nothing.
   final StratumChartController? controller;
 
   /// Whether a mouse, a finger, a pen, a key, or a screen reader's swipe reads
   /// the chart, item by item.
   ///
   /// With reading off no card shows but for an item the app sets as
-  /// `highlighted` on [controller].
+  /// `highlighted` on [controller]. With [onSelectionChanged] the chart still
+  /// takes a pick, and the keys and a screen reader move its mark alone.
   final bool showHover;
 
-  /// What the card by the item read shows, or null for no card.
+  /// What the card by the item read shows, or null for no card. With none read
+  /// it names the selected one, while [showHover] is on.
   ///
   /// The card shows the date, a row for each line with a value there, and with
   /// one line the change from [compareValue], else from the first point. The
   /// words pinned to a point come last when the chart hides them or the card
   /// covers them.
-  /// It stands beside the item for a mouse, a key, or a screen reader, and above
-  /// the plot for a finger and on a compact chart. It needs an [Overlay] above
-  /// the chart, which an app with a navigator has.
+  /// It stands beside the item for a mouse, a key, or a screen reader, and
+  /// above the plot for a finger and on a compact chart. It needs an [Overlay]
+  /// above the chart, which an app with a navigator has.
   final StratumChartTooltip? tooltip;
 
   /// Called with the item a pointer, a key, or a screen reader reads, and with
@@ -364,6 +374,16 @@ class StratumLineChart extends StratumStatefulWidget {
   /// another chart on the same [controller] reads instead, and when new data
   /// has no such item. New values of an item call nothing.
   final ValueChanged<StratumChartHit?>? onHighlightChanged;
+
+  /// Called with the item a click, a tap, Enter, Space, or a screen reader's
+  /// double tap selects, and with null when the same again, Escape, or data
+  /// without the item clears it; null for a chart nobody selects on.
+  ///
+  /// The chart then takes a tap for itself, so a parent's own `onTap` does not
+  /// run. The item stays selected until it is cleared; an item the app sets as
+  /// `selected` on [controller] shows with no callback too, and calls none. Of
+  /// two charts on one [controller] only the one it was selected on calls.
+  final ValueChanged<StratumChartHit?>? onSelectionChanged;
 
   /// The chart's own style over the theme's, field by field.
   final WidgetStyle? customStyle;
@@ -407,6 +427,7 @@ class _StratumLineChartState extends State<StratumLineChart> {
       controller: widget.controller,
       isReadable: widget.showHover,
       onHighlightChanged: widget.onHighlightChanged,
+      onSelectionChanged: widget.onSelectionChanged,
     );
   }
 
@@ -599,7 +620,8 @@ class _StratumLineChartState extends State<StratumLineChart> {
       return null;
     }
     return ChartReadingOverlay(
-      readerNode: _reader.canRead
+      reader: _reader,
+      readerNode: _reader.isStop
           ? ChartReaderNode(
               reader: _reader,
               label: widget.readerLabel ?? format.labels.chartReaderLabel,
