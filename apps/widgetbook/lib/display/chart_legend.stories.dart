@@ -155,14 +155,16 @@ StratumChartLegend _frameChild(
 Widget _underChart(
   BuildContext context,
   StratumChartController controller,
-  Widget legend,
-) => ColumnLayout(
+  Widget legend, {
+  required ThemeMode? themeMode,
+}) => ColumnLayout(
   mainAxisSize: MainAxisSize.min,
   gap: context.theme.space.sm,
   children: [
     SizedBox(
       width: 360,
       child: StratumLineChart(
+        themeMode: themeMode,
         controller: controller,
         series: [
           for (final (color, values) in const [
@@ -196,7 +198,12 @@ final $Playground = _Story(
       context,
       Builder(
         builder: (context) => switch (args.controller.build(context)) {
-          final controller? => _underChart(context, controller, child),
+          final controller? => _underChart(
+            context,
+            controller,
+            child,
+            themeMode: args.themeMode,
+          ),
           null => child,
         },
       ),
