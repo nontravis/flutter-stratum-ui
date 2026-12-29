@@ -1471,7 +1471,7 @@ share does neither. A `StratumChartLegend` tied to a chart that takes a pick is 
 **Related:** `StratumBarChart` for values side by side, `StratumLineChart` for change over time, `StratumPieChart` for
 parts of one whole, `StratumShareBar` for the same in a low bar, `StratumChartBarItem` for one share.
 
-**Catalog path:** Display / Chart & Graphs / Line chart, Bar chart, Pie chart, Chart legend, Chart arrow diff, Chart bar item, Sparkline, Trend text
+**Catalog path:** Display / Chart & Graphs / Line chart, Bar chart, Pie chart, Share bar, Chart legend, Chart arrow diff, Chart bar item, Sparkline, Trend text
 
 ## Avatar group
 

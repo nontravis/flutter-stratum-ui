@@ -256,6 +256,7 @@ void main() {
         'Line chart',
         'Bar chart',
         'Pie chart',
+        'Share bar',
         'Chart legend',
         'Chart arrow diff',
         'Chart bar item',

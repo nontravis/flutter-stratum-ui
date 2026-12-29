@@ -12,6 +12,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_lin
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_curve.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_slice.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_share.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_trend_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
@@ -22,12 +23,14 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_lege
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_semantics.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/pie_chart.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/share_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/sparkline.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/trend_text.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../kit/example_gallery.dart';
@@ -119,6 +122,25 @@ final List<GalleryExample> pieChartExamples = [
   ),
 ];
 
+/// The Figma examples of the share bar, in Figma order.
+final List<GalleryExample> shareBarExamples = [
+  _read(
+    'Spending this month',
+    null,
+    (context, controller) =>
+        _spendingBar(context, controller, size: WidgetSize.medium),
+  ),
+  // The room above the bar is where Figma draws the card of the part read.
+  _read(
+    'Spending on one category, as a bar',
+    const StratumChartPlace.slice(2),
+    (context, controller) => Padding(
+      padding: const EdgeInsets.only(top: _cardRoom),
+      child: _spendingBar(context, controller, size: WidgetSize.large),
+    ),
+  ),
+];
+
 /// The Figma examples of the chart bar item, in Figma order.
 final List<GalleryExample> chartBarItemExamples = [
   (caption: 'Steps against a daily goal', build: _stepBars),
@@ -202,6 +224,18 @@ const _spending = [
   (SampleText(th: 'เดินทาง', en: 'Travel'), 30, ColorEnum.teal),
   (SampleText(th: 'บิล', en: 'Bills'), 20, ColorEnum.violet),
 ];
+
+const _monthSpending = [
+  (SampleText(th: 'ค่าเช่า', en: 'Rent'), 35, ColorEnum.violet),
+  (SampleText(th: 'ครอบครัว', en: 'Family'), 30, ColorEnum.orange),
+  (SampleText(th: 'อาหาร', en: 'Food'), 20, ColorEnum.blue),
+  (SampleText(th: 'เดินทาง', en: 'Travel'), 15, ColorEnum.teal),
+];
+
+/// What one percent of the month's spending is in baht.
+const _bahtPerPercent = 240;
+
+const _march2026 = SampleText(th: 'มีนาคม 2569', en: 'March 2026');
 
 /// Monday to Sunday.
 const _weekdays = [
@@ -380,6 +414,9 @@ const _wideEntryGap = 16.0;
 /// a wrapped legend, in px.
 const _narrowEntryGap = 8.0;
 
+/// The height of the card Figma draws above a bar, with its gap, in px.
+const _cardRoom = 65.0;
+
 /// The gap between two step bars, in px.
 const _barGap = 16.0;
 
@@ -543,14 +580,49 @@ Widget _shareLegend(
   BuildContext context,
   List<(SampleText, int, ColorEnum)> shares, {
   required double gap,
+  StratumChartController? controller,
+  WidgetSize? size,
 }) => _legend(gap: gap, [
-  for (final (label, share, color) in shares)
+  for (final (index, (label, share, color)) in shares.indexed)
     StratumChartLegend(
       color: color,
       label: label.of(context),
       value: '$share%',
+      size: size,
+      controller: controller,
+      place: controller == null ? null : StratumChartPlace.slice(index),
     ),
 ]);
+
+/// The month's spending in a bar of [size], with its legend tied to it.
+Widget _spendingBar(
+  BuildContext context,
+  StratumChartController controller, {
+  required WidgetSize size,
+}) => _charted(
+  context,
+  width: _fullWidth,
+  chart: StratumShareBar(
+    shares: [
+      for (final (label, share, color) in _monthSpending)
+        StratumShare(
+          label: label.of(context),
+          value: share * _bahtPerPercent,
+          color: color,
+        ),
+    ],
+    periodLabel: _march2026.of(context),
+    size: size,
+    controller: controller,
+  ),
+  legend: (context) => _shareLegend(
+    context,
+    _monthSpending,
+    gap: _wideEntryGap,
+    controller: controller,
+    size: WidgetSize.small,
+  ),
+);
 
 Widget _trafficLegend(BuildContext context) =>
     _shareLegend(context, _sources, gap: _narrowEntryGap);
@@ -603,11 +675,12 @@ Widget _visitsChart() => StratumLineChart(
   showDiff: true,
 );
 
-/// An example whose chart starts with the item at [place] read, as Figma draws
-/// it, set by a controller; a mouse over it still reads.
+/// An example whose chart starts with the item at [place] read, or with none
+/// for null, as Figma draws it, set by a controller; a mouse over it still
+/// reads.
 GalleryExample _read(
   String caption,
-  StratumChartPlace place,
+  StratumChartPlace? place,
   Widget Function(BuildContext context, StratumChartController controller)
   chart,
 ) => (
@@ -622,7 +695,7 @@ GalleryExample _read(
 class _ReadChart extends StatefulWidget {
   const _ReadChart({required this.place, required this.builder});
 
-  final StratumChartPlace place;
+  final StratumChartPlace? place;
   final Widget Function(BuildContext context, StratumChartController controller)
   builder;
 
@@ -640,8 +713,13 @@ class _ReadChartState extends State<_ReadChart> {
     super.dispose();
   }
 
+  /// A mouse takes the reading over and clears it on leaving, so the Figma
+  /// place is set again.
   @override
-  Widget build(BuildContext context) => widget.builder(context, _controller);
+  Widget build(BuildContext context) => MouseRegion(
+    onExit: (_) => _controller.highlighted = widget.place,
+    child: widget.builder(context, _controller),
+  );
 }
 
 /// The revenue of March 2026 by the day of [revenue], as the two revenue
