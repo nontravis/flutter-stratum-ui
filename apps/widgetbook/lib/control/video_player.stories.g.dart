@@ -48,7 +48,8 @@ With the bar there, a tap by finger shows or hides it, and a click by mouse
 plays or pauses. With no bar, both play or pause. Once the clip has played,
 a double click opens or leaves full screen, and so does a double tap on the
 middle third; one on the left third seeks 10 s back, and one on the right
-third 10 s on. Neither changes whether the clip plays.
+third 10 s on. Neither changes whether the clip plays. With no controls a
+double press is two single ones.
 
 The settings button opens a menu of [speeds] and [captionTracks]; with no
 track and one speed it is left out. The caption of the track the controller

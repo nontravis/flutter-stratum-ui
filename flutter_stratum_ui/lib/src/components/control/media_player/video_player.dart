@@ -72,7 +72,8 @@ import 'package:meta/meta.dart';
 /// plays or pauses. With no bar, both play or pause. Once the clip has played,
 /// a double click opens or leaves full screen, and so does a double tap on the
 /// middle third; one on the left third seeks 10 s back, and one on the right
-/// third 10 s on. Neither changes whether the clip plays.
+/// third 10 s on. Neither changes whether the clip plays. With no controls a
+/// double press is two single ones.
 ///
 /// The settings button opens a menu of [speeds] and [captionTracks]; with no
 /// track and one speed it is left out. The caption of the track the controller
@@ -693,7 +694,9 @@ class _PlayerState extends State<_Player> {
     if (widget.failure != null) return;
     final controller = _player.controller;
     final isDisabled = StratumDisabledScope.of(context);
-    final isDouble = _press.tap(canDouble: controller.hasPlayed && !isDisabled);
+    final isDouble = _press.tap(
+      canDouble: controller.hasPlayed && !isDisabled && !_isBare,
+    );
     final isFinger =
         _pointer == PointerDeviceKind.touch ||
         _pointer == PointerDeviceKind.stylus;
@@ -714,7 +717,7 @@ class _PlayerState extends State<_Player> {
       _player.controller,
       isBack ? -kMediaDoubleTapSeekStep : kMediaDoubleTapSeekStep,
     );
-    if (hasSought) _visibility?.noteUse();
+    if (hasSought) _visibility!.noteUse();
   }
 }
 

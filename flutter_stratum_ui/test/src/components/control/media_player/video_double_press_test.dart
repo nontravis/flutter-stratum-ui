@@ -1,6 +1,5 @@
 import 'dart:ui' show PointerDeviceKind;
 
-import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_failure.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_style.dart';
@@ -138,17 +137,18 @@ void main() {
     expect(exitButton, findsNothing);
   });
 
-  testWidgets('a third click after a double click is a click of its own', (
+  testWidgets('a third tap after a double tap is a tap of its own', (
     tester,
   ) async {
     final controller = _playing();
-    await _pump(tester, video(controller, style: _bare));
+    await _pump(tester, video(controller));
 
-    await _press(tester, _mouse);
-    await _press(tester, _mouse);
-    await _press(tester, _mouse);
+    for (var tap = 0; tap < 3; tap++) {
+      await _press(tester, _finger, across: _left);
+    }
 
-    expect(controller.commands, ['pause', 'play', 'pause']);
+    expect(_seeksOf(controller), hasLength(1));
+    expect(_isBarShown(tester), isFalse);
   });
 
   for (final kind in [_finger, PointerDeviceKind.stylus]) {
@@ -232,33 +232,23 @@ void main() {
     expect(exitButton, findsNothing);
   });
 
-  testWidgets('a player with no controls seeks by a double tap, plays on, and '
-      'takes no full screen', (tester) async {
-    final controller = _playing();
-    await _pump(tester, video(controller, style: _bare));
+  testWidgets('on a player with no controls two presses are two', (
+    tester,
+  ) async {
+    for (final kind in [_mouse, _finger]) {
+      for (final across in [_left, _middle, _right]) {
+        final controller = _playing();
+        await _pump(tester, video(controller, style: _bare));
 
-    await _pressTwice(tester, _finger, across: _left);
-    expect(controller.value.position, const Duration(seconds: 40));
-    expect(controller.value.isPlaying, isTrue);
+        await _pressTwice(tester, kind, across: across);
 
-    controller.commands.clear();
-    await _pressTwice(tester, _finger);
-    await _pressTwice(tester, _mouse);
-    expect(controller.commands, ['pause', 'play', 'pause', 'play']);
-    expect(find.byType(StratumVideoPlayer), findsOneWidget);
-  });
-
-  testWidgets('a key right after a click is no second click', (tester) async {
-    final controller = _playing();
-    await _pump(tester, video(controller, style: _bare));
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.pump();
-
-    await _press(tester, _finger, across: _left);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pump();
-
-    expect(_seeksOf(controller), isEmpty);
+        expect(controller.commands, [
+          'pause',
+          'play',
+        ], reason: '${kind.name} at $across');
+        expect(find.byType(StratumVideoPlayer), findsOneWidget);
+      }
+    }
   });
 
   for (final kind in [_mouse, _finger]) {

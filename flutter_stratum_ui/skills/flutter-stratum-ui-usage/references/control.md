@@ -3246,8 +3246,8 @@ void initState() {
   - **Double press:** once the clip has played, a double click anywhere on the picture, or a double tap by finger on its
     middle third, opens or leaves full screen. A double tap on the left third seeks 10 s back and on the right third 10 s
     on, in every language, held to the clip's ends; the bar then shows. The first press still acts at once, and the second
-    undoes it, so the clip plays on or stays paused. With no length, as a live clip, nothing seeks; with no controls,
-    there is no full screen. A disabled or failed player takes neither. No option turns this off; the button, the keys,
+    undoes it, so the clip plays on or stays paused. With no length, as a live clip, nothing seeks. With no controls, a
+    double press is two single ones, and a disabled or failed player takes none. No option turns this off; the button, the keys,
     and the scrubber do the same.
   - **Hiding:** while the clip plays, the faded and floating bars hide after 3 s with no pointer move, tap, or key,
     and a move, a tap, or a key brings them back. A mouse that leaves the player hides them at once while the clip
