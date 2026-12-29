@@ -340,11 +340,15 @@ class _StratumPieChartState extends State<StratumPieChart> {
   /// The ring of [side] that names its slices in the center or in the card.
   Widget _named(BuildContext context, ChartReadFormat format, double side) {
     final hole = side * PieReadMap.innerShare;
-    final centerSize = _centerSizeIn(context, format, hole);
+    final hasCenter =
+        widget.detail == StratumPieDetail.center && _map.count > 0;
+    final centerSize = hasCenter ? _centerSizeIn(context, format, hole) : null;
+    final slotBuilder = hasCenter ? widget.center.slotBuilder : null;
     return ChartCardHost(
       reader: _reader,
-      tooltip: centerSize == null ? widget.tooltip : null,
-      namesItem: centerSize != null,
+      tooltip: widget.tooltip,
+      namesItem: (hit) =>
+          centerSize != null || slotBuilder?.call(context, hit) != null,
       headOf: (_) => widget.periodLabel,
       wordValue: format.value,
       placeOf: (_) => ChartCardPlace.above,
@@ -361,7 +365,7 @@ class _StratumPieChartState extends State<StratumPieChart> {
               child: RepaintBoundary(child: _ring(context, side)),
             ),
             if (_map.count > 0) _nodes(context, format),
-            if (centerSize != null)
+            if (centerSize != null || slotBuilder != null)
               ChartPieCenter(
                 reader: _reader,
                 center: widget.center,
@@ -378,17 +382,14 @@ class _StratumPieChartState extends State<StratumPieChart> {
     );
   }
 
-  /// The one size the center takes for every slice, or null when it shows
-  /// nothing: the card names the slices, or there are none.
+  /// The one size the lines of the center take for every slice, or null when
+  /// none fits.
   WidgetSize? _centerSizeIn(
     BuildContext context,
     ChartReadFormat format,
     double hole,
   ) {
-    final StratumPieCenter(:size, :value, :slotBuilder) = widget.center;
-    if (widget.detail == StratumPieDetail.tooltip || _map.count == 0) {
-      return null;
-    }
+    final StratumPieCenter(:size, :value) = widget.center;
     return size ??
         pieCenterSizeFor(
           context,
@@ -397,8 +398,7 @@ class _StratumPieChartState extends State<StratumPieChart> {
             for (final item in _map.items) format.value(item.value),
             if (value != null) format.value(value),
           ],
-        ) ??
-        (slotBuilder == null ? null : WidgetSize.small);
+        );
   }
 
   Widget? _iconOf(StratumChartHit hit) => switch (hit.place) {

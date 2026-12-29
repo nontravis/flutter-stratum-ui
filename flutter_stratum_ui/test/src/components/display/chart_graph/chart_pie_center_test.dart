@@ -500,6 +500,27 @@ void main() {
       expect(_lines(tester), ['Total', r'$100']);
     });
 
+    testWidgets('a label with no value stands in the middle', (tester) async {
+      for (final size in [
+        WidgetSize.small,
+        WidgetSize.medium,
+        WidgetSize.large,
+      ]) {
+        await _pump(
+          tester,
+          _app(
+            _pie(
+              center: StratumPieCenter(size: size, label: 'No budget'),
+            ),
+          ),
+        );
+        final off =
+            tester.getCenter(_inCenter(find.text('No budget'))) -
+            tester.getCenter(_subject);
+        expect(off.distance, lessThan(0.5), reason: size.name);
+      }
+    });
+
     testWidgets('a loading ring and an empty one show nothing', (tester) async {
       for (final (slices, loading) in [
         (_slices, true),
@@ -597,6 +618,39 @@ void main() {
       );
       expect(_lines(tester), ['slot Food']);
       expect(_card, findsNothing);
+    });
+
+    testWidgets('where no size of the lines fits, the card names a slice the '
+        'slot gives null for, and only that one', (tester) async {
+      final controller = _controller();
+      await _pump(
+        tester,
+        _app(
+          _pie(
+            formatValue: _digits(20),
+            controller: controller,
+            center: StratumPieCenter(
+              label: 'Total',
+              value: 100,
+              slotBuilder: (_, hit) =>
+                  hit?.place == _food ? const Text('slot Food') : null,
+            ),
+          ),
+        ),
+      );
+      expect(_lines(tester), isEmpty);
+
+      for (final (place, lines, card) in [
+        (_travel, isEmpty, findsOneWidget),
+        (_food, ['slot Food'], findsNothing),
+        (_bills, isEmpty, findsOneWidget),
+        (null, isEmpty, findsNothing),
+      ]) {
+        controller.highlighted = place;
+        await tester.pumpAndSettle();
+        expect(_lines(tester), lines, reason: '$place');
+        expect(_card, card, reason: '$place');
+      }
     });
 
     testWidgets('takes no tap and no focus', (tester) async {

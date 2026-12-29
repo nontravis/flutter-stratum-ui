@@ -1289,9 +1289,9 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
     cut.
   - **`showPercent`** (default `true`) — shows the share; the small size never does.
   - **`slotBuilder`** — a widget of your own in place of the lines, for each slice and, with a null hit, at rest;
-    return null to keep the lines: `slotBuilder: (context, hit) => hit == null ? null : SliceDetail(place:
-    hit.place)`. It is to look at only: no pointer, no focus, and a screen reader skips it. It is cut at the ring, and
-    with it the card never takes over.
+    return null to keep the lines, or the card where they have no room: `slotBuilder: (context, hit) => hit == null ?
+    null : SliceDetail(place: hit.place)`. It is to look at only: no pointer, no focus, and a screen reader skips it. It
+    is cut at the ring.
 - **Line and bar grid** — **`layout`** a `StratumChartLayout` (`full`, or `compact` with fewer rows and no numbers);
   **`showNumbers`**, **`showGridRows`**, **`showBaseRow`**, **`showTopDates`** and **`showBottomDates`** (the first and
   last date, one row above and one below the plot); **`formatValue`** words the numbers and the reading, such as with a

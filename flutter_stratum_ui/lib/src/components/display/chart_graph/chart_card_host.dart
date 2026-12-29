@@ -49,7 +49,7 @@ class ChartCardSurroundings {
 /// view keeps the item out of sight, and with no [Overlay] above it never
 /// shows.
 ///
-/// While the card, or [child] itself when it [namesItem], names an item this
+/// While the card, or [child] for an item it names itself, names what this
 /// chart's own input reads, the reading counts as an open tooltip: Escape or
 /// another tooltip clears it.
 ///
@@ -67,7 +67,7 @@ class ChartCardHost extends StatefulWidget {
     required this.gap,
     this.markColorOf,
     this.surroundings,
-    this.namesItem = false,
+    this.namesItem,
     required this.child,
     this.themeMode,
   });
@@ -96,8 +96,9 @@ class ChartCardHost extends StatefulWidget {
   /// Null when [child] is the whole chart.
   final ChartCardSurroundings? surroundings;
 
-  /// Whether [child] names the item itself, as the center of a pie does.
-  final bool namesItem;
+  /// Whether [child] names the item itself, as the center of a pie does, so no
+  /// card shows for it; null for a [child] that names none.
+  final bool Function(StratumChartHit hit)? namesItem;
   final ThemeMode? themeMode;
   final Widget child;
 
@@ -135,7 +136,7 @@ class _ChartCardHostState extends State<ChartCardHost> {
     if (!identical(oldWidget.reader, widget.reader)) {
       oldWidget.reader
         ..removeListener(_sync)
-        ..entry.detach();
+        ..entry.detach(context);
       widget.reader
         ..addListener(_sync)
         ..entry.attach(context);
@@ -147,23 +148,33 @@ class _ChartCardHostState extends State<ChartCardHost> {
   void dispose() {
     widget.reader
       ..removeListener(_sync)
-      ..entry.detach();
+      ..entry.detach(context);
     _isOpen.dispose();
     super.dispose();
   }
 
-  bool get _hasCard =>
-      widget.tooltip != null && widget.reader.shownIndex != null;
+  /// The item the card names, or null for none.
+  StratumChartHit? get _cardHit {
+    final hit = widget.reader.shownHit;
+    return widget.tooltip == null || hit == null || _isNamedInside(hit)
+        ? null
+        : hit;
+  }
+
+  bool _isNamedInside(StratumChartHit hit) =>
+      widget.namesItem?.call(hit) ?? false;
 
   /// Whether the reading counts as open while the card [isOpen] or not.
-  bool _isEntryOpen({required bool isOpen}) =>
-      widget.reader.isOwnReading &&
-      (isOpen || widget.namesItem && widget.reader.shownIndex != null);
+  bool _isEntryOpen({required bool isOpen}) {
+    final ChartReader(:isOwnReading, :shownHit) = widget.reader;
+    return isOwnReading &&
+        (isOpen || shownHit != null && _isNamedInside(shownHit));
+  }
 
   /// A portal cannot open or close while widgets build.
   void _syncAfterFrame() {
     final isOpen = _isOpen.value;
-    if (_hasCard == isOpen &&
+    if ((_cardHit != null) == isOpen &&
         _isEntryOpen(isOpen: isOpen) == widget.reader.entry.isOpen) {
       return;
     }
@@ -173,7 +184,7 @@ class _ChartCardHostState extends State<ChartCardHost> {
   }
 
   void _sync() {
-    final isOpen = _hasCard && Overlay.maybeOf(context) != null;
+    final isOpen = _cardHit != null && Overlay.maybeOf(context) != null;
     if (isOpen && !_portal.isShowing) _portal.show();
     _isOpen.value = isOpen;
     widget.reader.entry.isOpen = _isEntryOpen(isOpen: isOpen);
@@ -189,7 +200,7 @@ class _ChartCardHostState extends State<ChartCardHost> {
   _ShownCard? _cardOn(Size size) {
     final ChartCardHost(:reader, :tooltip) = widget;
     final index = reader.shownIndex;
-    final hit = reader.shownHit;
+    final hit = _cardHit;
     if (tooltip == null || index == null || hit == null) return _shown;
     final anchor = widget.anchorOf(index, size);
     return _shown = _ShownCard(

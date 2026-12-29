@@ -84,7 +84,9 @@ class ChartPieCenter extends StatelessWidget {
 
   final ChartReader reader;
   final StratumPieCenter center;
-  final WidgetSize size;
+
+  /// Null when the lines have no room, so only the app's own widget shows.
+  final WidgetSize? size;
 
   /// The diameter inside the ring, in logical px.
   final double hole;
@@ -117,7 +119,10 @@ class ChartPieCenter extends StatelessWidget {
   Widget _fading(BuildContext context, StratumChartHit? hit) {
     final theme = StratumTheme.of(context, themeMode: themeMode);
     final motion = chartFadeMotion(context, theme.animation);
-    final content = _slotOf(context, hit) ?? _linesOf(context, hit);
+    final size = this.size;
+    final content =
+        _slotOf(context, hit) ??
+        (size == null ? null : _linesOf(context, hit, size));
     return AnimatedSwitcher(
       duration: motion.duration,
       switchInCurve: motion.curve,
@@ -140,23 +145,28 @@ class ChartPieCenter extends StatelessWidget {
   }
 
   /// The lines of [hit], or of rest; null when there are none.
-  Widget? _linesOf(BuildContext context, StratumChartHit? hit) {
+  Widget? _linesOf(
+    BuildContext context,
+    StratumChartHit? hit,
+    WidgetSize size,
+  ) {
     if (hit == null) {
       if (center.label == null && center.value == null) return null;
-      return _lines(context, name: center.label, value: center.value);
+      return _lines(context, size, name: center.label, value: center.value);
     }
     final value = hit.values.first;
     final share = value.share;
     return _lines(
       context,
+      size,
       name: hit.label,
       value: value.value,
-      icon: _icon(context, hit),
+      icon: _icon(context, hit, size),
       share: center.showPercent && share != null ? wordShare(share) : null,
     );
   }
 
-  Widget? _icon(BuildContext context, StratumChartHit hit) {
+  Widget? _icon(BuildContext context, StratumChartHit hit, WidgetSize size) {
     final icon = iconOf(hit);
     if (icon == null) return null;
     final side = _CenterLook.of(context, size).iconSide;
@@ -173,7 +183,8 @@ class ChartPieCenter extends StatelessWidget {
   }
 
   Widget _lines(
-    BuildContext context, {
+    BuildContext context,
+    WidgetSize size, {
     required String? name,
     required num? value,
     Widget? icon,
@@ -299,7 +310,7 @@ class _CenterLook {
 enum _Line { above, value, below }
 
 /// Puts the value exactly in the middle, and the other lines [gap] above and
-/// below it.
+/// below it; with no value the name takes the middle.
 class _AroundValue extends MultiChildLayoutDelegate {
   new({
     required this.gap,
@@ -320,12 +331,12 @@ class _AroundValue extends MultiChildLayoutDelegate {
   @override
   void performLayout(Size size) {
     final middle = size.center(Offset.zero);
-    final value = hasChild(_Line.value)
-        ? layoutChild(_Line.value, BoxConstraints(maxWidth: valueWidth))
-        : Size.zero;
-    if (hasChild(_Line.value)) {
-      positionChild(_Line.value, middle - value.center(Offset.zero));
-    }
+    if (!hasChild(_Line.value)) return _layoutNameIn(middle);
+    final value = layoutChild(
+      _Line.value,
+      BoxConstraints(maxWidth: valueWidth),
+    );
+    positionChild(_Line.value, middle - value.center(Offset.zero));
     final edge = value.height / 2 + gap;
     final constraints = BoxConstraints(
       maxWidth: math.min(nameWidth, _chordAt(edge + nameHeight)),
@@ -338,6 +349,14 @@ class _AroundValue extends MultiChildLayoutDelegate {
       final Size(:width) = layoutChild(_Line.below, constraints);
       positionChild(_Line.below, middle + Offset(-width / 2, edge));
     }
+  }
+
+  void _layoutNameIn(Offset middle) {
+    final name = layoutChild(
+      _Line.above,
+      BoxConstraints(maxWidth: math.min(nameWidth, _chordAt(nameHeight / 2))),
+    );
+    positionChild(_Line.above, middle - name.center(Offset.zero));
   }
 
   /// The width inside [nameRadius] at [distance] from the middle.

@@ -46,8 +46,8 @@ class StratumPieCenter with _$StratumPieCenter {
   /// Builds a widget of the app's own in place of the lines, for the slice that
   /// is read or selected, or for null at rest.
   ///
-  /// When it returns null, the lines show. The widget stands in the middle and
-  /// is cut at the ring. With a builder the card never takes over.
+  /// When it returns null, the lines show, or where they have no room the card
+  /// names the slice. The widget stands in the middle and is cut at the ring.
   final Widget? Function(BuildContext context, StratumChartHit? hit)?
   slotBuilder;
 }

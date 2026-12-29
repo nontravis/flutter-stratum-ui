@@ -65,15 +65,17 @@ class ChartReadingEntry implements OverlayParticipant {
     _routes = enclosingRoutesOf(host);
   }
 
-  /// Closes the entry once its host leaves the page.
-  void detach() {
+  /// Closes the entry once [host] leaves the page; nothing when another host
+  /// has taken it over, as one that replaces [host] attaches first.
+  void detach(BuildContext host) {
+    if (!identical(host, _host)) return;
     isOpen = false;
     _host = null;
     _routes = const [];
   }
 
   void dispose() {
-    detach();
+    isOpen = false;
     controller.dispose();
   }
 }
