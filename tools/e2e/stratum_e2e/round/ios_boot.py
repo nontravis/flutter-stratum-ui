@@ -28,6 +28,10 @@ _KEYBOARD_DOMAIN = "com.apple.keyboard.preferences"
 _MINIMIZATION_KEY = "AutomaticMinimizationEnabled"
 _DEFAULTS_FALSE = "0"
 _QUERY_TIMEOUT_S = 60.0
+_NOTIFICATION_PROBE_APP = "com.apple.Preferences"  # on every simulator, before the round installs its app
+_SILENT_PUSH = '{"aps": {"content-available": 1}}'  # the server refuses it, so nothing shows on the device
+_NOTIFICATION_SERVER_ANSWER = "UNErrorDomain"
+_NOTIFICATION_SERVER_TIMEOUT_S = 900.0  # it answered 531 s after the boot began on a machine at load 300 to 400
 
 
 class PairError(RoundEnvError):
@@ -128,16 +132,18 @@ class IosBooter(Booter):
         return self._pair(target).state == _BOOTED
 
     def boot(self, target: Target, log: Path, device_log: BootLog | None = None) -> BootRecord:
-        """Reuse a `Booted` simulator, else boot it and wait for `bootstatus`; then pin the soft keyboard either way.
+        """Reuse a `Booted` simulator, else boot it and wait for `bootstatus`; then ready it either way.
+
+        Readying pins the soft keyboard and waits for the notification server, on a time limit of its own.
 
         A reused simulator is left running, with only its keyboard preference changed. A simulator this call booted
         saves its simulator log to `device_log` once booted; a failed boot saves none, since `simctl spawn` cannot
         read a simulator that is not up.
 
-        Appends each attempt's `simctl boot` stderr, `bootstatus` output, pin read-back, and error to `log`. One
-        deadline of `boot_timeout_minutes` covers `simctl boot` and `bootstatus`. Any failure or interrupt of
-        `simctl boot`, and once it has succeeded any failure or interrupt, shuts the simulator down: a boot that
-        failed can leave a half-started simulator that a retry would only hang on.
+        Appends each attempt's `simctl boot` stderr, `bootstatus` output, pin read-back, notification wait, and
+        error to `log`. One deadline of `boot_timeout_minutes` covers `simctl boot` and `bootstatus`. Any failure or
+        interrupt of `simctl boot`, and once it has succeeded any failure or interrupt, shuts the simulator down: a
+        boot that failed can leave a half-started simulator that a retry would only hang on.
         """
         attempt = self._attempts.get(log, 0) + 1
         self._attempts[log] = attempt
@@ -152,6 +158,7 @@ class IosBooter(Booter):
         pair = self._pair(target)
         if pair.state == _BOOTED:
             self._pin_soft_keyboard(pair.udid, log)
+            self._wait_notification_server(pair.udid, log)
             return BootRecord(target=target.name, platform=_PLATFORM, device_id=pair.udid, reused=True)
         limit = self._lane.boot_timeout_minutes * 60
         deadline = self._monotonic() + limit
@@ -176,6 +183,7 @@ class IosBooter(Booter):
         try:
             self._wait_booted(target, pair, limit, deadline, log)
             self._pin_soft_keyboard(pair.udid, log)
+            self._wait_notification_server(pair.udid, log)
         except BaseException:
             if not reused:
                 self._end_quietly(pair.udid)
@@ -238,6 +246,27 @@ class IosBooter(Booter):
             raise RoundEnvError(
                 f"{udid}: {_KEYBOARD_DOMAIN} {_MINIMIZATION_KEY} did not pin to false "
                 f"(write status {written.status}, read status {read.status}, read back {value!r})"
+            )
+
+    def _wait_notification_server(self, udid: str, log: Path) -> None:
+        """Return once the simulator's notification server answers a silent push, which it refuses.
+
+        Raises `RoundEnvError` when it gives no answer within `_NOTIFICATION_SERVER_TIMEOUT_S`.
+        """
+        # WORKAROUND: restart_app removes its pending notification on the main thread while the app launches, and iOS
+        # answers that call only once SpringBoard has loaded its notification store, minutes after `bootstatus`
+        # returns on a loaded machine; until then the app is frozen and its first element query times out after 60 s.
+        # Remove when restart_app makes that call off the main thread.
+        payload = log.with_name("silent_push.json")
+        payload.write_text(_SILENT_PUSH, encoding="utf-8")
+        started = self._monotonic()
+        answer = self._simctl(
+            "push", udid, _NOTIFICATION_PROBE_APP, str(payload), timeout_s=_NOTIFICATION_SERVER_TIMEOUT_S
+        )
+        _note(log, f"notification server: status {answer.status} after {self._monotonic() - started:.0f} s")
+        if answer.status != 0 and _NOTIFICATION_SERVER_ANSWER not in answer.stderr:
+            raise RoundEnvError(
+                f"{udid}: the notification server did not answer (status {answer.status}): {answer.stderr.strip()}"
             )
 
     def _device_defaults(self, udid: str, verb: str, *args: str) -> Completed:

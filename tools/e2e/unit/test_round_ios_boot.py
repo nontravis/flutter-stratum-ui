@@ -35,6 +35,7 @@ LANE = LaneConfig(
 Entry = tuple[tuple[str, ...], Completed]
 
 _ALREADY_BOOTED_TEXT = "Unable to boot device in current state: Booted"
+_PUSH_REFUSED_TEXT = "Underlying error (domain=UNErrorDomain, code=1401):\n\tNotification has no user visible content"
 
 
 @pytest.fixture(autouse=True)
@@ -142,12 +143,21 @@ def _pin_script(udid: str, read_back: str = "0\n") -> list[Entry]:
     ]
 
 
+def _push(udid: str) -> tuple[str, ...]:
+    return ("xcrun", "simctl", "push", udid, "com.apple.Preferences", "silent_push.json")
+
+
+def _ready_script(udid: str) -> list[Entry]:
+    """What readies a booted simulator: the keyboard pin, then the notification server's refusal of a silent push."""
+    return [*_pin_script(udid), (_push(udid)[:4], _done(status=121, stderr=_PUSH_REFUSED_TEXT))]
+
+
 def _boot_script(udid: str, *, fixture: Mapping[str, object] | None = None) -> list[Entry]:
     return [
         _listing(fixture or _fixture()),
         (("xcrun", "simctl", "boot", udid), _done()),
         (("xcrun", "simctl", "bootstatus", udid, "-b"), _done()),
-        *_pin_script(udid),
+        *_ready_script(udid),
     ]
 
 
@@ -224,7 +234,7 @@ def test_malformed_listing_fails_naming_the_pair() -> None:
 def test_booted_simulator_is_reused_pinned_and_left_running() -> None:
     udid = _pair().udid
     booted = _with_state(_fixture(), udid, "Booted")
-    booter, runner = _booter([_listing(booted), _listing(booted), *_pin_script(udid)])
+    booter, runner = _booter([_listing(booted), _listing(booted), *_ready_script(udid)])
 
     assert booter.is_running(IPHONE) is True
     record = booter.boot(IPHONE, Path("boot.log"))
@@ -234,7 +244,7 @@ def test_booted_simulator_is_reused_pinned_and_left_running() -> None:
     assert record.device_id == udid
     assert record.platform == "ios"
     assert record.target == "iphone"
-    assert [call[:3] for call in runner.calls] == [("xcrun", "simctl", "list")] * 2 + [("xcrun", "simctl", "spawn")] * 2
+    assert [call[2] for call in runner.calls] == ["list", "list", "spawn", "spawn", "push"]
     assert not any(call[:3] == ("xcrun", "simctl", "shutdown") for call in runner.calls)
 
 
@@ -257,7 +267,7 @@ def test_shutdown_simulator_is_not_running() -> None:
     assert runner.calls == [("xcrun", "simctl", "list", "-j")]
 
 
-def test_boot_boots_then_waits_then_pins_the_device_keyboard() -> None:
+def test_boot_boots_then_waits_then_pins_the_device_keyboard_then_waits_for_the_notification_server() -> None:
     udid = _pair().udid
     booter, runner = _booter(_boot_script(udid))
 
@@ -269,6 +279,7 @@ def test_boot_boots_then_waits_then_pins_the_device_keyboard() -> None:
         ("xcrun", "simctl", "bootstatus", udid, "-b"),
         _spawn(udid, "write", "-bool", "false"),
         _spawn(udid, "read"),
+        _push(udid),
     ]
     assert record.reused is False
     assert record.device_id == udid
@@ -280,7 +291,7 @@ def test_boot_and_bootstatus_share_one_boot_timeout() -> None:
     boot_argv = ("xcrun", "simctl", "boot", udid)
     status_argv = ("xcrun", "simctl", "bootstatus", udid, "-b")
     clock = FakeClock()
-    script = [_listing(_fixture()), (boot_argv, _done()), (status_argv, _done()), *_pin_script(udid)]
+    script = [_listing(_fixture()), (boot_argv, _done()), (status_argv, _done()), *_ready_script(udid)]
     runner = TimedRunner(script, clock, cost={boot_argv: 240.0})
 
     IosBooter(runner, LANE, monotonic=clock.monotonic).boot(IPHONE, Path("boot.log"))
@@ -362,7 +373,7 @@ def test_already_booted_is_not_an_error() -> None:
             _done(status=164, stderr="Unable to boot device in current state: Booted"),
         ),
         (("xcrun", "simctl", "bootstatus", udid, "-b"), _done()),
-        *_pin_script(udid),
+        *_ready_script(udid),
     ]
     booter, runner = _booter(script)
 
@@ -423,7 +434,7 @@ def test_retry_after_a_failed_boot_starts_with_a_shutdown_then_boots_and_pins(tm
     record = booter.boot(IPHONE, log)
 
     kinds = [call[2] for call in runner.calls]
-    assert kinds == ["list", "boot", "shutdown", "list", "boot", "bootstatus", "spawn", "spawn"]
+    assert kinds == ["list", "boot", "shutdown", "list", "boot", "bootstatus", "spawn", "spawn", "push"]
     assert record.reused is False
 
 
@@ -437,7 +448,7 @@ def test_boot_log_holds_each_attempts_stderr_bootstatus_output_read_back_and_the
         _listing(_fixture()),
         (("xcrun", "simctl", "boot", udid), _done(stdout="boot notice", stderr="boot warning")),
         (("xcrun", "simctl", "bootstatus", udid, "-b"), _done(stdout="Data Migration Failed")),
-        *_pin_script(udid),
+        *_ready_script(udid),
     ]
     booter, _ = _booter(script)
 
@@ -519,6 +530,32 @@ def test_bootstatus_failure_raises_env_and_shuts_down() -> None:
     assert runner.calls[-1] == ("xcrun", "simctl", "shutdown", udid)
 
 
+@pytest.mark.parametrize(
+    "answer",
+    [
+        Completed((), -9, "", "", True),
+        Completed((), 149, "", "Unable to lookup in current state: Shutdown", False),
+    ],
+    ids=["silent", "unreachable"],
+)
+def test_notification_server_that_never_answers_raises_env_and_shuts_down(answer: Completed) -> None:
+    udid = _pair().udid
+    script = [
+        _listing(_fixture()),
+        (("xcrun", "simctl", "boot", udid), _done()),
+        (("xcrun", "simctl", "bootstatus", udid, "-b"), _done()),
+        *_pin_script(udid),
+        (_push(udid), answer),
+        (("xcrun", "simctl", "shutdown", udid), _done()),
+    ]
+    booter, runner = _booter(script)
+
+    with pytest.raises(RoundEnvError, match=rf"^env: .*{udid}.*notification server did not answer"):
+        booter.boot(IPHONE, Path("boot.log"))
+
+    assert runner.calls[-1] == ("xcrun", "simctl", "shutdown", udid)
+
+
 def test_simctl_list_failure_raises_env() -> None:
     booter, _ = _booter([(("xcrun", "simctl", "list", "-j"), _done(status=1, stderr="no CoreSimulator"))])
 
@@ -539,7 +576,7 @@ def test_shutdown_ends_a_simulator_this_booter_booted_once() -> None:
         _listing(_fixture()),
         (("xcrun", "simctl", "boot", udid), _done()),
         (("xcrun", "simctl", "bootstatus", udid, "-b"), _done()),
-        *_pin_script(udid),
+        *_ready_script(udid),
         (("xcrun", "simctl", "shutdown", udid), _done()),
     ]
     booter, runner = _booter(script)
@@ -567,7 +604,7 @@ def test_shutdown_failure_raises_env_naming_the_udid() -> None:
         _listing(_fixture()),
         (("xcrun", "simctl", "boot", udid), _done()),
         (("xcrun", "simctl", "bootstatus", udid, "-b"), _done()),
-        *_pin_script(udid),
+        *_ready_script(udid),
         (("xcrun", "simctl", "shutdown", udid), _done(status=1, stderr="CoreSimulator busy")),
     ]
     booter, _ = _booter(script)
@@ -583,7 +620,7 @@ def test_shutdown_of_an_already_shut_down_simulator_is_not_an_error() -> None:
         _listing(_fixture()),
         (("xcrun", "simctl", "boot", udid), _done()),
         (("xcrun", "simctl", "bootstatus", udid, "-b"), _done()),
-        *_pin_script(udid),
+        *_ready_script(udid),
         (
             ("xcrun", "simctl", "shutdown", udid),
             _done(status=164, stderr="Unable to shutdown device in current state: Shutdown"),
@@ -600,7 +637,7 @@ def test_pinned_target_boots_its_pinned_pair() -> None:
         _listing(_fixture()),
         (("xcrun", "simctl", "boot", pair.udid), _done()),
         (("xcrun", "simctl", "bootstatus", pair.udid, "-b"), _done()),
-        *_pin_script(pair.udid),
+        *_ready_script(pair.udid),
     ]
     booter, _ = _booter(script)
 
@@ -672,7 +709,7 @@ def test_round_writes_no_host_setting_for_the_keyboard() -> None:
 
 def test_before_file_runs_nothing() -> None:
     udid = _pair().udid
-    booter, runner = _booter([_listing(_with_state(_fixture(), udid, "Booted")), *_pin_script(udid)])
+    booter, runner = _booter([_listing(_with_state(_fixture(), udid, "Booted")), *_ready_script(udid)])
 
     record = booter.boot(IPHONE, Path("boot.log"))
     calls_after_boot = len(runner.calls)
@@ -727,7 +764,7 @@ def test_a_booted_simulator_saves_its_log_from_the_boot_start(tmp_path: Path) ->
 def test_a_reused_simulator_saves_no_log(tmp_path: Path) -> None:
     udid = _pair().udid
     booted = _with_state(_fixture(), udid, "Booted")
-    booter, runner = _booter([_listing(booted), *_pin_script(udid)])
+    booter, runner = _booter([_listing(booted), *_ready_script(udid)])
 
     booter.boot(IPHONE, Path("boot.log"), BootLog(tmp_path / "device.log", SINCE))
 
