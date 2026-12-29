@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Runs the full gate: lint, analyze, the VM tests of the packages and the catalog
-# through elek, the tests of the other apps, and the browser tests.
+# Runs the full gate: the tests of the gate scripts (needs bats), lint, analyze,
+# the VM tests of the packages and the catalog through elek, the tests of the
+# other apps, and the browser tests.
 # Usage: tools/full_gate.sh [--no-pub] [--no-cache] [--only <step name>]
 #   --no-pub    add it to the app and Chrome test steps, for when `flutter pub get`
 #               fails on the private git dependencies.
@@ -126,6 +127,8 @@ main() {
   fi
   local chrome=("${flutter_test[@]}" --platform chrome)
 
+  # First, since these scripts decide what lands.
+  run_step "${root}" "gate scripts" . bats tools/test
   # The lint package's own checks, the lint run, and `flutter analyze` of the
   # package, the catalog, and the example app.
   run_step "${root}" "lint gate" . "${lint[@]}"
