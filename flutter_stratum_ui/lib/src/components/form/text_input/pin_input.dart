@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart' show SemanticsService;
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/click_watch.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
@@ -488,18 +489,20 @@ class _StratumPinInputState extends State<StratumPinInput> {
               excludeFromSemantics: true,
               supportedDevices: _longPressDevices,
               onLongPress: () => unawaited(_openPasteMenu()),
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                excludeFromSemantics: true,
-                onTap: _focusField,
-                onSecondaryTap: () => unawaited(_openPasteMenu()),
-                child: StackLayout(
-                  children: [
-                    // Painted, never hidden: the selection menu anchors to
-                    // it.
-                    Positioned.fill(child: _buildFieldNode(context)),
-                    _buildCells(isNegative: isNegative),
-                  ],
+              child: ClickSurface(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  excludeFromSemantics: true,
+                  onTap: _focusField,
+                  onSecondaryTap: () => unawaited(_openPasteMenu()),
+                  child: StackLayout(
+                    children: [
+                      // Painted, never hidden: the selection menu anchors to
+                      // it.
+                      Positioned.fill(child: _buildFieldNode(context)),
+                      _buildCells(isNegative: isNegative),
+                    ],
+                  ),
                 ),
               ),
             ),

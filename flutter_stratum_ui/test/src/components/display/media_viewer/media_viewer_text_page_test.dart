@@ -1172,6 +1172,32 @@ void main() {
     });
   }
 
+  testWidgets('a mouse click that slips on the track scrolls as far as one '
+      'that does not', (tester) async {
+    await openText(tester, _lines(400));
+    final at = tester.getRect(bar).bottomRight - const Offset(5, 40);
+
+    final scrolled = <double>[];
+    for (final slip in [0.0, 3.0, 15.0]) {
+      scroll(tester).jumpTo(0);
+      await tester.pumpAndSettle();
+      final mouse = await tester.startGesture(
+        at,
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.moveBy(Offset(0, slip / 2));
+      await mouse.moveBy(Offset(0, slip / 2));
+      await mouse.up();
+      await mouse.removePointer();
+      await tester.pumpAndSettle();
+      scrolled.add(scroll(tester).pixels);
+    }
+
+    expect(scrolled.first, greaterThan(0));
+    expect(scrolled, everyElement(scrolled.first));
+    done();
+  });
+
   testWidgets('drag alternative: on touch the scrollbar shows between the '
       'chrome, and a press on its track scrolls', (tester) async {
     await openText(tester, _lines(400));

@@ -454,8 +454,12 @@
 - A mouse click that slips up to 18 px now still presses the control, the link, or the item under it, where the pointer
   is, on the media viewer and on a page inside `DragToClose`, a button of an app's own previewer included. A drag that
   starts on a control starts past those 18 px, as a finger's does; any other starts as early as before. A control is what
-  offers a screen reader a tap or a value to change, or shows the click pointer. A mouse drag down or up on the media
-  viewer's card for a file with no preview now closes the viewer however fast it starts.
+  offers a screen reader a tap or a value to change, shows the click pointer, or is the track of a scrollbar. A mouse
+  drag down or up on the media viewer's card for a file with no preview now closes the viewer however fast it starts.
+- A mouse click that slips on a text field of the library inside `DragToClose` now focuses the field, on every platform.
+  A mouse drag that starts on a text input, a tag input, a text area, a combobox, or a number input selects its text and
+  no longer pulls the page, however slow it starts; one from a PIN input, which selects nothing, still does. A mouse
+  that slides on the arrow of a Windows scrollbar no longer pulls the page either.
 - While `StratumWebZoom` is not zoomed in, a mouse press stays with the app, so a click that slips a few px presses its
   button, in place of being taken for a pan.
 - A media viewer title too tall for the top bar now scrolls through the bar's padding to both its edges, and a long

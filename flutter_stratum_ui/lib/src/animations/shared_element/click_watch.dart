@@ -3,9 +3,11 @@ import 'package:flutter/rendering.dart'
     show
         BoxHitTestEntry,
         BoxHitTestResult,
+        RenderCustomPaint,
         RenderMouseRegion,
         RenderObject,
-        RenderProxyBox;
+        RenderProxyBox,
+        RenderProxyBoxWithHitTestBehavior;
 import 'package:flutter/semantics.dart' show SemanticsConfiguration;
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
@@ -19,11 +21,20 @@ import 'package:meta/meta.dart';
 /// and wins against any other drag.
 ///
 /// What wants the click is what offers a screen reader a tap or a value to
-/// change, what shows the click pointer, and a link in a text. A control that
-/// does none of these loses a click that slips.
+/// change, what shows the click pointer, a link in a text, a scrollbar, and a
+/// [ClickSurface]. A control that is none of these loses a click that slips.
 @internal
 class ClickWatch extends SingleChildRenderObjectWidget {
-  const new({super.key, required this.onPress, required super.child});
+  const new({
+    super.key,
+    this.onDragSurfacePress,
+    required this.onPress,
+    required super.child,
+  });
+
+  /// Runs before [onPress], with whether the press stands on a [ClickSurface]
+  /// that takes every drag; null where nothing asks.
+  final ValueChanged<bool>? onDragSurfacePress;
 
   /// Runs as a mouse button comes down, before every listener above this widget
   /// hears it; a button other than the primary one clicks no control.
@@ -31,11 +42,42 @@ class ClickWatch extends SingleChildRenderObjectWidget {
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderClickWatch(onPress);
+      _RenderClickWatch(onDragSurfacePress, onPress);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) =>
-      (renderObject as _RenderClickWatch).onPress = onPress;
+      (renderObject as _RenderClickWatch)
+        ..onDragSurfacePress = onDragSurfacePress
+        ..onPress = onPress;
+}
+
+/// Tells the [ClickWatch] above it that a mouse press on [child] wants the
+/// click.
+///
+/// For a control that shows a watch nothing else to know it by, such as a text
+/// field: its text pointer also stands over text that only selects.
+@internal
+class ClickSurface extends SingleChildRenderObjectWidget {
+  const new({super.key, this.takesDrags = false, required super.child});
+
+  /// Whether a mouse drag from [child] is its own too, as where it selects
+  /// text; a press there is then none of the page's.
+  final bool takesDrags;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderClickSurface(takesDrags);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderClickSurface).takesDrags = takesDrags;
+}
+
+/// In the path also where the child takes a press yet lets it through.
+class _RenderClickSurface extends RenderProxyBoxWithHitTestBehavior {
+  new(this.takesDrags) : super(behavior: HitTestBehavior.translucent);
+
+  bool takesDrags;
 }
 
 /// Holds [under], the entries the child added, the deepest first.
@@ -46,8 +88,9 @@ final class _WatchEntry extends BoxHitTestEntry {
 }
 
 class _RenderClickWatch extends RenderProxyBox {
-  new(this.onPress);
+  new(this.onDragSurfacePress, this.onPress);
 
+  ValueChanged<bool>? onDragSurfacePress;
   void Function({required bool isOnControl}) onPress;
 
   /// In the path also where the child takes nothing, so each press is told.
@@ -67,16 +110,40 @@ class _RenderClickWatch extends RenderProxyBox {
     if (event is! PointerDownEvent || entry is! _WatchEntry) return;
     if (event.kind != PointerDeviceKind.mouse) return;
     final isPrimary = event.buttons & kPrimaryButton != 0;
+    onDragSurfacePress?.call(
+      isPrimary &&
+          entry.under.any(
+            (under) => switch (under.target) {
+              _RenderClickSurface(:final takesDrags) => takesDrags,
+              _ => false,
+            },
+          ),
+    );
     onPress(
       isOnControl:
-          isPrimary && entry.under.any((under) => _wantsClick(under.target)),
+          isPrimary &&
+          entry.under.any(
+            (under) => _wantsClick(under.target) || _isOnScrollbar(under),
+          ),
     );
   }
 
   bool _wantsClick(HitTestTarget target) => switch (target) {
+    _RenderClickSurface() => true,
     TextSpan(:final recognizer) => recognizer != null,
     RenderMouseRegion(:final cursor) when _isClickPointer(cursor) => true,
     RenderObject() => _offersClick(target),
+    _ => false,
+  };
+
+  /// A scrollbar is paint over the whole scroll view, and takes a press on its
+  /// bar alone.
+  static bool _isOnScrollbar(HitTestEntry entry) => switch (entry) {
+    BoxHitTestEntry(
+      target: RenderCustomPaint(foregroundPainter: final ScrollbarPainter bar),
+      :final localPosition,
+    ) =>
+      bar.hitTestInteractive(localPosition, PointerDeviceKind.mouse),
     _ => false,
   };
 
@@ -105,7 +172,7 @@ class ClickScaleGestureRecognizer extends ScaleGestureRecognizer {
   new({super.debugOwner, super.supportedDevices});
 
   /// Whether the press that comes down now stands on a control; null for never.
-  ValueGetter<bool>? isOnControl;
+  bool Function(PointerDownEvent event)? isOnControl;
 
   /// The press that may still be a control's click.
   PointerDownEvent? _click;
@@ -114,7 +181,7 @@ class ClickScaleGestureRecognizer extends ScaleGestureRecognizer {
   void addAllowedPointer(PointerDownEvent event) {
     super.addAllowedPointer(event);
     final isMouse = event.kind == PointerDeviceKind.mouse;
-    _click = isMouse && (isOnControl?.call() ?? false) ? event : null;
+    _click = isMouse && (isOnControl?.call(event) ?? false) ? event : null;
   }
 
   @override
