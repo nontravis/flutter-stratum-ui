@@ -68,12 +68,16 @@ final _docs = CatalogDocs(
     'Write inside the parts, since a small share has no room for text.',
   ],
   accessibility: [
-    'A screen reader reads `Share bar`, then one node per part with its name, '
-        'value, and share, such as `Food, 4,800, 20%`.',
+    'A screen reader reads `Share bar`, then one adjustable node, `Read '
+        'values` or its `readerLabel`, that steps through the parts with a '
+        'swipe up or down, then one node per part with its name, value, and '
+        'share, such as `Food, 4,800, 20%`.',
     'A loading bar reads `Loading`, or its `loadingLabel`; an empty one reads '
         '`No data`, or its `noDataLabel`.',
-    'Tab stops once at the bar. Left, Right, Home, and End read a part, and '
-        'Escape closes its card.',
+    'Tab stops once at the bar. Left, Right, Home, and End read a part, Down '
+        'reads a part and Up what it is a part of, and Escape closes its card.',
+    'With `onSelectionChanged`, a double tap on the adjustable node or on a '
+        'part node, or Enter or Space, selects the part.',
     'A mouse reads the part it rests on, and a finger reads it with a tap or '
         'a sideways drag.',
     'The part read is told apart by the fade and the card, not by color '

@@ -107,8 +107,8 @@ final _docs = CatalogDocs(
         'theme. The lighter shades of parts fall under it, so the center or '
         'the card names each part.',
     'Tab stops once at the chart. Left, Right, Home, and End read a slice on '
-        'one ring, Down reads a part and Up its category, and Escape clears '
-        'it.',
+        'one ring, Down reads a part and Up what it is a part of, and Escape '
+        'clears it.',
     'A mouse reads the slice it rests on, and a finger reads it with a tap '
         'or a sideways drag.',
     'The slices move and fade at once, and the loading shimmer stops, while '

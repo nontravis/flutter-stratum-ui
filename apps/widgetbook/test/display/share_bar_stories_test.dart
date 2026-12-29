@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_cha
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/share_bar.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show SizedBox;
 import 'package:stratum_ui_widgetbook/display/share_bar.stories.dart'
@@ -26,6 +27,15 @@ const _hues = [
   ColorEnum.pink,
   ColorEnum.yellow,
 ];
+
+/// The values Figma draws in a one-row bar, by the count of parts.
+const _values = {
+  2: [65, 35],
+  3: [50, 30, 20],
+  4: [35, 30, 20, 15],
+  5: [35, 25, 20, 12, 8],
+  6: [34, 26, 18, 12, 8, 2],
+};
 
 Future<void> _openExamples(WidgetTester tester) =>
     openScenario<StratumShareBar>(
@@ -85,6 +95,11 @@ void main() {
           _hues.take(int.parse(values['part']!)),
           reason: cell.caption,
         );
+        expect(
+          [for (final share in bar.shares) share.value],
+          _values[int.parse(values['part']!)],
+          reason: cell.caption,
+        );
       } else if (values['state'] == 'EMPTY') {
         expect(bar.shares, isEmpty, reason: cell.caption);
       }
@@ -117,6 +132,8 @@ void main() {
         .toList();
     const food = StratumChartPlace.slice(2);
 
+    expect(month.size, WidgetSize.medium);
+    expect(category.size, WidgetSize.large);
     expect(month.controller?.highlighted, isNull);
     expect(_entryOpacities(tester, month).values, [1, 1, 1, 1]);
     expect(category.controller?.highlighted, food);
