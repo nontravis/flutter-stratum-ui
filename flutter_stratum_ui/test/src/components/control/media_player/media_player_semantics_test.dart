@@ -352,4 +352,33 @@ void main() {
     },
     variant: _announcing,
   );
+
+  testWidgets(
+    'screen reader: an audio player on a video controller tells the words it '
+    'draws',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final announced = announceRecorder(tester);
+      final controller = FakeVideoPlaybackController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        playerHost(
+          StratumInlineAudioPlayer(
+            controller: controller,
+            semanticLabel: 'Article audio',
+          ),
+        ),
+      );
+
+      controller.value = controller.value.copyWith(
+        phase: MediaPlaybackPhase.failed,
+      );
+      await tester.pump();
+
+      expect(find.text('Audio unavailable'), findsOneWidget);
+      expect(announced, ['Audio unavailable']);
+      semantics.dispose();
+    },
+    variant: _announcing,
+  );
 }

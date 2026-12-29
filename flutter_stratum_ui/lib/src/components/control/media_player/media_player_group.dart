@@ -28,6 +28,7 @@ class MediaPlayerGroup extends StatefulWidget {
     required this.labels,
     required this.child,
     this.isCopy = false,
+    this.isAudioPlayer = false,
     this.clip,
     this.customActions,
     this.customActionsChanged,
@@ -45,6 +46,10 @@ class MediaPlayerGroup extends StatefulWidget {
   /// cannot: a change of phase on Android, whose live region is out of reach
   /// behind a route.
   final bool isCopy;
+
+  /// Whether an audio player stands below, which draws the audio words also
+  /// for a video controller.
+  final bool isAudioPlayer;
 
   /// What plays, where more than one controller plays it in turn, so that a
   /// load which goes on under the next one is told once; null for a player
@@ -123,7 +128,7 @@ class _MediaPlayerGroupState extends State<MediaPlayerGroup> {
     final message = switch (phase) {
       MediaPlaybackPhase.loading => words.loading,
       MediaPlaybackPhase.failed =>
-        widget.controller is VideoPlaybackController
+        !widget.isAudioPlayer && widget.controller is VideoPlaybackController
             ? words.videoUnavailable
             : words.audioUnavailable,
       MediaPlaybackPhase.idle || MediaPlaybackPhase.ready => null,
@@ -164,8 +169,7 @@ class _MediaPlayerGroupState extends State<MediaPlayerGroup> {
       message: message,
       kind: isFailed ? FeedbackState.negative : FeedbackState.info,
       announce: _speaks,
-      builder: (context, {required liveRegion}) =>
-          node(liveRegion: liveRegion),
+      builder: (context, {required liveRegion}) => node(liveRegion: liveRegion),
     );
   }
 }

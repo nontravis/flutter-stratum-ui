@@ -196,6 +196,7 @@ class StratumInlineAudioPlayer extends StratumStatelessWidget {
     final width = fit.width;
     return MediaPlayerGroup(
       controller: controller,
+      isAudioPlayer: true,
       semanticLabel: semanticLabel,
       labels: labels,
       child: MediaPlayerKeys(

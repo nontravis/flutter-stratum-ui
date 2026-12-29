@@ -194,6 +194,7 @@ class StratumFloatedAudioPlayer extends StratumStatelessWidget {
     final width = customWidth;
     return MediaPlayerGroup(
       controller: controller,
+      isAudioPlayer: true,
       semanticLabel: semanticLabel,
       labels: labels,
       child: MediaPlayerKeys(
