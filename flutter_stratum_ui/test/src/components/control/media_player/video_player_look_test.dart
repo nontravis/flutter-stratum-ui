@@ -17,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/media_scr
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_play_badge.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_controls.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_float_bar.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_parts.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/track_horizontal.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
@@ -287,16 +288,24 @@ void _expectBox(WidgetTester tester, Size size, String reason) {
     BorderRadius.circular(theme.radius.md),
     reason: reason,
   );
-  // The clip of the picture and of what lies over it.
+  // The clip of the picture and of what lies over it; the floating bar has
+  // one of its own.
+  final ofBar = find
+      .descendant(
+        of: find.byType(VideoFloatBar),
+        matching: find.byType(ClipRRect),
+      )
+      .evaluate()
+      .toSet();
   expect(
-    tester
-        .widgetList<ClipRRect>(
-          find.descendant(
-            of: find.byType(StratumVideoPlayer),
-            matching: find.byType(ClipRRect),
-          ),
+    find
+        .descendant(
+          of: find.byType(StratumVideoPlayer),
+          matching: find.byType(ClipRRect),
         )
-        .map((clip) => clip.borderRadius),
+        .evaluate()
+        .where((element) => !ofBar.contains(element))
+        .map((element) => (element.widget as ClipRRect).borderRadius),
     everyElement(BorderRadius.circular(theme.radius.md)),
     reason: reason,
   );
