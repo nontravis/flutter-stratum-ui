@@ -5,10 +5,9 @@ import 'package:flutter/gestures.dart'
     show kDoubleTapSlop, kDoubleTapTimeout, kTouchSlop;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
-import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_key_focus.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_controls_visibility.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
-import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style_scope.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -49,6 +48,9 @@ class MediaViewerChromeVisibility extends ChangeNotifier
   bool _isShown = true;
   bool _isScreenReaderOn = false;
   final Set<Object> _focused = {};
+
+  /// The parts whose focus keys moved there.
+  final Set<Object> _keyFocused = {};
   final Set<_Press> _open = {};
   final Map<int, _Press> _down = {};
   final Set<Timer> _atRelease = {};
@@ -87,24 +89,24 @@ class MediaViewerChromeVisibility extends ChangeNotifier
     final old = _controls;
     if (identical(old, controls)) return;
     if (old != null) {
-      FocusVisibility.instance.removeListener(_holdForFocus);
       old
         ..removeListener(_mirror)
         ..hold(this, isOn: false);
     }
     _controls = controls;
     if (controls == null) return;
-    FocusVisibility.instance.addListener(_holdForFocus);
     controls.addListener(_mirror);
     _holdForFocus();
     _mirror();
   }
 
-  /// Records that focus sits on, or left, a control of [part]; focus
-  /// arriving shows the chrome.
-  void setFocused(Object part, bool isFocused) {
-    if (isFocused ? _focused.add(part) : _focused.remove(part)) {
+  /// Records that focus sits on, or left, a control of [part], and whether keys
+  /// moved it there; focus arriving shows the chrome.
+  void setFocused(Object part, bool isFocused, {required bool isByKeys}) {
+    if (isByKeys ? _keyFocused.add(part) : _keyFocused.remove(part)) {
       _holdForFocus();
+    }
+    if (isFocused ? _focused.add(part) : _focused.remove(part)) {
       if (isFocused) show();
     }
   }
@@ -244,14 +246,9 @@ class MediaViewerChromeVisibility extends ChangeNotifier
     isShown ? show() : _hideFromFocus();
   }
 
-  /// Keeps the controls while the keyboard's focus is on the chrome. Focus that
-  /// a tap or a click left behind does not count.
-  void _holdForFocus() => _controls?.hold(
-    this,
-    isOn:
-        isFocused &&
-        FocusVisibility.instance.showsRing(FocusType.focusedVisible),
-  );
+  /// Keeps the controls while the focus that keys moved is on the chrome. Focus
+  /// that a tap or a click left behind does not count.
+  void _holdForFocus() => _controls?.hold(this, isOn: _keyFocused.isNotEmpty);
 
   @override
   void dispose() {
@@ -393,28 +390,29 @@ class MediaViewerChromePart extends StatefulWidget {
 
 class _MediaViewerChromePartState extends State<MediaViewerChromePart> {
   final _node = FocusNode(canRequestFocus: false, skipTraversal: true);
+  late final _keyFocus = MediaKeyFocus(_node);
   FocusNode? _lastPrimary;
 
   @override
   void initState() {
     super.initState();
-    FocusManager.instance.addListener(_onPrimaryFocus);
+    _keyFocus.addListener(_onFocus);
   }
 
   @override
   void dispose() {
-    FocusManager.instance.removeListener(_onPrimaryFocus);
+    _keyFocus.dispose();
     _node.dispose();
-    widget.visibility.setFocused(this, false);
+    widget.visibility.setFocused(this, false, isByKeys: false);
     super.dispose();
   }
 
   /// Reports focus on a control of this part, and shows the chrome at every
   /// move of focus onto one, even between two controls of this part.
-  void _onPrimaryFocus() {
+  void _onFocus() {
     final isInside = _node.hasFocus;
     final primary = isInside ? FocusManager.instance.primaryFocus : null;
-    widget.visibility.setFocused(this, isInside);
+    widget.visibility.setFocused(this, isInside, isByKeys: _keyFocus.isOn);
     if (primary != null && primary != _lastPrimary) widget.visibility.show();
     _lastPrimary = primary;
   }

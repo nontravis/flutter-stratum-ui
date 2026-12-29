@@ -1371,8 +1371,8 @@ when it closes.
   speeds, the item's `captionTracks`, and full screen, whose way back lands on the same item. While a video plays, the
   bar and the viewer's own controls hide as one after 3 s with no pointer move, tap, or key, or as the mouse leaves the
   window, and any of those brings both back; a tap shows or hides both, and pauses nothing. Neither hides by
-  itself while the clip does not play, a menu is open, the keyboard's focus is on a control, or a screen reader runs; a
-  tap on a paused clip still hides both. Zoom, paging, and drag to
+  itself while the clip does not play, a menu is open, a control has the focus that keys moved there, or a screen reader
+  runs; a tap on a paused clip still hides both. Zoom, paging, and drag to
   close work as on a picture. Inside the viewer a drag that starts on the scrubber or the volume slider stays with
   it, also across its axis. An audio file shows its cover, or its file mark, over a small `StratumInlineAudioPlayer`, and does
   not zoom; in a short window the cover shrinks from 200 to 96 px for the player, then stands at the player's

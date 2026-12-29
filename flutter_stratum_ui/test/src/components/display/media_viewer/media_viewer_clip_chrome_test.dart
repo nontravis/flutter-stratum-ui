@@ -110,6 +110,30 @@ void main() {
     expectBoth(tester, shown: false);
   });
 
+  testWidgets('focus that Escape gives back to a clicked button holds neither '
+      'once the mouse is gone', (tester) async {
+    await play(tester, window: const Size(390, 844));
+    final more = tester.getCenter(iconButton('More'));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: more);
+    await mouse.down(more);
+    await mouse.up();
+    await settleClips(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settleClips(tester);
+    expect(
+      FocusManager.instance.primaryFocus!.context!
+          .findAncestorWidgetOfExactType<MediaViewerTopBar>(),
+      isNotNull,
+    );
+    expectBoth(tester, shown: true);
+
+    await mouse.moveTo(const Offset(-10, -10));
+    await tester.pump();
+    expectBoth(tester, shown: false);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
   testWidgets('a finger that drags over the clip is a use, and a tap late in '
       'the rest hides both', (tester) async {
     await play(tester);
