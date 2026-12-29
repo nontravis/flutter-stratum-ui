@@ -159,8 +159,10 @@ class _ClipState extends State<_Clip> {
         widget.controller.isDisposed) {
       return _hasPlayed = false;
     }
+    // The controller's own fact stands for a player that came after the play.
     _hasPlayed =
         _hasPlayed ||
+        widget.controller.hasPlayed ||
         value.isPlaying ||
         value.isEnded ||
         value.position > Duration.zero;

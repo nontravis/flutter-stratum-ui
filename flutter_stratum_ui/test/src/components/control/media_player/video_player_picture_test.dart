@@ -133,7 +133,7 @@ void main() {
     played.reportPosition(const Duration(seconds: 1));
     await tester.pumpAndSettle();
 
-    final next = readyVideo();
+    final next = readyVideo(wasPlayed: false);
     await tester.pumpWidget(_still(video(next, poster: poster)));
 
     expect(find.byKey(_view), findsNothing);
@@ -444,5 +444,22 @@ void main() {
 
     expect(read(), bare);
     semantics.dispose();
+  });
+
+  testWidgets('a clip that has played and stands at its start keeps its frame '
+      'on a player that comes', (tester) async {
+    final image = await pictureOf(tester);
+    final controller = readyVideo();
+    final player = video(controller, poster: ReadyPicture(image));
+    await controller.play();
+    await controller.seek(const Duration(seconds: 1));
+    await controller.pause();
+    await controller.seek(Duration.zero);
+
+    await tester.pumpWidget(_still(player));
+    await tester.pump();
+
+    expect(find.byKey(FakeVideoPlaybackController.viewKey), findsOneWidget);
+    expect(_poster(), findsNothing);
   });
 }
