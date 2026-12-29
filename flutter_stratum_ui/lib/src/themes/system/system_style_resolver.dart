@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style_region.dart';
+import 'package:flutter_stratum_ui/src/themes/system/window_turn.dart';
 
 /// Whether the resolver takes the platform for the web; null reads
 /// `kIsWeb`. Tests set it and reset it to null in `tearDown`.
@@ -313,6 +314,10 @@ final class _SystemStyleResolver {
   /// The orientations last sent; null before any layer has ever set them,
   /// so the resolver leaves the platform's own rotation lock untouched.
   List<DeviceOrientation>? _orientations;
+
+  /// Whether the window was landscape before a lock turned it; null while no
+  /// lock holds it turned.
+  bool? _wasLandscape;
   (String, int)? _description;
 
   /// The app widget's `Title` at the last send; `WidgetsApp` builds a new
@@ -416,11 +421,45 @@ final class _SystemStyleResolver {
           (_orientations == null ? null : const <DeviceOrientation>[]);
       if (orientations != null && !listEquals(orientations, _orientations)) {
         _orientations = orientations;
-        unawaited(SystemChrome.setPreferredOrientations(orientations));
+        unawaited(
+          _sendOrientations(
+            orientations,
+            isLandscape: size.width > size.height,
+          ),
+        );
       }
     }
     _sendDescription(bars);
   }
+
+  /// Sends [orientations], and on iOS asks for the way back once they allow
+  /// the way the window stood before an earlier lock turned it: iOS itself
+  /// turns back only a phone that is held upright, never one that lies flat.
+  Future<void> _sendOrientations(
+    List<DeviceOrientation> orientations, {
+    required bool isLandscape,
+  }) async {
+    final before = _wasLandscape ?? isLandscape;
+    final canStandAsBefore = _allows(orientations, isLandscape: before);
+    final turnsBack = canStandAsBefore && _wasLandscape != null;
+    _wasLandscape = canStandAsBefore ? null : before;
+    await SystemChrome.setPreferredOrientations(orientations);
+    if (!turnsBack || defaultTargetPlatform != TargetPlatform.iOS) return;
+    // A lock sent meanwhile keeps the window.
+    if (_wasLandscape == null) await turnWindowBack(isLandscape: before);
+  }
+
+  static bool _allows(
+    List<DeviceOrientation> orientations, {
+    required bool isLandscape,
+  }) =>
+      orientations.isEmpty ||
+      orientations.any(
+        (orientation) =>
+            isLandscape ==
+            (orientation == DeviceOrientation.landscapeLeft ||
+                orientation == DeviceOrientation.landscapeRight),
+      );
 
   /// Queues [mode] as the next send, replacing any request still waiting
   /// behind an in-flight one, and starts draining the queue if nothing is

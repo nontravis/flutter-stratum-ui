@@ -1037,6 +1037,36 @@ void main() {
       expect(lastOrientations(calls), isEmpty);
     });
 
+    testWidgets('on iOS a page that turned an upright window sideways asks '
+        'for the way back once its lock is lifted', (tester) async {
+      final calls = _uprightView(tester);
+      await _showAndLeave(tester, _sideways);
+
+      expect(lastOrientations(calls), isEmpty);
+      expect(calls.last.method, 'turnBack');
+      expect(argumentsOf(calls, 'turnBack'), [false]);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('on iOS a lock the window already met asks for no way back', (
+      tester,
+    ) async {
+      final calls = _uprightView(tester);
+      await _showAndLeave(tester, _immersive);
+
+      expect(lastOrientations(calls), isEmpty);
+      expect(argumentsOf(calls, 'turnBack'), isEmpty);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('on Android the lifted lock alone turns the window back', (
+      tester,
+    ) async {
+      final calls = _uprightView(tester);
+      await _showAndLeave(tester, _sideways);
+
+      expect(lastOrientations(calls), isEmpty);
+      expect(argumentsOf(calls, 'turnBack'), isEmpty);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
     testWidgets('topOnly and bottomOnly show one bar each', (tester) async {
       final calls = systemBarsView(tester);
       final mode = ValueNotifier(SystemBarMode.topOnly);
@@ -1189,6 +1219,48 @@ const _immersive = SystemStyle(
   barMode: SystemBarMode.immersiveSticky,
   orientations: [DeviceOrientation.portraitUp],
 );
+
+const _sideways = SystemStyle(
+  orientations: [
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ],
+);
+
+/// [systemBarsView] on a window that stands upright; the returned calls also
+/// hold those of the package's own window turn channel.
+List<MethodCall> _uprightView(WidgetTester tester) {
+  final calls = systemBarsView(tester);
+  tester.view.physicalSize = const Size(1206, 2622);
+  const channel = MethodChannel('stratum_ui/window_turn');
+  void answer(Future<Object?>? Function(MethodCall call)? handler) => tester
+      .binding
+      .defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, handler);
+  answer((call) async {
+    calls.add(call);
+    return null;
+  });
+  addTearDown(() => answer(null));
+  return calls;
+}
+
+/// Shows a page of [style] over one with no style, and leaves it.
+Future<void> _showAndLeave(WidgetTester tester, SystemStyle style) async {
+  final navigator = GlobalKey<NavigatorState>();
+  await tester.pumpWidget(
+    systemStyleApp(navigatorKey: navigator, home: const SizedBox()),
+  );
+  navigator.currentState!.push(
+    MaterialPageRoute<void>(
+      builder: (context) =>
+          SystemStyleScope(style: style, child: const SizedBox()),
+    ),
+  );
+  await tester.pumpAndSettle();
+  navigator.currentState!.pop();
+  await tester.pumpAndSettle();
+}
 
 /// Asserts that, since index [from], [calls] restored edge-to-edge the way
 /// Android API below 29 needs: a manual overlays send of both bars, awaited,

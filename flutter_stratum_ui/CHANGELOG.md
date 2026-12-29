@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- An iPhone that lies flat, or is held upside down, now turns back upright when a page that turned the app sideways
+  closes, such as a wide video in full screen. It stayed sideways until the phone was picked up.
 - A slider handle's screen reader node is now at least 24 px along the track and as tall as the touch area, on every
   slider and range slider.
 - The row of text actions of a select tooltip gives a finger the whole 48 px node of each button.
