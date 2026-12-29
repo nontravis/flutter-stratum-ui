@@ -74,6 +74,9 @@
   captions, the current cue shows above the controls, and C turns captions on or off.
 - New `StratumVideoPlayerStyle`, `StratumVideoPlayerMetrics`, and `StratumVideoPlayerCustomStyle`, the video
   player's three control styles, its lengths per size, and its own look.
+- The file name of `StratumMediaPreview` sits 6 px above the bottom of the preview, up from 4 px.
+- Fixed: under high contrast in a light theme, `StratumMediaPreview` draws an audio file's name dark on a light fade,
+  where white text was hard to read.
 - Breaking: `StratumLineChart` draws its change marker only with `showDiff: true`; `compareValue` alone now shows
   nothing, so add `showDiff: true` to keep a marker. The arrow is no longer 54 px: it runs from the level of the start
   value (`compareValue`, or the first point of the first series) to the level of the last value, so its length is the
