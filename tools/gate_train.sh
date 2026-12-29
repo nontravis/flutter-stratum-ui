@@ -29,6 +29,7 @@ CHAIN=() CHAIN_REFS=()
 # Marks whose commit the chain already holds, and marks that conflict with it.
 CONTAINED=() CONFLICTED=()
 FLAKY_RUNS=0
+FIRST_BAD=0
 
 say() { echo "gate_train: $*" >&2; }
 
@@ -270,14 +271,143 @@ delete_marks() {
   done
 }
 
-# Red gate: TASK 3.
-blame() { stop_run "the gate is red; see $1"; }
-
 # Keeps every mark, and tells each process that waits why the run stopped.
 stop_run() {
   say "stopped: $1"
   write_reason "${STOP}" "$(date -u +%Y%m%dT%H%M%SZ)"$'\n'"$1"
   return "${EXIT_STOPPED}"
+}
+
+# --- A red run ---
+
+# Takes the branches at fault for the red gate of <log> out of the run, by
+# running only what failed on the merges of the chain. The next turn of the loop
+# gates the rest; elek skips each file that passed on the same inputs.
+blame() {
+  local checks=() left=() bad ref
+  mapfile -t checks < <(failed_checks "$1")
+  if [[ ${#checks[@]} -eq 0 ]]; then
+    stop_run "the gate failed outside its steps; see $1"
+    return
+  fi
+  say "red: $(printf '%s; ' "${checks[@]//$'\t'/ }")"
+
+  if check_at "${CHAIN[-1]}" "${checks[@]}"; then
+    FLAKY_RUNS=$((FLAKY_RUNS + 1))
+    if [[ "${FLAKY_RUNS}" -ge "${MAX_FLAKY_RUNS}" ]]; then
+      stop_run "the gate failed ${FLAKY_RUNS} times on what passes when run again; see $1"
+      return
+    fi
+    say "all of it passes when run again, so it is flaky; gating again"
+    return 0
+  fi
+  while true; do
+    first_bad "${checks[@]}"
+    bad="${FIRST_BAD}"
+    if [[ "${bad}" -eq 0 ]]; then
+      stop_run "it fails on master without any of the branches; see $1"
+      return
+    fi
+    take_out_with_dependents "${CHAIN_REFS[bad]}" "it breaks the gate; see $1"
+    left=()
+    for ref in "${CHAIN_REFS[@]:1}" "${CONTAINED[@]}"; do
+      git rev-parse -q --verify "${ref}" >/dev/null && left+=("${ref}")
+    done
+    mapfile -t left < <(printf '%s\n' "${left[@]}" | sort)
+    [[ -z "${left[0]:-}" ]] && return 0
+    build_chain "${left[@]}"
+    [[ ${#CHAIN[@]} -eq 1 ]] && return 0
+    check_at "${CHAIN[-1]}" "${checks[@]}" && return 0
+  done
+}
+
+# Prints a check for each failed step of <log>, its fields split by tabs:
+# "files <package dir> <test file>..." when the step names the files that
+# failed, "generated <package dir>" when it names stale generated files, else
+# "step <name>".
+failed_checks() {
+  awk '
+    function flush_step(   dir) {
+      dir = substr(step, 6)
+      if (dir == "media_actions") dir = "flutter_stratum_ui_media_actions"
+      if (dir == "widgetbook") dir = "apps/widgetbook"
+      if (step ~ /^elek / && files != "") print "files\t" dir files
+      else if (step ~ /^elek / && generated) print "generated\t" dir
+      else print "step\t" step
+    }
+    /full_gate: start: / {
+      step = $0; sub(/.*full_gate: start: /, "", step)
+      files = ""; generated = 0; listed = 0; split("", seen)
+      next
+    }
+    /full_gate: done: / { if ($0 !~ /: exit 0, [0-9]+s$/) flush_step(); step = ""; next }
+    /^elek: build_runner rewrote/ { generated = 1 }
+    # The list of flutter test: up to five lines, each indented by two spaces.
+    /Failing tests:/ { listed = 1; next }
+    listed && !/^  / { listed = 0 }
+    /^  test\/.*_test\.dart :: / || (listed && /^  [^:]*_test\.dart: /) {
+      file = $0
+      sub(/_test\.dart.*/, "_test.dart", file)
+      sub(/^ */, "", file); sub(/^.*\/test\//, "test/", file)
+      if (!(file in seen)) { seen[file] = 1; files = files "\t" file }
+    }
+  ' "$1"
+}
+
+# Sets FIRST_BAD to the index of the first merge of the chain that fails a
+# <check>, or to 0 when master itself does. The last merge is known to fail.
+first_bad() {
+  local good=0 bad=$((${#CHAIN[@]} - 1)) middle
+  while [[ $((bad - good)) -gt 1 ]]; do
+    middle=$(((good + bad) / 2))
+    if check_at "${CHAIN[middle]}" "$@"; then good="${middle}"; else bad="${middle}"; fi
+  done
+  if [[ "${good}" -eq 0 ]] && ! check_at "${CHAIN[0]}" "$@"; then bad=0; fi
+  FIRST_BAD="${bad}"
+}
+
+# Whether <commit> passes each <check>. A test file the commit does not have
+# yet passes there.
+check_at() {
+  local commit="$1" check
+  shift
+  say "running what failed at ${commit:0:9}"
+  if ! checkout_at "${commit}"; then
+    stop_run "the run's worktree could not be prepared; see ${LOG_DIR}/checkout.log" || exit
+  fi
+  for check in "$@"; do
+    run_check "${check}" >>"${LOG_DIR}/blame-${commit:0:9}.log" 2>&1 || return 1
+  done
+}
+
+run_check() {
+  local fields=() file files=()
+  IFS=$'\t' read -r -a fields <<<"$1"
+  case "${fields[0]}" in
+    step) (cd "${TRAIN_DIR}" && tools/full_gate.sh --no-pub --only "${fields[1]}") ;;
+    generated) (cd "${TRAIN_DIR}" && tools/elek_gate.sh "${fields[1]}" --generated-only) ;;
+    files)
+      for file in "${fields[@]:2}"; do
+        [[ -e "${TRAIN_DIR}/${fields[1]}/${file}" ]] && files+=("${file}")
+      done
+      [[ ${#files[@]} -eq 0 ]] && return 0
+      [[ -e "${TRAIN_DIR}/${fields[1]}/pubspec.lock" ]] && pub_get "${TRAIN_DIR}/${fields[1]}"
+      (cd "${TRAIN_DIR}/${fields[1]}" && flutter test --no-pub "${files[@]}")
+      ;;
+  esac
+}
+
+# Takes out <ref> for <reason>, and each mark of the run that holds its commit.
+take_out_with_dependents() {
+  local bad="$1" commit ref
+  commit="$(git rev-parse "${bad}")"
+  for ref in "${CHAIN_REFS[@]:1}" "${CONTAINED[@]}"; do
+    [[ "${ref}" == "${bad}" ]] && continue
+    git rev-parse -q --verify "${ref}" >/dev/null || continue
+    is_ancestor "${commit}" "${ref}" || continue
+    take_out "${ref}" "it holds the commits of $(branch_of "${bad}"), which breaks the gate"
+  done
+  take_out "${bad}" "$2"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

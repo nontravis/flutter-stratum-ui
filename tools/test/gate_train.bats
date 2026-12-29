@@ -119,6 +119,8 @@ train_together() {
 }
 
 on_master() { git -C "${REPO}" cat-file -e "master:$1" 2>/dev/null; }
+# A plain `! on_master` never fails a test: bats runs under `set -e`, which skips it.
+not_on_master() { if on_master "$1"; then return 1; fi; }
 gates() { grep -c '^gate' "${LOG}" || true; }
 marks() { git -C "${REPO}" for-each-ref refs/gate/ready | wc -l | tr -d ' '; }
 
@@ -251,4 +253,136 @@ marks() { git -C "${REPO}" for-each-ref refs/gate/ready | wc -l | tr -d ' '; }
   [ "${status}" -eq 0 ]
   on_master a.txt
   on_master b.txt
+}
+
+# A test file that fails, as the content of a file under T.
+T=flutter_stratum_ui/test
+
+reruns() { grep -c '^rerun' "${LOG}" || true; }
+
+@test "a red branch leaves the run and the others land" {
+  change a a.txt a
+  change b "${T}/b_test.dart" false
+  change c c.txt c
+  train_together a b c
+  on_master a.txt
+  on_master c.txt
+  not_on_master "${T}/b_test.dart"
+  [[ "$(output_of a)" == *"EXIT=0" ]]
+  [[ "$(output_of b)" == *"it breaks the gate"*"EXIT=1" ]]
+  [[ "$(output_of c)" == *"EXIT=0" ]]
+  [ "$(gates)" = 2 ]
+  [ "$(marks)" = 0 ]
+}
+
+@test "a branch that was taken out lands once it is fixed" {
+  change a "${T}/a_test.dart" false
+  run train a
+  [ "${status}" -eq 1 ]
+  change a "${T}/a_test.dart" true
+  run train a
+  [ "${status}" -eq 0 ]
+}
+
+@test "five branches: the one at fault is found by rerunning only the failed file" {
+  local branch
+  for branch in a b c d e; do change "${branch}" "${branch}.txt" "${branch}"; done
+  change d "${T}/d_test.dart" false
+  train_together a b c d e
+  for branch in a b c e; do on_master "${branch}.txt"; done
+  not_on_master d.txt
+  [ "$(gates)" = 2 ]
+  [ -z "$(grep '^rerun' "${LOG}" | grep -v 'rerun test/d_test.dart')" ]
+  [ "$(reruns)" -le 5 ]
+}
+
+@test "of two branches that break only together, the later one leaves" {
+  change a "${T}/pair_test.dart" '[ ! -e ../b.txt ]'
+  change b b.txt b
+  train_together a b
+  on_master "${T}/pair_test.dart"
+  not_on_master b.txt
+  [[ "$(output_of b)" == *"EXIT=1" ]]
+}
+
+@test "two branches at fault for different files both leave" {
+  change a "${T}/a_test.dart" false
+  change b "${T}/b_test.dart" false
+  change c c.txt c
+  train_together a b c
+  on_master c.txt
+  [[ "$(output_of a)" == *"EXIT=1" ]]
+  [[ "$(output_of b)" == *"EXIT=1" ]]
+}
+
+@test "a branch that holds the commits of the one at fault leaves with it" {
+  change a "${T}/a_test.dart" false
+  change b b.txt b
+  git -C "${BATS_TEST_TMPDIR}/b" merge -q --no-edit a
+  train_together a b
+  not_on_master b.txt
+  [[ "$(output_of b)" == *"holds the commits of a"*"EXIT=1" ]]
+}
+
+@test "a red master stops the run once, keeps every mark, and stops the branch that waits" {
+  echo false >"${REPO}/${T}/base_test.dart"
+  git -C "${REPO}" commit -qam red
+  change a a.txt a
+  change b b.txt b
+  train_together a b
+  [[ "$(output_of a)" == *"fails on master"*"EXIT=4" ]]
+  [[ "$(output_of b)" == *"fails on master"*"EXIT=4" ]]
+  [ "$(gates)" = 1 ]
+  [ "$(marks)" = 2 ]
+}
+
+@test "a branch that mends a red master lands" {
+  echo false >"${REPO}/${T}/base_test.dart"
+  git -C "${REPO}" commit -qam red
+  change a "${T}/base_test.dart" true
+  run train a
+  [ "${status}" -eq 0 ]
+}
+
+@test "a file that fails once is flaky: the gate runs again and the branch lands" {
+  change a "${T}/a_test.dart" "[ -e '${BATS_TEST_TMPDIR}/ran' ] || { touch '${BATS_TEST_TMPDIR}/ran'; false; }"
+  run train a
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *flaky* ]]
+  [ "$(gates)" = 2 ]
+}
+
+@test "a gate that is red twice on what passes when run again stops" {
+  # Fails in a gate, whose shell is the stub, and passes in a rerun.
+  change a "${T}/a_test.dart" '! grep -q full_gate <(ps -o command= -p $PPID)'
+  run train a
+  [ "${status}" -eq 4 ]
+  [ "$(gates)" = 2 ]
+  [ "$(marks)" = 1 ]
+}
+
+@test "the failed files are read from a real gate's log, and a step with none is run again" {
+  source "${REPO}/tools/gate_train.sh"
+  cat >"${BATS_TEST_TMPDIR}/gate.log" <<'LOG'
+full_gate: start: lint gate
+full_gate: done: lint gate: exit 1, 608s
+full_gate: start: elek media_actions
+Failing tests:
+  /a b/flutter_stratum_ui_media_actions/test/.bundle/shard_3.dart: x_test.dart a name
+1 bundled test files failed; rerunning them alone
+00:00 +0: /a b/flutter_stratum_ui_media_actions/test/y_test.dart: passes
+Failing tests:
+  /a b/flutter_stratum_ui_media_actions/test/x_test.dart: a name
+elek: 1 failing test
+  test/x_test.dart :: a name
+    Expected: true
+full_gate: done: elek media_actions: exit 1, 130s
+full_gate: start: elek widgetbook
+elek: build_runner rewrote these generated files; run 'dart run build_runner build -d' and commit them:
+full_gate: done: elek widgetbook: exit 1, 81s
+full_gate: start: test example
+full_gate: done: test example: exit 0, 144s
+LOG
+  run failed_checks "${BATS_TEST_TMPDIR}/gate.log"
+  [ "${output}" = $'step\tlint gate\nfiles\tflutter_stratum_ui_media_actions\ttest/x_test.dart\ngenerated\tapps/widgetbook' ]
 }
