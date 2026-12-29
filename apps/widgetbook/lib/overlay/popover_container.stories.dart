@@ -552,14 +552,18 @@ class _FareRulesState extends State<_FareRules> {
 }
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _filterScenario, scene: _filterScene),
     ExampleScenario(name: _menuScenario, scene: _menuScene),
     ExampleScenario(name: _helpScenario, scene: _helpScene),
     ExampleScenario(name: _closedScenario, scene: _closedScene),
-    ExampleScenario(name: _tourScenario, scene: _tourScene),
+    ExampleScenario(
+      name: _tourScenario,
+      scene: _tourScene,
+      needsWholeStage: true,
+    ),
     ExampleScenario(name: _fareScenario, scene: _fareScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

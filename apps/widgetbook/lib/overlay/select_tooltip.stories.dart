@@ -429,14 +429,14 @@ class _SelectableFieldState extends State<_SelectableField>
 }
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _fieldScenario, scene: _fieldScene),
     ExampleScenario(name: _topScenario, scene: _topScene),
     ExampleScenario(name: _clipboardScenario, scene: _clipboardScene),
     ExampleScenario(name: _readOnlyScenario, scene: _readOnlyScene),
     ExampleScenario(name: _rightClickScenario, scene: _rightClickScene),
     ExampleScenario(name: _translateScenario, scene: _translateScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
