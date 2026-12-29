@@ -859,6 +859,221 @@ void main() {
       expect(heard.places, [_date(3)]);
       expect(otherHeard.places, [null]);
     });
+
+    testWidgets('ends where it was made when the other chart picks another '
+        'item, and each app hears that once', (tester) async {
+      final heard = _Heard();
+      final otherHeard = _Heard();
+      final controller = _controller();
+      await tester.pumpWidget(
+        pair(controller, onPicked: heard.call, onOther: otherHeard.call),
+      );
+      await _tap(tester, 3, chart: find.byKey(picked));
+      await _tap(tester, 5, chart: find.byKey(other));
+      expect(controller.selected, _date(5));
+      expect(heard.places, [_date(3), null]);
+      expect(otherHeard.places, [_date(5)]);
+    });
+
+    testWidgets('gives null before the hit of the other chart to a callback '
+        'both share, and none before the next hit of its own', (tester) async {
+      final heard = _Heard();
+      await tester.pumpWidget(
+        pair(_controller(), onPicked: heard.call, onOther: heard.call),
+      );
+      await _tap(tester, 3, chart: find.byKey(picked));
+      await _tap(tester, 4, chart: find.byKey(picked));
+      await _tap(tester, 5, chart: find.byKey(other));
+      expect(heard.places, [_date(3), _date(4), null, _date(5)]);
+    });
+  });
+
+  group('a pick on a chart whose app swaps its controller', () {
+    const swapped = Key('swapped');
+    const other = Key('other');
+
+    testWidgets('ends, and the app hears null once, while the old controller '
+        'keeps it for its other chart', (tester) async {
+      final picked = _Heard();
+      final first = _controller();
+      final second = _controller(selected: _date(5));
+      Widget host(StratumChartController controller) => _app(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _line(key: swapped, controller: controller, onPicked: picked.call),
+            _line(key: other, controller: first),
+          ],
+        ),
+      );
+      await tester.pumpWidget(host(first));
+      await _tap(tester, 3, chart: find.byKey(swapped));
+      await tester.pumpWidget(host(second));
+      await tester.pump();
+      expect(picked.places, [_date(3), null]);
+      expect(second.selected, _date(5));
+      expect(_pickedDay(tester, chart: find.byKey(other)), _isDay(3));
+    });
+
+    testWidgets('stays when the new controller holds the same item, and the '
+        'app hears null once another chart clears it there', (tester) async {
+      final picked = _Heard();
+      final second = _controller(selected: _date(3));
+      Widget host(StratumChartController? controller) => _app(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _line(key: swapped, controller: controller, onPicked: picked.call),
+            _line(key: other, controller: second, onPicked: (_) {}),
+          ],
+        ),
+      );
+      await tester.pumpWidget(host(null));
+      await _tap(tester, 3, chart: find.byKey(swapped));
+      await tester.pumpWidget(host(second));
+      await tester.pump();
+      expect(picked.places, [_date(3)]);
+
+      await _tap(tester, 3, chart: find.byKey(other));
+      expect(picked.places, [_date(3), null]);
+
+      await tester.pumpWidget(host(null));
+      await tester.pump();
+      expect(_pickedDay(tester, chart: find.byKey(swapped)), isNull);
+    });
+  });
+
+  group('an item one of two charts lost', () {
+    const losing = Key('losing');
+    const holding = Key('holding');
+    final leaves = <String, Widget Function(StratumChartController)>{
+      'leaves the page': (_) => const SizedBox.shrink(),
+      'moves to another controller': (controller) =>
+          _line(key: holding, controller: controller),
+    };
+
+    for (final MapEntry(key: name, value: left) in leaves.entries) {
+      testWidgets('clears once the chart that kept it $name, and the app '
+          'hears null once', (tester) async {
+        final read = _Heard();
+        final picked = _Heard();
+        final controller = _controller();
+        final another = _controller();
+        Widget host(List<int> days, Widget second) => _app(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _line(
+                key: losing,
+                series: [_series(days)],
+                controller: controller,
+                onHeard: read.call,
+                onPicked: picked.call,
+              ),
+              second,
+            ],
+          ),
+        );
+        final keeps = _line(key: holding, controller: controller);
+        await tester.pumpWidget(host(_allDays, keeps));
+        await _tap(tester, 3, chart: find.byKey(losing));
+        controller.highlighted = _date(3);
+        await tester.pumpWidget(host([0, 1], keeps));
+        await tester.pump();
+        expect(controller.highlighted, _date(3));
+        expect(controller.selected, _date(3));
+
+        await tester.pumpWidget(host([0, 1], left(another)));
+        await tester.pump();
+        expect(controller.highlighted, isNull);
+        expect(controller.selected, isNull);
+        expect(read.places, [_date(3), null]);
+        expect(picked.places, [_date(3), null]);
+      });
+    }
+
+    testWidgets('that the app set as read clears the same way', (tester) async {
+      final read = _Heard();
+      final controller = _controller();
+      Widget host(List<int> days, {required bool hasSecond}) => _app(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _line(
+              key: losing,
+              series: [_series(days)],
+              controller: controller,
+              onHeard: read.call,
+            ),
+            if (hasSecond) _line(key: holding, controller: controller),
+          ],
+        ),
+      );
+      await tester.pumpWidget(host(_allDays, hasSecond: true));
+      controller.highlighted = _date(3);
+      await tester.pumpWidget(host([0, 1], hasSecond: true));
+      await tester.pump();
+      await tester.pumpWidget(host([0, 1], hasSecond: false));
+      await tester.pump();
+      expect(controller.highlighted, isNull);
+      expect(read.places, [null]);
+    });
+
+    testWidgets('stays when the whole page leaves at once, and is there when '
+        'the page returns', (tester) async {
+      final picked = _Heard();
+      final controller = _controller();
+      Widget host(List<int> days) => _app(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _line(
+              key: losing,
+              series: [_series(days)],
+              controller: controller,
+              onPicked: picked.call,
+            ),
+            _line(key: holding, controller: controller),
+          ],
+        ),
+      );
+      await tester.pumpWidget(host(_allDays));
+      await _tap(tester, 3, chart: find.byKey(losing));
+      await tester.pumpWidget(host([0, 1]));
+      await tester.pump();
+
+      await tester.pumpWidget(_app(const SizedBox.shrink()));
+      await tester.pump();
+      expect(controller.selected, _date(3));
+
+      await tester.pumpWidget(host([0, 1]));
+      await tester.pump();
+      expect(_pickedDay(tester, chart: find.byKey(holding)), _isDay(3));
+      expect(picked.places, [_date(3)]);
+    });
+
+    testWidgets('and got back stays when the charts leave, as does one no '
+        'data lost', (tester) async {
+      final controller = _controller(selected: _date(3));
+      Widget chart(Key key, List<int> days) =>
+          _line(key: key, series: [_series(days)], controller: controller);
+      Future<void> show(List<Widget> charts) async {
+        await tester.pumpWidget(
+          _app(Column(mainAxisSize: MainAxisSize.min, children: charts)),
+        );
+        await tester.pump();
+      }
+
+      await show([chart(losing, _allDays), chart(holding, _allDays)]);
+      await show([
+        chart(losing, [0, 1]),
+        chart(holding, _allDays),
+      ]);
+      await show([chart(losing, _allDays), chart(holding, _allDays)]);
+      await show([chart(losing, _allDays)]);
+      await show([]);
+      expect(controller.selected, _date(3));
+    });
   });
 
   group('with showHover off and a selection callback', () {

@@ -372,14 +372,14 @@ class _TiedEntryState extends State<_TiedEntry> {
 
   void _attach() => widget.controller
     ..addListener(_sync)
-    ..tieChanges.addListener(_sync)
+    ..tieChanges.addListener(_handleTieChange)
     ..attachEntry(widget.place);
 
   void _detach(_TiedEntry from) {
     _endReading();
     from.controller
       ..removeListener(_sync)
-      ..tieChanges.removeListener(_sync)
+      ..tieChanges.removeListener(_handleTieChange)
       ..detachEntry(from.place);
   }
 
@@ -393,8 +393,22 @@ class _TiedEntryState extends State<_TiedEntry> {
         ?..readPlace(widget.place);
 
   void _endReading() {
-    _readThrough?.readPlace(null);
+    final through = _readThrough;
     _readThrough = null;
+    through?.readPlace(null);
+  }
+
+  /// Reads anew under a mouse that stayed when the chart it read through can
+  /// read no more or another one has begun to. An item that Escape cleared
+  /// stays clear, as its chart still can.
+  void _handleTieChange() {
+    final _TiedEntry(:controller, :place) = widget;
+    final through = _readThrough;
+    if (through != null && !controller.canReadThrough(through, place)) {
+      _endReading();
+    }
+    if (_isHovered && _readThrough == null) _read();
+    _sync();
   }
 
   void _pick() =>
@@ -410,9 +424,10 @@ class _TiedEntryState extends State<_TiedEntry> {
 
   _TiedLook _lookNow() {
     final _TiedEntry(:controller, :place) = widget;
-    final isSelected = controller.selected == place;
+    final isSelected = controller.isSameItem(controller.selected, place);
     final isRead =
-        controller.highlighted == place || controller.isPartLit(place);
+        controller.isSameItem(controller.highlighted, place) ||
+        controller.isPartLit(place);
     if (!isSelected && !isRead && !controller.lightsEntry ||
         !controller.isHeld(place)) {
       return _TiedLook.normal;

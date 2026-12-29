@@ -4,7 +4,7 @@ import 'dart:ui' show SemanticsHitTestBehavior;
 import 'package:flutter/foundation.dart'
     show ValueListenable, defaultTargetPlatform, internal;
 import 'package:flutter/gestures.dart';
-import 'package:flutter/semantics.dart' show OrdinalSortKey;
+import 'package:flutter/semantics.dart' show OrdinalSortKey, SemanticsBinding;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
@@ -19,6 +19,8 @@ import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
 /// takes one.
 ///
 /// Left and Right go by the screen, so right-to-left text turns them around.
+/// While semantics is on, Up and Down go along the data on a chart with no
+/// other use for them.
 /// A key the chart has no use for, or one held with Alt, Control, or Meta, goes
 /// on to the page. What the keys or a screen reader read clears when the focus
 /// leaves.
@@ -123,7 +125,22 @@ class _ChartFocusState extends State<ChartFocus>
       LogicalKeyboardKey.end => ChartReadStep.last,
       _ => null,
     };
-    return step != null && widget.reader.readStep(step);
+    if (step == null) return false;
+    if (widget.reader.readStep(step)) return true;
+    final sliderStep = _sliderStepOf(step);
+    return sliderStep != null && widget.reader.readStep(sliderStep);
+  }
+
+  /// The step Up or Down takes on a chart with no level above or below, null
+  /// for no use: with semantics on, the [ChartReaderNode] is a slider, which
+  /// answers all four arrows.
+  ChartReadStep? _sliderStepOf(ChartReadStep step) {
+    if (!SemanticsBinding.instance.semanticsEnabled) return null;
+    return switch (step) {
+      ChartReadStep.up => ChartReadStep.next,
+      ChartReadStep.down => ChartReadStep.previous,
+      _ => null,
+    };
   }
 }
 

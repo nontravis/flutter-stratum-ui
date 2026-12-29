@@ -42,8 +42,9 @@ medium step, and [customWidth] and [customHeight] set the legend's box.
 With a [controller] and a [place] the entry is tied to the chart on that
 controller that has the item. A mouse on either lights both, and the other
 tied entries fade to 40%; the selected item's entry has a border. An entry
-of a whole line lights that line and fades the others. A tap selects the
-item, or clears the selected one, once the chart has an
+of a whole line lights that line and fades the others. The entry of a
+category looks read while a part of it is read or selected. A tap selects
+the item, or clears the selected one, once the chart has an
 `onSelectionChanged`, which hears it as it hears a tap on the chart. An
 entry whose item no chart has, and one that is [loading], stay as with no
 controller.
@@ -103,6 +104,8 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
   ChartLegendKnobsArgs({
     required Arg<RequiredPreset<String>> label,
     required Arg<Preset<String>> value,
+    required Arg<Preset<StratumChartController>> controller,
+    required Arg<Preset<StratumChartPlace>> place,
     Arg<ColorEnum>? color,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
@@ -111,6 +114,8 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
     required Arg<Preset<WidgetStyle>> customStyle,
   }) : this.labelArg = $initArg('label', label, null)!,
        this.valueArg = $initArg('value', value, null)!,
+       this.controllerArg = $initArg('controller', controller, null)!,
+       this.placeArg = $initArg('place', place, null)!,
        this.colorArg = $initArg(
          'color',
          color,
@@ -129,6 +134,8 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
   ChartLegendKnobsArgs.fixed({
     required RequiredPreset<String> label,
     required Preset<String> value,
+    required Preset<StratumChartController> controller,
+    required Preset<StratumChartPlace> place,
     ColorEnum color = ColorEnum.brand,
     WidgetSize? size = null,
     required Preset<double> customWidth,
@@ -137,6 +144,12 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
     required Preset<WidgetStyle> customStyle,
   }) : this.labelArg = $initArg('label', Arg.fixed(label), null)!,
        this.valueArg = $initArg('value', Arg.fixed(value), null)!,
+       this.controllerArg = $initArg(
+         'controller',
+         Arg.fixed(controller),
+         null,
+       )!,
+       this.placeArg = $initArg('place', Arg.fixed(place), null)!,
        this.colorArg = $initArg('color', Arg.fixed(color), null)!,
        this.sizeArg = $initArg(
          'size',
@@ -164,6 +177,10 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
 
   final Arg<Preset<String>> valueArg;
 
+  final Arg<Preset<StratumChartController>> controllerArg;
+
+  final Arg<Preset<StratumChartPlace>> placeArg;
+
   final Arg<ColorEnum> colorArg;
 
   final Arg<WidgetSize?>? sizeArg;
@@ -179,6 +196,10 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
   RequiredPreset<String> get label => labelArg.value;
 
   Preset<String> get value => valueArg.value;
+
+  Preset<StratumChartController> get controller => controllerArg.value;
+
+  Preset<StratumChartPlace> get place => placeArg.value;
 
   ColorEnum get color => colorArg.value;
 
@@ -196,6 +217,8 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
   List<Arg?> get list => [
     labelArg,
     valueArg,
+    controllerArg,
+    placeArg,
     colorArg,
     sizeArg,
     customWidthArg,

@@ -583,7 +583,7 @@ void main() {
 
   group('keys and screen reader', () {
     testWidgets('the keys read and pick along the parts, and Up and Down go on '
-        'to the page', (tester) async {
+        'to the page while no screen reader is on', (tester) async {
       final read = _Heard();
       final picked = _Heard();
       final left = <LogicalKeyboardKey>[];
@@ -618,7 +618,7 @@ void main() {
       await _press(tester, .escape);
       expect(read.places.last, isNull);
       expect(picked.places, [_food, null]);
-    });
+    }, semanticsEnabled: false);
 
     testWidgets('screen reader: the adjustable node and the part nodes speak '
         'the name, value, and share, and pick', (tester) async {

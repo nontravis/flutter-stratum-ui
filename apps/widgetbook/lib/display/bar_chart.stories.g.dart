@@ -67,6 +67,8 @@ the other bars fade to 40% until the same again clears it.
   Right takes the first bar and Left the last, and in right-to-left text
   the other way around
 - Home and End read the first and the last bar
+- Up and Down scroll the page, or with a screen reader on read the next bar
+  and the one before
 - Enter and Space select the bar read, or clear it when it is the selected
   one, with [onSelectionChanged] only
 - Escape clears the bar read, then the selected one, then goes on to the
@@ -167,6 +169,7 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     required Arg<Preset<double>> customHeight,
     Arg<bool>? loading,
     required Arg<Preset<WidgetStyle>> customStyle,
+    Arg<bool>? selectable,
   }) : this.barsArg = $initArg('bars', bars, null)!,
        this.fromArg = $initArg('from', from, null)!,
        this.toArg = $initArg('to', to, null)!,
@@ -252,7 +255,8 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
        )!,
        this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
-       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
+       this.selectableArg = $initArg('selectable', selectable, BoolArg(false))!;
 
   BarChartKnobsArgs.fixed({
     required RequiredPreset<List<StratumBar>> bars,
@@ -286,6 +290,7 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     required Preset<double> customHeight,
     bool loading = false,
     required Preset<WidgetStyle> customStyle,
+    bool selectable = false,
   }) : this.barsArg = $initArg('bars', Arg.fixed(bars), null)!,
        this.fromArg = $initArg('from', Arg.fixed(from), null)!,
        this.toArg = $initArg('to', Arg.fixed(to), null)!,
@@ -396,6 +401,11 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
          'customStyle',
          Arg.fixed(customStyle),
          null,
+       )!,
+       this.selectableArg = $initArg(
+         'selectable',
+         Arg.fixed(selectable),
+         null,
        )!;
 
   final Arg<RequiredPreset<List<StratumBar>>> barsArg;
@@ -460,6 +470,8 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
 
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
+  final Arg<bool> selectableArg;
+
   RequiredPreset<List<StratumBar>> get bars => barsArg.value;
 
   RequiredPreset<DateTime> get from => fromArg.value;
@@ -522,6 +534,8 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
 
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
+  bool get selectable => selectableArg.value;
+
   @override
   List<Arg?> get list => [
     barsArg,
@@ -555,5 +569,6 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     customHeightArg,
     loadingArg,
     customStyleArg,
+    selectableArg,
   ];
 }

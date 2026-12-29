@@ -21,7 +21,8 @@ final StratumShareBarComponent =
       name: componentMeta.name ?? 'StratumShareBar',
       path: componentMeta.path ?? 'display',
       docsBuilder: componentMeta.docsBuilder,
-      docComment: r'''Splits one whole into parts by share, in one low bar as wide as its parent.
+      docComment: r'''Splits one whole into parts by share, in one low bar as wide as its parent,
+and shows what each part is made of in rows below it.
 
 Also called: Proportion Bar, Stacked Bar.
 
@@ -33,8 +34,15 @@ value left the bar is one gray row. [size] sets the height: small 8,
 medium 16, or large 32 px. New data moves the parts over the theme's
 motion.
 
-A mouse that rests on a part reads it: the others fade to 40%, and a small
-card above the bar names it, as [tooltip] says. A finger or a pen reads by
+The `parts` of a share stand in a second row, inside its width and in shades
+of its color, and their own parts in a third one. Each row is as high as
+[size] says, 4 px from the next, while [customHeight] is the height of the
+whole bar. A share with no parts leaves the place below it empty. New data
+with another shape shows at once.
+
+A mouse that rests on a part reads it: it stays full with the share it
+belongs to and the parts it holds, the others fade to 40%, and a small card
+above the bar names it alone, as [tooltip] says. A finger or a pen reads by
 a tap or a sideways drag, with a light haptic tick at each new part; a
 vertical drag scrolls the page. What it read stays until a press elsewhere,
 a scroll of the page, or data without that part. Under an app root from
@@ -47,7 +55,8 @@ no tap: the part stays full and 2 px taller above and below until the same
 again clears it.
 
 The parent must give a bounded width, or [customWidth] must. More than six
-shares stop a debug build.
+shares, or parts of one parent, stop a debug build, and so do a fourth level
+and parts that do not add up to their parent's value.
 
 ## Keyboard
 
@@ -56,7 +65,9 @@ shares stop a debug build.
 - Left and Right read the part on that side of the screen; with none read,
   Right takes the first part and Left the last, and in right-to-left text
   the other way around
-- Home and End read the first and the last part
+- Home and End read the first and the last part, of the row being read
+- Down reads the first part of the one read, and Up the one it belongs to;
+  with one row both go on to the page
 - Enter and Space select the part read, or clear it when it is the selected
   one, with [onSelectionChanged] only
 - Escape clears the part read, then the selected one, then goes on to the
@@ -75,10 +86,12 @@ shares stop a debug build.
 ## Accessibility
 
 - Put a [StratumChartLegend] entry for each share beside the bar: it draws
-  no legend, and color alone names no part
+  no legend, and color alone names no part. A share's entry looks read while
+  one of its parts is read or selected
 - Reads as one image, "Share bar", over one node for each part, such as
-  "Food, 4,800, 20%"; reads the loading word while [loading], or the
-  no-data word when no part is left
+  "Food, 12,000, 50%", or "Food, Eating out, 4,080, 17%" for a part of a
+  share, right after that share; reads the loading word while [loading], or
+  the no-data word when no part is left
 - Has one adjustable node before the part nodes, the stop the keys use,
   named "Read values" or [readerLabel]: a swipe up or down reads the next
   part or the one before, so a part too narrow for a finger is reached too

@@ -29,7 +29,6 @@ import '../layout/layout_page.dart';
 import '../shell/catalog_section.dart';
 import 'bar_chart_knobs.dart';
 import 'chart_figma_examples.dart';
-import 'line_chart_knobs.dart' show chartTooltipPresets;
 
 part 'bar_chart.stories.g.dart';
 part 'bar_chart.stories.usage.g.dart';
@@ -170,7 +169,7 @@ BarChartKnobsArgs _knobs() => BarChartKnobsArgs(
   semanticsLabel: presetKnob('semanticsLabel', barChartSemanticsLabelPresets),
   readerLabel: presetKnob('readerLabel', barChartReaderLabelPresets),
   controller: presetKnob('controller', barChartControllerPresets),
-  tooltip: presetKnob('tooltip', chartTooltipPresets),
+  tooltip: presetKnob('tooltip', barChartTooltipPresets),
   customHeight: presetKnob('customHeight', barChartCustomHeightPresets),
   customStyle: presetKnob('customStyle', _styles),
 );
@@ -194,7 +193,7 @@ BarChartKnobsArgs _fixedKnobs() => BarChartKnobsArgs.fixed(
   semanticsLabel: barChartSemanticsLabelPresets.first,
   readerLabel: barChartReaderLabelPresets.first,
   controller: barChartControllerPresets.first,
-  tooltip: chartTooltipPresets.first,
+  tooltip: barChartTooltipPresets.first,
   customHeight: barChartCustomHeightPresets.first,
   customStyle: _styles.first,
 );
@@ -243,6 +242,9 @@ final $Playground = _Story(
     tooltip: args.tooltip.build(context),
     customHeight: args.customHeight.build(context),
     onHighlightChanged: reportValue(context, 'onHighlightChanged'),
+    onSelectionChanged: args.selectable
+        ? reportValue(context, 'onSelectionChanged')
+        : null,
     customStyle: args.customStyle.build(context),
   ),
 );

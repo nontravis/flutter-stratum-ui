@@ -379,6 +379,100 @@ void main() {
     });
   });
 
+  group('a mouse that stays on an entry', () {
+    testWidgets('lights the item again once its chart has loaded anew, but not '
+        'after Escape', (tester) async {
+      final heard = _Heard();
+      final controller = _controller();
+      Future<void> show({bool loading = false}) async {
+        await tester.pumpWidget(
+          _app([
+            _bars(
+              controller: controller,
+              loading: loading,
+              onHeard: heard.call,
+            ),
+            ..._barEntries(controller),
+          ]),
+        );
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      await show();
+      final mouse = await _mouse(tester);
+      await _hover(tester, mouse, 'e1');
+      await show(loading: true);
+      expect(controller.highlighted, isNull);
+      await show();
+      expect(controller.highlighted, _bar(1));
+      expect(heard.places, [_bar(1), null, _bar(1)]);
+
+      await _press(tester, .escape);
+      await show();
+      expect(controller.highlighted, isNull);
+      expect(heard.places, [_bar(1), null, _bar(1), null]);
+    });
+
+    testWidgets('reads through the other chart once the first one has left', (
+      tester,
+    ) async {
+      final heard = _Heard();
+      final controller = _controller();
+      Widget host({required bool hasFirst}) => _app([
+        ..._barEntries(controller),
+        SizedBox(
+          height: 300,
+          child: hasFirst ? _bars(controller: controller) : null,
+        ),
+        _bars(
+          key: const Key('last'),
+          controller: controller,
+          onHeard: heard.call,
+        ),
+      ]);
+      await tester.pumpWidget(host(hasFirst: true));
+      final mouse = await _mouse(tester);
+      await _hover(tester, mouse, 'e1');
+      expect(heard.hits, isEmpty);
+
+      await tester.pumpWidget(host(hasFirst: false));
+      await tester.pumpAndSettle();
+      expect(controller.highlighted, _bar(1));
+      expect(heard.places, [_bar(1)]);
+      await _rest(tester, mouse, Offset.zero);
+      expect(controller.highlighted, isNull);
+      expect(heard.places, [_bar(1), null]);
+    });
+  });
+
+  testWidgets('an entry of a date given in UTC follows the same moment of a '
+      'chart in local time', (tester) async {
+    final controller = _controller();
+    await tester.pumpWidget(
+      _app([
+        _lines(controller: controller, onPicked: (_) {}),
+        for (final day in [2, 6])
+          _entry(
+            controller,
+            StratumChartPlace.date(_day(day).toUtc()),
+            label: 'd$day',
+          ),
+      ]),
+    );
+    const labels = ['d2', 'd6'];
+    final plot = chartPlotRect(tester);
+    final third = Offset(
+      plot.left + plot.width * 2.1 / _dayCount,
+      plot.center.dy,
+    );
+    final mouse = await _mouse(tester);
+    await _rest(tester, mouse, third);
+    expect(_looksOf(tester, labels), [_Look.hovered, _Look.faded]);
+    await tester.tapAt(third, kind: PointerDeviceKind.mouse);
+    await _rest(tester, mouse, Offset.zero);
+    expect(_looksOf(tester, labels), [_Look.selected, _Look.faded]);
+  });
+
   group('two entries for two lines', () {
     testWidgets('reading a date fades none, nor does a picked date; hover on '
         'one of them fades the other', (tester) async {
@@ -588,6 +682,29 @@ void main() {
       await _tap(tester, 'e1');
       expect(heard[0].places, [_bar(1), null]);
       expect(heard[1].places, [_bar(1)]);
+    });
+
+    testWidgets('a pick on an entry ends the one made on the second chart, '
+        'whose app hears null', (tester) async {
+      final firstHeard = _Heard();
+      final secondHeard = _Heard();
+      final controller = _controller();
+      await tester.pumpWidget(
+        _app([
+          _bars(key: first, controller: controller, onPicked: firstHeard.call),
+          _bars(
+            key: second,
+            controller: controller,
+            onPicked: secondHeard.call,
+          ),
+          ..._barEntries(controller),
+        ]),
+      );
+      await tester.tapAt(_over(tester, 2, 4, chart: find.byKey(second)));
+      await tester.pumpAndSettle();
+      await _tap(tester, 'e1');
+      expect(secondHeard.places, [_bar(2), null]);
+      expect(firstHeard.places, [_bar(1)]);
     });
 
     testWidgets('new data without the item in one chart keeps it in the '

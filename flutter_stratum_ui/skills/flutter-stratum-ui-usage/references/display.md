@@ -1351,7 +1351,7 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   place the app sets shows with `showHover: false` too and calls no `onHighlightChanged` until a pointer, a key, or a screen reader takes it over;
   a place the data lacks shows nothing. Each of the two charts shows its own card. `controller.selected` picks an item the
   same way: its look shows with no `onSelectionChanged` too, and setting it calls none. A pick on one of two charts shows
-  on both and calls back on that one alone, with null too when the other one clears it.
+  on both and calls back on that one alone, with null too when the other one clears it or picks another item.
 - **`StratumChartController`** — holds the `highlighted` and the `selected` item of a chart, each a `StratumChartPlace`
   or null, and tells its listeners when one changes; make it in a `State` and dispose of it there. A `selected` item
   shows its mark, and its card while none is read and `showHover` is on. A pie chart takes no controller. A place is `StratumChartPlace.date(date)` on a line chart, `.bar(index)`,
@@ -1457,7 +1457,8 @@ Color never carries the meaning alone: pair each series with a `StratumChartLege
 or bar chart with something to read is one Tab stop with the focus ring. Left and Right read the item on that side of the
 screen (with none read, Right takes the first item and Left the last; right-to-left text turns both around), Home and End
 the first and the last, and Escape clears the item read, then the selected one. With `onSelectionChanged`, Enter and
-Space pick the item read or clear the picked one. Every other key, and Escape after that, goes on to the page. What the keys read clears when the focus leaves or the reader presses elsewhere. A pie chart takes
+Space pick the item read or clear the picked one. Every other key, and Escape after that, goes on to the page, but with a screen reader on Up reads the next item and Down
+the one before. What the keys read clears when the focus leaves or the reader presses elsewhere. A pie chart takes
 no focus, touch, or hover, and all charts hold still under reduced motion. What a pointer, a key, or a screen reader reads
 is marked and named in a card on screen and handed to the app; Escape closes that card. A screen reader skips the card
 and reads the values from the nodes above. Right after the summary it finds one adjustable node, "Read values", which is the same

@@ -80,6 +80,8 @@ selects fades the other lines to 40%.
   Right takes the first date and Left the last, and in right-to-left text
   the other way around
 - Home and End read the first and the last date
+- Up and Down scroll the page, or with a screen reader on read the next date
+  and the one before
 - Enter and Space select the date read, or clear it when it is the selected
   one, with [onSelectionChanged] only
 - Escape clears the date read, then the selected one, then goes on to the
@@ -187,6 +189,7 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
     required Arg<Preset<double>> customHeight,
     Arg<bool>? loading,
     required Arg<Preset<WidgetStyle>> customStyle,
+    Arg<bool>? selectable,
   }) : this.seriesArg = $initArg('series', series, null)!,
        this.fromArg = $initArg('from', from, null)!,
        this.toArg = $initArg('to', to, null)!,
@@ -263,7 +266,8 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
        this.tooltipArg = $initArg('tooltip', tooltip, null)!,
        this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
-       this.customStyleArg = $initArg('customStyle', customStyle, null)!;
+       this.customStyleArg = $initArg('customStyle', customStyle, null)!,
+       this.selectableArg = $initArg('selectable', selectable, BoolArg(false))!;
 
   LineChartKnobsArgs.fixed({
     required RequiredPreset<List<StratumLineSeries>> series,
@@ -297,6 +301,7 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
     required Preset<double> customHeight,
     bool loading = false,
     required Preset<WidgetStyle> customStyle,
+    bool selectable = false,
   }) : this.seriesArg = $initArg('series', Arg.fixed(series), null)!,
        this.fromArg = $initArg('from', Arg.fixed(from), null)!,
        this.toArg = $initArg('to', Arg.fixed(to), null)!,
@@ -395,6 +400,11 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
          'customStyle',
          Arg.fixed(customStyle),
          null,
+       )!,
+       this.selectableArg = $initArg(
+         'selectable',
+         Arg.fixed(selectable),
+         null,
        )!;
 
   final Arg<RequiredPreset<List<StratumLineSeries>>> seriesArg;
@@ -459,6 +469,8 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
 
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
+  final Arg<bool> selectableArg;
+
   RequiredPreset<List<StratumLineSeries>> get series => seriesArg.value;
 
   RequiredPreset<DateTime> get from => fromArg.value;
@@ -521,6 +533,8 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
 
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
+  bool get selectable => selectableArg.value;
+
   @override
   List<Arg?> get list => [
     seriesArg,
@@ -554,5 +568,6 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
     customHeightArg,
     loadingArg,
     customStyleArg,
+    selectableArg,
   ];
 }

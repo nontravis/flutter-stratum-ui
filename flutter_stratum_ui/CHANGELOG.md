@@ -87,7 +87,7 @@
 - `StratumLineChart` and `StratumBarChart` are a new Tab stop on the page, with the theme's focus ring, whenever they
   have something to read. Left and Right read the item on that side of the screen, Home and End the first and the last.
   Escape clears the item read, then the selected one, before it closes a dialog around the chart; all other keys go on to
-  the page. What the keys read clears when the focus leaves or the reader presses elsewhere. `showHover: false` takes the
+  the page, but with a screen reader on Up reads the next item and Down the one before. What the keys read clears when the focus leaves or the reader presses elsewhere. `showHover: false` takes the
   Tab stop away.
 - A screen reader steps through `StratumLineChart` and `StratumBarChart` item by item: right after the summary stands
   one adjustable node, "Read values", where a swipe up or down reads the next item or the one before with its mark and
@@ -96,7 +96,7 @@
 - `StratumLineChart` and `StratumBarChart` take `onSelectionChanged`: a click, a tap, Enter, Space, or a screen reader's
   double tap selects an item, and the callback hears its `StratumChartHit`; the same again, Escape, or data without the
   item clears it, and the callback hears null. Of two charts on one `controller` the one the item was picked on hears
-  both, whichever of them clears it. A selected date gets a solid line and a ring around each dot, a selected
+  both: null comes too when the other one clears it or picks another item. A selected date gets a solid line and a ring around each dot, a selected
   bar a stronger band while the other bars fade to 40%, and its card shows while no other item is read. With the callback
   the chart takes the tap, so a parent's own `onTap` does not run. With `showHover: false` too the chart is still a Tab
   stop: the keys and a screen reader move the mark alone, with no card. A place the app sets as `selected` on the
@@ -111,6 +111,8 @@
   to 40%. With `StratumChartPlace.series(index)` the entry lights a whole line and fades the others. When the chart has
   an `onSelectionChanged`, the entry is a button that selects the item, calls that callback, and takes at least the
   tap size of the platform. Without the two parameters the entry looks and acts as before.
+- A chart that gets another `controller` while a pick made on it stands calls `onSelectionChanged` with null, unless the
+  new one has the same item selected.
 - New data without the item that is read or selected clears it only once no chart on the `controller` has it any more.
 - Breaking: `StratumBarChart` draws no gray track behind its bars by default. Pass `showBackground: true` to keep the
   old look.

@@ -81,6 +81,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   Right takes the first bar and Left the last, and in right-to-left text
 ///   the other way around
 /// - Home and End read the first and the last bar
+/// - Up and Down scroll the page, or with a screen reader on read the next bar
+///   and the one before
 /// - Enter and Space select the bar read, or clear it when it is the selected
 ///   one, with [onSelectionChanged] only
 /// - Escape clears the bar read, then the selected one, then goes on to the
@@ -352,9 +354,9 @@ class StratumBarChart extends StratumStatefulWidget {
   /// The chart then takes a tap for itself, so a parent's own `onTap` does not
   /// run. The item stays selected until it is cleared; an item the app sets as
   /// `selected` on [controller] shows with no callback too, and calls none. Of
-  /// two charts on one [controller] only the one it was selected on calls,
-  /// whichever of them clears it; a legend entry selects on the first one that
-  /// has this callback and the item.
+  /// two charts on one [controller] only the one it was selected on calls, with
+  /// null too when the other one clears it or selects another item. A legend
+  /// entry selects on the first one that has this callback and the item.
   final ValueChanged<StratumChartHit?>? onSelectionChanged;
 
   /// The chart's own style over the theme's, field by field.
