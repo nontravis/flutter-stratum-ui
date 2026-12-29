@@ -258,6 +258,9 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// The show context below the solid config; solid notices read it.
   final GlobalKey _solidKey = GlobalKey(debugLabel: 'StratumToastHost.solid');
 
+  /// The app's own subtree, with none of the host's parts around it.
+  final GlobalKey _childKey = GlobalKey(debugLabel: 'StratumToastHost.child');
+
   /// What reads a notice aloud on Android, over the host's child.
   final GlobalKey<ToastLiveRegionState> _liveRegionKey = GlobalKey(
     debugLabel: 'StratumToastHost.liveRegion',
@@ -846,12 +849,14 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// Null leaves the choice to `toastification`, which takes the nearest
   /// overlay above the host when there is one: under another host, which gives
   /// its areas there, and where the path to a navigator branches, since the
-  /// first of several, as of tabs, may be a hidden one.
+  /// first of several, as of tabs, may be a hidden one. A navigator beside
+  /// other widgets is such a branch too, so there a notice may lie over its
+  /// footer.
   OverlayState? _ownOverlay() {
     if (context.findAncestorStateOfType<StratumToastHostState>() != null) {
       return null;
     }
-    Element? element = context as Element;
+    var element = _childKey.currentContext as Element?;
     while (element != null) {
       if (element case StatefulElement(:final NavigatorState state)) {
         return state.overlay;
@@ -1219,7 +1224,7 @@ class StratumToastHostState extends State<StratumToastHost> {
                       key: _liveRegionKey,
                       child: _wrapWhenNoWrapperAbove(
                         solidContext,
-                        widget.child,
+                        KeyedSubtree(key: _childKey, child: widget.child),
                       ),
                     ),
                   ),

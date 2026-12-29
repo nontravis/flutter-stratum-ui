@@ -376,14 +376,17 @@ void main() {
     ],
   );
 
-  Future<void> showSaved(WidgetTester tester, String body) async {
+  Future<void> showSaved(
+    WidgetTester tester,
+    String body, {
+    StratumToastCorner corner = StratumToastCorner.bottomCenter,
+    String message = 'Saved',
+  }) async {
     tester
         .element(find.text(body))
         .showToast(
-          message: 'Saved',
-          placement: const StratumToastPlacement.float(
-            StratumToastCorner.bottomCenter,
-          ),
+          message: message,
+          placement: StratumToastPlacement.float(corner),
         );
     await tester.pumpAndSettle();
   }
@@ -399,6 +402,28 @@ void main() {
       lessThan(_phone.height - 100),
     );
   });
+
+  testWidgets(
+    'a host inside a page rests a later notice above the footer too, once '
+    'the spoken text of the first stands beside the page',
+    (tester) async {
+      await pumpHostInPage(tester, navigatorOf('body'));
+      await showSaved(
+        tester,
+        'body',
+        corner: StratumToastCorner.topCenter,
+        message: 'First',
+      );
+
+      await showSaved(tester, 'body');
+
+      expect(
+        tester.getRect(_fill('Saved')).bottom,
+        lessThan(_phone.height - 100),
+      );
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 
   testWidgets('a host inside a page shows a notice while the first of its '
       'tabs is hidden', (tester) async {
