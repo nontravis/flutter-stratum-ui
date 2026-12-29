@@ -5,9 +5,8 @@ import 'package:stratum_ui_test_app/fixture_app.dart';
 import 'package:stratum_ui_test_app/fixtures/control/slider.dart';
 
 void main() {
-  testWidgets('the slider starts at 40 and an increase moves it to 50', (
-    tester,
-  ) async {
+  testWidgets('an increase moves the slider from 40 to 50 and the line counts '
+      'one change', (tester) async {
     final handle = tester.ensureSemantics();
     final controller = await tester.runAsync(
       () => StratumThemeController.preload(googleFontsTimeout: Duration.zero),
@@ -19,11 +18,13 @@ void main() {
     await tester.pumpAndSettle();
     final slider = find.semantics.byLabel(sliderFixtureLabel);
     expect(slider.evaluate().single.value, '40');
+    expect(find.text('$sliderFixtureChangesPrefix 0'), findsOneWidget);
 
     tester.semantics.increase(slider);
     await tester.pumpAndSettle();
 
     expect(slider.evaluate().single.value, '50');
+    expect(find.text('$sliderFixtureChangesPrefix 1'), findsOneWidget);
     handle.dispose();
   });
 }
