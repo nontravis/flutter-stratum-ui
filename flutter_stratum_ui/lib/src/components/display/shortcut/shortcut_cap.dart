@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/pressed_key_source.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_key_icon.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -165,8 +166,11 @@ class _ShortcutCapState extends State<ShortcutCap> {
         MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling;
     final glyphLine =
         textScaler.scale(glyphStyle.fontSize ?? glyphSize) * _glyphLineHeight;
+    final icon = widget.keyboardKey.iconSymbol();
     final widthFloor = widget.layoutWidth == null
         ? null
+        : icon != null
+        ? ShortcutKeyIcon.inkWidth(context, icon, glyphStyle)
         : shortcutWidestCharacter(
                 context,
                 widget.keyboardKey.glyph(),
@@ -193,13 +197,15 @@ class _ShortcutCapState extends State<ShortcutCap> {
           child: Center(
             widthFactor: 1,
             heightFactor: 1,
-            child: Text(
-              widget.keyboardKey.glyph(),
-              style: glyphStyle,
-              textAlign: TextAlign.center,
-              maxLines: widget._wraps ? null : 1,
-              softWrap: widget._wraps,
-            ),
+            child: icon != null
+                ? ShortcutKeyIcon(symbol: icon, style: glyphStyle)
+                : Text(
+                    widget.keyboardKey.glyph(),
+                    style: glyphStyle,
+                    textAlign: TextAlign.center,
+                    maxLines: widget._wraps ? null : 1,
+                    softWrap: widget._wraps,
+                  ),
           ),
         ),
       ),

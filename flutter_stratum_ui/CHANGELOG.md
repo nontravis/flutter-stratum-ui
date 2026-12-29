@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Look change: a key cap draws ⌘, ⇧, ⌥, ⌃, the four arrows, ↵, and ⌫ as the package's own icons, the same on every
+  platform, instead of a fallback font's characters. Cap sizes and spoken names stay; a test that found a cap by its
+  symbol text no longer finds it.
 - Look change: a `StratumLinkText` and an inline link draw one underline per line, in one shade from the first word
   through the outside-link icon. It was darker under the last word and the icon of an external link. The line sits
   lower, 0.42 em under the baseline and never past the bottom of the line box: the bottom row of a 24 px or 16 px line.
