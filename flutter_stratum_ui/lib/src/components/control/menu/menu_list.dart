@@ -4,6 +4,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart'
     show ValueListenable, internal, listEquals;
+import 'package:flutter/gestures.dart'
+    show GestureBinding, HitTestResult, PointerDeviceKind, PointerRemovedEvent;
 import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart'
@@ -61,16 +63,9 @@ double menuMinWidth(WidgetSize step) => switch (step) {
 /// deliberate pause still starts a fresh one.
 const Duration menuTypeAheadReset = Duration(seconds: 1);
 
-/// How long the pointer stays on a row before focus moves to it; a pointer
-/// that leaves sooner only passed over.
+/// How long the pointer stays on a row before focus moves to it and its submenu
+/// opens; a pointer that leaves sooner only passed over.
 const Duration menuHoverRest = Duration(milliseconds: 200);
-
-/// How long the pointer stays on a submenu row before its submenu opens.
-///
-/// It equals [menuHoverRest], so one rest of the pointer both focuses the row
-/// and opens its submenu, and a pointer crossing the row on its way to another
-/// opens nothing.
-const Duration menuSubmenuOpenDelay = menuHoverRest;
 
 /// The arrow key that points toward the end of the text under [context].
 LogicalKeyboardKey _arrowTowardEnd(BuildContext context) =>
@@ -108,16 +103,17 @@ bool get _isModified {
 /// letter jumps to the next enabled row whose label starts with the letters
 /// typed within [menuTypeAheadReset]; a pointer that rests on a row for
 /// [menuHoverRest] after it moved there moves focus to it, unless the row's own
-/// popover is open. On a row with a more button, the arrow key toward the end
-/// of the text moves focus to the button and the one toward the start moves it
-/// back; when the row has a submenu too, the arrow toward the end on the button
-/// opens it. On a split row every key that reaches the row lands on its
-/// control; the arrow keys that point from one side to the other move focus
-/// between them, and a pointer that rests on a side moves focus to that side. A
-/// group heading with a submenu is a row for every key and for the pointer. Up
-/// and Down Arrow also stop on the more button of a heading with no submenu,
-/// whose arrow toward the start leaves the list as a row's does; focus goes
-/// there on opening only in a list with no row and no text field that takes it.
+/// popover is open or focus is in its submenu. On a row with a more button, the
+/// arrow key toward the end of the text moves focus to the button and the one
+/// toward the start moves it back; when the row has a submenu too, the arrow
+/// toward the end on the button opens it. On a split row every key that reaches
+/// the row lands on its control; the arrow keys that point from one side to the
+/// other move focus between them, and a pointer that rests on a side moves
+/// focus to that side. A group heading with a submenu is a row for every key
+/// and for the pointer. Up and Down Arrow also stop on the more button of a
+/// heading with no submenu, whose arrow toward the start leaves the list as a
+/// row's does; focus goes there on opening only in a list with no row and no
+/// text field that takes it.
 ///
 /// A list [isInSheet] is one Tab stop of its sheet: Tab or Shift+Tab on a row
 /// moves focus to the sheet's next or previous stop, and a Tab back into the
@@ -260,7 +256,16 @@ class _MenuListState extends State<MenuList> {
   final StringBuffer _typed = StringBuffer();
   final ScrollController _scrollController = ScrollController();
   Timer? _typedTimer;
+
+  /// Runs while the pointer rests on [_restingOn].
   Timer? _restTimer;
+
+  /// The node of the row, or of the text side of a split row, the pointer last
+  /// moved onto; null once the pointer left it.
+  FocusNode? _restingOn;
+
+  /// The last event of each mouse and pen, by device.
+  final Map<int, PointerEvent> _pointers = {};
 
   /// The node of the row, or of the side of a split row, the pointer's rest
   /// focused, which draws no focus ring until a key moves focus; null once a
@@ -271,6 +276,7 @@ class _MenuListState extends State<MenuList> {
   void initState() {
     super.initState();
     _syncRowNodes(const [], widget.items);
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_trackPointer);
     if (widget.isInSheet) FocusManager.instance.addListener(_trackLastHeld);
     final initial = widget.initialFocusIndex;
     if (initial != null) {
@@ -345,6 +351,7 @@ class _MenuListState extends State<MenuList> {
   @override
   void dispose() {
     FocusManager.instance.removeListener(_trackLastHeld);
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_trackPointer);
     _typedTimer?.cancel();
     _restTimer?.cancel();
     _scrollController.dispose();
@@ -539,7 +546,6 @@ class _MenuListState extends State<MenuList> {
         if (!claimed[i]) old[i],
     ];
     if (retired.isEmpty) return;
-    _restTimer?.cancel();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       retired.forEach(_disposeRowNode);
     });
@@ -1120,7 +1126,6 @@ class _MenuListState extends State<MenuList> {
             rowNode: rowNode,
             moreButton: more,
             moreNode: more == null ? null : _moreNodeOf(rowNode),
-            isPopoverOpen: () => _isPopoverOpen(rowNode),
             drawsFocusRing: !identical(rowNode, _hoverFocused),
             onHover: (hovered) => _onRowHover(rowNode, hovered),
             onClose: widget.onClose,
@@ -1293,22 +1298,71 @@ class _MenuListState extends State<MenuList> {
     return KeyEventResult.handled;
   }
 
-  /// Moves focus to [node], of a row or of the text side of a split one, once
-  /// the pointer has rested on it; a pointer that leaves first only passed
-  /// over, and an open popover of the row's more button keeps focus.
+  /// Starts a rest on [node], of a row or of the text side of a split one, as
+  /// the pointer moves onto it, in place of any other rest; drops that rest as
+  /// the pointer leaves it.
   void _onRowHover(FocusNode node, bool hovered) {
+    if (!hovered && !identical(node, _restingOn)) return;
     _restTimer?.cancel();
-    if (!hovered) return;
-    _restTimer = Timer(menuHoverRest, () {
-      if (!mounted) return;
-      final rowNode = _rowHolding(node);
-      if (rowNode == null || _isPopoverOpen(rowNode)) return;
-      // A row that was blocked, or a side that left, dropped its node, which
-      // would keep the request and take focus once it is used again.
-      if (node.parent == null) return;
-      node.requestFocus();
-      setState(() => _hoverFocused = node);
+    _restingOn = hovered ? node : null;
+    if (hovered) _restTimer = Timer(menuHoverRest, () => _endRest(node));
+  }
+
+  /// Moves focus to [node] and opens the submenu of its row, going by what is
+  /// true now: the rows, focus, and the place of the pointer can all differ
+  /// from what they were as the rest began.
+  ///
+  /// The more button is part of its row, but a rest on it opens no submenu.
+  void _endRest(FocusNode node) {
+    final rowNode = _rowHolding(node);
+    if (rowNode == null || _isPopoverOpen(rowNode)) return;
+    // A blocked row, or a side that left, dropped its node, which would keep
+    // the request and take focus once it is used again.
+    if (node.parent == null) return;
+    final submenuRow = _submenuRowOf(rowNode);
+    if (submenuRow?.holdsFocusInside ?? false) return;
+    final isOnNode = _isPointerOn(node);
+    if (!isOnNode && !_isPointerOn(_moreNodes[rowNode])) return;
+    node.requestFocus();
+    setState(() => _hoverFocused = node);
+    if (isOnNode) submenuRow?.openBeside();
+  }
+
+  /// The submenu row built for [rowNode] now; null for a row with no submenu.
+  _SubmenuRowState? _submenuRowOf(FocusNode rowNode) {
+    final state = rowNode.context?.findAncestorStateOfType<_SubmenuRowState>();
+    // A plain row of a submenu finds the row that opened that submenu.
+    return identical(state?.widget.rowNode, rowNode) ? state : null;
+  }
+
+  /// Whether a mouse or pen is over the surface that holds [node] now, with
+  /// nothing on top.
+  bool _isPointerOn(FocusNode? node) {
+    final context = node?.context;
+    if (context == null || !context.mounted) return false;
+    final surface = context.findRenderObject();
+    return _pointers.values.any((pointer) {
+      final hit = HitTestResult();
+      GestureBinding.instance.hitTestInView(
+        hit,
+        pointer.position,
+        pointer.viewId,
+      );
+      return hit.path.any((entry) => identical(entry.target, surface));
     });
+  }
+
+  /// Keeps [_pointers] current; a finger rests on nothing.
+  void _trackPointer(PointerEvent event) {
+    if (event.kind != PointerDeviceKind.mouse &&
+        event.kind != PointerDeviceKind.stylus) {
+      return;
+    }
+    if (event is PointerRemovedEvent) {
+      _pointers.remove(event.device);
+    } else {
+      _pointers[event.device] = event;
+    }
   }
 
   /// Lets the focused row draw its ring again, once a key moves focus.
@@ -1506,7 +1560,6 @@ class _SubmenuRow extends StatefulWidget {
     required this.rowNode,
     required this.moreButton,
     required this.moreNode,
-    required this.isPopoverOpen,
     required this.drawsFocusRing,
     required this.onHover,
     required this.onClose,
@@ -1530,9 +1583,6 @@ class _SubmenuRow extends StatefulWidget {
 
   /// The focus node of [moreButton]; null with no button.
   final FocusNode? moreNode;
-
-  /// Whether the popover of [moreButton] is open; read at call time.
-  final ValueGetter<bool> isPopoverOpen;
 
   /// Whether the row draws its focus ring; false while the pointer's rest
   /// focused it.
@@ -1563,7 +1613,6 @@ class _SubmenuRowState extends State<_SubmenuRow> {
     debugLabel: 'MenuList submenu',
     skipTraversal: true,
   );
-  Timer? _openTimer;
   bool _wasOpen = false;
 
   /// The submenu rows an open page shows, kept current as the parent menu
@@ -1599,7 +1648,6 @@ class _SubmenuRowState extends State<_SubmenuRow> {
   @override
   void dispose() {
     _pageItems.dispose();
-    _openTimer?.cancel();
     FocusManager.instance.removeListener(_closeWhenFocusLeaves);
     _controller
       ..removeListener(_onControllerChanged)
@@ -1635,18 +1683,15 @@ class _SubmenuRowState extends State<_SubmenuRow> {
     if (!isInside) _controller.close();
   }
 
-  /// Opens the submenu once the pointer has rested on the row outside its more
-  /// button. That rest starts as the pointer leaves the button too, so the
-  /// parent menu hears of it again and focuses the row with no focus ring.
-  void _onOpeningPartHover(bool hovered) {
-    _openTimer?.cancel();
-    if (!hovered || _pages != null) return;
-    widget.onHover(true);
-    _openTimer = Timer(menuSubmenuOpenDelay, () {
-      if (widget.isPopoverOpen()) return;
-      widget.rowNode.requestFocus();
-      _controller.open();
-    });
+  /// Whether focus sits inside the open submenu.
+  bool get holdsFocusInside => _isInSubmenu(FocusManager.instance.primaryFocus);
+
+  /// Opens the submenu beside the row with focus left on the row, which takes
+  /// it first; does nothing in a sheet, where a hover opens no page.
+  void openBeside() {
+    if (_pages != null) return;
+    FocusManager.instance.applyFocusChangesIfNeeded();
+    _controller.open();
   }
 
   /// Opens the submenu and moves focus to its first enabled row once it has
@@ -1713,16 +1758,18 @@ class _SubmenuRowState extends State<_SubmenuRow> {
     return KeyEventResult.handled;
   }
 
-  /// The more button, which takes its whole tap area out of the part of the row
-  /// that opens the submenu; null with no button.
+  /// The more button; null with no button. The pointer that leaves it for the
+  /// rest of the row moves onto the row anew, as that part opens the submenu.
   ///
-  /// The pointer enters the row before the button and leaves the button before
-  /// the row, so the last report is always right.
-  Widget? _moreButton(ValueChanged<bool>? onOpeningPartHover) {
+  /// The pointer leaves the button before the row, so the last report to
+  /// [onRowHover] is always right.
+  Widget? _moreButton(ValueChanged<bool>? onRowHover) {
     final button = widget.moreButton;
     if (button == null) return null;
     return HoverBuilder(
-      onHover: (hovered) => onOpeningPartHover?.call(!hovered),
+      onHover: (hovered) {
+        if (!hovered) onRowHover?.call(true);
+      },
       builder: (context, _, child) => child!,
       child: button,
     );
@@ -1761,22 +1808,16 @@ class _SubmenuRowState extends State<_SubmenuRow> {
         listenable: _controller,
         builder: (context, _) => _PointerEntry(
           onHover: widget.onHover,
-          builder: (onRowHover) => _PointerEntry(
-            onHover: _onOpeningPartHover,
-            builder: (onOpeningPartHover) => MenuItemRow(
-              item: widget.item,
-              size: widget.size,
-              onPressed: _openAndEnter,
-              focusNode: widget.rowNode,
-              drawsFocusRing: widget.drawsFocusRing,
-              onHover: (hovered) {
-                onRowHover?.call(hovered);
-                onOpeningPartHover?.call(hovered);
-              },
-              moreButton: _moreButton(onOpeningPartHover),
-              isInMenu: true,
-              isExpanded: _controller.isOpen,
-            ),
+          builder: (onRowHover) => MenuItemRow(
+            item: widget.item,
+            size: widget.size,
+            onPressed: _openAndEnter,
+            focusNode: widget.rowNode,
+            drawsFocusRing: widget.drawsFocusRing,
+            onHover: onRowHover,
+            moreButton: _moreButton(onRowHover),
+            isInMenu: true,
+            isExpanded: _controller.isOpen,
           ),
         ),
       ),

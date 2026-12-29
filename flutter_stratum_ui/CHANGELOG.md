@@ -215,6 +215,8 @@
   move focus between the control and the text.
 - Resting the pointer on a menu row that starts loading before the rest ends no longer moves focus to the row once it is
   usable again.
+- A click on a menu row or group heading with a submenu keeps focus in the submenu, however soon after the pointer
+  arrives. A menu row still takes the focus of a resting pointer when another row goes, and never once it slid away.
 - Resting the pointer on a menu row that turns disabled before the rest ends no longer hides the focus border when a key
   later reaches the row.
 - A menu's divider row is tighter at large: 12 px above and below the line in place of 16 px, 25 px high in all in
