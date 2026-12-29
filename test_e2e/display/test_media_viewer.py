@@ -183,7 +183,8 @@ def test_os_tree_reads_the_file_pages_the_action_outcome_and_the_delete_prompt(
     assert CANCEL in labels, labels
     assert KEEP not in labels, f"the viewer is still in the tree: {labels}"
 
-    click(by_label(driver, platform, DELETE), platform)
+    # The prompt's title holds the word too.
+    click(by_label(driver, platform, DELETE, exact=True), platform)
     _wait_for_text(driver, platform, "File 1 of 1")
     _wait_for_text(driver, platform, CARD_FILE)
 
