@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/browser_f
     if (dart.library.js_interop) 'package:flutter_stratum_ui/src/components/control/media_player/browser_full_screen_web.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_value_part.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bar_fill.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style_scope.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -387,31 +388,38 @@ class _VideoFullScreenPage extends StatelessWidget {
     ),
   );
 
-  Widget _buildLayer(BuildContext context) => ScrollKeyLayer(
-    child: Semantics(
-      scopesRoute: true,
-      explicitChildNodes: true,
-      child: Shortcuts(
-        shortcuts: const {
-          SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
-        },
-        child: Actions(
-          actions: {
-            DismissIntent: CallbackAction<DismissIntent>(
-              onInvoke: (_) {
-                onLeave(context);
-                return null;
-              },
-            ),
+  Widget _buildLayer(BuildContext context) {
+    final ground = StratumTheme.of(context).transparent.black.p100;
+    return ScrollKeyLayer(
+      child: Semantics(
+        scopesRoute: true,
+        explicitChildNodes: true,
+        child: Shortcuts(
+          shortcuts: const {
+            SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
           },
-          child: Material(
-            color: StratumTheme.of(context).transparent.black.p100,
-            child: HitOnlyRegion(child: child),
+          child: Actions(
+            actions: {
+              DismissIntent: CallbackAction<DismissIntent>(
+                onInvoke: (_) {
+                  onLeave(context);
+                  return null;
+                },
+              ),
+            },
+            // The bars lie over this black once the person swipes them back.
+            child: SystemBarFill(
+              color: ground,
+              child: Material(
+                color: ground,
+                child: HitOnlyRegion(child: child),
+              ),
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   bool get _isWide {
     if (controller.isDisposed) return false;

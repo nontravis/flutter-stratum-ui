@@ -15,8 +15,10 @@ Widget fullScreenApp(
   GlobalKey<NavigatorState>? navigatorKey,
   double width = 320,
   StratumThemeSet? themes,
+  ThemeMode themeMode = ThemeMode.light,
 }) => systemStyleApp(
   themes: themes,
+  themeMode: themeMode,
   systemStyle: systemStyle,
   navigatorKey: navigatorKey,
   home: Material(

@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 import '../../../themes/system/system_style_fakes.dart';
 import 'video_full_screen_host.dart';
@@ -39,6 +41,11 @@ Future<List<MethodCall>> _enter(WidgetTester tester, Size? pictureSize) async {
   await enterFullScreen(tester);
   return calls;
 }
+
+({Brightness? status, Brightness? navigation}) _iconBrightnesses() => (
+  status: SystemChrome.latestStyle?.statusBarIconBrightness,
+  navigation: SystemChrome.latestStyle?.systemNavigationBarIconBrightness,
+);
 
 void main() {
   testWidgets('a wide video hides the bars and asks for landscape, and leaving '
@@ -91,6 +98,35 @@ void main() {
       'DeviceOrientation.landscapeRight',
     ]);
   }, variant: _mobile);
+
+  for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
+    testWidgets('the bar icons are light over the full screen black in the '
+        '${themeMode.name} theme, and leaving gives back those of the page', (
+      tester,
+    ) async {
+      systemBarsView(tester);
+      await tester.pumpWidget(
+        fullScreenApp(video(readyVideo()), themeMode: themeMode),
+      );
+      await tester.pumpAndSettle();
+      final page = _iconBrightnesses();
+
+      await enterFullScreen(tester);
+
+      // Android alone has navigation bar icons to color.
+      expect(_iconBrightnesses(), (
+        status: Brightness.light,
+        navigation: defaultTargetPlatform == TargetPlatform.android
+            ? Brightness.light
+            : null,
+      ));
+
+      await tester.tap(exitButton);
+      await tester.pumpAndSettle();
+
+      expect(_iconBrightnesses(), page);
+    }, variant: _mobile);
+  }
 
   testWidgets('a desktop sends neither', (tester) async {
     final calls = await _enter(tester, _wide);
