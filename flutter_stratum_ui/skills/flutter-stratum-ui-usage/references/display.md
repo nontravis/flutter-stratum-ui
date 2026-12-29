@@ -1381,14 +1381,15 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   the item clears. A picked date has a solid line and a ring around each dot; a picked bar has a stronger band and the
   other bars fade to 40%. The card names the picked item while no other one is read. With the callback the chart takes
   the tap, so a parent's own `onTap` does not run; leave it null inside a card that opens on a tap. With
-  `showHover: false` a tap still picks and the keys still move the mark, with no card and no `onHighlightChanged`. A
+  `showHover: false` a tap still picks and the keys still move the mark, with no card, and `onHighlightChanged`
+  hears only null, when an item the app set ends by Escape or by data without it. A
   chart that leaves the page, as behind a "Chart / Table" switch, calls nothing and forgets its pick: give it a
   `controller` to keep `_picked` and the chart the same.
 - **`controller`** (line and bar) — a `StratumChartController`, for an app that sets the item itself
   (`controller.highlighted = StratumChartPlace.date(point.date)`, the exact moment of a point: with points at 14:30 the
   day alone shows nothing) or gives one to two charts, which then mark the same item,
   or to a chart and its `StratumChartLegend` entries. An item that new data takes from one of two charts stays while the other has it. A
-  place the app sets shows with `showHover: false` too and calls no `onHighlightChanged` until a pointer, a key, or a screen reader takes it over;
+  place the app sets shows with `showHover: false` too and calls no `onHighlightChanged` until a pointer, a key, or a screen reader takes it over, or it ends;
   a place the data lacks shows nothing. Each of the two charts shows its own card. `controller.selected` picks an item the
   same way: its look shows with no `onSelectionChanged` too, and setting it calls none. A pick on one of two charts shows
   on both and calls back on that one alone, with null too when the other one clears it or picks another item.

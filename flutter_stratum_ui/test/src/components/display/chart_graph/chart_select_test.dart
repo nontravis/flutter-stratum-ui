@@ -1004,6 +1004,53 @@ void main() {
     expect(heard.places, [_date(3), null]);
   });
 
+  testWidgets('a swap of the controller ends the item the app heard, also when '
+      'the app has set another one since', (tester) async {
+    final heard = _Heard();
+    final first = _controller();
+    final second = _controller()..highlighted = _date(1);
+    Widget host(StratumChartController controller) =>
+        _app(_line(controller: controller, onHeard: heard.call));
+    await tester.pumpWidget(host(first));
+    await _press(tester, .tab);
+    await _press(tester, .home);
+    first.highlighted = _date(2);
+    await tester.pump();
+    await tester.pumpWidget(host(second));
+    await tester.pump();
+    expect(heard.places, [_date(0), null]);
+
+    await _press(tester, .escape);
+    expect(second.highlighted, isNull);
+    expect(heard.places, [_date(0), null, null]);
+  });
+
+  testWidgets('a chart that gets another controller in the frame another chart '
+      'loses the item it reads tells the app null once', (tester) async {
+    const losing = Key('losing');
+    const reading = Key('reading');
+    final heard = _Heard();
+    final first = _controller();
+    final second = _controller();
+    Widget host(List<int> days, StratumChartController controller) => _app(
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _line(key: losing, series: [_series(days)], controller: first),
+          _line(key: reading, controller: controller, onHeard: heard.call),
+        ],
+      ),
+    );
+    await tester.pumpWidget(host(_allDays, first));
+    final mouse = await _mouse(tester);
+    await mouse.moveTo(_over(tester, 3, chart: find.byKey(reading)));
+    await tester.pump();
+    await tester.pumpWidget(host([0, 1], second));
+    await tester.pump();
+    expect(first.highlighted, isNull);
+    expect(heard.places, [_date(3), null]);
+  });
+
   group('an item one of two charts lost', () {
     const losing = Key('losing');
     const holding = Key('holding');
@@ -1075,6 +1122,25 @@ void main() {
       await tester.pumpWidget(host([0, 1], hasSecond: true));
       await tester.pump();
       await tester.pumpWidget(host([0, 1], hasSecond: false));
+      await tester.pump();
+      expect(controller.highlighted, isNull);
+      expect(read.places, [null]);
+    });
+
+    testWidgets('that the app set on a chart with showHover off tells the app '
+        'null', (tester) async {
+      final read = _Heard();
+      final controller = _controller()..highlighted = _date(3);
+      Widget host(List<int> days) => _app(
+        _line(
+          series: [_series(days)],
+          controller: controller,
+          showHover: false,
+          onHeard: read.call,
+        ),
+      );
+      await tester.pumpWidget(host(_allDays));
+      await tester.pumpWidget(host([0, 1]));
       await tester.pump();
       expect(controller.highlighted, isNull);
       expect(read.places, [null]);

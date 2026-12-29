@@ -242,12 +242,10 @@ class ChartReader extends ChangeNotifier
     } else if (place != null && isGone) {
       _afterFrame(() {
         if (before.highlighted != place) return;
-        before.loseReading(
-          this,
-          () => _endReading(before, isTold: wasReadable),
-        );
+        before.loseReading(this, () => _endReading(before));
       });
     }
+    if (!identical(next, before) && _hasToldItem) _afterFrame(_endToldItem);
     if (leftPick != null) _endLeftPick(leftPick, next);
     if (selected != null && isSelectedGone) {
       _afterFrame(() {
@@ -413,7 +411,7 @@ class ChartReader extends ChangeNotifier
     }
     final StratumChartController(:highlighted, :selected) = _controller;
     if (highlighted != null && _shows(highlighted)) {
-      _endReading(_controller, isTold: true);
+      _endReading(_controller);
       return true;
     }
     if (selected != null && _shows(selected)) {
@@ -463,13 +461,19 @@ class ChartReader extends ChangeNotifier
   ///
   /// The app that heard of it hears null; this chart's own for an item no chart
   /// read.
-  void _endReading(StratumChartController controller, {required bool isTold}) {
+  void _endReading(StratumChartController controller) {
     final hadToldItem = _hasToldItem;
     controller.endReading(
       orElse: () {
-        if (isTold && !hadToldItem) _tellNull();
+        if (!hadToldItem) _tellNull();
       },
     );
+  }
+
+  /// Ends the item the app heard under a controller this chart has left, as
+  /// that one tells this chart no more.
+  void _endToldItem() {
+    if (_hasToldItem && !isOwnReading) _tellNull();
   }
 
   /// Clears [place], which this chart read, from [controller], unless something
