@@ -1,7 +1,4 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/qr_code_and_barcode/qr_code.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -11,6 +8,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -19,6 +17,7 @@ import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'image_knobs.dart' show samplePicturePath;
 import 'qr_code_knobs.dart';
+import 'code_figma_examples.dart';
 
 part 'qr_code.stories.g.dart';
 part 'qr_code.stories.usage.g.dart';
@@ -44,7 +43,10 @@ Widget _expired(BuildContext context) => StratumQrCode(
 );
 
 final _docs = CatalogDocs(
-  figma: null,
+  figma: Uri.parse(
+    'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
+    'Design-System-4-by-Nonthawit?node-id=40002391-349639',
+  ),
   usage: _$usage,
   dos: [
     'Pass the text your backend sends as `data`; the code encodes it as it '
@@ -91,9 +93,6 @@ final componentMeta = ComponentMeta(
 
 /// The text every story encodes.
 const _ticketLink = 'https://example.com/tickets/TH-2026-0417';
-
-/// The width of the cards of the Example story, in px.
-const _cardWidth = 260.0;
 
 /// A fresh set of knobs: one per constructor param the page shows, in
 /// constructor order.
@@ -150,33 +149,36 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       title: 'state',
       cells: [
         const VariantCell(
-          caption: 'code',
+          caption: '🚦 state=CODE, 🔘 logo=False · 40002391:349501',
           child: StratumQrCode(data: _ticketLink),
         ),
         const VariantCell(
-          caption: 'loading',
+          caption: '🚦 state=LOADING, 🔘 logo=False · 40002391:349505',
           child: StratumQrCode(data: _ticketLink, loading: true),
         ),
         VariantCell(
-          caption: 'expired',
+          caption: '🚦 state=EXPIRED, 🔘 logo=False · 40002391:349514',
           child: StratumQrCode(
             data: _ticketLink,
             expired: true,
             onRefreshPressed: () {},
           ),
         ),
-        const VariantCell(caption: 'error', child: StratumQrCode()),
+        const VariantCell(
+          caption: '🚦 state=ERROR, 🔘 logo=False · 40002391:349508',
+          child: StratumQrCode(),
+        ),
       ],
     ),
     const VariantSection(
       title: 'logo',
       cells: [
         VariantCell(
-          caption: 'none',
+          caption: '🚦 state=CODE, 🔘 logo=False · 40002391:349501',
           child: StratumQrCode(data: _ticketLink),
         ),
         VariantCell(
-          caption: 'logo',
+          caption: '🚦 state=CODE, 🔘 logo=True · 40002391:349568',
           child: StratumQrCode(
             data: _ticketLink,
             logo: AssetImage(samplePicturePath),
@@ -192,7 +194,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
           child: StratumQrCode(data: _ticketLink, customSize: 120),
         ),
         VariantCell(
-          caption: '200 (default)',
+          caption: '🚦 state=CODE, 🔘 logo=False · 40002391:349501',
           child: StratumQrCode(data: _ticketLink),
         ),
         VariantCell(
@@ -281,106 +283,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _eventsScenario = 'Events - concert ticket at the door';
-const _bankingScenario = 'Banking - pay by scanning a code';
-const _transitScenario = 'Transit - day pass that expired';
-
-const _concertName = SampleText(th: 'คอนเสิร์ตริมน้ำ', en: 'Riverside concert');
-const _concertDetail = SampleText(
-  th: 'ประตู 3 · ที่นั่ง B12 · 19:00',
-  en: 'Gate 3 · Seat B12 · 7:00 PM',
-);
-const _concertLabel = SampleText(
-  th: 'คิวอาร์โค้ดบัตรคอนเสิร์ต',
-  en: 'Concert ticket QR code',
-);
-const _transferName = SampleText(th: 'โอนเงินให้ร้านค้า', en: 'Pay the shop');
-const _transferDetail = SampleText(
-  th: 'ยอดชำระ ฿1,290',
-  en: 'Amount due ฿1,290',
-);
-const _transferLabel = SampleText(
-  th: 'คิวอาร์โค้ดรับชำระเงิน',
-  en: 'Payment QR code',
-);
-const _passName = SampleText(th: 'บัตรโดยสารรายวัน', en: 'Day pass');
-const _passDetail = SampleText(
-  th: 'ใช้ได้ถึง 23:59 น. เมื่อวาน',
-  en: 'Valid until 11:59 PM yesterday',
-);
-const _passLabel = SampleText(
-  th: 'คิวอาร์โค้ดบัตรโดยสาร',
-  en: 'Transit pass QR code',
-);
-const _passExpired = SampleText(th: 'บัตรหมดอายุแล้ว', en: 'Pass expired');
-const _passRefresh = SampleText(th: 'ซื้อบัตรใหม่', en: 'Buy a new pass');
-
-/// A [code] under its [name] and [detail], as a pass or a payment screen
-/// draws them.
-Widget _card(
-  BuildContext context, {
-  required SampleText name,
-  required SampleText detail,
-  required Widget code,
-}) => Align(
-  alignment: Alignment.topCenter,
-  heightFactor: 1,
-  child: ColumnLayout(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.center,
-    gap: context.theme.space.xs,
-    style: WidgetStyle(
-      width: _cardWidth,
-      padding: EdgeInsets.all(context.theme.space.md),
-    ),
-    children: [Text(name.of(context)), Text(detail.of(context)), code],
-  ),
-);
-
-Widget _eventsScene(BuildContext context) => _card(
-  context,
-  name: _concertName,
-  detail: _concertDetail,
-  code: StratumQrCode(
-    data: _ticketLink,
-    semanticLabel: _concertLabel.of(context),
-    customSize: 180,
-  ),
-);
-
-Widget _bankingScene(BuildContext context) => _card(
-  context,
-  name: _transferName,
-  detail: _transferDetail,
-  code: StratumQrCode(
-    data: 'https://example.com/pay/INV-2041?amount=1290',
-    logo: const AssetImage(samplePicturePath),
-    semanticLabel: _transferLabel.of(context),
-    customSize: 180,
-  ),
-);
-
-Widget _transitScene(BuildContext context) => _card(
-  context,
-  name: _passName,
-  detail: _passDetail,
-  code: StratumQrCode(
-    data: 'https://example.com/pass/DP-88213',
-    semanticLabel: _passLabel.of(context),
-    expiredText: _passExpired.of(context),
-    refreshLabel: _passRefresh.of(context),
-    expired: true,
-    customSize: 180,
-    onRefreshPressed: () {},
-  ),
-);
-
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _eventsScenario, scene: _eventsScene),
-    ExampleScenario(name: _bankingScenario, scene: _bankingScene),
-    ExampleScenario(name: _transitScenario, scene: _transitScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: qrCodeExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

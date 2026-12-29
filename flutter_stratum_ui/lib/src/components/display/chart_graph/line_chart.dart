@@ -36,20 +36,20 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// with its number at the start; [layout], [showNumbers], [showGridRows], and
 /// [showBaseRow] thin or hide them, and [formatValue] words the numbers.
 /// [showTopDates] and [showBottomDates] label the first and last date of the
-/// period above and below the plot. [compareValue] marks the change from it to
-/// the last point of the first series with a dashed arrow and its percent.
+/// period above and below the plot. [showDiff] marks the change of the first
+/// series, from its first point or [compareValue] to its last, with a dashed
+/// arrow and its percent.
 /// While [loading] the plot is a placeholder line in the skeleton shimmer, held
 /// still while motion is reduced; with no point in the period the grid draws
 /// with no lines and reads the no-data word. Fills the parent's width at the
 /// default chart height of its layout, taller when a value is below zero, or
 /// at [customHeight], and keeps that height; the parent must give a bounded
 /// width. A date label shows two lines at most and
-/// ends in an ellipsis when cut. The compare marker gives way in a frame
-/// shorter than itself, whether [customHeight] or the parent sets it, and the
-/// summary still reads the change. When the date rows would leave the plot
-/// under half the height (under the compare marker's height while one shows),
-/// or the today card would cover them, the top date row hides first, then the
-/// bottom one. The lines move to new
+/// ends in an ellipsis when cut. The change marker gives way in a frame
+/// shorter than its percent, whether [customHeight] or the parent sets it, and
+/// the summary still reads the change. When the date rows would leave the plot
+/// under half the height, or the today card would cover them, the top date row
+/// hides first, then the bottom one. The lines move to new
 /// values over the theme's motion, at once while `context.reducesMotion` is
 /// true. It takes no touch, hover, or focus.
 ///
@@ -69,7 +69,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   in the period, then the today word with its weekday and day when it marks
 ///   today; else reads as one image whose summary names the chart
 ///   type, the period, the today word with its weekday and day when it marks
-///   today, the latest value of the first series, and the compare marker's
+///   today, the latest value of the first series, and the change marker's
 ///   change, such as "Line chart, Mar 1, 2025 to Mar 31, 2025,
 ///   Latest 5, Up 1.54 percent"
 /// - Reads one node for each series after the summary when there are two or
@@ -101,6 +101,7 @@ class StratumLineChart extends StratumStatefulWidget {
     this.showBottomDates = true,
     this.today,
     this.todayLabel,
+    this.showDiff = false,
     this.compareValue,
     this.formatValue,
     this.chartTypeLabel,
@@ -194,13 +195,21 @@ class StratumLineChart extends StratumStatefulWidget {
   /// one.
   final String? todayLabel;
 
-  /// The value to compare the last point with, or null for no marker.
+  /// Whether to mark the change of the first series: a dashed arrow from the
+  /// level of the start value to the level of its last value, with the signed
+  /// percent at the tip end.
   ///
-  /// A dashed arrow at the last point shows the change from this value to the
-  /// last value of the first series, with the signed percent beside it. With
-  /// two or more series the marker follows the first only. The percent is
-  /// against the size of this value; a value of 0 or one that is not finite,
-  /// and a first series with no point in the period, draw no marker.
+  /// The start is [compareValue], else the first point in the period. When a
+  /// line leaves the percent no room beside the tip, it sits at the foot end,
+  /// so it stays at the arrow; with lines across both ends it takes the one it
+  /// moves less from. The value range widens to take in the start and to leave
+  /// the percent its room. A change too short for the arrow's head shows the
+  /// percent alone, at the last value. No point, one point with no
+  /// [compareValue], and a start of 0 or one that is not finite draw no marker.
+  final bool showDiff;
+
+  /// The start value of the marker in place of the first point, such as last
+  /// month's; alone it shows nothing without [showDiff].
   final num? compareValue;
 
   /// Returns the text of a value on the grid rows and in the reading, such as
@@ -215,11 +224,11 @@ class StratumLineChart extends StratumStatefulWidget {
   /// the point nodes stay.
   final String? semanticsLabel;
 
-  /// What a screen reader reads for a rise at the compare marker, instead of
+  /// What a screen reader reads for a rise at the change marker, instead of
   /// "Up 1.54 percent".
   final String? upLabel;
 
-  /// What a screen reader reads for a fall at the compare marker, instead of
+  /// What a screen reader reads for a fall at the change marker, instead of
   /// "Down 1.54 percent".
   final String? downLabel;
 
@@ -239,7 +248,14 @@ class _StratumLineChartState extends State<StratumLineChart> {
     );
     final span = _span;
     final dated = [for (final line in widget.series) _dated(line, span)];
-    final range = _ValueRange.of(dated);
+    final start = _startValue(dated);
+    final percent = start == null
+        ? null
+        : ChartCompare.percentChange(start, dated.first.last.value);
+    final range = _ValueRange.of(
+      dated,
+      include: percent == null ? null : start,
+    );
     final grid = ChartGrid(
       low: range.min,
       high: range.max,
@@ -272,7 +288,7 @@ class _StratumLineChartState extends State<StratumLineChart> {
     final dates = ChartDates(from: widget.from, to: widget.to);
     final today = _today(span);
     return ChartReading(
-      label: _label(context, format, dated, placed, today),
+      label: _label(context, format, dated, percent, today),
       child: ContainerLayout(
         style: widget.resolveStyle(
           context,
@@ -288,8 +304,11 @@ class _StratumLineChartState extends State<StratumLineChart> {
           topDates: widget.showTopDates ? dates : null,
           bottomDates: widget.showBottomDates ? dates : null,
           today: today,
-          compare: _compare(grid, placed),
+          compare: percent == null
+              ? null
+              : _compare(grid, placed, start!, percent),
           plot: _directed(context, _plot(motion, series, grid)),
+          plotFor: (shown) => _directed(context, _plot(motion, series, shown)),
         ),
       ),
     );
@@ -301,7 +320,7 @@ class _StratumLineChartState extends State<StratumLineChart> {
     BuildContext context,
     ChartReadFormat format,
     List<List<StratumLinePoint>> dated,
-    List<List<Offset>> placed,
+    double? percent,
     ChartToday? today,
   ) {
     final labels = format.labels;
@@ -315,7 +334,6 @@ class _StratumLineChartState extends State<StratumLineChart> {
     }
     final custom = widget.semanticsLabel;
     if (custom != null) return custom;
-    final percent = _changePercent(placed);
     return chartSummary(
       format,
       type: widget.chartTypeLabel ?? labels.chartTypeLine,
@@ -367,24 +385,31 @@ class _StratumLineChartState extends State<StratumLineChart> {
     );
   }
 
-  /// The change from the compare value to the last point of the first
-  /// series, or null when there is nothing to compare.
-  double? _changePercent(List<List<Offset>> placed) {
+  /// The value the marker measures from: [StratumLineChart.compareValue],
+  /// else the first point of the first series; null with no marker to draw.
+  double? _startValue(List<List<StratumLinePoint>> dated) {
+    if (!widget.showDiff || dated.isEmpty || dated.first.isEmpty) return null;
     final compare = widget.compareValue;
-    if (compare == null || placed.isEmpty || placed.first.isEmpty) return null;
-    return ChartCompare.percentChange(compare, placed.first.last.dy);
+    // One point has nothing of its own to measure from.
+    if (compare == null && dated.first.length < 2) return null;
+    return (compare ?? dated.first.first.value).toDouble();
   }
 
-  ChartCompare? _compare(ChartGrid grid, List<List<Offset>> placed) {
-    final percent = _changePercent(placed);
-    if (percent == null) return null;
+  ChartCompare _compare(
+    ChartGrid grid,
+    List<List<Offset>> placed,
+    double start,
+    double percent,
+  ) {
     final last = placed.first.last;
     return ChartCompare(
       position: last.dx,
       value: last.dy,
+      start: start,
       minY: grid.minY,
       maxY: grid.maxY,
       percent: percent,
+      lines: placed,
     );
   }
 
@@ -425,15 +450,16 @@ class _StratumLineChartState extends State<StratumLineChart> {
   ]..sort((a, b) => a.date.compareTo(b.date));
 }
 
-/// The lowest and highest value of the points every series draws; an empty
-/// chart reads zero for both.
+/// The lowest and highest value of the points every series draws and of the
+/// marker's start; an empty chart reads zero for both.
 class _ValueRange {
   const new(this.min, this.max);
 
-  static _ValueRange of(List<List<StratumLinePoint>> drawn) {
+  static _ValueRange of(List<List<StratumLinePoint>> drawn, {double? include}) {
     final values = [
       for (final points in drawn)
         for (final point in points) point.value.toDouble(),
+      ?include,
     ];
     if (values.isEmpty) return const _ValueRange(0, 0);
     return _ValueRange(

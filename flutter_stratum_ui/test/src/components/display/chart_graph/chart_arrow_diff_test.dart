@@ -525,37 +525,30 @@ void main() {
       expect(_textColor(tester), fakeTheme.color.text.color.positive);
     });
 
-    testWidgets(
-      'the compare marker measures to the height its diff lays out at',
-      (tester) async {
-        for (final scale in [1.0, 2.0]) {
-          for (final percent in [1.54, -1.54, 0.0]) {
-            late double expected;
-            await tester.pumpWidget(
-              themedHost(
-                MediaQuery(
-                  data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-                  child: Builder(
-                    builder: (context) {
-                      expected = ChartCompareMarker.heightAt(context, percent);
-                      return Align(
-                        alignment: Alignment.topLeft,
-                        child: _diff(percent),
-                      );
-                    },
-                  ),
-                ),
+    testWidgets('the compare marker measures to the height its percent lays '
+        'out at', (tester) async {
+      for (final scale in [1.0, 2.0]) {
+        late double expected;
+        await tester.pumpWidget(
+          themedHost(
+            MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: Builder(
+                builder: (context) {
+                  expected = ChartCompareMarker.heightAt(context);
+                  return Align(alignment: Alignment.topLeft, child: _diff(0));
+                },
               ),
-            );
+            ),
+          ),
+        );
 
-            expect(
-              expected,
-              closeTo(tester.getSize(_subject).height, 0.01),
-              reason: '$scale $percent',
-            );
-          }
-        }
-      },
-    );
+        expect(
+          expected,
+          closeTo(tester.getSize(_subject).height, 0.01),
+          reason: '$scale',
+        );
+      }
+    });
   });
 }

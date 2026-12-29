@@ -200,6 +200,33 @@ typography:
 }
 
 void main() {
+  testWidgets('room for a marker is counted with the width the widened '
+      'numbers leave the plot', (tester) async {
+    final widths = <double>[];
+    const plot = Key('plot');
+    await tester.pumpWidget(
+      themedHost(
+        SizedBox(
+          width: 400,
+          height: 268,
+          child: ChartValueRows(
+            grid: ChartGrid(low: 0, high: 8000),
+            withRoom: (grid, size) {
+              widths.add(size.width);
+              return ChartMarkerRoom(
+                grid.reaching(low: 0, high: 1000000),
+                isPercentAbove: true,
+              );
+            },
+            plot: (_, _, _) => const SizedBox.expand(key: plot),
+          ),
+        ),
+      ),
+    );
+
+    expect(widths.last, tester.getSize(find.byKey(plot)).width);
+  });
+
   testWidgets(
     'every grid line starts at one place under the bold text setting',
     (tester) async {

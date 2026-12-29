@@ -1,0 +1,395 @@
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_slice.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_arrow_diff.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_bar_item.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_semantics.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/pie_chart.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../kit/example_gallery.dart';
+import '../kit/sample_text.dart';
+
+// MARK: - Examples
+
+/// The Figma examples of the line charts, in Figma order.
+final List<GalleryExample> lineChartExamples = [
+  (
+    caption: _revenueCaption,
+    build: (context) => _charted(
+      context,
+      width: _compactWidth,
+      chart: _revenueChart(),
+      legend: _revenueLegend,
+    ),
+  ),
+  (
+    caption: 'Visits this month, up to today',
+    build: (context) => SizedBox(width: _fullWidth, child: _visitsChart()),
+  ),
+];
+
+/// The Figma examples of the bar charts, in Figma order.
+final List<GalleryExample> barChartExamples = [
+  (
+    caption: 'Visits by day',
+    build: (context) =>
+        SizedBox(width: _fullWidth, child: _dailyVisits(context)),
+  ),
+  (
+    caption: 'Profit and loss by month',
+    build: (context) =>
+        SizedBox(width: _fullWidth, child: _profitAndLoss(context)),
+  ),
+];
+
+/// The Figma examples of the pie charts, in Figma order.
+final List<GalleryExample> pieChartExamples = [
+  (
+    caption: _trafficCaption,
+    build: (context) => _charted(
+      context,
+      width: _fullWidth,
+      chart: StratumPieChart(slices: _slices(context, _sources)),
+      legend: _trafficLegend,
+    ),
+  ),
+  (
+    caption: _spendingCaption,
+    build: (context) => _charted(
+      context,
+      width: _fullWidth,
+      chart: StratumPieChart(slices: _slices(context, _spending)),
+      legend: _spendingLegend,
+    ),
+  ),
+];
+
+/// The Figma examples of the chart bar item, in Figma order.
+final List<GalleryExample> chartBarItemExamples = [
+  (caption: 'Steps against a daily goal', build: _stepBars),
+];
+
+/// The Figma examples of the chart arrow diff, in Figma order.
+final List<GalleryExample> chartArrowDiffExamples = [
+  _change('Sales, up on last month', _sales, 8.31),
+  _change('Returns, down on last month', _returns, -3.2),
+];
+
+/// The legends the chart examples carry, in Figma order.
+final List<GalleryExample> chartLegendExamples = [
+  _legendAlone(_revenueCaption, _compactWidth, _revenueLegend),
+  _legendAlone(_trafficCaption, _fullWidth, _trafficLegend),
+  _legendAlone(_spendingCaption, _fullWidth, _spendingLegend),
+];
+
+// MARK: - Texts
+
+const _revenueCaption = 'Revenue over a month';
+const _trafficCaption = 'Traffic by source';
+const _spendingCaption = 'Spending by category';
+
+const _revenue = SampleText(th: 'รายได้', en: 'Revenue');
+const _sales = SampleText(th: 'ยอดขาย', en: 'Sales');
+const _returns = SampleText(th: 'การคืนสินค้า', en: 'Returns');
+
+const _sources = [
+  (SampleText(th: 'ทางตรง', en: 'Direct'), 40, ColorEnum.green),
+  (SampleText(th: 'ออร์แกนิก', en: 'Organic'), 25, ColorEnum.amber),
+  (SampleText(th: 'โซเชียล', en: 'Social'), 20, ColorEnum.red),
+  (SampleText(th: 'อีเมล', en: 'Email'), 15, ColorEnum.blue),
+];
+
+const _spending = [
+  (SampleText(th: 'อาหาร', en: 'Food'), 50, ColorEnum.blue),
+  (SampleText(th: 'เดินทาง', en: 'Travel'), 30, ColorEnum.teal),
+  (SampleText(th: 'บิล', en: 'Bills'), 20, ColorEnum.violet),
+];
+
+/// Monday to Sunday.
+const _weekdays = [
+  SampleText(th: 'วันจันทร์', en: 'Monday'),
+  SampleText(th: 'วันอังคาร', en: 'Tuesday'),
+  SampleText(th: 'วันพุธ', en: 'Wednesday'),
+  SampleText(th: 'วันพฤหัสบดี', en: 'Thursday'),
+  SampleText(th: 'วันศุกร์', en: 'Friday'),
+  SampleText(th: 'วันเสาร์', en: 'Saturday'),
+  SampleText(th: 'วันอาทิตย์', en: 'Sunday'),
+];
+
+const _months = [
+  SampleText(th: 'มกราคม', en: 'January'),
+  SampleText(th: 'กุมภาพันธ์', en: 'February'),
+  SampleText(th: 'มีนาคม', en: 'March'),
+  SampleText(th: 'เมษายน', en: 'April'),
+  SampleText(th: 'พฤษภาคม', en: 'May'),
+  SampleText(th: 'มิถุนายน', en: 'June'),
+  SampleText(th: 'กรกฎาคม', en: 'July'),
+  SampleText(th: 'สิงหาคม', en: 'August'),
+  SampleText(th: 'กันยายน', en: 'September'),
+  SampleText(th: 'ตุลาคม', en: 'October'),
+  SampleText(th: 'พฤศจิกายน', en: 'November'),
+  SampleText(th: 'ธันวาคม', en: 'December'),
+];
+
+// MARK: - Data
+
+/// The revenue of March 2025, by day of the month.
+const _revenueByDay = <int, num>{
+  1: 3.3,
+  2: 5,
+  3: 3.1,
+  5: 4.2,
+  6: 1.4,
+  8: 2.2,
+  9: 1.4,
+  10: 2.2,
+  11: 5.8,
+  12: 5.8,
+  13: 5.8,
+  15: 3,
+  16: 3.9,
+  17: 2.2,
+  18: 5.8,
+  20: 3.9,
+  21: 4.4,
+  23: 4.4,
+  24: 4.5,
+  25: 2.2,
+  27: 5.7,
+  29: 3.5,
+  31: 8.4,
+};
+
+/// The visits of 1 to 16 March 2026, one value a day: the revenue's line in
+/// half the days.
+const _visitsByDay = <num>[
+  3.3,
+  5,
+  3.1,
+  4.2,
+  1.4,
+  2.2,
+  5.8,
+  3,
+  3.9,
+  2.2,
+  5.8,
+  3.9,
+  4.4,
+  5.7,
+  3.5,
+  8.4,
+];
+
+/// The visits of each day from Monday 9 March 2026.
+const _visitsByWeekday = <num>[4, 6.5, 5, 8, 6, 9, 7.5];
+
+/// The profit of each month of 2026; below zero is a loss.
+const _profitByMonth = <num>[4, -2.5, 5.5, 7, 6, -4, 5, 7.5, -2, 6.5, 8, 9.5];
+
+/// The percent of the daily step goal, Monday to Sunday.
+const _stepsByWeekday = [80, 65, 100, 45, 90, 75, 60];
+
+// MARK: - Drawings
+
+/// The width of a full chart in Figma, in px.
+const _fullWidth = 376.0;
+
+/// The width of the compact chart in Figma, in px.
+const _compactWidth = 300.0;
+
+/// The gap between a chart and its legend, in px.
+const _legendTop = 16.0;
+
+/// The gap between the entries of the spending legend, in px.
+const _wideEntryGap = 16.0;
+
+/// The gap between the entries of the traffic legend, and between the lines of
+/// a wrapped legend, in px.
+const _narrowEntryGap = 8.0;
+
+/// The gap between two step bars, in px.
+const _barGap = 16.0;
+
+/// The gap between a change and its label, in px.
+const _changeGap = 24.0;
+
+/// [chart] with [legend] centered under it.
+Widget _charted(
+  BuildContext context, {
+  required double width,
+  required Widget chart,
+  required WidgetBuilder legend,
+}) => SizedBox(
+  width: width,
+  child: ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.center,
+    gap: _legendTop,
+    children: [chart, legend(context)],
+  ),
+);
+
+GalleryExample _legendAlone(
+  String caption,
+  double width,
+  WidgetBuilder legend,
+) => (
+  caption: caption,
+  build: (context) => SizedBox(width: width, child: legend(context)),
+);
+
+/// The entries wrap, so large text never overflows the chart's width.
+Widget _legend(List<StratumChartLegend> entries, {double? gap}) => WrapLayout(
+  alignment: WrapAlignment.center,
+  gap: gap,
+  runGap: _narrowEntryGap,
+  children: entries,
+);
+
+/// Its value is the change the revenue chart marks, read from the same data.
+Widget _revenueLegend(BuildContext context) => _legend([
+  StratumChartLegend(
+    color: ColorEnum.blue,
+    label: _revenue.of(context),
+    value: chartDiffText(
+      ChartCompare.percentChange(
+        _revenueByDay.values.first,
+        _revenueByDay.values.last,
+      )!,
+      Localizations.localeOf(context),
+    ),
+  ),
+]);
+
+Widget _shareLegend(
+  BuildContext context,
+  List<(SampleText, int, ColorEnum)> shares, {
+  required double gap,
+}) => _legend(gap: gap, [
+  for (final (label, share, color) in shares)
+    StratumChartLegend(
+      color: color,
+      label: label.of(context),
+      value: '$share%',
+    ),
+]);
+
+Widget _trafficLegend(BuildContext context) =>
+    _shareLegend(context, _sources, gap: _narrowEntryGap);
+
+Widget _spendingLegend(BuildContext context) =>
+    _shareLegend(context, _spending, gap: _wideEntryGap);
+
+List<StratumPieSlice> _slices(
+  BuildContext context,
+  List<(SampleText, int, ColorEnum)> shares,
+) => [
+  for (final (label, share, color) in shares)
+    StratumPieSlice(label: label.of(context), value: share, color: color),
+];
+
+Widget _revenueChart() => StratumLineChart(
+  layout: StratumChartLayout.compact,
+  series: [
+    StratumLineSeries(
+      color: ColorEnum.blue,
+      showArea: true,
+      points: [
+        for (final MapEntry(key: day, :value) in _revenueByDay.entries)
+          StratumLinePoint(date: DateTime(2025, 3, day), value: value),
+      ],
+    ),
+  ],
+  from: DateTime(2025, 3),
+  to: DateTime(2025, 3, 31),
+  showDiff: true,
+);
+
+Widget _visitsChart() => StratumLineChart(
+  series: [
+    StratumLineSeries(
+      color: ColorEnum.brand,
+      showArea: true,
+      points: [
+        for (var day = 0; day < _visitsByDay.length; day++)
+          StratumLinePoint(
+            date: DateTime(2026, 3, 1 + day),
+            value: _visitsByDay[day],
+          ),
+      ],
+    ),
+  ],
+  from: DateTime(2026, 3),
+  to: DateTime(2026, 3, 31),
+  today: DateTime(2026, 3, 16),
+  showDiff: true,
+);
+
+Widget _dailyVisits(BuildContext context) => StratumBarChart(
+  bars: [
+    for (var day = 0; day < _weekdays.length; day++)
+      StratumBar(
+        label: _weekdays[day].of(context),
+        value: _visitsByWeekday[day],
+      ),
+  ],
+  from: DateTime(2026, 3, 9),
+  to: DateTime(2026, 3, 15),
+);
+
+Widget _profitAndLoss(BuildContext context) => StratumBarChart(
+  bars: [
+    for (var month = 0; month < _months.length; month++)
+      StratumBar(
+        label: _months[month].of(context),
+        value: _profitByMonth[month],
+        color: _profitByMonth[month] < 0 ? ColorEnum.red : ColorEnum.green,
+      ),
+  ],
+  from: DateTime(2026),
+  to: DateTime(2026, 12, 31),
+);
+
+/// The bars draw no text, so each reads its day along with its percent.
+Widget _stepBars(BuildContext context) => RowLayout(
+  mainAxisSize: MainAxisSize.min,
+  gap: _barGap,
+  children: [
+    for (var day = 0; day < _weekdays.length; day++)
+      MergeSemantics(
+        child: Semantics(
+          label: _weekdays[day].of(context),
+          child: StratumChartBarItem(
+            percent: _stepsByWeekday[day],
+            selected: day == _weekdays.length - 1,
+          ),
+        ),
+      ),
+  ],
+);
+
+GalleryExample _change(String caption, SampleText label, double percent) => (
+  caption: caption,
+  build: (context) => RowLayout(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.center,
+    gap: _changeGap,
+    children: [
+      Text(label.of(context), style: StratumTextStyle.body.s14.build(context)),
+      StratumChartArrowDiff(percent: percent),
+    ],
+  ),
+);

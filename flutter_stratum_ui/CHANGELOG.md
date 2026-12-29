@@ -79,6 +79,20 @@
 - In a `MediaPlate`, a link takes the plate's black or white in place of the link color, with a whole underline that
   draws twice as thick on hover and press. An app's own link color still wins. `LinkifiedText` running text takes
   the plate's color too.
+- Breaking: `StratumLineChart` draws its change marker only with `showDiff: true`; `compareValue` alone now shows
+  nothing, so add `showDiff: true` to keep a marker. The arrow is no longer 54 px: it runs from the level of the start
+  value (`compareValue`, or the first point of the first series) to the level of the last value, so its length is the
+  real difference on the axis. A series of one point draws a marker only against `compareValue`. The value range takes in the start
+  value and may widen so the percent covers no line. The percent sits at the arrow's tip, or at its foot when a line
+  leaves no room there; a short chart gives up date rows for that room, and one too short
+  even then keeps its axis, where the percent may meet the line.
+- Breaking: `StratumBarChart` draws no gray track behind its bars by default. Pass `showBackground: true` to keep the
+  old look.
+- Fixed: the expired look of `StratumQrCode` and `StratumBarcode` draws its icon in the warning color on a card with
+  the large radius and a shadow. The error look draws its icon in the negative color in a square-cornered, stroked box
+  in place of the white message card.
+- Fixed: the slices of `StratumPieChart` keep their rounded corners beside the gap, which cut them off and left
+  square, jagged ends. With very many slices the gap narrows, so a thin slice no longer vanishes.
 - A vertical `StratumTabs` bar that scrolls draws no scrollbar on web and desktop, as a horizontal one already does.
 - New `MediaGround`, which lays content over a picture and reads the pixels under each spot, and
   `MediaGround.maybeOf(context)`, which gives a widget the `MediaGroundLook` for its own box: faint with black content

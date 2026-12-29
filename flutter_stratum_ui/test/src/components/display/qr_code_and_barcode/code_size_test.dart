@@ -86,11 +86,10 @@ void main() {
     ) async {
       await tester.pumpWidget(_host(const StratumQrCode()));
 
-      final content = _contentHeight(tester, find.text("Can't show code"));
-      expect(tester.getSize(_stateContent), Size(200, content));
+      expect(tester.getSize(_stateContent).width, 200 * 0.75);
       expect(
         tester.getSize(find.byType(CodeStateFrame)),
-        Size(200, math.max(200, content)),
+        const Size.square(200),
       );
     });
 
