@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A slider handle's screen reader node is now at least 24 px along the track and as tall as the touch area, on every
+  slider and range slider.
+- The row of text actions of a select tooltip gives a finger the whole 48 px node of each button.
+- A `SharedElement` flight now ends before it moves when the page leaves its destination no place.
 - `MediaSource.network` takes `isLive`, and `MediaPlaybackValue` has `isLive`. Set it for a live stream: the players
   show no times and take no seek, and the video settings menu offers no speed.
 - New `MediaFilePlaybackFactory` in `flutter_stratum_ui_media`: the ready `MediaPlaybackFactory`, so
