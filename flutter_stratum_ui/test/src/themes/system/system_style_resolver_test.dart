@@ -1039,7 +1039,7 @@ void main() {
 
     testWidgets('on iOS a page that turned an upright window sideways asks '
         'for the way back once its lock is lifted', (tester) async {
-      final calls = _uprightView(tester);
+      final calls = _phoneView(tester, _uprightWindow);
       await _showAndLeave(tester, _sideways);
 
       expect(lastOrientations(calls), isEmpty);
@@ -1050,17 +1050,74 @@ void main() {
     testWidgets('on iOS a lock the window already met asks for no way back', (
       tester,
     ) async {
-      final calls = _uprightView(tester);
+      final calls = _phoneView(tester, _uprightWindow);
       await _showAndLeave(tester, _immersive);
 
       expect(lastOrientations(calls), isEmpty);
       expect(argumentsOf(calls, 'turnBack'), isEmpty);
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
+    testWidgets('on iOS an app that locks itself upright is never turned '
+        'sideways, though it opened sideways', (tester) async {
+      final calls = _phoneView(tester, _sidewaysWindow);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        systemStyleApp(
+          navigatorKey: navigator,
+          systemStyle: _immersive,
+          home: const SizedBox(),
+        ),
+      );
+      tester.view.physicalSize = _uprightWindow;
+      await tester.pumpAndSettle();
+
+      navigator.currentState!.push(_page(const SystemStyle(orientations: [])));
+      await tester.pumpAndSettle();
+
+      expect(lastOrientations(calls), isEmpty);
+      expect(argumentsOf(calls, 'turnBack'), isEmpty);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('on iOS a page that locks again before the window has turned '
+        'back still asks for the way back', (tester) async {
+      final calls = _phoneView(tester, _uprightWindow);
+      final navigator = await _showAndLeave(
+        tester,
+        _sideways,
+        turnedTo: _sidewaysWindow,
+      );
+
+      navigator.push(_page(_sideways));
+      await tester.pumpAndSettle();
+      navigator.pop();
+      await tester.pumpAndSettle();
+
+      expect(argumentsOf(calls, 'turnBack'), [false, false]);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('on iOS a window that iOS left upright is not turned sideways '
+        'by a later page', (tester) async {
+      final calls = _phoneView(tester, _sidewaysWindow);
+      final navigator = await _showAndLeave(
+        tester,
+        _immersive,
+        turnedTo: _uprightWindow,
+      );
+      expect(argumentsOf(calls, 'turnBack'), [true]);
+
+      await tester.pump(const Duration(minutes: 1));
+      navigator.push(_page(_immersive));
+      await tester.pumpAndSettle();
+      navigator.pop();
+      await tester.pumpAndSettle();
+
+      expect(argumentsOf(calls, 'turnBack'), [true]);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
     testWidgets('on Android the lifted lock alone turns the window back', (
       tester,
     ) async {
-      final calls = _uprightView(tester);
+      final calls = _phoneView(tester, _uprightWindow);
       await _showAndLeave(tester, _sideways);
 
       expect(lastOrientations(calls), isEmpty);
@@ -1227,11 +1284,14 @@ const _sideways = SystemStyle(
   ],
 );
 
-/// [systemBarsView] on a window that stands upright; the returned calls also
-/// hold those of the package's own window turn channel.
-List<MethodCall> _uprightView(WidgetTester tester) {
+const _uprightWindow = Size(1206, 2622);
+const _sidewaysWindow = Size(2622, 1206);
+
+/// [systemBarsView] on a window of [size]; the returned calls also hold those
+/// of the package's own window turn channel.
+List<MethodCall> _phoneView(WidgetTester tester, Size size) {
   final calls = systemBarsView(tester);
-  tester.view.physicalSize = const Size(1206, 2622);
+  tester.view.physicalSize = size;
   const channel = MethodChannel('stratum_ui/window_turn');
   void answer(Future<Object?>? Function(MethodCall call)? handler) => tester
       .binding
@@ -1245,21 +1305,28 @@ List<MethodCall> _uprightView(WidgetTester tester) {
   return calls;
 }
 
-/// Shows a page of [style] over one with no style, and leaves it.
-Future<void> _showAndLeave(WidgetTester tester, SystemStyle style) async {
-  final navigator = GlobalKey<NavigatorState>();
+Route<void> _page(SystemStyle style) => MaterialPageRoute<void>(
+  builder: (context) => SystemStyleScope(style: style, child: const SizedBox()),
+);
+
+/// Shows a page of [style] over one with no style, lets the window turn to
+/// [turnedTo] under it, and leaves it.
+Future<NavigatorState> _showAndLeave(
+  WidgetTester tester,
+  SystemStyle style, {
+  Size? turnedTo,
+}) async {
+  final key = GlobalKey<NavigatorState>();
   await tester.pumpWidget(
-    systemStyleApp(navigatorKey: navigator, home: const SizedBox()),
+    systemStyleApp(navigatorKey: key, home: const SizedBox()),
   );
-  navigator.currentState!.push(
-    MaterialPageRoute<void>(
-      builder: (context) =>
-          SystemStyleScope(style: style, child: const SizedBox()),
-    ),
-  );
+  final navigator = key.currentState!..push(_page(style));
   await tester.pumpAndSettle();
-  navigator.currentState!.pop();
+  if (turnedTo != null) tester.view.physicalSize = turnedTo;
   await tester.pumpAndSettle();
+  navigator.pop();
+  await tester.pumpAndSettle();
+  return navigator;
 }
 
 /// Asserts that, since index [from], [calls] restored edge-to-edge the way

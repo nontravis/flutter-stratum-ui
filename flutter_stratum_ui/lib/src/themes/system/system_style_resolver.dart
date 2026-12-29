@@ -19,6 +19,10 @@ bool? debugSystemStyleIsWebOverride;
 
 bool get _isWeb => debugSystemStyleIsWebOverride ?? kIsWeb;
 
+/// How long a window may take to turn back; a lock sent within it may still
+/// find the window as the lock before it had turned it.
+const Duration _kTurnTime = Duration(seconds: 2);
+
 /// The base layer of the system bar style that a `StratumThemeApplication`
 /// places around its child, its hook into the one resolver of its view, and,
 /// on the outermost root of the view, the bar color strips painted over
@@ -315,9 +319,13 @@ final class _SystemStyleResolver {
   /// so the resolver leaves the platform's own rotation lock untouched.
   List<DeviceOrientation>? _orientations;
 
-  /// Whether the window was landscape before a lock turned it; null while no
-  /// lock holds it turned.
+  /// Whether the window was landscape before a page's lock turned it; null
+  /// with no way to go back to.
   bool? _wasLandscape;
+
+  /// The frame that asked for the way back; null while a lock still holds the
+  /// window turned.
+  Duration? _turnBackFrame;
   (String, int)? _description;
 
   /// The app widget's `Title` at the last send; `WidgetsApp` builds a new
@@ -347,10 +355,10 @@ final class _SystemStyleResolver {
     );
   }
 
-  void _onFrame(Duration _) {
+  void _onFrame(Duration frame) {
     _scheduled = false;
     if (_hosts.isEmpty) return;
-    _apply();
+    _apply(frame);
     _schedule();
   }
 
@@ -367,7 +375,7 @@ final class _SystemStyleResolver {
     return outermost;
   }
 
-  void _apply() {
+  void _apply(Duration frame) {
     _renderView ??= _findRenderView();
     _renderView?.automaticSystemUiAdjustment = false;
     final outermost = _outermost;
@@ -383,10 +391,11 @@ final class _SystemStyleResolver {
       size.width / 2,
       size.height - 1 / ratio - padding.bottom / ratio / 2,
     );
+    final painted = region.painted();
     final bars = resolveSystemBars(
       region.annotationsAt(status),
       navigation: android ? region.annotationsAt(navigation) : null,
-      painted: region.painted(),
+      painted: painted,
     );
     final strips = bars == null
         ? null
@@ -421,32 +430,75 @@ final class _SystemStyleResolver {
           (_orientations == null ? null : const <DeviceOrientation>[]);
       if (orientations != null && !listEquals(orientations, _orientations)) {
         _orientations = orientations;
-        unawaited(
-          _sendOrientations(
-            orientations,
-            isLandscape: size.width > size.height,
-          ),
+        final asksForWayBack = _noteTurn(
+          orientations,
+          appOrientations: _appOrientations(painted),
+          isLandscape: size.width > size.height,
+          frame: frame,
         );
+        unawaited(_sendOrientations(orientations, asksForWayBack));
       }
     }
     _sendDescription(bars);
   }
 
-  /// Sends [orientations], and on iOS asks for the way back once they allow
-  /// the way the window stood before an earlier lock turned it: iOS itself
+  /// The app's own list, which every page's list lies over; empty with none.
+  static List<DeviceOrientation> _appOrientations(
+    List<SystemStyleRegion> painted,
+  ) =>
+      painted
+          .whereType<SystemStyleBaseRegion>()
+          .map((base) => base.style.orientations)
+          .nonNulls
+          .firstOrNull ??
+      const [];
+
+  /// Notes the way the window stands when [orientations] turn it away from it,
+  /// and returns whether they are the first to allow the noted way again.
+  ///
+  /// It notes only a way that [appOrientations] allow, so that no page turns an
+  /// app that locks itself upright. A lock sent while the window still turns
+  /// back keeps the earlier note.
+  bool _noteTurn(
+    List<DeviceOrientation> orientations, {
+    required List<DeviceOrientation> appOrientations,
+    required bool isLandscape,
+    required Duration frame,
+  }) {
+    final askedAt = _turnBackFrame;
+    if (askedAt != null && frame - askedAt > _kTurnTime) {
+      _wasLandscape = null;
+      _turnBackFrame = null;
+    }
+    final noted = _wasLandscape;
+    final before = noted ?? isLandscape;
+    if (!_allows(appOrientations, isLandscape: before)) {
+      _wasLandscape = null;
+      _turnBackFrame = null;
+      return false;
+    }
+    if (!_allows(orientations, isLandscape: before)) {
+      _wasLandscape = before;
+      _turnBackFrame = null;
+      return false;
+    }
+    if (noted == null || _turnBackFrame != null) return false;
+    _turnBackFrame = frame;
+    return true;
+  }
+
+  /// Sends [orientations], and on iOS then asks for the way back: iOS itself
   /// turns back only a phone that is held upright, never one that lies flat.
   Future<void> _sendOrientations(
-    List<DeviceOrientation> orientations, {
-    required bool isLandscape,
-  }) async {
-    final before = _wasLandscape ?? isLandscape;
-    final canStandAsBefore = _allows(orientations, isLandscape: before);
-    final turnsBack = canStandAsBefore && _wasLandscape != null;
-    _wasLandscape = canStandAsBefore ? null : before;
+    List<DeviceOrientation> orientations,
+    bool asksForWayBack,
+  ) async {
     await SystemChrome.setPreferredOrientations(orientations);
-    if (!turnsBack || defaultTargetPlatform != TargetPlatform.iOS) return;
+    if (!asksForWayBack || defaultTargetPlatform != TargetPlatform.iOS) return;
+    final wasLandscape = _wasLandscape;
     // A lock sent meanwhile keeps the window.
-    if (_wasLandscape == null) await turnWindowBack(isLandscape: before);
+    if (wasLandscape == null || _turnBackFrame == null) return;
+    await turnWindowBack(isLandscape: wasLandscape);
   }
 
   static bool _allows(
