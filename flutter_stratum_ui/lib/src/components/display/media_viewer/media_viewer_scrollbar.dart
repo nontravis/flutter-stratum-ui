@@ -14,13 +14,19 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+/// The look of the viewer's bar under any app-wide one: the others bring arrow
+/// buttons, smaller than a tap target, and the light colors of a light app.
+const StratumScrollbarLook mediaViewerScrollbarLook =
+    StratumScrollbarLook.custom;
+
 /// Draws a scrollbar for the vertical scroll view inside [child], over
 /// [child] and between the viewer's chrome, on every platform.
 ///
 /// The bar stays in place and in reach while [child] zooms, and takes a press
 /// across its whole box, the platform's tap target wide. A tap on the track
 /// scrolls by the room between the chrome, so no drag is needed and no line is
-/// passed over. Any other press on the track, off the thumb, goes to [child].
+/// passed over. Any other press on the track, off the thumb, goes to [child],
+/// where a mouse press selects no text and stays a click for 18 px.
 class MediaViewerScrollbar extends StatefulWidget {
   const new({
     super.key,
@@ -40,12 +46,18 @@ class MediaViewerScrollbar extends StatefulWidget {
   /// The length of [child] at 1x that a tap on the track keeps in view.
   final double overlap;
 
-  /// The zoom around [child], which tells the side buttons to stay clear of the
-  /// bar and where [child]'s reading column ends; null on a page that is not
-  /// in view.
+  /// The zoom around [child]; null on a page that is not in view.
   final MediaViewerZoomController? zoom;
 
   final Widget child;
+
+  /// Whether a press at the global position [global] belongs to the scrollbar
+  /// drawn over the page that holds [context].
+  static bool isAt(BuildContext context, Offset global) =>
+      context.findAncestorStateOfType<MediaViewerScrollbarState>()?.holds(
+        global,
+      ) ??
+      false;
 
   @override
   State<MediaViewerScrollbar> createState() => MediaViewerScrollbarState();
@@ -62,46 +74,6 @@ class MediaViewerScrollbarState extends State<MediaViewerScrollbar> {
   bool get _overflows {
     final metrics = _metrics;
     return metrics != null && metrics.maxScrollExtent > metrics.minScrollExtent;
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _tellColumn();
-  }
-
-  @override
-  void didUpdateWidget(MediaViewerScrollbar oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.zoom == widget.zoom) return;
-    _dropWidths(oldWidget.zoom);
-    _tellColumn();
-    _syncSideRoom();
-  }
-
-  @override
-  void dispose() {
-    _dropWidths(widget.zoom);
-    super.dispose();
-  }
-
-  void _tellColumn() => widget.zoom?.columnWidth.hold(
-    this,
-    StratumTheme.of(context).layouts.maxWidthRead,
-  );
-
-  void _dropWidths(MediaViewerZoomController? zoom) {
-    zoom?.sideRoom.drop(this);
-    zoom?.columnWidth.drop(this);
-  }
-
-  void _syncSideRoom() {
-    final room = widget.zoom?.sideRoom;
-    if (_overflows) {
-      room?.hold(this, TapTargetSize.currentMinimum.width);
-    } else {
-      room?.drop(this);
-    }
   }
 
   /// How far a tap on the track scrolls: the part of [MediaViewerScrollbar]'s
@@ -125,7 +97,6 @@ class MediaViewerScrollbarState extends State<MediaViewerScrollbar> {
     _metrics = metrics;
     if (_overflows != didOverflow) {
       setState(() {});
-      _syncSideRoom();
     } else {
       _tellBar();
     }
@@ -185,9 +156,7 @@ class MediaViewerScrollbarState extends State<MediaViewerScrollbar> {
           pageExtent: _pageExtent,
           child: StratumScrollbar(
             controller: widget.controller,
-            // The other looks bring arrow buttons, smaller than a tap target,
-            // and the light colors of a light app.
-            look: StratumScrollbarLook.custom,
+            look: mediaViewerScrollbarLook,
             customStyle: StratumScrollbarStyle(
               visibility: StratumScrollbarVisibility.always,
               thumbColor: StratumTheme.of(

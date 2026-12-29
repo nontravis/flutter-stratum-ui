@@ -5,7 +5,7 @@ import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
 import 'package:flutter/rendering.dart' show RenderParagraph, RendererBinding;
 import 'package:flutter/services.dart'
     show LogicalKeyboardKey, MethodCall, SystemChannels;
@@ -16,11 +16,11 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_visibility.dart';
@@ -35,9 +35,11 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart' show cursorAt;
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/windows_arrow_finder.dart';
 import '../media/fake_picture.dart';
+import 'cost_ratio.dart';
 import 'fake_open_with_action.dart';
 
 const Size _phone = Size(390, 844);
@@ -226,6 +228,15 @@ void main() {
   Future<void> settleClicks(WidgetTester tester) =>
       tester.pumpAndSettle(const Duration(milliseconds: 400));
 
+  /// Clicks at [at] with a mouse that slips by [slip] before it lifts.
+  Future<void> slipClick(WidgetTester tester, Offset at, Offset slip) async {
+    final mouse = await tester.startGesture(at, kind: PointerDeviceKind.mouse);
+    await mouse.moveBy(slip);
+    await tester.pump();
+    await mouse.up();
+    await settleClicks(tester);
+  }
+
   /// Copies by the platform's shortcut and returns the clipboard's text.
   Future<String?> copy(WidgetTester tester) async {
     String? text;
@@ -337,6 +348,109 @@ void main() {
       expect(action.runs, hasLength(1), reason: kind.name);
       expect(isChromeShown(tester), isTrue, reason: kind.name);
     }
+    for (final slip in const [
+      Offset(3, 0),
+      Offset(0, 3),
+      Offset(15, 0),
+      Offset(0, 15),
+    ]) {
+      action.runs.clear();
+      await slipClick(tester, tester.getCenter(button), slip);
+      expect(action.runs, hasLength(1), reason: '$slip');
+      expect(isChromeShown(tester), isTrue, reason: '$slip');
+    }
+    done();
+  });
+
+  testWidgets('a right click on the text after a click on Open with opens the '
+      'selection menu', (tester) async {
+    await open(
+      tester,
+      utf8.encode(_sized(kMediaViewerTextMaxBytes + 1)),
+      platform: TargetPlatform.macOS,
+      openWith: FakeOpenWithAction(),
+    );
+    await scrollToEnd(tester);
+    final button = find.byType(MediaViewerOpenWithButton);
+    await tester.tap(button, kind: PointerDeviceKind.mouse);
+    await settleClicks(tester);
+
+    await tester.tapAt(
+      tester.getTopLeft(button) - const Offset(0, 200),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryButton,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AdaptiveTextSelectionToolbar), findsOneWidget);
+    done();
+  });
+
+  testWidgets('Escape while a mouse holds Open with, after a slip, closes the '
+      'viewer and opens nothing', (tester) async {
+    final action = FakeOpenWithAction();
+    await open(
+      tester,
+      utf8.encode(_sized(kMediaViewerTextMaxBytes + 1)),
+      platform: TargetPlatform.macOS,
+      openWith: action,
+    );
+    await scrollToEnd(tester);
+
+    final mouse = await tester.startGesture(
+      tester.getCenter(find.byType(MediaViewerOpenWithButton)),
+      kind: PointerDeviceKind.mouse,
+    );
+    await mouse.moveBy(const Offset(3, 0));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    await mouse.up();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MediaViewer), findsNothing);
+    expect(action.runs, isEmpty);
+    done();
+  });
+
+  testWidgets('a mouse drag that starts on Open with pages at 1x, pans a '
+      'zoomed text, and selects and opens nothing', (tester) async {
+    final action = FakeOpenWithAction();
+    await open(
+      tester,
+      utf8.encode(_sized(kMediaViewerTextMaxBytes + 1)),
+      platform: TargetPlatform.macOS,
+      openWith: action,
+    );
+    await scrollToEnd(tester);
+    final button = find.byType(MediaViewerOpenWithButton);
+    Future<void> drag(Offset move) async {
+      final mouse = await tester.startGesture(
+        tester.getCenter(button),
+        kind: PointerDeviceKind.mouse,
+      );
+      for (var i = 0; i < 10; i++) {
+        await mouse.moveBy(move / 10);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await mouse.up();
+      await tester.pumpAndSettle();
+    }
+
+    final zoom = viewer(tester).zoom..zoomBy(2, tester.getCenter(button));
+    await tester.pumpAndSettle();
+    final before = zoom.transformation.value.getTranslation();
+    await drag(const Offset(60, -80));
+    final after = zoom.transformation.value.getTranslation();
+    expect(after.x - before.x, greaterThan(30));
+    expect(after.y - before.y, lessThan(-40));
+    expect(viewer(tester).index, 1);
+
+    zoom.reset(animate: false);
+    await tester.pumpAndSettle();
+    await drag(const Offset(250, 0));
+    expect(viewer(tester).index, 0);
+    expect(action.runs, isEmpty);
     done();
   });
 
@@ -894,6 +1008,16 @@ void main() {
     done();
   });
 
+  testWidgets('mouse cursor: the margins of a text keep the arrow', (
+    tester,
+  ) async {
+    await openText(tester, _lines(200), platform: TargetPlatform.macOS);
+
+    final at = tester.getRect(page).centerLeft + const Offset(4, 0);
+    expect(await cursorAt(tester, at), SystemMouseCursors.basic);
+    done();
+  });
+
   testWidgets('Up and Down scroll the text page, zoomed or not', (
     tester,
   ) async {
@@ -1047,6 +1171,32 @@ void main() {
       done();
     });
   }
+
+  testWidgets('a mouse click that slips on the track scrolls as far as one '
+      'that does not', (tester) async {
+    await openText(tester, _lines(400));
+    final at = tester.getRect(bar).bottomRight - const Offset(5, 40);
+
+    final scrolled = <double>[];
+    for (final slip in [0.0, 3.0, 15.0]) {
+      scroll(tester).jumpTo(0);
+      await tester.pumpAndSettle();
+      final mouse = await tester.startGesture(
+        at,
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.moveBy(Offset(0, slip / 2));
+      await mouse.moveBy(Offset(0, slip / 2));
+      await mouse.up();
+      await mouse.removePointer();
+      await tester.pumpAndSettle();
+      scrolled.add(scroll(tester).pixels);
+    }
+
+    expect(scrolled.first, greaterThan(0));
+    expect(scrolled, everyElement(scrolled.first));
+    done();
+  });
 
   testWidgets('drag alternative: on touch the scrollbar shows between the '
       'chrome, and a press on its track scrolls', (tester) async {
@@ -1227,30 +1377,39 @@ void main() {
     (widget) => widget is StratumIconButton && widget.semanticLabel == label,
   );
 
-  testWidgets('the side button stays clear of the scrollbar, and at the edge '
-      'where there is none', (tester) async {
-    await openText(tester, _lines(400));
-    expect(
-      tester.getRect(sideButton('Next')).overlaps(tester.getRect(bar)),
-      isFalse,
-    );
-    final previous = tester.getRect(sideButton('Previous'));
+  for (final look in [null, StratumScrollbarLook.windows]) {
+    testWidgets('both side buttons keep one inset on a picture and on a long '
+        'text, clear of the bar the viewer draws under '
+        '${look == null ? 'no app-wide look' : 'an app-wide Windows look'}', (
+      tester,
+    ) async {
+      const inset = 8.0;
+      await open(
+        tester,
+        utf8.encode(_lines(400)),
+        scrollbarLook: look,
+        // Its tap target adds no padding around a button's drawn box.
+        platform: TargetPlatform.macOS,
+      );
+      final next = tester.getRect(sideButton('Next'));
+      final previous = tester.getRect(sideButton('Previous'));
+      expect(bar, findsOneWidget);
+      expect(_phone.width - next.right, inset);
+      expect(previous.left, inset);
+      final drawn =
+          tester.getRect(bar).right -
+          StratumScrollbarMetrics.of(StratumScrollbarLook.custom).barThickness;
+      expect(next.right, lessThanOrEqualTo(drawn));
 
-    viewer(tester).showItem(0);
-    await tester.pumpAndSettle();
-    expect(bar, findsNothing);
-    expect(
-      _phone.width - tester.getRect(sideButton('Next')).right,
-      previous.left,
-    );
-    viewer(tester).showItem(1);
-    await tester.pumpAndSettle();
-    expect(
-      tester.getRect(sideButton('Next')).overlaps(tester.getRect(bar)),
-      isFalse,
-    );
-    done();
-  });
+      viewer(tester).showItem(0);
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(tester.getRect(sideButton('Next')), next);
+      }
+      expect(bar, findsNothing);
+      done();
+    });
+  }
 
   Color? groundOf(WidgetTester tester, String label) => tester
       .widget<StratumIconButton>(sideButton(label))
@@ -1275,7 +1434,6 @@ void main() {
     expect(block.center.dx, window.width / 2);
     for (final label in ['Previous', 'Next']) {
       expect(tester.getRect(sideButton(label)).overlaps(block), isFalse);
-      expect(groundOf(tester, label), isNull);
     }
     expect(tester.getRect(bar).right, window.width);
 
@@ -1285,29 +1443,45 @@ void main() {
     done();
   });
 
-  testWidgets('a side button over the text stands on the dark ground of the '
-      'counter, and on none over a picture', (tester) async {
+  testWidgets('contrast and labels: a side button stands on a lighter ground '
+      'than the chrome that its icon still reads on, over the text and over a '
+      'picture', (tester) async {
     await open(tester, utf8.encode(_lines(400)), window: const Size(800, 900));
-    final band = mediaViewerBandColor(
-      StratumTheme.of(tester.element(page), themeMode: ThemeMode.dark),
+    final theme = StratumTheme.of(
+      tester.element(page),
+      themeMode: ThemeMode.dark,
     );
-    expect(groundOf(tester, 'Previous'), band);
-    expect(groundOf(tester, 'Next'), band);
+    final ground = theme.transparent.black.p50;
+    expect(groundOf(tester, 'Previous'), ground);
+    expect(groundOf(tester, 'Next'), ground);
+    final overWhite = Color.alphaBlend(ground, const Color(0xFFFFFFFF));
+    final icon = find.descendant(
+      of: sideButton('Next'),
+      matching: find.byType(Icon),
+    );
+    final color =
+        tester.widget<Icon>(icon).color ??
+        IconTheme.of(tester.element(icon)).color!;
+    expect(
+      (color.computeLuminance() + 0.05) / (overWhite.computeLuminance() + 0.05),
+      greaterThanOrEqualTo(3),
+    );
 
     viewer(tester).showItem(0);
     await tester.pumpAndSettle();
-    expect(groundOf(tester, 'Next'), isNull);
+    expect(groundOf(tester, 'Next'), ground);
     done();
   });
 
-  testWidgets('a zoom that carries the text column under the side buttons '
-      'gives them the ground', (tester) async {
+  testWidgets('the side buttons keep the ground before and after a zoom of a '
+      'centered column', (tester) async {
     await open(tester, utf8.encode(_lines(400)), window: const Size(1200, 800));
-    expect(groundOf(tester, 'Next'), isNull);
+    final ground = groundOf(tester, 'Next');
+    expect(ground, isNotNull);
 
     viewer(tester).zoom.toggleAt(const Offset(600, 400));
     await tester.pumpAndSettle();
-    expect(groundOf(tester, 'Next'), isNotNull);
+    expect(groundOf(tester, 'Next'), ground);
     done();
   });
 
@@ -1453,16 +1627,14 @@ void main() {
     done();
   });
 
-  testWidgets('a big file shows the spinner while its check runs, then its '
-      'text', (tester) async {
+  testWidgets('a big file shows no text while its check runs, nor a spinner '
+      'when the check is short', (tester) async {
     final bytes = utf8.encode(_sized(kMediaViewerTextSliceBytes * 3));
     await open(tester, bytes, settles: false);
 
-    final spinner = find.descendant(
-      of: find.byType(MediaViewerTextFile),
-      matching: find.byType(StratumSpinner),
-    );
-    expect(spinner, findsOneWidget);
+    final spinner = find.byType(StratumSpinner);
+    expect(find.byType(MediaViewerTextFile), findsOneWidget);
+    expect(spinner, findsNothing);
     expect(page, findsNothing);
 
     await tester.pumpAndSettle();
@@ -1570,14 +1742,24 @@ void main() {
   }
 
   test('a text of one unbroken line splits in time that grows with its '
-      'length alone', () {
-    // Reading on to the end for every block takes several seconds here.
-    final text = 'x' * (4 * 1024 * 1024);
-    final watch = Stopwatch()..start();
+      'length alone', () async {
+    const pieces = 64;
+    final piece = 'x' * (64 * 1024);
+    final text = piece * pieces;
 
+    // Reading on to the end for every block costs many times the pieces.
+    expect(
+      await costRatio(
+        () => mediaViewerTextBlocks(text),
+        baseline: () {
+          for (var i = 0; i < pieces; i++) {
+            mediaViewerTextBlocks(piece);
+          }
+        },
+      ),
+      lessThan(4),
+    );
     final blocks = mediaViewerTextBlocks(text);
-
-    expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
     expect(blocks.map((block) => block.text).join().length, text.length);
   });
 
@@ -1777,6 +1959,29 @@ void main() {
     done();
   });
 
+  testWidgets('a double click whose second press is held selects the word and '
+      'leaves the chrome, and a quick click that clears it toggles', (
+    tester,
+  ) async {
+    await openText(tester, _lines(20), platform: TargetPlatform.macOS);
+    final at = placeOf(tester, 'number 0', 6);
+
+    await click(tester, at);
+    final held = await tester.startGesture(at, kind: PointerDeviceKind.mouse);
+    // The selection takes the word while the second press is still down.
+    await tester.pump(const Duration(milliseconds: 150));
+    await held.up();
+    await settleClicks(tester);
+    expect(selected(tester, 'number 0'), 'number');
+    expect(isChromeShown(tester), isTrue);
+
+    await click(tester, placeOf(tester, 'number 0', 20));
+    await settleClicks(tester);
+    expect(selected(tester, 'number 0'), isEmpty);
+    expect(isChromeShown(tester), isFalse);
+    done();
+  });
+
   testWidgets('a click toggles the chrome, and a shift click extends the '
       'selection and keeps it', (tester) async {
     await openText(tester, _lines(20), platform: TargetPlatform.macOS);
@@ -1791,6 +1996,30 @@ void main() {
     await settleClicks(tester);
     expect(selected(tester, 'number 0'), startsWith('ine numbe'));
     expect(isChromeShown(tester), isFalse);
+    done();
+  });
+
+  testWidgets('a click that slips toggles the chrome, and one that selects a '
+      'character on the way does not', (tester) async {
+    await openText(tester, _lines(40), platform: TargetPlatform.macOS);
+    // Too far apart for a double click.
+    final places = [
+      placeOf(tester, 'Line number 3 ', 5),
+      placeOf(tester, 'Line number 3 ', 400),
+    ];
+
+    for (final (index, slip) in const [
+      Offset(0, 1),
+      Offset(0, 2),
+      Offset(0, 4),
+      Offset(1, 0),
+    ].indexed) {
+      await slipClick(tester, places[index % 2], slip);
+      expect(isChromeShown(tester), index.isOdd, reason: '$slip');
+    }
+    await slipClick(tester, places.first, const Offset(16, 0));
+    expect(selected(tester, 'Line number 3 '), isNotEmpty);
+    expect(isChromeShown(tester), isTrue);
     done();
   });
 

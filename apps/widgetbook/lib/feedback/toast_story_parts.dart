@@ -61,6 +61,9 @@ final toastCloseLabels = <Preset<String>>[
   Preset('Close', (context) => SampleTexts.close.of(context)),
 ];
 
+/// A message that keeps to one line in a Figma frame.
+const toastOneLineMessage = SampleText(th: 'บันทึกแล้ว', en: 'Saved');
+
 const _infoLabel = SampleText(th: 'ข้อมูล', en: 'Info');
 const _negativeLabel = SampleText(th: 'ผิดพลาด', en: 'Error');
 const _warningLabel = SampleText(th: 'คำเตือน', en: 'Warning');
@@ -133,6 +136,9 @@ final toastPlacements = <Preset<StratumToastPlacement>>[
 
 /// The width of every Figma toast variant, and the most a pill takes.
 const _frameWidth = 320.0;
+
+/// Wide enough that a card keeps its icon beside one line of text.
+const _oneLineFrameWidth = 360.0;
 
 /// The message of the Figma default card.
 const _figmaCardMessage = SampleText(
@@ -360,7 +366,8 @@ const _figmaSizes = [WidgetSize.large, WidgetSize.medium];
 
 /// Every kind, none included, at every Figma accent and both sizes, each a static
 /// [StratumToastPlainLook] of the Figma default instance of [layout], then
-/// the busy and stacked looks.
+/// the busy and stacked looks, and for a card one line beside its close
+/// button.
 Widget toastVariantsGrid(StratumToastLayout layout) => CallbackReport(
   child: Builder(
     builder: (context) => VariantsGrid(
@@ -415,6 +422,28 @@ Widget toastVariantsGrid(StratumToastLayout layout) => CallbackReport(
             ),
           ],
         ),
+        if (layout == StratumToastLayout.card)
+          VariantSection(
+            title: 'one line',
+            cells: [
+              for (final size in _figmaSizes)
+                VariantCell(
+                  caption: 'one line ${size.name} · $_noFigmaVariant',
+                  child: SizedBox(
+                    width: _oneLineFrameWidth,
+                    child: StratumToastPlainLook(
+                      notice: toastNoticeOf(
+                        context,
+                        kind: FeedbackState.positive,
+                        layout: layout,
+                        size: size,
+                        message: toastOneLineMessage,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
       ],
     ),
   ),

@@ -11,6 +11,10 @@ const mediaGroundFrame = Duration(milliseconds: 16);
 /// The longest a test waits, on the real clock, for the reads under way.
 const _readBudget = Duration(seconds: 10);
 
+/// The longest a test pumps for the reads that wait their turn, on the test
+/// clock: a busy machine draws each frame late, but needs no more of them.
+const _queueBudget = Duration(seconds: 10);
+
 /// A picture of one [color] that fills the space it gets.
 Widget solidPicture(Color color) => _painted(
   (canvas, size) => canvas.drawRect(Offset.zero & size, Paint()..color = color),
@@ -44,13 +48,12 @@ Widget checkerPicture({required double cell}) => _painted((canvas, size) {
 /// Pumps frames past the quiet wait, each read finished in real time, and the
 /// frame that takes the last one.
 Future<void> settleMediaGround(WidgetTester tester) async {
-  final clock = Stopwatch()..start();
   for (
     var waited = Duration.zero;
     waited < _quiet || MediaReadQueue.isWaiting;
     waited += mediaGroundFrame
   ) {
-    if (clock.elapsed > _readBudget) fail('a media ground is still reading');
+    if (waited > _queueBudget) fail('a media ground still waits to read');
     await pumpMediaGroundFrame(tester);
   }
   await tester.pump();

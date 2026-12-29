@@ -290,6 +290,21 @@ void main() {
     }
   });
 
+  testWidgets('a file name sits 6 px above the bottom on every kind', (
+    tester,
+  ) async {
+    for (final item in await _everyKind(tester)) {
+      await _pump(tester, StratumMediaPreview(item: item, fileName: 'a.bin'));
+
+      expect(
+        tester.getRect(_subject).bottom -
+            tester.getRect(find.text('a.bin')).bottom,
+        6,
+        reason: '$item',
+      );
+    }
+  });
+
   testWidgets('two failed previews show their own names', (tester) async {
     await tester.pumpWidget(
       themedHost(
@@ -317,9 +332,9 @@ void main() {
       expect(text.data, allOf(startsWith(start), endsWith('.png')));
       expect(text.style!.color, _light.color.text.defaults.secondary);
     }
-    // 10 above the text, 16 of text, and 4 below it.
+    // 10 above the text, 16 of text, and 6 below it.
     final box = tester.getRect(_subject.first);
-    expect(box.bottom - tester.getRect(names.first).top, 20);
+    expect(box.bottom - tester.getRect(names.first).top, 22);
     expect(tester.getSize(names.first).height, 16);
     expect(
       find.byWidgetPredicate(

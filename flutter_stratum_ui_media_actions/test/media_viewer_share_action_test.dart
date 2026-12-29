@@ -507,9 +507,11 @@ void main() {
   }
 
   /// Lets the file system answer, which it does only outside the test's fake
-  /// time, until a sheet opened.
-  Future<void> waitForSheet(WidgetTester tester) async {
-    for (var i = 0; i < 100 && sheets.isEmpty; i++) {
+  /// time, until a sheet opened and [until] shows.
+  Future<void> waitForSheet(WidgetTester tester, {Finder? until}) async {
+    bool hasEnded() =>
+        sheets.isNotEmpty && (until == null || until.evaluate().isNotEmpty);
+    for (var i = 0; i < 500 && !hasEnded(); i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
@@ -578,7 +580,7 @@ void main() {
     onSheet = () async => throw PlatformException(code: 'error');
     await openViewer(tester);
     await tester.tap(find.byType(StratumIconButton).last);
-    await waitForSheet(tester);
+    await waitForSheet(tester, until: find.text('Share failed. Try again.'));
     expect(tester.takeException(), isA<PlatformException>());
     expect(find.text('Share failed. Try again.'), findsOneWidget);
 

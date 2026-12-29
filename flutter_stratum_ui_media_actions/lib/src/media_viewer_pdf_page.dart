@@ -35,6 +35,7 @@ class MediaViewerPdfPage extends StatefulWidget {
     required this.view,
     required this.label,
     required this.pixels,
+    required this.onDrawn,
     required this.onFailed,
   });
 
@@ -55,6 +56,9 @@ class MediaViewerPdfPage extends StatefulWidget {
 
   /// The pixels all pages share.
   final MediaViewerPdfPixels pixels;
+
+  /// Runs each time the whole page has drawn.
+  final VoidCallback onDrawn;
 
   /// Runs when the page does not draw.
   final VoidCallback onFailed;
@@ -148,7 +152,10 @@ class _MediaViewerPdfPageState extends State<MediaViewerPdfPage> {
           );
         },
         onFailed: widget.onFailed,
-        onDrawn: _waitForRest,
+        onDrawn: () {
+          _waitForRest();
+          widget.onDrawn();
+        },
       ),
     );
   }

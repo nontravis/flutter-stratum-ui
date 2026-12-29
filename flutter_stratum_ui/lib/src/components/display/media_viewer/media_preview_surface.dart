@@ -35,6 +35,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The side of the play and music glyphs in logical px.
@@ -50,11 +51,8 @@ const double _textInset = 6;
 /// How far from the top the fade behind a name on a page starts.
 const double _pageFadeTop = 48;
 
-/// The name's space over a picture, whose fade starts above the text.
-const EdgeInsets _overlayNamePadding = EdgeInsets.fromLTRB(6, 10, 6, 4);
-
-/// The name's space over a file or text page, whose fade has its own height.
-const EdgeInsets _pageNamePadding = EdgeInsets.fromLTRB(6, 0, 6, 4);
+/// The space above the name over a picture, whose fade starts above the text.
+const double _overlayNameTop = 10;
 
 /// The space around the loading bar, from the left, right, and bottom.
 const double _barInset = 10;
@@ -149,6 +147,14 @@ class MediaPreviewSurface extends StatelessWidget {
 
   bool get _isOnPage =>
       look == MediaPreviewLook.file || look == MediaPreviewLook.text;
+
+  /// Whether an audio name takes a page's colors on its own short fade. No
+  /// picture lies under it, so white on black reads poorly in a light theme
+  /// under high contrast, and a page's tall fade would wash out the glyph.
+  bool _isLightAudio(BuildContext context, StratumTheme theme) =>
+      look == MediaPreviewLook.audio &&
+      theme.themeMode == ThemeMode.light &&
+      StratumThemeApplication.isHighContrast(context);
 
   @override
   Widget build(BuildContext context) {
@@ -250,8 +256,9 @@ class MediaPreviewSurface extends StatelessWidget {
     return state.hover.withValues(alpha: 0);
   }
 
-  /// The layers the viewer enlarges from. A mark or a glyph is wrapped at its
-  /// own size, which keeps the scale of its flight true.
+  /// The layers of the item. The viewer enlarges from a picture or a file mark,
+  /// which its page draws too; the mark is wrapped at its own size, which keeps
+  /// the scale of its flight true.
   Widget _content(
     BuildContext context,
     StratumTheme theme,
@@ -292,34 +299,12 @@ class MediaPreviewSurface extends StatelessWidget {
           ],
         ),
       ),
-      MediaPreviewLook.audio => Center(
-        child: enlarging(
-          Icon(
-            PhosphorIconsFill.musicNotesSimple,
-            size: _glyphSize,
-            color: theme.color.icon.defaults.tertiary,
-          ),
-          corners: BorderRadius.zero,
-        ),
+      MediaPreviewLook.audio => _glyph(
+        PhosphorIconsFill.musicNotesSimple,
+        theme.color.icon.defaults.tertiary,
       ),
-      // The viewer flies its own mark for a text file, at full opacity, so it
-      // grows from a point. The lines stay, since a flight would crop them.
-      // An empty source counts as off screen, so this one is 1 px.
-      MediaPreviewLook.text => StackLayout(
-        fit: StackFit.expand,
-        children: [
-          if (isLoading)
-            const SizedBox.shrink()
-          else
-            _textLines(context, text ?? ''),
-          Center(
-            child: enlarging(
-              const SizedBox.square(dimension: 1),
-              corners: BorderRadius.zero,
-            ),
-          ),
-        ],
-      ),
+      MediaPreviewLook.text =>
+        isLoading ? const SizedBox.shrink() : _textLines(context, text ?? ''),
       MediaPreviewLook.file =>
         file == null
             ? const SizedBox.shrink()
@@ -451,6 +436,13 @@ class MediaPreviewSurface extends StatelessWidget {
     );
   }
 
+  /// The space around the name. Over a file or text page the fade has its own
+  /// height, so the name needs none above it.
+  EdgeInsets _namePadding(StratumTheme theme, {double top = 0}) {
+    final side = theme.space.xs3;
+    return EdgeInsets.fromLTRB(side, top, side, side);
+  }
+
   /// Whether [name] leaves the glyph its smallest side above it in [box].
   bool _leavesGlyphRoom(
     BuildContext context,
@@ -466,7 +458,7 @@ class MediaPreviewSurface extends StatelessWidget {
           maxWidth: double.infinity,
           maxLines: 1,
         ) +
-        _overlayNamePadding.vertical;
+        _namePadding(StratumTheme.of(context), top: _overlayNameTop).vertical;
     return box.height - nameHeight >= math.min(_minGlyphSize, box.shortestSide);
   }
 
@@ -503,7 +495,7 @@ class MediaPreviewSurface extends StatelessWidget {
           LayoutId(
             id: _FailedPart.name,
             child: Padding(
-              padding: _overlayNamePadding,
+              padding: _namePadding(theme, top: _overlayNameTop),
               child: Center(
                 heightFactor: 1,
                 child: MiddleEllipsisText(name, style: nameStyle),
@@ -606,9 +598,10 @@ class MediaPreviewSurface extends StatelessWidget {
     );
   }
 
-  TextStyle _nameStyle(BuildContext context) {
+  TextStyle _nameStyle(BuildContext context, StratumTheme theme) {
     final style = StratumTextStyle.body.s12.medium;
-    return (_isOnPage ? style.colorSecondary : style.colorPrimaryOnColor).build(
+    final isDark = _isOnPage || _isLightAudio(context, theme);
+    return (isDark ? style.colorSecondary : style.colorPrimaryOnColor).build(
       context,
     );
   }
@@ -616,48 +609,60 @@ class MediaPreviewSurface extends StatelessWidget {
   /// The fade behind [name] over a picture, as tall as the name on it.
   Widget _pictureFade(BuildContext context, StratumTheme theme, String name) =>
       _overlayFade(
+        context,
         theme,
         child: SizedBox(
           height: chartTextHeight(
             context,
             text: name,
-            style: _nameStyle(context),
+            style: _nameStyle(context, theme),
             maxWidth: double.infinity,
             maxLines: 1,
           ),
         ),
       );
 
-  Widget _overlayFade(StratumTheme theme, {required Widget child}) {
+  Widget _overlayFade(
+    BuildContext context,
+    StratumTheme theme, {
+    required Widget child,
+  }) {
     final black = theme.transparent.black;
     return Positioned(
       left: 0,
       right: 0,
       bottom: 0,
       child: _fade(
-        colors: [black.p0, black.p25, black.p50, black.p60],
-        padding: _overlayNamePadding,
+        colors: _isLightAudio(context, theme)
+            ? _pageFadeColors(theme)
+            : [black.p0, black.p25, black.p50, black.p60],
+        padding: _namePadding(theme, top: _overlayNameTop),
         child: child,
       ),
     );
   }
 
+  /// From see-through to the full page color.
+  List<Color> _pageFadeColors(StratumTheme theme) {
+    final page = theme.color.transparent;
+    return [page.p0, page.p100];
+  }
+
   /// The name at the bottom, on its fade where [_picturePart] draws none.
   Widget _nameLayer(BuildContext context, StratumTheme theme, String name) {
-    final label = MiddleEllipsisText(name, style: _nameStyle(context));
+    final label = MiddleEllipsisText(name, style: _nameStyle(context, theme));
     if (_isOverPicture) {
       return Positioned(
         left: 0,
         right: 0,
         bottom: 0,
         child: Padding(
-          padding: _overlayNamePadding,
+          padding: _namePadding(theme, top: _overlayNameTop),
           child: Center(heightFactor: 1, child: label),
         ),
       );
     }
-    if (!_isOnPage) return _overlayFade(theme, child: label);
-    final page = theme.color.transparent;
+    if (!_isOnPage) return _overlayFade(context, theme, child: label);
     return Positioned.fill(
       child: LayoutBuilder(
         // At least from the fade's top, and taller for a name that needs it.
@@ -668,8 +673,8 @@ class MediaPreviewSurface extends StatelessWidget {
               minHeight: math.max(0, constraints.maxHeight - _pageFadeTop),
             ),
             child: _fade(
-              colors: [page.p0, page.p100],
-              padding: _pageNamePadding,
+              colors: _pageFadeColors(theme),
+              padding: _namePadding(theme),
               child: label,
             ),
           ),

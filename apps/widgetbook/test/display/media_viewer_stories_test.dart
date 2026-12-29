@@ -5,12 +5,17 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart' show LogicalKeyboardKey, rootBundle;
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_flight.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/control/toggle/right_toggle.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
@@ -19,7 +24,10 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_confirm.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_file.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart'
     show MediaViewerPdfPreviewer;
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +37,7 @@ import 'package:stratum_ui_widgetbook/display/image_knobs.dart'
 import 'package:stratum_ui_widgetbook/display/media_viewer.stories.dart'
     as stories;
 import 'package:stratum_ui_widgetbook/display/media_viewer_knobs.dart';
+import 'package:stratum_ui_widgetbook/display/sample_load.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 
 import '../support/open_story.dart';
@@ -124,10 +133,12 @@ const _colourTolerance = 24.0;
 
 /// Opens the files scenario and its viewer, and returns the viewer's widget.
 ///
-/// [confirm] false turns the scene's confirm toggle off first.
+/// [confirm] false turns the scene's confirm toggle off first, and
+/// [waitsForSlow] false returns while the slow image still loads.
 Future<MediaViewer> _openFiles(
   WidgetTester tester, {
   bool confirm = true,
+  bool waitsForSlow = true,
 }) async {
   await openScenario<StratumButton>(
     tester,
@@ -144,6 +155,7 @@ Future<MediaViewer> _openFiles(
   for (var i = 0; i < 10; i++) {
     await tester.pump(_frame);
   }
+  if (waitsForSlow) await tester.pump(SampleLoad.slowDelay);
   return tester.widget<MediaViewer>(find.byType(MediaViewer));
 }
 
@@ -188,9 +200,9 @@ void main() {
       ],
       [
         MediaViewerReadyRole.download,
+        MediaViewerReadyRole.share,
         MediaViewerReadyRole.copy,
         MediaViewerReadyRole.openWith,
-        MediaViewerReadyRole.share,
         MediaViewerReadyRole.delete,
       ],
     );
@@ -199,47 +211,182 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Download and Share are the two buttons on the bar for each item '
+      'with a file, and the other actions sit in More', (tester) async {
+    await _openPlayground(tester);
+    final context = tester.element(find.byType(StratumImage).first);
+    final samples = {
+      for (final preset in mediaSetPresets) ...?preset.build(context),
+    };
+    expect(
+      [
+        for (final sample in samples)
+          if (sample.file == null) sample,
+      ],
+      [mediaFailedSample],
+    );
+    final actions = mediaReadyActions(context);
+    final items = [
+      for (final sample in samples)
+        if (sample.file != null) sample.toItem(context, null),
+      ...mediaFileItems(context),
+    ];
+    unawaited(
+      showMediaViewer(
+        context,
+        items: items,
+        actions: actions,
+        useRootNavigator: false,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(_frame);
+    Iterable<String> bar() => tester
+        .widgetList<StratumIconButton>(
+          find.descendant(
+            of: find.byType(MediaViewerTopBar),
+            matching: find.byType(StratumIconButton),
+          ),
+        )
+        .map((button) => button.semanticLabel)
+        .where((label) => !label.startsWith('Zoom'));
+
+    /// The labels of the More rows, without the zoom rows of a small window.
+    Iterable<String> more() => tester
+        .widget<StratumPopupMenu>(
+          find.descendant(
+            of: find.byType(MediaViewerTopBar),
+            matching: find.byType(StratumPopupMenu),
+          ),
+        )
+        .items
+        .whereType<StratumMenuItemAction>()
+        .map((row) => row.label)
+        .where((label) => !label.startsWith('Zoom'));
+
+    bool canRun(MediaViewerReadyRole role, MediaViewerItem item) => actions
+        .whereType<MediaViewerReadyEntry>()
+        .map((entry) => entry.action)
+        .singleWhere((action) => action.role == role)
+        .canRun(item);
+
+    final bars = <String, List<String>>{};
+    final menus = <List<String>>[];
+    final reports = <FlutterErrorDetails>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = reports.add;
+    try {
+      for (final (index, item) in items.indexed) {
+        tester
+            .state<MediaViewerState>(find.byType(MediaViewer))
+            .showItem(index);
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(_frame);
+        }
+        bars['$index ${item.file?.name}'] = bar().toList();
+        menus.add(more().toList());
+      }
+    } finally {
+      FlutterError.onError = onError;
+    }
+
+    expect(bars, {
+      for (final name in bars.keys) name: ['Download', 'Share', 'More'],
+    });
+    expect(bars, hasLength(items.length));
+    expect(menus, [
+      for (final item in items)
+        [
+          if (canRun(MediaViewerReadyRole.copy, item)) 'Copy',
+          if (canRun(MediaViewerReadyRole.openWith, item)) 'Open with',
+          'Delete',
+        ],
+    ]);
+    expect(menus.first, ['Copy', 'Open with', 'Delete']);
+    // The one file whose load fails on purpose.
+    expect(
+      reports.map((report) => report.exception),
+      everyElement(isStateError),
+    );
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('the slow image of the files and actions story shows its blur in '
+      'the strip, then its picture', (tester) async {
+    await _openFiles(tester, waitsForSlow: false);
+    final thumbnail = find.descendant(
+      of: find
+          .descendant(
+            of: find.byType(MediaViewerStrip),
+            matching: find.byType(StratumInkWell),
+          )
+          .first,
+      matching: find.byType(RawImage),
+    );
+    // The picture fades in over the blur, last of the two.
+    int width() => tester.widget<RawImage>(thumbnail.last).image!.width;
+    // A ThumbHash decodes to 32 px at most.
+    expect(width(), lessThanOrEqualTo(32));
+
+    await tester.pump(SampleLoad.slowDelay);
+    // The picture is read and decoded off the fake clock.
+    for (var i = 0; i < 500 && width() <= 32; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(_frame);
+    }
+
+    expect(width(), greaterThan(32));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('each page of the files and actions story lands on the look of '
       'its kind', (tester) async {
     final viewer = await _openFiles(tester);
     final state = tester.state<MediaViewerState>(find.byType(MediaViewer));
 
-    /// The page of the file named [name], once it shows and has loaded.
-    Future<Finder> show(String name) async {
+    Finder on(Finder page, Finder matching) =>
+        find.descendant(of: page, matching: matching);
+
+    /// The page of the file named [name], once it shows [look] alone.
+    Future<Finder> show(String name, Finder look) async {
       final index = viewer.items.indexWhere((item) => item.file!.name == name);
+      final page = find.byWidgetPredicate(
+        (widget) =>
+            widget is MediaViewerPage &&
+            identical(widget.item, viewer.items[index]),
+      );
       state.showItem(index);
-      // An asset loads and a long text is checked off the fake clock, and a
+      // An asset loads and a file is checked off the fake clock, and a
       // spinner never settles.
-      for (var i = 0; i < 10; i++) {
+      bool hasLanded() => on(page, look).evaluate().length == 1;
+      for (var i = 0; i < 10 || (i < 500 && !hasLanded()); i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)),
         );
         await tester.pump(_frame);
       }
-      return find.byWidgetPredicate(
-        (widget) =>
-            widget is MediaViewerPage &&
-            identical(widget.item, viewer.items[index]),
-      );
+      return page;
     }
 
-    Finder on(Finder page, Finder matching) =>
-        find.descendant(of: page, matching: matching);
     final card = find.byType(MediaViewerCannotPreview);
     final retry = find.widgetWithText(StratumButton, 'Retry');
 
-    var page = await show('sunset.png');
+    var page = await show('sunset.png', find.byType(RawImage));
     expect(on(page, find.byType(RawImage)), findsOneWidget);
     expect(on(page, card), findsNothing);
 
-    page = await show('trip-notes.txt');
+    page = await show(
+      'trip-notes.txt',
+      find.textContaining('Meet at the pier.'),
+    );
     expect(on(page, find.textContaining('Meet at the pier.')), findsOneWidget);
     expect(on(page, card), findsNothing);
 
-    page = await show('empty.txt');
+    page = await show('empty.txt', find.text('Empty file'));
     expect(on(page, find.text('Empty file')), findsOneWidget);
 
-    page = await show('long-log.log');
+    page = await show('long-log.log', find.byType(Scrollable));
     final tooLong = on(page, find.textContaining('This file is too long'));
     final position = tester
         .state<ScrollableState>(on(page, find.byType(Scrollable)).first)
@@ -252,35 +399,44 @@ void main() {
     expect(tooLong, findsOneWidget);
 
     for (final name in ['logo.svg', 'broken.txt', 'backup.zip']) {
-      page = await show(name);
+      page = await show(name, card);
       expect(on(page, card), findsOneWidget, reason: name);
       expect(on(page, retry), findsNothing, reason: name);
     }
 
     for (final name in ['voice-memo.mp3', 'boat-trip.mp4']) {
-      page = await show(name);
+      page = await show(name, find.byType(FileMark));
       expect(on(page, find.byType(FileMark)), findsOneWidget, reason: name);
       expect(on(page, card), findsNothing, reason: name);
     }
     expect(tester.takeException(), isNull);
 
     final reports = <FlutterErrorDetails>[];
-    final onError = FlutterError.onError;
-    FlutterError.onError = reports.add;
-    addTearDown(() => FlutterError.onError = onError);
 
-    page = await show('ticket.pdf');
-    expect(on(page, find.text("The file couldn't be opened.")), findsOneWidget);
+    /// The page of the file named [name] once it shows [look]; what it reports
+    /// goes to [reports] alone.
+    Future<Finder> showFailing(String name, Finder look) async {
+      reports.clear();
+      final onError = FlutterError.onError;
+      FlutterError.onError = reports.add;
+      try {
+        return await show(name, look);
+      } finally {
+        // An expectation that fails reports here too.
+        FlutterError.onError = onError;
+      }
+    }
+
+    final broken = find.text("The file couldn't be opened.");
+    page = await showFailing('ticket.pdf', broken);
+    expect(on(page, broken), findsOneWidget);
     expect(on(page, retry), findsNothing);
     expect('${reports.single.exception}', contains('PDF does not open'));
     expect(reports.single.silent, isTrue);
 
-    reports.clear();
-    page = await show('unreachable.txt');
-    expect(
-      on(page, find.text("Couldn't load the file. Try again.")),
-      findsOneWidget,
-    );
+    final failed = find.text("Couldn't load the file. Try again.");
+    page = await showFailing('unreachable.txt', failed);
+    expect(on(page, failed), findsOneWidget);
     expect(on(page, retry), findsOneWidget);
     expect(reports.single.exception, isStateError);
     expect(reports.single.silent, isTrue);
@@ -318,6 +474,8 @@ void main() {
         ?viewer.items.single.file?.name,
     ];
     expect(shown, [
+      // The video item, then the file page.
+      'boat-trip.mp4',
       'boat-trip.mp4',
       'backup.zip',
       'trip-notes.txt',

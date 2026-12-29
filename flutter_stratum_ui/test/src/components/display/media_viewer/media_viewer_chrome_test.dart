@@ -16,8 +16,10 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart'
-    show drawnRectOf;
+    show TapTargetPadding, drawnRectOf;
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
@@ -379,14 +381,15 @@ void main() {
       expect(padding.isNonNegative, isTrue);
     });
 
-    for (final (platform, barPad, sidePad) in [
-      (TargetPlatform.macOS, 2.0, 0.0),
-      (TargetPlatform.android, 4.0, 2.0),
+    for (final (platform, barPad) in [
+      (TargetPlatform.macOS, 2.0),
+      (TargetPlatform.android, 4.0),
     ]) {
       testWidgets('on $platform a page-space-half below the tap padding puts '
-          'the drawn box on the padding, in the bar and on the side buttons', (
-        tester,
-      ) async {
+          'the drawn box on the padding in the bar, and the side buttons the '
+          'width of a scrollbar in', (tester) async {
+        final sidePad = StratumScrollbarMetrics.of(StratumScrollbarLook.custom)
+            .barThickness;
         await open(
           tester,
           platform: platform,
@@ -828,9 +831,13 @@ void main() {
     group('a title taller than the top bar allows', () {
       final longTitle = List.filled(40, 'word').join(' ');
 
-      Future<void> openLong(WidgetTester tester) => open(
+      Future<void> openLong(
+        WidgetTester tester, {
+        EdgeInsets viewPadding = EdgeInsets.zero,
+      }) => open(
         tester,
         window: _smallPhone,
+        viewPadding: viewPadding,
         textScale: 2,
         platform: TargetPlatform.android,
         titles: [longTitle, longTitle],
@@ -889,6 +896,26 @@ void main() {
         final band = tester.getRect(find.byType(MediaViewerBand).first);
         expect(band.bottom, closeTo(bar.bottom, 0.01));
         expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('scrolls through its padding to both edges of the bar', (
+        tester,
+      ) async {
+        await openLong(tester, viewPadding: const EdgeInsets.only(top: 40));
+        final bar = tester.getRect(find.byType(MediaViewerBand).first);
+        final title = find.text(longTitle);
+        // At rest it starts where the buttons do, whose 48 px tap targets reach
+        // 4 px over their drawn 40.
+        expect(tester.getTopLeft(title).dy, closeTo(40 - 4, 0.01));
+
+        final scroll = _titleScroll(tester);
+        scroll.jumpTo(scroll.maxScrollExtent / 2);
+        await tester.pump();
+
+        final view = tester.getRect(_titleScrollable);
+        final shown = tester.getRect(title).intersect(view);
+        expect(shown.top, closeTo(bar.top, 0.01));
+        expect(shown.bottom, closeTo(bar.bottom, 0.01));
       });
 
       testWidgets('starts at its top again on the next item', (tester) async {
@@ -1802,6 +1829,35 @@ void main() {
       );
     });
 
+    testWidgets('alone at the bottom, a long caption scrolls through the '
+        'safe area to the edge of the screen', (tester) async {
+      final long = List.filled(400, 'word').join(' ');
+      await open(
+        tester,
+        count: 1,
+        captions: [long],
+        viewPadding: const EdgeInsets.only(bottom: 34),
+      );
+      final scrollable = find.descendant(
+        of: find.byType(MediaViewerCaption),
+        matching: find.byType(Scrollable),
+      );
+      expect(
+        tester.getSize(scrollable).height,
+        closeTo(_phone.height / 3 + 34, 0.01),
+      );
+      expect(tester.getRect(scrollable).bottom, _phone.height);
+
+      final scroll = tester.state<ScrollableState>(scrollable).position;
+      scroll.jumpTo(scroll.maxScrollExtent);
+      await tester.pump();
+
+      expect(
+        tester.getRect(find.text(long)).bottom,
+        lessThanOrEqualTo(_phone.height - 34),
+      );
+    });
+
     testWidgets('a very long caption on a small phone at twice the text size '
         'overflows nothing and leaves the strip reachable', (tester) async {
       final long = List.filled(600, 'word').join(' ');
@@ -2120,8 +2176,45 @@ void main() {
       expect(band.right, _phone.width);
     });
 
-    testWidgets('the title block and the caption keep the height of their text '
-        'under a 44 px top and a 34 px bottom inset', (tester) async {
+    testWidgets('the strip scrolls to both edges of the screen past a notch at '
+        'its side, and centers its thumbnail between the insets', (
+      tester,
+    ) async {
+      const window = Size(844, 390);
+      await open(
+        tester,
+        window: window,
+        count: 60,
+        viewPadding: const EdgeInsets.only(left: 47, right: 21, bottom: 21),
+      );
+      final scrollable = find.descendant(
+        of: find.byType(MediaViewerStrip),
+        matching: find.byType(Scrollable),
+      );
+      expect(tester.getRect(scrollable).left, 0);
+      expect(tester.getRect(scrollable).right, window.width);
+
+      final middle = (47 + window.width - 21) / 2;
+      for (final index in [0, 30, 59]) {
+        tester
+            .state<MediaViewerState>(find.byType(MediaViewer))
+            .showItem(index);
+        await tester.pumpAndSettle();
+
+        final places = find
+            .descendant(of: scrollable, matching: find.byType(StratumInkWell))
+            .evaluate()
+            .map((thumbnail) => tester.getRect(find.byWidget(thumbnail.widget)))
+            .toList();
+        final centered = places.where(
+          (place) => (place.center.dx - middle).abs() < 0.5,
+        );
+        expect(centered, hasLength(1), reason: '$index');
+      }
+    });
+
+    testWidgets('the title block and the caption take a 44 px top and a 34 px '
+        'bottom inset once', (tester) async {
       await open(
         tester,
         viewPadding: const EdgeInsets.only(top: 44, bottom: 34),
@@ -2137,9 +2230,16 @@ void main() {
         of: find.byType(MediaViewerCaption),
         matching: find.byType(MediaViewerScrollBox),
       );
+      // The bar's padding, which its buttons keep too.
+      final bar = tester.getSize(find.byType(MediaViewerTopBar)).height;
+      final button = find.ancestor(
+        of: find.byType(StratumBackButton),
+        matching: find.byType(TapTargetPadding),
+      );
       expect(
-        tester.getSize(titleBox).height,
-        closeTo(tester.getSize(find.text('Lake holiday')).height, 0.01),
+        tester.getSize(titleBox).height -
+            tester.getSize(find.text('Lake holiday')).height,
+        closeTo(bar - tester.getSize(button.first).height, 0.01),
       );
       final captionGap =
           StratumTheme.of(tester.element(find.byType(MediaViewerCaption)))
@@ -2166,7 +2266,7 @@ void main() {
     });
 
     testWidgets('with left, right, and bottom insets every control stays '
-        'inside them', (tester) async {
+        'inside them, and the strip above the bottom one', (tester) async {
       const insets = EdgeInsets.only(left: 30, right: 20, bottom: 34);
       await open(
         tester,
@@ -2187,7 +2287,6 @@ void main() {
         iconButton('Share'),
         find.text('2 of 10'),
         find.byType(MediaViewerCaption),
-        find.byType(MediaViewerStrip),
         iconButton('Previous'),
         iconButton('Next'),
       ]) {
@@ -2196,6 +2295,10 @@ void main() {
         expect(rect.right, lessThanOrEqualTo(safe.right), reason: '$finder');
         expect(rect.bottom, lessThanOrEqualTo(safe.bottom), reason: '$finder');
       }
+      expect(
+        tester.getRect(find.byType(MediaViewerStrip)).bottom,
+        lessThanOrEqualTo(safe.bottom),
+      );
     });
 
     testWidgets('a single item with no caption draws no bottom band', (
