@@ -113,6 +113,8 @@
   the ring names the slice instead, under the `periodLabel`. At rest a chart with no `center` looks as before.
 - A screen reader hears the value of a `StratumPieChart` slice before its share: "Direct, 28, 28%", no longer
   "Direct, 28%".
+- Fixed: the node a screen reader finds for a `StratumPieChart` slice is a box inside that slice. It was a box around it,
+  which covered other slices.
 - `StratumPieChart` draws what a slice is made of: its `parts` (`StratumChartPart`s, each with a `label`, a `value`, and
   `parts` of its own) stand in a second ring inside its angles, in shades of its color, and their own parts in a third
   one. Each ring is then 8% of the side thick, so the center has less room; a chart with no parts looks as before.

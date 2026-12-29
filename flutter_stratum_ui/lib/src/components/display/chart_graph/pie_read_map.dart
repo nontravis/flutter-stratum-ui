@@ -23,6 +23,11 @@ class PieReadMap implements ChartReadMap {
 
   final ChartLevels levels;
 
+  /// How many shapes, from flat to tall, [bandOf] tries, and how often it
+  /// halves the reach of each, which ends under a hundredth of a px.
+  static const int _boxShapes = 8;
+  static const int _halvings = 16;
+
   late final List<RingArc> _arcs = chartRingArcs(levels);
 
   /// The items drawn: a slice, its first part and what that holds, its next
@@ -92,35 +97,66 @@ class PieReadMap implements ChartReadMap {
     );
   }
 
-  /// The box around the item, which holds a part of its neighbors too.
+  /// The largest box around the item's middle that lies inside its slice.
+  ///
+  /// A slice is no box, and one around it would cover its neighbors.
   @override
   Rect bandOf(int index, Size size) {
-    final center = size.center(Offset.zero);
-    final item = items[index];
-    final bands = _bandsOn(size);
-    final band = bands[item.level];
-    final halfGap = _halfGapOn(size);
-    final outer = item.level == 0 ? band.outer : band.outer + halfGap;
-    final inner = item.children.isEmpty
-        ? bands.last.inner
-        : band.inner - halfGap;
-    final start = _arcs[index].start * _fullTurn;
-    final end = start + _arcs[index].sweep * _fullTurn;
-    final edges = [
-      for (final angle in [start, end])
-        for (final radius in [outer, inner])
-          center + Offset.fromDirection(angle, radius),
-      // The ring reaches farthest out at each quarter it passes.
-      for (var k = (start / _quarterTurn).ceil(); k * _quarterTurn < end; k++)
-        center + Offset.fromDirection(k * _quarterTurn, outer),
-    ];
-    return edges
-        .skip(1)
-        .fold(
-          edges.first & Size.zero,
-          (box, edge) => box.expandToInclude(edge & Size.zero),
-        );
+    final middle = anchorOf(index, size).center - size.center(Offset.zero);
+    var largest = Offset.zero;
+    for (var shape = 0; shape < _boxShapes; shape++) {
+      final corner = Offset.fromDirection(
+        (shape + 0.5) / _boxShapes * _quarterTurn,
+      );
+      final reach = corner * _reachIn(index, size, middle, corner);
+      if (reach.dx * reach.dy > largest.dx * largest.dy) largest = reach;
+    }
+    return Rect.fromCenter(
+      center: size.center(Offset.zero) + middle,
+      width: largest.dx * 2,
+      height: largest.dy * 2,
+    );
   }
+
+  /// How far a box around [middle] may reach along [corner] inside the item.
+  double _reachIn(int index, Size size, Offset middle, Offset corner) {
+    final band = _bandsOn(size)[items[index].level];
+    // Past a quarter turn off its middle no box fits the ring, and up to there
+    // four corners inside the angle hold the whole box.
+    final widest = math.min(_arcs[index].sweep / 2 * _fullTurn, _quarterTurn);
+    bool holds(double reach) {
+      final box = Rect.fromCenter(
+        center: middle,
+        width: corner.dx * reach * 2,
+        height: corner.dy * reach * 2,
+      );
+      final nearest = Offset(
+        0.0.clamp(box.left, box.right),
+        0.0.clamp(box.top, box.bottom),
+      );
+      return nearest.distance >= band.inner &&
+          [box.topLeft, box.topRight, box.bottomLeft, box.bottomRight].every(
+            (corner) =>
+                corner.distance <= band.outer &&
+                _angleBetween(corner, middle) <= widest,
+          );
+    }
+
+    var inside = 0.0;
+    var outside = band.outer;
+    for (var halving = 0; halving < _halvings; halving++) {
+      final reach = (inside + outside) / 2;
+      if (holds(reach)) {
+        inside = reach;
+      } else {
+        outside = reach;
+      }
+    }
+    return inside;
+  }
+
+  static double _angleBetween(Offset a, Offset b) =>
+      math.atan2(a.dx * b.dy - a.dy * b.dx, a.dx * b.dx + a.dy * b.dy).abs();
 
   /// The box as thick as the item's ring around the item's middle.
   @override

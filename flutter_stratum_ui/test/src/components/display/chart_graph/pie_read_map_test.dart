@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit_value.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_part.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_levels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_read_map.dart';
@@ -74,20 +75,64 @@ void main() {
     expect(three.anchorOf(0, wide).center, const Offset(200, 190));
   });
 
-  test('a slice stands in the middle of its angle and of the ring, inside its '
-      'own box', () {
+  test('a slice stands in the middle of its angle and of the ring', () {
     expect(three.anchorOf(0, _plot).center, const Offset(100, 190));
     for (var index = 0; index < three.count; index++) {
-      final middle = three.anchorOf(index, _plot).center;
-      expect(three.indexAt(middle, _plot), index);
-      expect(three.bandOf(index, _plot).contains(middle), isTrue);
+      expect(three.indexAt(three.anchorOf(index, _plot).center, _plot), index);
     }
-    // The lower half of the ring.
-    final half = three.bandOf(0, _plot);
-    expect(half.left, closeTo(0, 0.001));
-    expect(half.top, closeTo(100, 0.001));
-    expect(half.right, closeTo(200, 0.001));
-    expect(half.bottom, closeTo(200, 0.001));
+  });
+
+  test('the box of an item lies inside its slice around its middle, so it '
+      'covers no other one', () {
+    final maps = {
+      'a quarter and the rest': _map([25, 75]),
+      'a sliver beside a large one': _map([20, 70, 10]),
+      'four slices': _map([40, 25, 20, 15]),
+      'one slice': _map([1]),
+      'forty slices': _map(List.filled(40, 1)),
+      'three rings': PieReadMap(
+        ChartLevels.of([
+          const ChartCategory(
+            label: 'Food',
+            value: 50,
+            color: ColorEnum.blue,
+            parts: [
+              StratumChartPart(label: 'Groceries', value: 25),
+              StratumChartPart(
+                label: 'Eating out',
+                value: 25,
+                parts: [
+                  StratumChartPart(label: 'Restaurants', value: 15),
+                  StratumChartPart(label: 'Delivery', value: 10),
+                ],
+              ),
+            ],
+          ),
+          const ChartCategory(label: 'Bills', value: 50, color: ColorEnum.red),
+        ]),
+      ),
+    };
+    for (final MapEntry(key: name, value: map) in maps.entries) {
+      for (var index = 0; index < map.count; index++) {
+        final box = map.bandOf(index, _plot);
+        final reason = '$name, item $index';
+        final off = box.center - map.anchorOf(index, _plot).center;
+        expect(off.distance, lessThan(0.001), reason: reason);
+        const cuts = 8;
+        for (var x = 0; x <= cuts; x++) {
+          for (var y = 0; y <= cuts; y++) {
+            final point =
+                box.topLeft +
+                Offset(box.width * x / cuts, box.height * y / cuts);
+            expect(map.indexAt(point, _plot), index, reason: reason);
+          }
+        }
+      }
+    }
+    // Wide along the flat bottom of the ring, tall along its side.
+    final along = three.bandOf(0, _plot);
+    expect(along.height, greaterThan(8));
+    expect(along.width, greaterThan(40));
   });
 
   test('right is the next slice and left the one before, and each stays at its '

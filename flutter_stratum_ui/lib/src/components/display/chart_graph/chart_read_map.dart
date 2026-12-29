@@ -28,7 +28,8 @@ abstract class ChartReadMap {
 
   StratumChartHit hitOf(int index);
 
-  /// What a pointer hits.
+  /// A box in which every pointer hits the item: all of its room, or on a pie
+  /// the largest box inside the slice.
   Rect bandOf(int index, Size size);
 
   /// Where the mark stands.

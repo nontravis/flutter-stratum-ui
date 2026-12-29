@@ -105,7 +105,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///
 /// - Reads as one image whose summary is the chart type word, over one node
 ///   for each drawn slice in order, such as "Food, 12,000, 50%", its value and
-///   its share, each node over its own sector, or, with more than 32
+///   its share, each node a box inside its own sector, or, with more than 32
 ///   drawn slices, over 32 nodes that each read a run of neighboring slices
 ///   in order; a part comes right after what it belongs to and reads its names
 ///   down to it, "Food, Eating out, 4,080, 17%"; the summary holds no
@@ -506,8 +506,7 @@ class _StratumPieChartState extends State<StratumPieChart> {
         labels.chartTypePie;
   }
 
-  /// The adjustable node and one node for each drawn slice over the box of its
-  /// sector.
+  /// The adjustable node and one node for each drawn item inside its slice.
   Widget _nodes(BuildContext context, ChartReadFormat format) {
     final PieReadMap(:items) = _map;
     final wordsOf = chartShareWording(format, builtInLocaleOf(context));

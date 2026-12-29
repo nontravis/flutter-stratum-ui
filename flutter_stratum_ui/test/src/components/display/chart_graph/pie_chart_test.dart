@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_slice.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -455,13 +457,14 @@ void main() {
       expect(points, hasLength(32));
       expect(points, contains('s0, 1, 3%'));
       expect(points, contains('s31, 1, 3%, s32, 1, 3%'));
-      // The run holds the last two sectors; the last one ends at three
-      // o'clock, so the run's box reaches the ring's right edge.
       final ring = tester.getRect(find.byType(StratumPieChart));
       final run = chartReadingRect(tester, 's31, 1, 3%, s32, 1, 3%');
-      expect(run.right, closeTo(ring.right, 1));
-      expect(run.top, lessThan(ring.center.dy));
-      expect(run.bottom, closeTo(ring.center.dy, 1));
+      for (final slice in [31, 32]) {
+        final angle = (slice + 0.5) / 33 * 2 * math.pi;
+        final middle =
+            ring.center + Offset.fromDirection(angle, ring.width / 2 * 0.9);
+        expect(run.contains(middle), isTrue, reason: 's$slice');
+      }
       final read = points.join(', ');
       for (var i = 0; i < 33; i++) {
         expect('s$i, '.allMatches(read), hasLength(1), reason: 's$i');
@@ -487,7 +490,7 @@ void main() {
     });
 
     testWidgets('chart reads a summary and its points: each slice node sits '
-        'over the box of its sector', (tester) async {
+        'on its own slice', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         themedHost(
@@ -500,16 +503,18 @@ void main() {
       );
       final ring = tester.getRect(find.byType(StratumPieChart));
 
-      // The first sector runs from three o'clock to six o'clock.
-      final first = chartReadingRect(tester, 'a, 25, 25%');
-      expect(first.left, closeTo(ring.center.dx, 1));
-      expect(first.top, closeTo(ring.center.dy, 1));
-      expect(first.right, closeTo(ring.right, 1));
-      expect(first.bottom, closeTo(ring.bottom, 1));
-      // The half ring reads over the left half.
-      final half = chartReadingRect(tester, 'c, 50, 50%');
-      expect(half.left, closeTo(ring.left, 1));
-      expect(half.right, closeTo(ring.right, 1));
+      for (final (label, degrees) in [
+        ('a, 25, 25%', 45.0),
+        ('b, 25, 25%', 135.0),
+        ('c, 50, 50%', 270.0),
+      ]) {
+        final node = chartReadingRect(tester, label);
+        final middle =
+            ring.center +
+            Offset.fromDirection(degrees * math.pi / 180, 125 * 0.9);
+        expect((node.center - middle).distance, lessThan(0.01));
+        expect(node.shortestSide, greaterThan(8));
+      }
       handle.dispose();
     });
 
@@ -553,10 +558,8 @@ void main() {
 
       final box = tester.getRect(find.byType(StratumPieChart));
       final first = chartReadingRect(tester, 'a, 25, 25%');
-      expect(first.left, closeTo(box.center.dx, 1));
-      expect(first.top, closeTo(box.center.dy, 1));
-      expect(first.right, closeTo(box.center.dx + 50, 1));
-      expect(first.bottom, closeTo(box.center.dy + 50, 1));
+      final middle = box.center + Offset.fromDirection(math.pi / 4, 50 * 0.9);
+      expect((first.center - middle).distance, lessThan(0.01));
       handle.dispose();
     });
 

@@ -725,14 +725,9 @@ void main() {
         'Bills, 4,800, 20%',
       ];
       expect(chartReadingPoints(tester), words);
-      // Half the gap to the next ring belongs to the item: 0 to 90 degrees.
-      expect(
-        chartReadingRect(tester, words[1]),
-        rectMoreOrLessEquals(
-          tester.getCenter(_subject) & const Size.square(142.975),
-          epsilon: 0.01,
-        ),
-      );
+      final groceries = chartReadingRect(tester, words[1]);
+      final middle = _over(tester, _nearGroceries, 1);
+      expect((groceries.center - middle).distance, lessThan(0.2));
 
       for (final label in words.take(4)) {
         tester.binding.renderViews.first.owner!.semanticsOwner!.performAction(

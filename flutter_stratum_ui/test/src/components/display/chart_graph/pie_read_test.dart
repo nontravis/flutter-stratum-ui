@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show SemanticsAction, Tristate;
+import 'dart:ui' show SemanticsAction, SemanticsHitTestBehavior, Tristate;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -708,6 +708,22 @@ void main() {
       await _act(tester, travel(), .tap);
       expect(travel().flagsCollection.isSelected, Tristate.isTrue);
       expect(picked.places, [_food, _travel]);
+    });
+
+    testWidgets('the nodes of the slices leave every pointer to the chart', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(_pie(onPicked: (_) {})));
+      for (final label in [
+        'Food, 12,000, 50%',
+        'Travel, 7,200, 30%',
+        'Bills, 4,800, 20%',
+      ]) {
+        expect(
+          _sliceNode(tester, label).getSemanticsData().hitTestBehavior,
+          SemanticsHitTestBehavior.transparent,
+        );
+      }
     });
 
     testWidgets('past 32 slices a node of a run neither selects nor says '

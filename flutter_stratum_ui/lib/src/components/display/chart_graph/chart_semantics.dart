@@ -686,6 +686,9 @@ class ChartReadingOverlay extends StatelessWidget {
     final takesPick = reader != null && reader.takesSelection;
     return Semantics(
       container: true,
+      // On the web a node that takes a tap would take the pointer from the
+      // plot, which knows the item under it better than a box does.
+      hitTestBehavior: SemanticsHitTestBehavior.transparent,
       label: node.label,
       sortKey: OrdinalSortKey(order),
       button: takesPick ? true : null,
