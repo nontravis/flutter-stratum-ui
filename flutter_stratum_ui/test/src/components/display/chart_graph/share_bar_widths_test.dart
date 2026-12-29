@@ -1,4 +1,7 @@
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_part.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_levels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/share_bar_widths.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Matcher _near(List<double> widths) => pairwiseCompare<double, double>(
@@ -6,6 +9,30 @@ Matcher _near(List<double> widths) => pairwiseCompare<double, double>(
   (expected, actual) => (expected - actual).abs() < 1e-6,
   'within a millionth of',
 );
+
+/// A part that holds [parts], or one of [value] with none.
+StratumChartPart _part(num value, [List<num> parts = const []]) =>
+    StratumChartPart(
+      label: '$value',
+      value: value,
+      parts: [for (final part in parts) _part(part)],
+    );
+
+ChartLevels _levels(List<StratumChartPart> categories) => ChartLevels.of([
+  for (final category in categories)
+    ChartCategory(
+      label: category.label,
+      value: category.value,
+      color: ColorEnum.blue,
+      parts: category.parts,
+    ),
+]);
+
+/// The widths of the items on [level], from the start side.
+List<double> _row(ChartLevels levels, double width, int level) {
+  final split = shareRowWidths(levels, width);
+  return [for (final index in levels.itemsOn(level)) split.items[index].width];
+}
 
 void main() {
   test('parts split the width by their shares, less the gaps', () {
@@ -70,5 +97,91 @@ void main() {
         expect(split.widths.every((part) => part > 0), isTrue, reason: reason);
       }
     }
+  });
+
+  group('rows', () {
+    final spending = _levels([
+      _part(50, [25, 17, 8]),
+      _part(30, [18, 12]),
+      _part(20),
+    ]);
+
+    test('at 300 px the rows split as the design does', () {
+      expect(shareRowWidths(spending, 300).gap, 4);
+      expect(_row(spending, 300, 0), _near([146, 87.6, 58.4]));
+      expect(
+        _row(spending, 300, 1),
+        _near([69, 46.92, 22.08, 83.6 * 0.6, 83.6 * 0.4]),
+      );
+    });
+
+    test('a category takes at least what its parts need', () {
+      final levels = _levels([
+        _part(3, [1, 1, 1]),
+        _part(97),
+      ]);
+
+      expect(_row(levels, 300, 0), _near([32, 264]));
+      expect(_row(levels, 300, 1), _near([8, 8, 8]));
+    });
+
+    test('with too little room the gap shrinks in every row, then all items '
+        'with no parts are equal and a category is as wide as its parts and '
+        'their gaps', () {
+      final levels = _levels([
+        _part(3, [1, 1, 1]),
+        _part(97),
+      ]);
+
+      // Four items with no parts need 44 px with gaps of 4, and 38 with 2.
+      expect(shareRowWidths(levels, 44).gap, 4);
+      expect(shareRowWidths(levels, 40).gap, 2);
+      expect(_row(levels, 40, 0), _near([28, 10]));
+      expect(_row(levels, 40, 1), _near([8, 8, 8]));
+
+      expect(shareRowWidths(levels, 30).gap, 2);
+      expect(_row(levels, 30, 0), _near([22, 6]));
+      expect(_row(levels, 30, 1), _near([6, 6, 6]));
+    });
+
+    test('every part stays inside its category', () {
+      final levels = _levels([
+        StratumChartPart(
+          label: 'Deep',
+          value: 60,
+          parts: [
+            _part(58, [50, 7, 1]),
+            _part(2, [1, 1]),
+          ],
+        ),
+        _part(1, [0.5, 0.5]),
+        _part(39),
+      ]);
+      for (var width = 20.0; width <= 400; width++) {
+        final split = shareRowWidths(levels, width);
+        for (final (index, item) in levels.items.indexed) {
+          final span = split.items[index];
+          expect(span.width, greaterThan(0), reason: '$index at $width px');
+          if (item.children.isEmpty) continue;
+          final first = split.items[item.children.first];
+          final last = split.items[item.children.last];
+          expect(first.start, span.start);
+          expect(
+            last.start + last.width,
+            closeTo(span.start + span.width, 1e-6),
+            reason: '$index at $width px',
+          );
+        }
+      }
+    });
+
+    test('one row splits as a bar with no parts does', () {
+      final levels = _levels([_part(95), _part(1), _part(1), _part(3)]);
+      for (final width in [300.0, 40.0, 20.0]) {
+        final split = shareBarWidths([95, 1, 1, 3], width);
+        expect(shareRowWidths(levels, width).gap, split.gap);
+        expect(_row(levels, width, 0), _near(split.widths));
+      }
+    });
   });
 }

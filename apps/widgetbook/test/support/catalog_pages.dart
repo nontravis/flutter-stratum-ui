@@ -97,6 +97,7 @@ final _loopingScenarios = <String, _Looping>{
       '${CatalogFolder.chartAndGraphs}/Line chart':
           'its loading state shimmers',
       '${CatalogFolder.chartAndGraphs}/Pie chart': 'its loading state shimmers',
+      '${CatalogFolder.chartAndGraphs}/Share bar': 'its loading state shimmers',
       '${CatalogFolder.chartAndGraphs}/Trend text':
           'its loading state shimmers',
       '${CatalogFolder.chat}/Chat view': 'a pending message loops',

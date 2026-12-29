@@ -65,6 +65,7 @@ class ChartCardHost extends StatefulWidget {
     required this.placeOf,
     required this.anchorOf,
     required this.gap,
+    this.markColorOf,
     this.surroundings,
     this.namesItem = false,
     required this.child,
@@ -87,6 +88,10 @@ class ChartCardHost extends StatefulWidget {
 
   /// The room between the mark and a card beside it.
   final double gap;
+
+  /// The color of an item's mark in the card, or null for the color each of its
+  /// values has.
+  final Color Function(BuildContext context, int index)? markColorOf;
 
   /// Null when [child] is the whole chart.
   final ChartCardSurroundings? surroundings;
@@ -190,6 +195,7 @@ class _ChartCardHostState extends State<ChartCardHost> {
     return _shown = _ShownCard(
       hit: hit,
       tooltip: tooltip,
+      markColor: widget.markColorOf?.call(context, index),
       head: widget.headOf(hit),
       place: widget.placeOf(reader.value.source),
       anchor: chartMirrored(context, anchor, size),
@@ -264,6 +270,7 @@ class _ChartCardHostState extends State<ChartCardHost> {
                   hit: card.hit,
                   tooltip: card.tooltip,
                   wordValue: widget.wordValue,
+                  markColor: card.markColor,
                   head: card.head,
                   pinnedWords: card.wordsToTell(covered),
                   themeMode: widget.themeMode,
@@ -319,6 +326,7 @@ class _ShownCard {
   const new({
     required this.hit,
     required this.tooltip,
+    required this.markColor,
     required this.head,
     required this.place,
     required this.anchor,
@@ -327,6 +335,7 @@ class _ShownCard {
 
   final StratumChartHit hit;
   final StratumChartTooltip tooltip;
+  final Color? markColor;
   final String? head;
   final ChartCardPlace place;
   final Rect anchor;

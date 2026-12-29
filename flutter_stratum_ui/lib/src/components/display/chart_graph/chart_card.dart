@@ -40,6 +40,7 @@ class ChartCard extends StatelessWidget {
     required this.hit,
     required this.tooltip,
     required this.wordValue,
+    this.markColor,
     this.head,
     this.pinnedWords = const [],
     this.themeMode,
@@ -48,6 +49,9 @@ class ChartCard extends StatelessWidget {
   final StratumChartHit hit;
   final StratumChartTooltip tooltip;
   final String Function(num value) wordValue;
+
+  /// The color of the mark of each row, or null for the value's own.
+  final Color? markColor;
 
   /// The first line for an item with no date, or one
   /// [StratumChartTooltip.formatDate] does not word; null or empty for none.
@@ -133,7 +137,7 @@ class ChartCard extends StatelessWidget {
           style: WidgetStyle(
             width: _swatchSide,
             height: _swatchSide,
-            backgroundColor: chartColorOf(context, value.color),
+            backgroundColor: markColor ?? chartColorOf(context, value.color),
             borderRadius: BorderRadius.circular(_swatchRadius),
           ),
         ),

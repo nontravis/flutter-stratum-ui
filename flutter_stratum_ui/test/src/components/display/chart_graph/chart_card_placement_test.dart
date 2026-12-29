@@ -146,6 +146,22 @@ void main() {
     );
   });
 
+  test('a card that never covers the plot stands clear above it, else below, '
+      'and with no room on either on the wider side', () {
+    const low = Rect.fromLTRB(100, 200, 500, 208);
+    double topIn(Rect safeArea) => _place(
+      Rect.fromLTRB(300, low.top, 340, low.bottom),
+      place: ChartCardPlace.aboveOrBelow,
+      chart: low,
+      plot: low,
+      safeArea: safeArea,
+    ).dy;
+    final above = low.top - _gap - _card.height;
+    expect(topIn(_window), above);
+    expect(topIn(Rect.fromLTRB(0, above + 1, 800, 600)), low.bottom + _gap);
+    expect(topIn(Rect.fromLTRB(0, above + 1, 800, 230)), above + 1);
+  });
+
   test('it takes the other side of the item when it would cover the pinned '
       'words, and lies over them when both sides do', () {
     final onEnd = Offset(280 + _gap, _plot.top);

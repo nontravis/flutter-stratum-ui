@@ -42,8 +42,9 @@ medium step, and [customWidth] and [customHeight] set the legend's box.
 With a [controller] and a [place] the entry is tied to the chart on that
 controller that has the item. A mouse on either lights both, and the other
 tied entries fade to 40%; the selected item's entry has a border. An entry
-of a whole line lights that line and fades the others. A tap selects the
-item, or clears the selected one, once the chart has an
+of a whole line lights that line and fades the others. The entry of a
+category looks read while a part of it is read or selected. A tap selects
+the item, or clears the selected one, once the chart has an
 `onSelectionChanged`, which hears it as it hears a tap on the chart. An
 entry whose item no chart has, and one that is [loading], stay as with no
 controller.

@@ -1,6 +1,7 @@
 /// @docImport 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
 /// @docImport 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
 /// @docImport 'package:flutter_stratum_ui/src/components/display/chart_graph/pie_chart.dart';
+/// @docImport 'package:flutter_stratum_ui/src/components/display/chart_graph/share_bar.dart';
 library;
 
 import 'package:flutter/semantics.dart' show SemanticsProperties;
@@ -46,8 +47,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// With a [controller] and a [place] the entry is tied to the chart on that
 /// controller that has the item. A mouse on either lights both, and the other
 /// tied entries fade to 40%; the selected item's entry has a border. An entry
-/// of a whole line lights that line and fades the others. A tap selects the
-/// item, or clears the selected one, once the chart has an
+/// of a whole line lights that line and fades the others. The entry of a
+/// category looks read while a part of it is read or selected. A tap selects
+/// the item, or clears the selected one, once the chart has an
 /// `onSelectionChanged`, which hears it as it hears a tap on the chart. An
 /// entry whose item no chart has, and one that is [loading], stay as with no
 /// controller.
@@ -104,12 +106,12 @@ class StratumChartLegend extends StratumStatelessWidget {
   final String? value;
 
   /// The controller of the chart this entry follows, the same one the
-  /// [StratumLineChart], [StratumBarChart], or [StratumPieChart] takes; null
-  /// for an entry on its own.
+  /// [StratumLineChart], [StratumBarChart], [StratumPieChart], or
+  /// [StratumShareBar] takes; null for an entry on its own.
   final StratumChartController? controller;
 
-  /// The item of the chart the entry stands for: a bar, a slice, or a whole
-  /// line.
+  /// The item of the chart the entry stands for: a bar, a slice, a main
+  /// category of a share bar, or a whole line.
   final StratumChartPlace? place;
 
   /// The legend's own style over the theme's, field by field.
@@ -424,7 +426,9 @@ class _TiedEntryState extends State<_TiedEntry> {
   _TiedLook _lookNow() {
     final _TiedEntry(:controller, :place) = widget;
     final isSelected = controller.isSameItem(controller.selected, place);
-    final isRead = controller.isSameItem(controller.highlighted, place);
+    final isRead =
+        controller.isSameItem(controller.highlighted, place) ||
+        controller.isPartLit(place);
     if (!isSelected && !isRead && !controller.lightsEntry ||
         !controller.isHeld(place)) {
       return _TiedLook.normal;

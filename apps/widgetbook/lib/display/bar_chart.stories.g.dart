@@ -67,6 +67,8 @@ the other bars fade to 40% until the same again clears it.
   Right takes the first bar and Left the last, and in right-to-left text
   the other way around
 - Home and End read the first and the last bar
+- Up and Down scroll the page, or with a screen reader on read the next bar
+  and the one before
 - Enter and Space select the bar read, or clear it when it is the selected
   one, with [onSelectionChanged] only
 - Escape clears the bar read, then the selected one, then goes on to the

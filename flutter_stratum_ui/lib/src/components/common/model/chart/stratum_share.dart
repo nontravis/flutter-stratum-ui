@@ -23,8 +23,8 @@ class StratumShare with _$StratumShare {
   final num value;
   final ColorEnum color;
 
-  /// What the share is made of, up to two levels down. No bar draws them yet,
-  /// so a debug build of one stops on a share that has any.
+  /// What the share is made of, up to two levels down, 1 to 6 in one parent.
+  /// Each level draws in a row of its own.
   ///
   /// Their values add up to [value], within a millionth of it.
   final List<StratumChartPart> parts;

@@ -4,10 +4,11 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_cha
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_reader.dart';
 import 'package:meta/meta.dart';
 
-/// Where the card stands: [beside] the item at the plot's top, or [above] the
-/// plot, centered on the item.
+/// Where the card stands: [beside] the item at the plot's top, [above] the
+/// plot, centered on the item, or [aboveOrBelow] it, never over a plot too low
+/// to share.
 @internal
-enum ChartCardPlace { beside, above }
+enum ChartCardPlace { beside, above, aboveOrBelow }
 
 /// Above on touch, where a finger covers the item, and on a compact chart;
 /// else beside.
@@ -26,10 +27,11 @@ ChartCardPlace chartCardPlaceOf(
 /// A card beside the item keeps [gap] px off [anchor], on its end side in the
 /// first half of [plot] and on its start side in the second. A card above
 /// touches the plot, and with no room over it in [safeArea] moves into the plot
-/// on the side with more room. Beside the item, a card that would cover
-/// [pinned] takes the other side when that one is clear. It stays between the
-/// sides of [chart] and inside [safeArea]; one wider than either starts at the
-/// start edge.
+/// on the side with more room. A card above or below keeps [gap] px off the
+/// plot, and with room on neither side takes the wider one. Beside the item, a
+/// card that would cover [pinned] takes the other side when that one is clear.
+/// It stays between the sides of [chart] and inside [safeArea]; one wider than
+/// either starts at the start edge.
 @internal
 Offset placeChartCard({
   required ChartCardPlace place,
@@ -60,6 +62,15 @@ Offset placeChartCard({
       ),
       _slide(y, card.height, safeArea.top, safeArea.bottom),
     );
+  }
+
+  if (place == ChartCardPlace.aboveOrBelow) {
+    final above = plot.top - gap - card.height;
+    final below = plot.bottom + gap;
+    final roomAbove = above - safeArea.top;
+    final roomBelow = safeArea.bottom - below - card.height;
+    final isAbove = roomAbove >= 0 || roomAbove >= roomBelow;
+    return inside(anchor.center.dx - card.width / 2, isAbove ? above : below);
   }
 
   final top = plot.top - card.height;
