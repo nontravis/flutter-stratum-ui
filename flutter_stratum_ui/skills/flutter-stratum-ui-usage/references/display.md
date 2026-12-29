@@ -1069,6 +1069,7 @@ StratumAddressTextLayout.full)` shows the whole number. A press copies the whole
 - **`copyLabel`**, **`copiedLabel`**, **`copyFailedLabel`** — replace the built-in "Copy" (with the name), "Copied", and
   "Copy failed", in English or Thai.
 - **`customStyle`** — a `WidgetStyle` laid over the box around the code and its button.
+- An empty `prefix`, `name`, or label text stops a debug build; pass null to leave it out.
 
 **Variants:** `layout` short and full; `fontSize` the four sizes.
 
