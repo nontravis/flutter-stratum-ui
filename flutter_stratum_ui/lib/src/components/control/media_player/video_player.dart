@@ -142,7 +142,9 @@ class StratumVideoPlayer extends StratumStatelessWidget {
 
   // MARK: - Properties
 
-  /// Plays and reports the video; the app disposes of it.
+  /// Plays and reports the video; the app disposes of it. On the web, show one
+  /// video player for a controller at a time: the clip's one element can stand
+  /// in one place alone.
   final VideoPlaybackController controller;
 
   /// The name of this player, such as "Lesson 1", which tells the players of

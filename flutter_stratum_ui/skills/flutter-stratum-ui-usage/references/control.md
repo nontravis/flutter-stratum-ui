@@ -3227,6 +3227,8 @@ void initState() {
     `portrait`, `captionTracks` (none by default), `speeds` (`StratumVideoPlayer.defaultSpeeds`: 0.5, 0.75, 1, 1.25,
     1.5, 2), `labels`, `style` (`StratumVideoPlayerStyle.faded` by default), `size`, `customWidth`, `customHeight`,
     `disabled`, `themeMode`, `customStyle`, and `metrics` are optional.
+  - **One controller on the web:** show one video player for a controller at a time; the clip's one element can
+    stand in one place alone.
   - **Shape:** `portrait: true` swaps the width and height of `ratio`.
   - **Box:** it fills the width its parent bounds, else takes the width of its size (280 or 480), and its height
     follows `ratio`; the picture and the poster sit whole inside it on black. `customHeight` sets the height in place
