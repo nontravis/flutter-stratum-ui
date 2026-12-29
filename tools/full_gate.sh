@@ -89,6 +89,21 @@ test_mouse_cursor_files() {
   "$@" "${files[@]}"
 }
 
+# Tests the gate scripts, unless they passed before as they are now and
+# <no cache> is false.
+test_gate_scripts() {
+  local no_cache="$1" digest passed
+  digest="$(shasum .gitattributes tools/*.sh tools/test/*.bats | shasum | cut -c1-40)"
+  passed="${HOME}/.cache/flutter_stratum_ui/gate-scripts/${digest}"
+  if [[ "${no_cache}" == false && -e "${passed}" ]]; then
+    echo "the gate scripts are unchanged since they passed"
+    return 0
+  fi
+  bats tools/test || return
+  mkdir -p "$(dirname "${passed}")"
+  touch "${passed}"
+}
+
 # Resolves the packages first: no other step does it for a package of its own.
 analyze_with_packages() {
   { dart pub get || dart pub get --offline; } && dart analyze
@@ -138,7 +153,7 @@ main() {
   local chrome=("${flutter_test[@]}" --platform chrome)
 
   # First, since these scripts decide what lands.
-  run_step "${root}" "gate scripts" . bats tools/test
+  run_step "${root}" "gate scripts" . test_gate_scripts "${no_cache}"
   # The lint package's own checks, the lint run, and `flutter analyze` of the
   # package, the catalog, and the example app.
   run_step "${root}" "lint gate" . "${lint[@]}"

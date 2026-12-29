@@ -89,3 +89,24 @@ teardown() {
   PATH="${HOME}/bin:${PATH}" gate --only "analyze icons tool"
   [ "$(cat "${LOG}")" = $'dart pub get\ndart analyze' ]
 }
+
+@test "the gate scripts are tested again only after a change, a failure, or with --no-cache" {
+  mkdir -p "${HOME}/bin" "${REPO}/tools/test"
+  touch "${REPO}/.gitattributes" "${REPO}/tools/test/a.bats"
+  printf '#!/usr/bin/env bash\necho "bats $*" >>"${LOG}"\nexit "${BATS_EXIT:-0}"\n' >"${HOME}/bin/bats"
+  chmod +x "${HOME}/bin/bats"
+  PATH="${HOME}/bin:${PATH}"
+  runs() { wc -l <"${LOG}" | tr -d ' '; }
+
+  BATS_EXIT=1 run gate --only "gate scripts"
+  [ "${status}" -eq 1 ]
+  gate --only "gate scripts"
+  [ "$(runs)" = 2 ]
+  gate --only "gate scripts"
+  [ "$(runs)" = 2 ]
+  gate --no-cache --only "gate scripts"
+  [ "$(runs)" = 3 ]
+  echo "# a change" >>"${REPO}/tools/test/a.bats"
+  gate --only "gate scripts"
+  [ "$(runs)" = 4 ]
+}
