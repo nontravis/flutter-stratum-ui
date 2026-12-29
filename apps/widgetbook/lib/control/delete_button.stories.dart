@@ -132,11 +132,7 @@ DeleteButtonKnobsArgs _knobs() => DeleteButtonKnobsArgs(
     name: 'type',
     values: StratumDeleteButtonType.values,
   ),
-  size: NullableEnumArg<WidgetSize>(
-    null,
-    name: 'size',
-    values: _deleteSizes,
-  ),
+  size: NullableEnumArg<WidgetSize>(null, name: 'size', values: _deleteSizes),
   style: EnumArg<StratumButtonStyle>(
     StratumButtonStyle.ghost,
     name: 'style',
@@ -331,6 +327,7 @@ Widget _itemRow(
   children: [
     Expanded(
       child: ColumnLayout(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         gap: context.theme.space.xs2,
         children: [Text(title.of(context)), Text(subtitle.of(context))],
@@ -371,11 +368,11 @@ Widget _cardScene(BuildContext context) => _itemRow(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _commentScenario, scene: _commentScene),
     ExampleScenario(name: _fileScenario, scene: _fileScene),
     ExampleScenario(name: _cardScenario, scene: _cardScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

@@ -478,6 +478,7 @@ class _TicketAttachmentsState extends State<_TicketAttachments> {
   Widget build(BuildContext context) {
     final reportDrop = reportValue<List<XFile>>(context, 'onFilesDropped');
     return ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       gap: context.theme.space.sm,
       children: [
@@ -511,6 +512,7 @@ class _TicketAttachmentsState extends State<_TicketAttachments> {
 
 /// A profile screen with one small zone that opens the picker on a tap.
 Widget _photoScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.sm,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -519,6 +521,7 @@ Widget _photoScene(BuildContext context) => ColumnLayout(
 
 /// A support form with a text area, then a large zone and its file rows.
 Widget _ticketScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.stretch,
   gap: context.theme.space.md,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -573,11 +576,15 @@ final $Accessibility = _Story(
 );
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _documentsScenario, scene: _pageScene),
+  scenarios: exampleScenarios([
+    ExampleScenario(
+      name: _documentsScenario,
+      scene: _pageScene,
+      needsWholeStage: true,
+    ),
     ExampleScenario(name: _photoScenario, scene: _photoScene),
     ExampleScenario(name: _ticketScenario, scene: _ticketScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

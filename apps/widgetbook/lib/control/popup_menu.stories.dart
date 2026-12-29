@@ -426,6 +426,7 @@ Widget _scene(
   WidgetSize? size,
 }) => Align(
   alignment: Alignment.topCenter,
+  heightFactor: 1,
   child: ColumnLayout(
     mainAxisSize: MainAxisSize.min,
     style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -552,7 +553,7 @@ class _SettingsMenuState extends State<_SettingsMenu> {
 }
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _accountScenario, scene: _accountScene),
     ExampleScenario(
       name: _documentsScenario,
@@ -564,7 +565,7 @@ final $Example = _Story(
       name: _settingsScenario,
       scene: (_) => const _SettingsMenu(),
     ),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: (context, child, args) =>

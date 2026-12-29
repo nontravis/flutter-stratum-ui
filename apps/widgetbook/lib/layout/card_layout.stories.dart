@@ -104,6 +104,7 @@ const _sampleCard = CardLayout(
 /// [card] on a bounded width, left aligned.
 Widget _frame(Widget card) => Align(
   alignment: AlignmentDirectional.topStart,
+  heightFactor: 1,
   child: ConstrainedBox(
     constraints: const BoxConstraints(maxWidth: _width),
     child: card,
@@ -319,11 +320,11 @@ Widget _sprintScene(BuildContext context) => _frame(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _accountScenario, scene: _accountScene),
     ExampleScenario(name: _ordersScenario, scene: _ordersScene),
     ExampleScenario(name: _sprintScenario, scene: _sprintScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
