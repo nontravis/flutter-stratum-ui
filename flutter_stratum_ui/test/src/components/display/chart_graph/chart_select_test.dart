@@ -1536,10 +1536,14 @@ void main() {
     final mouse = await _mouse(tester);
     await mouse.moveTo(_over(tester, 4));
     await tester.pump();
-    final region = tester.widget<MouseRegion>(
-      find.ancestor(of: chartPlots(), matching: find.byType(MouseRegion)).first,
-    );
-    expect(region.cursor, WidgetStateMouseCursor.adaptiveClickable);
+    MouseCursor given() => tester
+        .widget<MouseRegion>(
+          find
+              .ancestor(of: chartPlots(), matching: find.byType(MouseRegion))
+              .first,
+        )
+        .cursor;
+    expect(given(), WidgetStateMouseCursor.adaptiveClickable);
     expect(
       cursor(),
       WidgetStateMouseCursor.adaptiveClickable.resolve(const {}),
@@ -1548,6 +1552,7 @@ void main() {
     await tester.pumpWidget(_app(_line()));
     await mouse.moveTo(_over(tester, 5));
     await tester.pump();
+    expect(given(), SystemMouseCursors.basic);
     expect(cursor(), SystemMouseCursors.basic);
   });
 

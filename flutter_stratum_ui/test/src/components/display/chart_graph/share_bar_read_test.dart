@@ -838,21 +838,24 @@ void main() {
     await tester.pumpWidget(_app(_bar(onPicked: (_) {})));
     final mouse = await _mouse(tester);
     await _rest(tester, mouse, _over(tester, 1));
-    final region = tester.widget<MouseRegion>(
-      find
-          .descendant(
-            of: find.byType(ChartReadLayer),
-            matching: find.byType(MouseRegion),
-          )
-          .first,
-    );
-    expect(region.cursor, WidgetStateMouseCursor.adaptiveClickable);
+    MouseCursor given() => tester
+        .widget<MouseRegion>(
+          find
+              .descendant(
+                of: find.byType(ChartReadLayer),
+                matching: find.byType(MouseRegion),
+              )
+              .first,
+        )
+        .cursor;
+    expect(given(), WidgetStateMouseCursor.adaptiveClickable);
     expect(
       cursor(),
       WidgetStateMouseCursor.adaptiveClickable.resolve(const {}),
     );
     await tester.pumpWidget(_app(_bar()));
     await _rest(tester, mouse, _over(tester, 2));
+    expect(given(), SystemMouseCursors.basic);
     expect(cursor(), SystemMouseCursors.basic);
   });
 
