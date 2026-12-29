@@ -487,8 +487,8 @@ class _FullScreenButtonState extends State<_FullScreenButton> {
         isShaded: false,
         content: (context, foreground, glyphSide) => Icon(
           isFullScreen
-              ? PhosphorIconsFill.cornersIn
-              : PhosphorIconsFill.cornersOut,
+              ? PhosphorIconsRegular.cornersIn
+              : PhosphorIconsRegular.cornersOut,
           size: glyphSide,
           color: foreground,
         ),

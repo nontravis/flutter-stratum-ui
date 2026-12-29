@@ -267,7 +267,7 @@ const List<IconData> _buttonIcons = [
   PhosphorIconsFill.play,
   PhosphorIconsFill.speakerSimpleHigh,
   PhosphorIconsFill.gear,
-  PhosphorIconsFill.cornersOut,
+  PhosphorIconsRegular.cornersOut,
 ];
 
 void _expectBox(WidgetTester tester, Size size, String reason) {

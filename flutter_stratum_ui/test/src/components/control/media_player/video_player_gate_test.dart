@@ -613,8 +613,8 @@ void main() {
           inButton(
             fullScreen ? 'Exit full screen' : 'Full screen',
             fullScreen
-                ? PhosphorIconsFill.cornersIn
-                : PhosphorIconsFill.cornersOut,
+                ? PhosphorIconsRegular.cornersIn
+                : PhosphorIconsRegular.cornersOut,
           ),
           findsOneWidget,
           reason: reason,
