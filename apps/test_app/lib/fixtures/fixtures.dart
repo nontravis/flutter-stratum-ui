@@ -20,6 +20,7 @@ import 'control/comment.dart';
 import 'control/toggle.dart';
 import 'disclosure/accordion.dart';
 import 'display/avatar.dart';
+import 'display/chart_read.dart';
 import 'display/media_preview.dart';
 import 'display/media_viewer.dart';
 import 'display/shortcut.dart';
@@ -131,6 +132,9 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
     builder: (context) => const AccordionFixture(),
   ),
   'display/avatar': FixtureEntry(builder: (context) => const AvatarFixture()),
+  'display/chart_read': FixtureEntry(
+    builder: (context) => const ChartReadFixture(),
+  ),
   'display/media_preview': FixtureEntry(
     builder: (context) => const MediaPreviewFixture(),
   ),
