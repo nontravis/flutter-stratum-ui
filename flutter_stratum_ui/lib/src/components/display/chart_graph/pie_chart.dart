@@ -9,7 +9,10 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_tooltip.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_center.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_detail.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_slice.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_card_host.dart';
@@ -18,6 +21,7 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_colo
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_frame.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_marks.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_pie_center.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_read_layer.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_reader.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_semantics.dart';
@@ -25,6 +29,7 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/don
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/fl_chart_adapter.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/pie_read_map.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -42,12 +47,14 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// motion, at once while `context.reducesMotion` is true.
 ///
 /// A mouse that rests on the ring reads the slice at its angle: the others fade
-/// to 40%, and a small card above the ring names it, as [tooltip] says. A
-/// finger or a pen reads by a tap or a sideways drag, with a light haptic tick
-/// at each new slice; a vertical drag scrolls the page. The hole and the
-/// corners around the ring read nothing. What a finger read stays until a press
-/// elsewhere, a scroll of the page, or data without that slice. A tap reaches
-/// the app's own parent too. [showHover] turns all of this off, and
+/// to 40%, and the ring's [center] shows its icon, name, value, and share. With
+/// [detail] set to [StratumPieDetail.tooltip], or in a hole too small for the
+/// widest value, a small card above the ring names it instead, as [tooltip]
+/// says. A finger or a pen reads by a tap or a sideways drag, with a light
+/// haptic tick at each new slice; a vertical drag scrolls the page. The hole
+/// and the corners around the ring read nothing. What a finger read stays until
+/// a press elsewhere, a scroll of the page, or data without that slice. A tap
+/// reaches the app's own parent too. [showHover] turns all of this off, and
 /// [controller] sets the slice from the app or ties the chart to its legend.
 /// With [onSelectionChanged] a click or a tap selects the slice, and the parent
 /// hears no tap: the slice stays full and thicker toward the center until the
@@ -96,6 +103,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   neither
 /// - [chartTypeLabel] replaces the type word and [semanticsLabel] replaces the
 ///   whole summary
+/// - Skips the center, whose words the nodes above say; words at rest, such as
+///   a total, need a [semanticsLabel] that holds them
+/// - At a larger text size the center takes a smaller size, then gives way to
+///   the card
 /// - Tells slices apart by more than color only when the app pairs each with
 ///   a [StratumChartLegend] entry or a text label beside the chart
 /// - Holds the shimmer still, and moves and fades the slices at once, while
@@ -113,6 +124,8 @@ class StratumPieChart extends StratumStatefulWidget {
     this.readerLabel,
     this.controller,
     this.showHover = true,
+    this.detail = StratumPieDetail.center,
+    this.center = const StratumPieCenter(),
     this.tooltip = const StratumChartTooltip(),
     this.customSize,
     super.loading,
@@ -154,11 +167,11 @@ class StratumPieChart extends StratumStatefulWidget {
   final List<StratumPieSlice> slices;
 
   /// The period the slices cover, such as "March 2026", the first line of the
-  /// card; null for none.
+  /// card, which the center leaves out; null for none.
   final String? periodLabel;
 
-  /// Words a value in the card and for a screen reader, such as with a unit;
-  /// null formats it for the locale.
+  /// Words a value in the center, in the card, and for a screen reader, such as
+  /// with a unit; null formats it for the locale.
   final String Function(num value)? formatValue;
 
   /// The side in logical px of both axes; null draws the Figma size.
@@ -194,13 +207,23 @@ class StratumPieChart extends StratumStatefulWidget {
   /// Whether a mouse, a finger, a pen, a key, a screen reader's swipe, or a
   /// legend entry reads the chart, slice by slice.
   ///
-  /// With reading off no card shows but for a slice the app sets as
-  /// `highlighted` on [controller]. With [onSelectionChanged] the chart still
-  /// takes a pick, and the keys and a screen reader move its look alone.
+  /// With reading off the center or the card names no slice but one the app
+  /// sets as `highlighted` on [controller]. With [onSelectionChanged] the chart
+  /// still takes a pick, and the keys and a screen reader move its look alone.
   final bool showHover;
 
-  /// What the card of the slice read shows, or null for no card. With none read
-  /// it names the selected one, while [showHover] is on.
+  /// Where the chart names the slice read, or with none read the selected one
+  /// while [showHover] is on: in the ring's center or in the card, never both.
+  final StratumPieDetail detail;
+
+  /// What the hole of the ring shows with [detail] at its default: the slice,
+  /// and at rest the app's own words, such as a total.
+  ///
+  /// A loading or empty ring has an empty center.
+  final StratumPieCenter center;
+
+  /// What the card shows, or null for no card, also where the center has no
+  /// room.
   ///
   /// The card shows [periodLabel], then the slice's label and value. It stands
   /// above the ring, centered on the middle of the slice, and needs an
@@ -307,36 +330,81 @@ class _StratumPieChartState extends State<StratumPieChart> {
     );
   }
 
-  /// The ring and its nodes under the pointers and the card.
+  /// The ring, its center, and its nodes under the pointers and the card.
   Widget _readable(BuildContext context, ChartReadFormat format) =>
-      ChartCardHost(
-        reader: _reader,
-        tooltip: widget.tooltip,
-        headOf: (_) => widget.periodLabel,
-        wordValue: format.value,
-        placeOf: (_) => ChartCardPlace.above,
-        anchorOf: _markOf,
-        gap: StratumTheme.of(context, themeMode: widget.themeMode).space.xs4,
-        themeMode: widget.themeMode,
-        child: ChartReadLayer(
-          reader: _reader,
-          isMirrored: Directionality.of(context) == TextDirection.rtl,
-          child: StackLayout(
-            fit: StackFit.expand,
-            children: [
-              ExcludeSemantics(
-                child: RepaintBoundary(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) =>
-                        _ring(context, constraints.maxWidth),
-                  ),
-                ),
-              ),
-              if (_map.count > 0) _nodes(context, format),
-            ],
-          ),
-        ),
+      LayoutBuilder(
+        builder: (context, constraints) =>
+            _named(context, format, constraints.maxWidth),
       );
+
+  /// The ring of [side] that names its slices in the center or in the card.
+  Widget _named(BuildContext context, ChartReadFormat format, double side) {
+    final hole = side * PieReadMap.innerShare;
+    final centerSize = _centerSizeIn(context, format, hole);
+    return ChartCardHost(
+      reader: _reader,
+      tooltip: centerSize == null ? widget.tooltip : null,
+      namesItem: centerSize != null,
+      headOf: (_) => widget.periodLabel,
+      wordValue: format.value,
+      placeOf: (_) => ChartCardPlace.above,
+      anchorOf: _markOf,
+      gap: StratumTheme.of(context, themeMode: widget.themeMode).space.xs4,
+      themeMode: widget.themeMode,
+      child: ChartReadLayer(
+        reader: _reader,
+        isMirrored: Directionality.of(context) == TextDirection.rtl,
+        child: StackLayout(
+          fit: StackFit.expand,
+          children: [
+            ExcludeSemantics(
+              child: RepaintBoundary(child: _ring(context, side)),
+            ),
+            if (_map.count > 0) _nodes(context, format),
+            if (centerSize != null)
+              ChartPieCenter(
+                reader: _reader,
+                center: widget.center,
+                size: centerSize,
+                hole: hole,
+                wordValue: format.value,
+                wordShare: chartShareFormatter(builtInLocaleOf(context)),
+                iconOf: _iconOf,
+                themeMode: widget.themeMode,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The one size the center takes for every slice, or null when it shows
+  /// nothing: the card names the slices, or there are none.
+  WidgetSize? _centerSizeIn(
+    BuildContext context,
+    ChartReadFormat format,
+    double hole,
+  ) {
+    final StratumPieCenter(:size, :value, :slotBuilder) = widget.center;
+    if (widget.detail == StratumPieDetail.tooltip || _map.count == 0) {
+      return null;
+    }
+    return size ??
+        pieCenterSizeFor(
+          context,
+          hole: hole,
+          values: [
+            for (final item in _map.items) format.value(item.value),
+            if (value != null) format.value(value),
+          ],
+        ) ??
+        (slotBuilder == null ? null : WidgetSize.small);
+  }
+
+  Widget? _iconOf(StratumChartHit hit) => switch (hit.place) {
+    StratumChartSlicePlace(:final index) => widget.slices[index].icon,
+    _ => null,
+  };
 
   /// The box as thick as the ring around the middle of the slice at [index].
   Rect _markOf(int index, Size ring) => Rect.fromCircle(

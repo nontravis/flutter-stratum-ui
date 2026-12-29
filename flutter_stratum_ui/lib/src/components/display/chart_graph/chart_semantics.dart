@@ -566,6 +566,16 @@ ChartReadingNode _joined(List<ChartReadingNode> run) => ChartReadingNode(
 /// The least share that reads as itself; one that rounds to 0% reads "<1%".
 const double _minReadShare = 0.01;
 
+/// Returns what words a share from 0 to 1 in [locale], such as "50%", or "<1%"
+/// for one that rounds to 0%.
+@internal
+String Function(double share) chartShareFormatter(Locale locale) {
+  final percent = NumberFormat.percentPattern(locale.toLanguageTag());
+  return (share) => (share * 100).round() == 0
+      ? '<${percent.format(_minReadShare)}'
+      : percent.format(share);
+}
+
 /// Returns what words an item for a reader: its names, its value, and its true
 /// share, such as "Food, 4,800, 20%".
 @internal
@@ -573,14 +583,11 @@ String Function(ChartLevelItem item) chartShareWording(
   ChartReadFormat format,
   Locale locale,
 ) {
-  final percent = NumberFormat.percentPattern(locale.toLanguageTag());
-  String shareText(double share) => (share * 100).round() == 0
-      ? '<${percent.format(_minReadShare)}'
-      : percent.format(share);
+  final wordShare = chartShareFormatter(locale);
   return (item) => [
     ...item.names,
     format.value(item.value),
-    shareText(item.share),
+    wordShare(item.share),
   ].join(_partSeparator);
 }
 

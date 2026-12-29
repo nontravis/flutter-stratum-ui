@@ -92,9 +92,13 @@
 - `StratumPieChart` reads a slice under a pointer, by the keys, and with a screen reader, as the line and bar charts do,
   and takes the same `controller`, `showHover`, `tooltip`, `onHighlightChanged`, `onSelectionChanged`, and
   `readerLabel`. It is on by default and makes the chart a Tab stop; pass `showHover: false` to turn it off. The other
-  slices fade to 40%, and a selected slice is thicker toward the center. The card stands above the ring and opens with
-  `periodLabel`; `formatValue` words the values. A `StratumChartLegend` ties to a slice with
-  `StratumChartPlace.slice(index)`.
+  slices fade to 40%, and a selected slice is thicker toward the center. `formatValue` words the values. A
+  `StratumChartLegend` ties to a slice with `StratumChartPlace.slice(index)`.
+- `StratumPieChart` names the slice that is read or selected in the center of its ring: its icon
+  (`StratumPieSlice.icon`), name, value, and share. `center` takes a `StratumPieCenter`: a `label` and a `value` to show
+  at rest, such as a total, a `size`, `showPercent`, and a `slotBuilder` for a widget of your own. The center has three
+  sizes and takes the largest one that fits. When none fits, and with `detail: StratumPieDetail.tooltip`, a card above
+  the ring names the slice instead, under the `periodLabel`. At rest a chart with no `center` looks as before.
 - A screen reader hears the value of a `StratumPieChart` slice before its share: "Direct, 28, 28%", no longer
   "Direct, 28%".
 - New `StratumChartPart`, a part of a category with a `label`, a `value`, and `parts` of its own, and

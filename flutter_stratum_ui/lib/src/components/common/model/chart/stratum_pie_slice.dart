@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_part.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
@@ -7,8 +8,8 @@ part 'generated/stratum_pie_slice.freezed.dart';
 
 /// One slice of a pie chart.
 ///
-/// The [label] names the slice in the chart's card and to a screen reader; the
-/// ring does not draw it. The slice takes the share [value] holds of the sum of
+/// The [label] names the slice in the ring's center or the chart's card, and to
+/// a screen reader. The slice takes the share [value] holds of the sum of
 /// every slice, and draws in [color].
 @valueModel
 class StratumPieSlice with _$StratumPieSlice {
@@ -16,12 +17,17 @@ class StratumPieSlice with _$StratumPieSlice {
     required this.label,
     required this.value,
     required this.color,
+    this.icon,
     this.parts = const [],
   });
 
   final String label;
   final num value;
   final ColorEnum color;
+
+  /// Stands over the label in the ring's center, in [color] unless it has a
+  /// color of its own; null draws none.
+  final Widget? icon;
 
   /// What the slice is made of, up to two levels down. No chart draws them
   /// yet.

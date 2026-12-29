@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_cha
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_read_map.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_reading_entry.dart';
 
 /// What made a chart show the item it reads.
 @internal
@@ -104,6 +105,12 @@ class ChartReader extends ChangeNotifier
   /// Whether [focusNode] has the focus. The node itself also tells when the
   /// chart becomes a stop or ceases to be one.
   final ValueNotifier<bool> hasFocus = ValueNotifier(false);
+
+  /// Stands for the item this chart's own input reads among the app's open
+  /// tooltips, while the chart names it in a card or in a pie's center.
+  late final ChartReadingEntry entry = ChartReadingEntry(
+    () => read(null, value.source),
+  );
 
   final StratumChartController _ownController = StratumChartController();
   late StratumChartController _controller = _ownController;
@@ -585,6 +592,7 @@ class ChartReader extends ChangeNotifier
     _isDisposed = true;
     _onHighlightChanged = null;
     _onSelectionChanged = null;
+    entry.dispose();
     _ownController.dispose();
     hasFocus.dispose();
     focusNode.dispose();

@@ -1268,11 +1268,30 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   o'clock; a slice of zero, negative, or non-finite value draws nothing. It reads and selects as a line or bar chart
   does, with the same `showHover`, `tooltip`, `controller`, `onHighlightChanged`, `onSelectionChanged`, `readerLabel`,
   and `formatValue`. The slice at the pointer's angle is read, and the hole reads nothing. It stays full while the others
-  fade to 40%; the selected one does too, and is thicker toward the center. The card stands above the ring and shows
-  **`periodLabel`** (`periodLabel: 'March 2026'`; an empty text asserts), the slice's label, and its value. The place of
+  fade to 40%; the selected one does too, and is thicker toward the center. The place of
   a slice is `StratumChartPlace.slice(index)`, with the index in `slices`, also for its `StratumChartLegend` entry. `parts` (`StratumChartPart`s) is not drawn
   yet, so do not build on it. **`customSize`** sets the side of the round
   ring.
+- **`StratumPieChart.detail`** — a `StratumPieDetail`, where the chart names the slice read, or with none read the
+  selected one: `center` (the default) in the hole of the ring, or `tooltip` in a card above the ring, never both. The
+  center shows the slice's `icon` (`StratumPieSlice(label: 'Food', value: 12000, color: ColorEnum.blue, icon:
+  Icon(PhosphorIconsRegular.forkKnife))`, drawn in the slice's color), its label, its value, and its share. The card
+  shows **`periodLabel`** (`periodLabel: 'March 2026'`; an empty text asserts), the label, and the value.
+- **`StratumPieChart.center`** — a `StratumPieCenter` for the hole of the ring: `center: StratumPieCenter(label:
+  'Total', value: 24000)`. It shows nothing with `StratumPieDetail.tooltip`, while `loading`, and with no data.
+  - **`label`** and **`value`** — what shows while no slice is read or selected; `formatValue` words the value, and an
+    empty label asserts. Without them the hole is empty at rest. A screen reader skips them, so put a total into
+    `semanticsLabel` too.
+  - **`size`** — `WidgetSize.small`, `medium`, or `large`, meant for a hole of about 112, 200, and 280 px (the hole is
+    80% of the ring's side). Leave it out: the chart takes the largest one in which its widest value clears the ring,
+    one for all slices, and steps down for larger text. When none fits, the card names the slice instead, so keep
+    `tooltip` and an `Overlay`, or shorten the values with `formatValue`. A size you set stays, even where a value is
+    cut.
+  - **`showPercent`** (default `true`) — shows the share; the small size never does.
+  - **`slotBuilder`** — a widget of your own in place of the lines, for each slice and, with a null hit, at rest;
+    return null to keep the lines: `slotBuilder: (context, hit) => hit == null ? null : SliceDetail(place:
+    hit.place)`. It is to look at only: no pointer, no focus, and a screen reader skips it. It is cut at the ring, and
+    with it the card never takes over.
 - **Line and bar grid** — **`layout`** a `StratumChartLayout` (`full`, or `compact` with fewer rows and no numbers);
   **`showNumbers`**, **`showGridRows`**, **`showBaseRow`**, **`showTopDates`** and **`showBottomDates`** (the first and
   last date, one row above and one below the plot); **`formatValue`** words the numbers and the reading, such as with a
@@ -1441,8 +1460,8 @@ the first and the last, and Escape clears the item read, then the selected one. 
 Space pick the item read or clear the picked one. Every other key, and Escape after that, goes on to the page, but with a screen reader on Up reads the next item and Down
 the one before. What the keys read clears when the focus leaves or the reader presses elsewhere. A pie
 chart takes the same keys, where Right is the next slice and Left the one before, the adjustable node, and the picks. All charts hold still under reduced motion. What a pointer, a key, or a screen reader reads
-is marked and named in a card on screen and handed to the app; Escape closes that card. A screen reader skips the card
-and reads the values from the nodes above. Right after the summary it finds one adjustable node, "Read values", which is the same
+is marked and named in a card, or in a pie's center, and handed to the app; Escape clears it. A screen reader skips the card
+and a pie's center and reads the values from the nodes above. Right after the summary it finds one adjustable node, "Read values", which is the same
 stop: a swipe up reads the next item and a swipe down the one before, all of them even with 365 dates, each with its
 mark and card, as "Mar 21, 2026, 4.4, up 33.33 percent". What it read clears when the reader leaves the node. `showHover: false`
 takes the node away, unless the chart takes a pick. With `onSelectionChanged` a double tap on that node picks the item it

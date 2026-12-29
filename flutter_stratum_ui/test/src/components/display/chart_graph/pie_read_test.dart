@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_tooltip.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_detail.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_slice.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_card.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
@@ -54,6 +55,7 @@ class _Heard {
   void call(StratumChartHit? hit) => places.add(hit?.place);
 }
 
+/// A pie that names its slices in the card.
 Widget _pie({
   Key? key,
   List<StratumPieSlice> slices = _slices,
@@ -75,6 +77,7 @@ Widget _pie({
   readerLabel: readerLabel,
   formatValue: formatValue,
   controller: controller,
+  detail: StratumPieDetail.tooltip,
   tooltip: tooltip,
   showHover: showHover,
   loading: loading,

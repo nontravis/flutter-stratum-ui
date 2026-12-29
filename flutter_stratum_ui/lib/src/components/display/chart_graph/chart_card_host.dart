@@ -5,8 +5,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_tooltip.dart';
-import 'package:flutter_stratum_ui/src/components/common/overlay/enclosing_routes.dart';
-import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_fade.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_safe_area.dart';
@@ -47,10 +45,13 @@ class ChartCardSurroundings {
 /// [child], the plot.
 ///
 /// The card fades on the theme's fast level and jumps from item to item. It
-/// takes no pointer and no focus and adds no semantics. While this chart's own
-/// input reads the item, the card counts as an open tooltip: Escape or another
-/// tooltip closes it and clears the item. It hides while a scroll view keeps
-/// the item out of sight, and with no [Overlay] above it never shows.
+/// takes no pointer and no focus and adds no semantics. It hides while a scroll
+/// view keeps the item out of sight, and with no [Overlay] above it never
+/// shows.
+///
+/// While the card, or [child] itself when it [namesItem], names an item this
+/// chart's own input reads, the reading counts as an open tooltip: Escape or
+/// another tooltip clears it.
 ///
 /// Internal: no barrel exports this file.
 @internal
@@ -65,6 +66,7 @@ class ChartCardHost extends StatefulWidget {
     required this.anchorOf,
     required this.gap,
     this.surroundings,
+    this.namesItem = false,
     required this.child,
     this.themeMode,
   });
@@ -88,6 +90,9 @@ class ChartCardHost extends StatefulWidget {
 
   /// Null when [child] is the whole chart.
   final ChartCardSurroundings? surroundings;
+
+  /// Whether [child] names the item itself, as the center of a pie does.
+  final bool namesItem;
   final ThemeMode? themeMode;
   final Widget child;
 
@@ -95,12 +100,9 @@ class ChartCardHost extends StatefulWidget {
   State<ChartCardHost> createState() => _ChartCardHostState();
 }
 
-class _ChartCardHostState extends State<ChartCardHost>
-    implements OverlayParticipant {
+class _ChartCardHostState extends State<ChartCardHost> {
   final OverlayPortalController _portal = OverlayPortalController();
   final ValueNotifier<bool> _isOpen = ValueNotifier<bool>(false);
-  bool _isRegistered = false;
-  List<ModalRoute<Object?>> _routes = const [];
 
   /// The last card shown, which stays as it is while it fades out.
   _ShownCard? _shown;
@@ -108,28 +110,6 @@ class _ChartCardHostState extends State<ChartCardHost>
   /// Counts this host's builds, so the card builds again with its chart while
   /// a scroll that only moves it builds nothing.
   int _revision = 0;
-
-  @override
-  OverlayKind get kind => OverlayKind.tooltip;
-
-  /// Only a back press asks an overlay for this, and no card blocks one.
-  @override
-  final StratumOverlayController controller = StratumOverlayController();
-
-  @override
-  List<ModalRoute<Object?>> get routes => _routes;
-
-  @override
-  bool get isOnCurrentRoute => areAllCurrent(_routes);
-
-  @override
-  bool get staysOpenUnderRoute => false;
-
-  @override
-  void dismiss() => widget.reader.read(null, widget.reader.value.source);
-
-  @override
-  void dismissByEscape() => dismiss();
 
   @override
   void initState() {
@@ -141,25 +121,28 @@ class _ChartCardHostState extends State<ChartCardHost>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Read here so Escape never looks up the tree.
-    _routes = enclosingRoutesOf(context);
+    widget.reader.entry.attach(context);
   }
 
   @override
   void didUpdateWidget(ChartCardHost oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.reader, widget.reader)) {
-      oldWidget.reader.removeListener(_sync);
-      widget.reader.addListener(_sync);
+      oldWidget.reader
+        ..removeListener(_sync)
+        ..entry.detach();
+      widget.reader
+        ..addListener(_sync)
+        ..entry.attach(context);
     }
     _syncAfterFrame();
   }
 
   @override
   void dispose() {
-    widget.reader.removeListener(_sync);
-    OverlayRegistry.instance.closed(this);
-    controller.dispose();
+    widget.reader
+      ..removeListener(_sync)
+      ..entry.detach();
     _isOpen.dispose();
     super.dispose();
   }
@@ -167,9 +150,18 @@ class _ChartCardHostState extends State<ChartCardHost>
   bool get _hasCard =>
       widget.tooltip != null && widget.reader.shownIndex != null;
 
+  /// Whether the reading counts as open while the card [isOpen] or not.
+  bool _isEntryOpen({required bool isOpen}) =>
+      widget.reader.isOwnReading &&
+      (isOpen || widget.namesItem && widget.reader.shownIndex != null);
+
   /// A portal cannot open or close while widgets build.
   void _syncAfterFrame() {
-    if (_hasCard == _isOpen.value) return;
+    final isOpen = _isOpen.value;
+    if (_hasCard == isOpen &&
+        _isEntryOpen(isOpen: isOpen) == widget.reader.entry.isOpen) {
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _sync();
     });
@@ -179,19 +171,7 @@ class _ChartCardHostState extends State<ChartCardHost>
     final isOpen = _hasCard && Overlay.maybeOf(context) != null;
     if (isOpen && !_portal.isShowing) _portal.show();
     _isOpen.value = isOpen;
-    _register(isOpen && widget.reader.isOwnReading);
-  }
-
-  void _register(bool isRegistered) {
-    if (isRegistered == _isRegistered) return;
-    _isRegistered = isRegistered;
-    if (isRegistered) {
-      OverlayRegistry.instance.opened(this);
-      // The overlay it replaced may have had the app close this card meanwhile.
-      if (!_isRegistered) OverlayRegistry.instance.closed(this);
-    } else {
-      OverlayRegistry.instance.closed(this);
-    }
+    widget.reader.entry.isOpen = _isEntryOpen(isOpen: isOpen);
   }
 
   void _hideWhenGone() {
