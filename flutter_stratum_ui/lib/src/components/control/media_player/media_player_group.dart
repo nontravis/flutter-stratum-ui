@@ -8,13 +8,15 @@ import 'package:flutter_stratum_ui/src/components/common/media_playback/video_pl
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_room.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_telling.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_value_part.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_announcer.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:meta/meta.dart';
 
 /// A media player as a screen reader reads it: one group named
-/// [semanticLabel], which tells the load and a failure once each.
+/// [semanticLabel]. The load and a failure are told once each, over every
+/// group of the clip and past a remount.
 ///
 /// Internal: no barrel exports this file.
 @internal
@@ -66,6 +68,10 @@ class _MediaPlayerGroupState extends State<MediaPlayerGroup> {
   late final MediaPlaybackPhase _phaseAtMount = widget.controller.value.phase;
   bool _hasChanged = false;
 
+  /// What the announcer on screen stands for, and whether it speaks.
+  Object? _announced;
+  bool _speaks = false;
+
   // MARK: - Build
 
   @override
@@ -109,8 +115,8 @@ class _MediaPlayerGroupState extends State<MediaPlayerGroup> {
     ],
   );
 
-  /// One announcer for each phase that is told, so a rebuild repeats none and
-  /// a new try tells the load again.
+  /// One announcer for each phase that is told; the first of the clip's to
+  /// come speaks, and a new try tells the load again.
   Widget _buildAnnouncement(BuildContext context, MediaPlaybackPhase phase) {
     final words = MediaPlayerWords.of(context, widget.labels);
     final isFailed = phase == MediaPlaybackPhase.failed;
@@ -126,23 +132,40 @@ class _MediaPlayerGroupState extends State<MediaPlayerGroup> {
     final isAndroid =
         !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     _hasChanged = _hasChanged || phase != _phaseAtMount;
-    if (message == null || widget.isCopy && !(isAndroid && _hasChanged)) {
+    final clip = widget.clip ?? widget.controller;
+    final telling = MediaTelling.of(clip, widget.controller)..see(phase);
+    if (message == null) {
+      _announced = null;
       return const SizedBox.shrink();
     }
+    Widget node({required bool liveRegion}) => isAndroid
+        ? Semantics(
+            container: true,
+            sortKey: const OrdinalSortKey(0),
+            liveRegion: liveRegion,
+            label: message,
+            child: const SizedBox.expand(),
+          )
+        : const SizedBox.shrink();
+    if (widget.isCopy && !(isAndroid && _hasChanged)) {
+      _announced = null;
+      // Told before, yet still there to read: the failure line leaves its
+      // words to this node.
+      return isFailed ? node(liveRegion: false) : const SizedBox.shrink();
+    }
+    final announced = (clip, phase);
+    if (announced != _announced) {
+      _announced = announced;
+      // A copy speaks for a group that a route hides, so it asks nobody.
+      _speaks = telling.claim(phase) || widget.isCopy;
+    }
     return MessageAnnouncer(
-      key: ValueKey((widget.clip ?? widget.controller, phase)),
+      key: ValueKey(announced),
       message: message,
       kind: isFailed ? FeedbackState.negative : FeedbackState.info,
-      announce: true,
-      builder: (context, {required liveRegion}) => isAndroid
-          ? Semantics(
-              container: true,
-              sortKey: const OrdinalSortKey(0),
-              liveRegion: liveRegion,
-              label: message,
-              child: const SizedBox.expand(),
-            )
-          : const SizedBox.shrink(),
+      announce: _speaks,
+      builder: (context, {required liveRegion}) =>
+          node(liveRegion: liveRegion),
     );
   }
 }

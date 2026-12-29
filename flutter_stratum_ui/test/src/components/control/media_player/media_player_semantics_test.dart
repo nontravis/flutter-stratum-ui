@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/announce_recorder.dart';
 import '../../common/media_playback/fake_playback_controller.dart';
+import 'floated_audio_player_host.dart';
 import 'media_player_host.dart';
 
 /// What a screen reader reads from the node named [group] on, in order.
@@ -273,6 +274,80 @@ void main() {
 
       expect(announced, ['Fetching', 'No sound']);
       expect(find.text('No sound'), findsOneWidget);
+      semantics.dispose();
+    },
+    variant: _announcing,
+  );
+
+  Widget both(FakePlaybackController controller) => playerHost(
+    Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [player(controller), floated(controller)],
+    ),
+  );
+
+  testWidgets(
+    'screen reader: two players on one controller tell a load and a failure '
+    'once',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final announced = announceRecorder(tester);
+      final controller = FakePlaybackController()..loadGate = Completer<void>();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(both(controller));
+
+      unawaited(controller.load());
+      await tester.pump();
+      _fail(controller);
+      await tester.pump();
+
+      expect(announced, ['Loading', 'Audio unavailable']);
+      controller.loadGate!.complete();
+      semantics.dispose();
+    },
+    variant: _announcing,
+  );
+
+  testWidgets(
+    'screen reader: a player that comes back tells a failure it told no more',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final announced = announceRecorder(tester);
+      final controller = readyController();
+      await tester.pumpWidget(playerHost(player(controller)));
+      _fail(controller);
+      await tester.pump();
+
+      for (var mount = 0; mount < 2; mount++) {
+        await tester.pumpWidget(playerHost(const SizedBox()));
+        await tester.pumpWidget(playerHost(player(controller)));
+        await tester.pump();
+      }
+
+      expect(announced, ['Audio unavailable']);
+      semantics.dispose();
+    },
+    variant: _announcing,
+  );
+
+  testWidgets(
+    'screen reader: a failure after a new try is told again, also with no '
+    'player mounted through the try',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final announced = announceRecorder(tester);
+      final controller = readyController();
+      await tester.pumpWidget(playerHost(player(controller)));
+      _fail(controller);
+      await tester.pump();
+      await tester.pumpWidget(playerHost(const SizedBox()));
+
+      await controller.load();
+      _fail(controller);
+      await tester.pumpWidget(playerHost(player(controller)));
+      await tester.pump();
+
+      expect(announced, ['Audio unavailable', 'Audio unavailable']);
       semantics.dispose();
     },
     variant: _announcing,
