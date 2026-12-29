@@ -14,17 +14,17 @@ class MediaViewerSlippedClicks extends StatefulWidget {
   const new({
     super.key,
     required this.handOff,
-    required this.onClick,
     required this.child,
+    required this.onClick,
   });
 
   /// The viewer's swipe, which knows whose drag took a press.
   final MediaViewerHandOff? handOff;
 
+  final Widget child;
+
   /// Runs right after the release was told to every listener.
   final VoidCallback onClick;
-
-  final Widget child;
 
   @override
   State<MediaViewerSlippedClicks> createState() =>
