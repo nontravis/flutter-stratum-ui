@@ -3,6 +3,12 @@ import 'dart:async';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 
+/// How long one call of the session is waited for. A call the system never
+/// answers then counts as failed and the next one runs: an ask reads as refused
+/// and is given up. A late answer changes nothing here, though the system may
+/// still carry the call out then, after a later one.
+const _callLimit = Duration(seconds: 5);
+
 /// Tells a controller on Android and iOS of a call, another app's sound, and
 /// disconnected headphones, and holds the app's audio session for the players
 /// of this package; on any other platform it does nothing.
@@ -138,10 +144,16 @@ class AudioInterruptions {
     if (!_isPhone) return true;
     final shared = await _connect();
     if (shared == null) return true;
+    // A muted clip waits for no call: it only needs the session to mix, which
+    // follows in its turn.
+    if (_silent.contains(this)) {
+      unawaited(_inOrder(() => _applyMix(shared)));
+      return true;
+    }
     return _inOrder(() async {
-      await _applyMix(shared);
       // Muted, paused, or gone while it waited its turn: it asks for nothing.
       if (!_playing.contains(this)) return true;
+      await _applyMix(shared);
       return _ask(shared);
     });
   }
@@ -167,14 +179,16 @@ class AudioInterruptions {
   /// Android refuses by false and iOS by an error.
   Future<bool> _ask(AudioSession shared) async {
     try {
-      if (await shared.setActive(true)) return _isHeld = true;
+      if (await shared.setActive(true).timeout(_callLimit)) {
+        return _isHeld = true;
+      }
     } on Object catch (error, stack) {
       _report(error, stack);
     }
     // Android keeps a refused request, and later answers true without asking.
     if (!_isHeld) {
       try {
-        await shared.setActive(false);
+        await shared.setActive(false).timeout(_callLimit);
       } on Object catch (error, stack) {
         _report(error, stack);
       }
@@ -234,7 +248,12 @@ class AudioInterruptions {
     if (defaultTargetPlatform == TargetPlatform.android && _isHeld) {
       _isHeld = false;
       unawaited(
-        _inOrder(() => shared.setActive(false).then((_) {}, onError: _report)),
+        _inOrder(
+          () => shared
+              .setActive(false)
+              .timeout(_callLimit)
+              .then((_) {}, onError: _report),
+        ),
       );
     }
   }
@@ -256,7 +275,7 @@ class AudioInterruptions {
     if (mixes == _isMixing) return;
     _isMixing = mixes;
     try {
-      await shared.configure(_setup(mixes: mixes));
+      await shared.configure(_setup(mixes: mixes)).timeout(_callLimit);
     } on Object catch (error, stack) {
       _report(error, stack);
     }
@@ -274,16 +293,19 @@ class AudioInterruptions {
       final shared = await session();
       // Before it is given back, so that a muted clip takes it again mixed.
       await _applyMix(shared);
-      await Future.wait([for (final player in paused) ?player.onYield?.call()]);
+      await Future.wait([for (final player in paused) ?player.onYield?.call()])
+          .timeout(_callLimit);
       // One with sound may have started meanwhile.
       if (_playing.isEmpty) {
         _isHeld = false;
-        await shared.setActive(
-          false,
-          // Tells the app that played before that it may go on.
-          avAudioSessionSetActiveOptions:
-              AVAudioSessionSetActiveOptions.notifyOthersOnDeactivation,
-        );
+        await shared
+            .setActive(
+              false,
+              // Tells the app that played before that it may go on.
+              avAudioSessionSetActiveOptions:
+                  AVAudioSessionSetActiveOptions.notifyOthersOnDeactivation,
+            )
+            .timeout(_callLimit);
       }
     } on Object catch (error, stack) {
       _report(error, stack);

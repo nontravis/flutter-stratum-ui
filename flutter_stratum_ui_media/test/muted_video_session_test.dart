@@ -264,6 +264,64 @@ void main() {
       });
     }
 
+    testWidgets('a release on $platform the system never answers holds a muted '
+        'clip not at all, and one with sound for 5 s', (tester) async {
+      await onPlatform(platform, () async {
+        final first = await playingVideo(tester);
+        session.releaseGate = Completer();
+        unawaited(first.setMuted(true));
+        await tester.pump();
+        engine.calls.clear();
+
+        final muted = makeVideo(pausesOthers: false);
+        unawaited(muted.setMuted(true));
+        unawaited(muted.play());
+        await tester.pump();
+        expect(engine.count('play'), 1);
+
+        final sounding = makeVideo(pausesOthers: false);
+        unawaited(sounding.play());
+        await tester.pump(const Duration(seconds: 4));
+        expect(engine.count('play'), 1);
+        await tester.pump(const Duration(seconds: 1));
+
+        // The muted clips paused for the release start again beside it.
+        expect(engine.count('play'), greaterThan(1));
+        expect(session.activations.last, isTrue);
+        expect(sounding.value.isPlaying, isTrue);
+        expect('${tester.takeException()}', contains('TimeoutException'));
+        session.releaseGate = null;
+        await endVideo(tester, first, sounding);
+        await endVideo(tester, muted);
+      });
+    });
+
+    testWidgets('an ask on $platform the system never answers ends as refused '
+        'after 5 s, and holds no muted clip', (tester) async {
+      await onPlatform(platform, () async {
+        session.activeGate = Completer();
+        final asking = makeVideo();
+        unawaited(asking.play());
+        await tester.pump();
+
+        final muted = makeVideo(pausesOthers: false);
+        unawaited(muted.setMuted(true));
+        unawaited(muted.play());
+        await tester.pump();
+        expect(engine.count('play'), 1);
+
+        await tester.pump(const Duration(seconds: 5));
+
+        expect(asking.value.isPlaying, isFalse);
+        expect(muted.value.isPlaying, isTrue);
+        // A request Android keeps is given up.
+        expect(session.activations, [true, false]);
+        expect('${tester.takeException()}', contains('TimeoutException'));
+        session.activeGate = null;
+        await endVideo(tester, asking, muted);
+      });
+    });
+
     testWidgets('a mute on $platform while the audio is being asked for gives '
         'it back once it comes', (tester) async {
       await onPlatform(platform, () async {
