@@ -20,6 +20,7 @@ import 'package:flutter/services.dart'
         KeyDownEvent,
         KeyEvent,
         KeyRepeatEvent,
+        KeyUpEvent,
         LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
@@ -93,6 +94,14 @@ bool get _isModified {
       keyboard.isShiftPressed;
 }
 
+/// The modifier keys; one pressed alone is no key press of a menu.
+final Set<LogicalKeyboardKey> _modifiers = LogicalKeyboardKey.expandSynonyms({
+  LogicalKeyboardKey.shift,
+  LogicalKeyboardKey.control,
+  LogicalKeyboardKey.alt,
+  LogicalKeyboardKey.meta,
+});
+
 /// The rows of an open menu on their floating surface, held in one focus
 /// scope.
 ///
@@ -109,7 +118,8 @@ bool get _isModified {
 /// typed within [menuTypeAheadReset]; a pointer that rests on a row for
 /// [menuHoverRest] after it moved there moves focus to it, unless the row's own
 /// popover is open, or focus went into its submenu while the pointer was on the
-/// row. On a row with a more button, the
+/// row. A key pressed anywhere ends every rest, and the next one starts as the
+/// pointer moves; a modifier alone ends none. On a row with a more button, the
 /// arrow key toward the end of the text moves focus to the button and the one
 /// toward the start moves it back; when the row has a submenu too, the arrow
 /// toward the end on the button opens it. On a split row every key that reaches
@@ -281,6 +291,7 @@ class _MenuListState extends State<MenuList> {
     super.initState();
     _syncRowNodes(const [], widget.items);
     GestureBinding.instance.pointerRouter.addGlobalRoute(_trackPointer);
+    HardwareKeyboard.instance.addHandler(_endRestsOnKey);
     if (widget.isInSheet) FocusManager.instance.addListener(_trackLastHeld);
     final initial = widget.initialFocusIndex;
     if (initial != null) {
@@ -356,6 +367,7 @@ class _MenuListState extends State<MenuList> {
   void dispose() {
     FocusManager.instance.removeListener(_trackLastHeld);
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_trackPointer);
+    HardwareKeyboard.instance.removeHandler(_endRestsOnKey);
     _typedTimer?.cancel();
     for (final pointer in _pointers.values) {
       pointer.leaveSpot();
@@ -1347,6 +1359,18 @@ class _MenuListState extends State<MenuList> {
     if (spot != null) pointer.restOn(spot, onEnd: () => _endRest(pointer));
   }
 
+  /// Ends every rest on a key press, so focus stays where the key puts it. A
+  /// pointer that is on no spot rests again once it moves.
+  bool _endRestsOnKey(KeyEvent event) {
+    final isModifierAlone = _modifiers.contains(event.logicalKey);
+    if (event is! KeyUpEvent && !isModifierAlone) {
+      for (final pointer in _pointers.values) {
+        pointer.leaveSpot();
+      }
+    }
+    return false;
+  }
+
   /// Moves focus to the row, or the side of a split row, [pointer] rested on
   /// and opens the submenu of the row, going by what is true now: the rows,
   /// focus, and what lies under the pointer can all differ from what they were
@@ -1588,8 +1612,9 @@ class _Pointer {
   /// was on the row, so its rests there leave focus in the submenu.
   bool isKeptInSubmenu = false;
 
-  /// The spot the pointer moved onto and rests on. Null off the rows and on a
-  /// row that came under the still pointer, whose next move finds its spot.
+  /// The spot the pointer moved onto and rests on. Null off the rows, on a row
+  /// that came under the still pointer, and after a key press; the pointer's
+  /// next move then finds its spot.
   _RowSpot? spot;
 
   /// Null once the pointer left [spot], also for a rest that ended but still

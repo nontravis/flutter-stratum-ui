@@ -232,6 +232,9 @@
 - A menu that scrolls while the pointer rests on a row's more button no longer opens the row's submenu until the pointer
   moves.
 - With a mouse and a pen over one menu, a pointer that crosses a row no longer ends the other one's rest.
+- A key pressed while the pointer rests on a menu row now wins: focus stays where the key puts it, a submenu that Esc
+  closed stays closed, and typing in a menu's text field keeps the field focused. The row takes focus again once the
+  pointer moves. Shift, Ctrl, Alt, or Meta pressed alone changes nothing.
 - Resting the pointer on a menu row that turns disabled before the rest ends no longer hides the focus border when a key
   later reaches the row.
 - A menu's divider row is tighter at large: 12 px above and below the line in place of 16 px, 25 px high in all in

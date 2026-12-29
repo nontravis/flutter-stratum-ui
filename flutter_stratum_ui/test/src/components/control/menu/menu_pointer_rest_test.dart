@@ -360,6 +360,137 @@ void main() {
     });
   });
 
+  group('a key pressed while the pointer rests on a row', () {
+    for (final (kind, share, menusAfterMove) in const [
+      ('a plain row', _plainShare, 1),
+      ('a submenu row', _share, 2),
+    ]) {
+      for (final (name, key) in [
+        ('Down Arrow', LogicalKeyboardKey.arrowDown),
+        ('a typed letter', LogicalKeyboardKey.keyP),
+      ]) {
+        testWidgets('keyboard and focus: $name keeps focus where it put it '
+            'until the pointer moves, on $kind', (tester) async {
+          await open(tester, [_cut, _paste, share]);
+          final mouse = await _pointer(tester);
+          await mouse.moveTo(tester.getCenter(_row('Share')));
+          await _pumpFor(tester, _quick);
+
+          await tester.sendKeyEvent(key);
+          await _pumpFor(tester, _long);
+          expect(_hasFocusIn(_row('Paste')), isTrue);
+          expect(_openMenus, 1);
+
+          await mouse.moveBy(const Offset(1, 0));
+          await _pumpFor(tester, _long);
+          expect(_hasFocusIn(_row('Share')), isTrue);
+          expect(_openMenus, menusAfterMove);
+        });
+      }
+    }
+
+    for (final (place, size, menusAfterMove) in [
+      ('anchored', _box, 2),
+      ('in a sheet', _phone, 1),
+    ]) {
+      testWidgets('keyboard and focus: Esc right after a quick click keeps the '
+          'submenu closed until the pointer moves, $place', (tester) async {
+        await open(tester, const [_cut, _share, _paste], size: size);
+        final mouse = await _pointer(tester);
+        final center = tester.getCenter(_row('Share'));
+        await mouse.moveTo(center);
+        await _pumpFor(tester, _quick);
+        await mouse.down(center);
+        await mouse.up();
+        await _pumpFor(tester, _quick);
+        expect(_row('Mail'), findsOneWidget);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await _pumpFor(tester, _long);
+        expect(_row('Mail'), findsNothing);
+        expect(_hasFocusIn(_row('Share')), isTrue);
+
+        await mouse.moveBy(const Offset(1, 0));
+        await _pumpFor(tester, _long);
+        expect(_openMenus, menusAfterMove);
+        expect(_hasFocusIn(_row('Share')), isTrue);
+      });
+    }
+
+    testWidgets('keyboard and focus: a letter that filters the rows leaves '
+        'focus in the text field until the pointer moves', (tester) async {
+      const field = StratumMenuItem.textField(semanticLabel: 'Search');
+      await open(tester, const [field, _cut, _plainShare, _paste]);
+      await tester.showKeyboard(find.byType(EditableText));
+      await tester.pumpAndSettle();
+      expect(_isFieldFocused(tester), isTrue);
+      final mouse = await _pointer(tester);
+      await mouse.moveTo(tester.getCenter(_row('Share')));
+      await _pumpFor(tester, _quick);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+      rows.value = const [field, _cut, _plainShare];
+      await _pumpFor(tester, _long);
+      expect(_isFieldFocused(tester), isTrue);
+
+      await mouse.moveBy(const Offset(1, 0));
+      await _pumpFor(tester, _long);
+      expect(_hasFocusIn(_row('Share')), isTrue);
+    });
+
+    testWidgets('keyboard and focus: the repeat of a held key ends the rest '
+        'that began while it was held', (tester) async {
+      await open(tester, const [_cut, _paste, _more, _share]);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowDown);
+      final mouse = await _pointer(tester);
+      await mouse.moveTo(tester.getCenter(_row('Share')));
+      await _pumpFor(tester, _quick);
+
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowDown);
+      await _pumpFor(tester, _long);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowDown);
+
+      expect(_openMenus, 1);
+      expect(_hasFocusIn(_row('More')), isTrue);
+    });
+
+    for (final key in [
+      LogicalKeyboardKey.shiftLeft,
+      LogicalKeyboardKey.controlLeft,
+      LogicalKeyboardKey.altLeft,
+      LogicalKeyboardKey.metaLeft,
+    ]) {
+      testWidgets('${key.keyLabel} alone leaves the rest to open the submenu', (
+        tester,
+      ) async {
+        await open(tester, const [_cut, _share]);
+        final mouse = await _pointer(tester);
+        await mouse.moveTo(tester.getCenter(_row('Share')));
+        await _pumpFor(tester, _quick);
+
+        await tester.sendKeyEvent(key);
+        await _pumpFor(tester, _long);
+
+        expect(_openMenus, 2);
+      });
+    }
+  });
+
+  testWidgets('a key released during the rest leaves it to move focus', (
+    tester,
+  ) async {
+    await open(tester, const [_cut, _paste, _plainShare]);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowDown);
+    final mouse = await _pointer(tester);
+    await mouse.moveTo(tester.getCenter(_row('Share')));
+    await _pumpFor(tester, _quick);
+
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowDown);
+    await _pumpFor(tester, _long);
+
+    expect(_hasFocusIn(_row('Share')), isTrue);
+  });
+
   testWidgets('keyboard and focus: an event of a pointer that has not moved '
       'since the menu opened under it moves no focus', (tester) async {
     await open(tester, const [_cut, _plainShare]);
@@ -374,6 +505,22 @@ void main() {
     await _pumpFor(tester, _long);
 
     expect(_hasFocusIn(_row('Cut')), isTrue);
+  });
+
+  testWidgets('keyboard and focus: a key pressed after the rest ended lets the '
+      'next move of the pointer on the row take focus back', (tester) async {
+    await open(tester, const [_cut, _plainShare]);
+    final mouse = await _pointer(tester);
+    await mouse.moveTo(tester.getCenter(_row('Share')));
+    await _pumpFor(tester, _long);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await _pumpFor(tester, _long);
+    expect(_hasFocusIn(_row('Cut')), isTrue);
+
+    await mouse.moveBy(const Offset(1, 0));
+    await _pumpFor(tester, _long);
+
+    expect(_hasFocusIn(_row('Share')), isTrue);
   });
 
   testWidgets('a rest on one row of a submenu, then on the next, moves focus '
