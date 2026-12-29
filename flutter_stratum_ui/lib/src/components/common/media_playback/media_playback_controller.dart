@@ -72,8 +72,9 @@ abstract class MediaPlaybackController extends ChangeNotifier
     );
   }
 
-  /// Whether the platform lets [setVolume] change the volume. It tells no
-  /// listener.
+  /// Whether the platform lets [setVolume] change the volume. A change tells no
+  /// listener by itself, so one that comes after the clip reads ready calls
+  /// [notifyListeners].
   bool get canSetVolume;
 
   /// True from the call of [dispose] on.

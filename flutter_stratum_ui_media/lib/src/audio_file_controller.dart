@@ -221,7 +221,7 @@ class AudioFileController extends MediaPlaybackController {
     AudioPlayer? player;
     try {
       _background ??= PhoneBackground(onLeave: _pauseFromSystem, isWeb: isWeb);
-      final webVolume = isWeb ? checkWebVolume() : null;
+      if (isWeb) unawaited(_askWebVolume());
       await _interruptions.prepare();
       if (isDisposed) return;
       player = _open();
@@ -239,7 +239,6 @@ class AudioFileController extends MediaPlaybackController {
       }
       if (!_isCurrent(player)) return;
       await _setSource(player);
-      if (webVolume != null) _canSetVolume = await webVolume;
       if (!_isCurrent(player)) return;
       _isPrepared = true;
       // Sent before the value reads ready, so that each comes before a play.
@@ -273,6 +272,25 @@ class AudioFileController extends MediaPlaybackController {
       );
       return true;
     }(), '');
+  }
+
+  /// Asks the browser whether it keeps a volume, which takes a second. The load
+  /// goes on meanwhile, since a browser may refuse a play that comes long after
+  /// the press; a no is told to the players when it comes.
+  Future<void> _askWebVolume() async {
+    try {
+      final canSet = await checkWebVolume();
+      if (isDisposed || canSet == _canSetVolume) return;
+      _canSetVolume = canSet;
+      notifyListeners();
+    } on Object catch (error, stack) {
+      if (isDisposed) return;
+      reportEngineError(
+        error,
+        stack,
+        'while asking the browser about its volume',
+      );
+    }
   }
 
   /// Why the engine cannot take [source]; null when it can.

@@ -280,13 +280,12 @@ class VideoFileController extends VideoPlaybackController {
     VideoEngine? engine;
     try {
       _background ??= PhoneBackground(onLeave: _pauseFromSystem, isWeb: isWeb);
-      final webVolume = isWeb ? checkWebVolume() : null;
+      if (isWeb) unawaited(_askWebVolume());
       await _interruptions.prepare();
       await _writeBytes();
       if (isDisposed) return;
       engine = _open();
       await Future.any([engine.initialize(), _loading.gone]);
-      if (webVolume != null) _canSetVolume = await webVolume;
       if (!_isCurrent(engine)) return;
       // Windows reads a file it cannot play as one with no length, which a
       // live stream has in any case.
@@ -321,6 +320,21 @@ class VideoFileController extends VideoPlaybackController {
       if (engine != null && !_isCurrent(engine)) return;
       _report(error, stack, 'while loading a video');
       _fail(canRetry: true);
+    }
+  }
+
+  /// Asks the browser whether it keeps a volume, which takes a second. The load
+  /// goes on meanwhile, since a browser may refuse a play that comes long after
+  /// the press; a no is told to the players when it comes.
+  Future<void> _askWebVolume() async {
+    try {
+      final canSet = await checkWebVolume();
+      if (isDisposed || canSet == _canSetVolume) return;
+      _canSetVolume = canSet;
+      notifyListeners();
+    } on Object catch (error, stack) {
+      if (isDisposed) return;
+      _report(error, stack, 'while asking the browser about its volume');
     }
   }
 
