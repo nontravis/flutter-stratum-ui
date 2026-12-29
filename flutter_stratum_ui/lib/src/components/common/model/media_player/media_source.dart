@@ -17,8 +17,8 @@ sealed class MediaSource with _$MediaSource {
   /// A clip at a web address, asked for with [headers].
   ///
   /// The engines of `flutter_stratum_ui_media` play `http`, `https`, `data`,
-  /// and `blob` addresses, and in a browser one with no scheme, beside the
-  /// page.
+  /// and `blob` addresses, in a browser one with no scheme, beside the page,
+  /// and a video on Android also `content` and `rtsp`.
   ///
   /// An Android engine sends [headers] with every request it makes for the
   /// clip, also to another host that a playlist names. Send a token only with

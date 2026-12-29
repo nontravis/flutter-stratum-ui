@@ -28,7 +28,8 @@ const _moveWindow = Duration(milliseconds: 500);
 /// no retry, so load the file in the app and pass [MediaSource.bytes]. Bytes
 /// become a temporary file, or in a browser a blob address, that goes when the
 /// controller does. A web address plays over `http`, `https`, `data`, or
-/// `blob` alone, and fails the same way with any other scheme. On Windows it
+/// `blob`, and on Android also `content` or `rtsp`; it fails the same way with
+/// any other scheme. On Windows it
 /// takes request headers only for an `https` address on port 443: its engine
 /// sends them there whatever the address says, so any other one fails the same
 /// way.
@@ -271,7 +272,15 @@ class VideoFileController extends VideoPlaybackController {
   // MARK: - Private Methods
 
   Future<void> _load() async {
-    if (refusedScheme(source, isWeb: isWeb) case final reason?) {
+    // Android's engine has a player of its own for `rtsp`, and reads `content`
+    // as the system's providers give it.
+    final isAndroid = !isWeb && defaultTargetPlatform == TargetPlatform.android;
+    if (refusedScheme(
+          source,
+          isWeb: isWeb,
+          alsoTakes: isAndroid ? const {'content', 'rtsp'} : const {},
+        )
+        case final reason?) {
       return _refuse(reason);
     }
     if (_refusal() case final reason?) return _refuse('$reason $source');

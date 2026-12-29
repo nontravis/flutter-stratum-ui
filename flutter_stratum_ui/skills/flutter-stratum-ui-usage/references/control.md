@@ -3341,7 +3341,8 @@ void initState() {
   marked live reads ready and never fails, so the app gets no failure and the player no Retry button for it. An engine may refuse request headers for audio, on the web, or on Windows
   for any address but an `https` one on port 443, and a file path on the web; load the file in the app then and pass its bytes. A `switch` reads a source by its cases:
   `MediaNetworkSource`, `MediaFileSource`, `MediaAssetSource`, and `MediaBytesSource`. The ready controllers play a web address over `http`,
-  `https`, `data`, or `blob`, and in a browser one with no scheme; any other scheme fails with `canRetry` false. A
+  `https`, `data`, or `blob`, in a browser one with no scheme, and a video on Android also `content` or `rtsp`; any other
+  scheme fails with `canRetry` false. A
   printed source shows a web address by its origin alone, and names the request headers without their values.
 - **`MediaPlaybackValue`** — the state: `phase` (a `MediaPlaybackPhase`: `idle`, `loading`, `ready`, or `failed`),
   `isPlaying` (asked to play: true from `play()` on, also while the clip loads or buffers; false at a pause, a refused

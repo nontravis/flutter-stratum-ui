@@ -31,19 +31,26 @@ String redactedError(Object error, MediaSource source) {
 /// Why no engine is given [source], for the scheme of its web address; null
 /// when it may. Another scheme can reach a file share, or whatever else an
 /// engine opens by name. A browser resolves an address with no scheme against
-/// the page.
+/// the page. [alsoTakes] are the ones this engine plays besides.
 ///
 /// It names the scheme alone, since the rest may hold a secret.
 @internal
-String? refusedScheme(MediaSource source, {required bool isWeb}) {
+String? refusedScheme(
+  MediaSource source, {
+  required bool isWeb,
+  Set<String> alsoTakes = const {},
+}) {
   if (source is! MediaNetworkSource) return null;
   final scheme = source.uri.scheme;
   if (const {'http', 'https', 'data', 'blob'}.contains(scheme) ||
+      alsoTakes.contains(scheme) ||
       (isWeb && scheme.isEmpty)) {
     return null;
   }
-  return 'A network source plays over http, https, data, or blob, not '
-      '"$scheme".';
+  final found = scheme.isEmpty ? 'an address with no scheme' : '"$scheme"';
+  return 'A network source plays over http, https, data, or blob, not $found. '
+      'Pass a file as MediaSource.file, or load it in the app and pass '
+      'MediaSource.bytes.';
 }
 
 /// One load at a time, which everyone who asks for one waits on, and which ends

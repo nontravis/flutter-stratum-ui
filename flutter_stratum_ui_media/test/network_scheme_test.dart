@@ -51,7 +51,9 @@ void main() {
         );
         final report = '${tester.takeException()}';
         final scheme = Uri.parse(address).scheme;
-        expect(report, contains('"$scheme"'));
+        expect(report, contains(scheme.isEmpty ? 'no scheme' : '"$scheme"'));
+        expect(report, contains('MediaSource.file'));
+        expect(report, contains('MediaSource.bytes'));
         expect(report, isNot(contains('secret-host')));
         await end(tester, controller);
       }
@@ -77,6 +79,38 @@ void main() {
         expect(controller.value.phase, MediaPlaybackPhase.ready);
         await end(tester, controller);
       }
+    });
+  }
+
+  for (final address in ['content://media/video/7', 'rtsp://camera.test/1']) {
+    testWidgets('on Android a video takes $address, and audio does not', (
+      tester,
+    ) async {
+      await onPlatform(TargetPlatform.android, () async {
+        final shown = picture(Uri.parse(address));
+        await shown.load();
+        expect(shown.value.phase, MediaPlaybackPhase.ready);
+        expect(video.source.uri, address);
+        await end(tester, shown);
+
+        final heard = sound(Uri.parse(address));
+        await heard.load();
+        await tester.pump();
+        expect(heard.value.phase, MediaPlaybackPhase.failed);
+        tester.takeException();
+        await end(tester, heard);
+      });
+    });
+
+    testWidgets('on iOS a video refuses $address', (tester) async {
+      await onPlatform(TargetPlatform.iOS, () async {
+        final shown = picture(Uri.parse(address));
+        await shown.load();
+        await tester.pump();
+        expect(shown.value.phase, MediaPlaybackPhase.failed);
+        tester.takeException();
+        await end(tester, shown);
+      });
     });
   }
 }

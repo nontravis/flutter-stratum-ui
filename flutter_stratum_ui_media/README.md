@@ -90,7 +90,8 @@ and `onCaptionChanged`.
 - A debug build reports why a load or a playback failed, with a web address cut to its origin.
 
 Both controllers play a `MediaSource.network` address over `http`, `https`, `data`, or `blob`, and in a browser one
-with no scheme, beside the page. Any other scheme, such as `file` or `rtsp`, fails with no retry.
+with no scheme, beside the page. A video on Android also takes `content` and `rtsp`. Any other scheme, such as
+`file`, fails with no retry: pass a file as `MediaSource.file`, or load it in your app and pass `MediaSource.bytes`.
 
 ## Play clips in the media viewer
 
