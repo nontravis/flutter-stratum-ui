@@ -104,8 +104,8 @@ class StratumChartLegend extends StratumStatelessWidget {
   final String? value;
 
   /// The controller of the chart this entry follows, the same one the
-  /// [StratumLineChart], [StratumBarChart], or [StratumPieChart] takes; null for
-  /// an entry on its own.
+  /// [StratumLineChart], [StratumBarChart], or [StratumPieChart] takes; null
+  /// for an entry on its own.
   final StratumChartController? controller;
 
   /// The item of the chart the entry stands for: a bar, a slice, or a whole
