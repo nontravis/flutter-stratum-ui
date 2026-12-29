@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_trend_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/sparkline.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/trend_text.dart';
+import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -12,6 +14,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/rendered_pixels.dart';
 
 Finder get _subject => find.byType(StratumSparkline);
 Finder get _plot =>
@@ -338,6 +341,55 @@ void main() {
     await tester.pumpAndSettle();
     expect(_lines(tester).single.$2.color, isNot(isSameColorAs(light)));
   });
+
+  for (final (where, shown)
+      in <(String, Widget Function(StratumTrendColor trend))>[
+        (
+          'alone',
+          (trend) => StratumSparkline(values: const [1, 1], trendColor: trend),
+        ),
+        (
+          'with a color of its own',
+          (trend) => StratumSparkline(
+            values: const [1, 1],
+            trendColor: trend,
+            customStyle: const WidgetStyle(foregroundColor: Color(0xFFFF00FF)),
+          ),
+        ),
+        (
+          'in a trend text',
+          (trend) => StratumTrendText(
+            number: const StratumNumberText(8, suffix: '%'),
+            values: const [1, 1],
+            trendColor: trend,
+          ),
+        ),
+      ]) {
+    testWidgets('a line $where leaves the rest of its box clear', (
+      tester,
+    ) async {
+      for (final trend in StratumTrendColor.values) {
+        final pixels = await renderPixels(
+          tester,
+          themedHost(shown(trend)),
+          after: const Duration(seconds: 1),
+        );
+        final box = tester.getRect(_subject).deflate(1);
+        int alphaAt(Offset point) => pixels
+            .rgba[(point.dy.floor() * pixels.width + point.dx.floor()) * 4 + 3];
+        expect(alphaAt(box.center), greaterThan(0), reason: trend.name);
+        for (final point in [
+          box.topLeft,
+          box.topRight,
+          box.topCenter,
+          box.bottomLeft,
+          box.bottomRight,
+        ]) {
+          expect(alphaAt(point), 0, reason: '${trend.name} at $point');
+        }
+      }
+    });
+  }
 
   testWidgets('custom style: a foreground color shows and the size keeps the '
       'theme default', (tester) async {

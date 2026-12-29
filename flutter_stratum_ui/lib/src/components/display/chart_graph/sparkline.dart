@@ -96,7 +96,8 @@ class StratumSparkline extends StratumStatelessWidget {
       style = style.resolve(resolveWindowSize(context));
     }
     final line = ContainerLayout(
-      style: style,
+      // A container paints this color over its child.
+      style: style.copyWith(foregroundColor: null),
       child: CustomPaint(
         painter: _SparklinePainter(
           values: [
