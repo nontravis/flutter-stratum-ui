@@ -180,6 +180,7 @@ class StratumLineChart extends StratumStatefulWidget {
     this.tooltip = const StratumChartTooltip(),
     super.customHeight,
     super.loading,
+    super.themeMode,
     this.onHighlightChanged,
     this.onSelectionChanged,
     this.customStyle,
@@ -493,7 +494,11 @@ class _StratumLineChartState extends State<StratumLineChart> {
                 when ends[index] > last.dx)
               Offset(ends[index], last.dy),
           ],
-          color: chartColorOf(context, widget.series[index].color),
+          color: chartColorOf(
+            context,
+            widget.series[index].color,
+            themeMode: widget.themeMode,
+          ),
           showArea: widget.series[index].showArea,
           isStep: _isStep,
           dots: dots[index],

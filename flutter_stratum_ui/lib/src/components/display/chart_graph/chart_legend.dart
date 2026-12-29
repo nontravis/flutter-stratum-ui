@@ -94,6 +94,7 @@ class StratumChartLegend extends StratumStatelessWidget {
     super.customWidth,
     super.customHeight,
     super.loading,
+    super.themeMode,
     this.customStyle,
   }) : assert(label != '', 'StratumChartLegend.label must not be empty.'),
        assert(
@@ -146,7 +147,7 @@ class StratumChartLegend extends StratumStatelessWidget {
   /// The entry in its tied [look], null for one that follows no chart; a button
   /// with [onPick].
   Widget _entry(BuildContext context, {_TiedLook? look, VoidCallback? onPick}) {
-    final theme = StratumTheme.of(context);
+    final theme = StratumTheme.of(context, themeMode: themeMode);
     final radius = BorderRadius.circular(theme.radius.full);
     final fit = resolveBoxSize(
       context,
@@ -226,7 +227,7 @@ class StratumChartLegend extends StratumStatelessWidget {
   /// What [look] draws over the entry, which it fades to on the theme's fast
   /// level.
   WidgetStyle _styleOf(BuildContext context, _TiedLook look) {
-    final theme = StratumTheme.of(context);
+    final theme = StratumTheme.of(context, themeMode: themeMode);
     final motion = chartFadeMotion(context, theme.animation);
     return WidgetStyle(
       opacity: look == _TiedLook.faded ? chartFadedOpacity : 1,
@@ -259,7 +260,11 @@ class StratumChartLegend extends StratumStatelessWidget {
       style: WidgetStyle(
         width: side,
         height: side,
-        backgroundColor: chartColorOf(context, color ?? ColorEnum.brand),
+        backgroundColor: chartColorOf(
+          context,
+          color ?? ColorEnum.brand,
+          themeMode: themeMode,
+        ),
         borderRadius: BorderRadius.circular(radius),
       ),
     ),
@@ -271,7 +276,10 @@ class StratumChartLegend extends StratumStatelessWidget {
     required bool primary,
     required bool isMedium,
   }) {
-    final colors = StratumTheme.of(context).color.text.defaults;
+    final colors = StratumTheme.of(
+      context,
+      themeMode: themeMode,
+    ).color.text.defaults;
     final style = isMedium
         ? StratumTextStyle.body.s14
         : StratumTextStyle.body.s12;

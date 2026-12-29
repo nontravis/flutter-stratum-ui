@@ -160,6 +160,7 @@ class StratumBarChart extends StratumStatefulWidget {
     super.color = ColorEnum.brand,
     super.customHeight,
     super.loading,
+    super.themeMode,
     this.onHighlightChanged,
     this.onSelectionChanged,
     this.customStyle,
@@ -536,8 +537,10 @@ class _StratumBarChartState extends State<StratumBarChart> {
     );
   }
 
-  Color _barColor(ColorEnum color, {required bool isFaded}) =>
-      chartFadedColor(chartColorOf(context, color), isFaded: isFaded);
+  Color _barColor(ColorEnum color, {required bool isFaded}) => chartFadedColor(
+    chartColorOf(context, color, themeMode: widget.themeMode),
+    isFaded: isFaded,
+  );
 
   /// How the plot moves to its next look: a pick fades the bars on a level of
   /// its own, and new data moves them by [motion].

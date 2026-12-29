@@ -329,17 +329,31 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('theme look: the color follows the theme', (tester) async {
-    await tester.pumpWidget(_pageHost(const StratumSparkline(values: [1, 2])));
-    final light = _lines(tester).single.$2.color;
-    await tester.pumpWidget(
-      _pageHost(
-        const StratumSparkline(values: [1, 2]),
-        theme: defaultThemeSet.dark,
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(_lines(tester).single.$2.color, isNot(isSameColorAs(light)));
+  testWidgets("theme look: the color follows the theme, and the line's own "
+      'theme mode', (tester) async {
+    Future<Color> drawn(ThemeMode app, [ThemeMode? own]) async {
+      await tester.pumpWidget(
+        StratumThemeApplication(
+          themes: defaultThemeSet,
+          themeMode: app,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: StratumSparkline(values: const [1, 2], themeMode: own),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return _lines(tester).single.$2.color;
+    }
+
+    final light = _light.color.icon.defaults.secondary;
+    final dark = defaultThemeSet.dark!.color.icon.defaults.secondary;
+    expect(light, isNot(isSameColorAs(dark)));
+    expect(await drawn(ThemeMode.light), isSameColorAs(light));
+    expect(await drawn(ThemeMode.dark), isSameColorAs(dark));
+    expect(await drawn(ThemeMode.light, ThemeMode.dark), isSameColorAs(dark));
   });
 
   for (final (where, shown)

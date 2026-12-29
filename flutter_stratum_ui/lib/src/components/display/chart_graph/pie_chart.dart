@@ -146,6 +146,7 @@ class StratumPieChart extends StratumStatefulWidget {
     this.tooltip = const StratumChartTooltip(),
     this.customSize,
     super.loading,
+    super.themeMode,
     this.onHighlightChanged,
     this.onSelectionChanged,
     this.customStyle,

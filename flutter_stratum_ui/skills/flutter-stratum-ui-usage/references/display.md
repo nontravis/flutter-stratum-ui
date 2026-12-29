@@ -1466,6 +1466,9 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   - Under `StratumApplication` a finger or a mouse finds a low bar in a strip 44 px high on iOS, 48 on Android, and 24
     elsewhere. The strip takes no room, and a button inside it keeps its own taps. Elsewhere wrap the page in a
     `HitOnlyRegion`, or only the bar itself takes a touch.
+- **`themeMode`** (line, bar, and pie chart, share bar, legend, sparkline, trend text) — a `ThemeMode` the widget, its
+  card, and its center follow in place of the ambient one, such as `ThemeMode.dark` on a dark card in a light app. Give
+  a chart and its legend entries the same one.
 - **`customStyle`** — a `WidgetStyle` laid over each widget's theme look; on a sparkline `foregroundColor` colors the
   line.
 

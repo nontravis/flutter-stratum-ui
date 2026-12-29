@@ -71,7 +71,7 @@ class StratumSparkline extends StratumStatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = StratumTheme.of(context).color.icon;
+    final icon = StratumTheme.of(context, themeMode: themeMode).color.icon;
     final fit = resolveBoxSize(
       context,
       boxOf: (step) => StratumSparklineMetrics.of(step).height,
