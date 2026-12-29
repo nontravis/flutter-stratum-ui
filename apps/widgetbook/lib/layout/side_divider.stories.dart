@@ -456,11 +456,11 @@ Widget _travelScene(BuildContext context) => _pageScene(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _emailScenario, scene: _emailScene),
     ExampleScenario(name: _adminScenario, scene: _adminScene),
     ExampleScenario(name: _travelScenario, scene: _travelScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
