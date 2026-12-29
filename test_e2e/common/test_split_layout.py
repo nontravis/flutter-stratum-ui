@@ -25,13 +25,15 @@ from stratum_e2e.locate import NODE_NOT_FOUND, by_id, by_label
 from stratum_e2e.macos import tree as mac_tree
 from stratum_e2e.waits import wait_until
 from stratum_e2e.web import snapshot as web_snapshot
-from stratum_e2e.web.session import accessibility_snapshot, slider_value_text
+from stratum_e2e.web.session import SLIDER_INPUT, accessibility_snapshot, settle_frames, slider_value_text
 
 FIXTURE_ID = "common/split_layout"
 LIST_PANE_ID = "split.list_pane"
 DETAIL_PANE_ID = "split.detail_pane"
 DIVIDER_LABEL = "Resize panes"
 START_PERCENT = 30
+# One step from the start in a page 1280 wide; two steps read 33%.
+ONE_STEP_PERCENT = 31
 SLIDER_ROLE = "Slider"
 ANDROID_SLIDER_CLASS = "android.widget.SeekBar"
 IOS_ADJUSTABLE_TRAIT = "Adjustable"
@@ -274,3 +276,23 @@ def test_web_snapshot_names_the_divider_slider_with_its_label(
     )
 
     assert divider.name == DIVIDER_LABEL
+
+
+@pytest.mark.web
+@pytest.mark.level1
+def test_one_arrow_key_is_one_step(driver: Any, platform: str, app_id: str) -> None:
+    page = driver
+    _open_web(page, platform, app_id)
+    page.locator(SLIDER_INPUT).focus()
+    settle_frames(page)
+
+    # Right and Left are the divider's own keys; Up and Down it leaves to the browser's slider.
+    for key, percent in (
+        ("ArrowRight", ONE_STEP_PERCENT),
+        ("ArrowLeft", START_PERCENT),
+        ("ArrowUp", ONE_STEP_PERCENT),
+        ("ArrowDown", START_PERCENT),
+    ):
+        page.keyboard.press(key)
+        settle_frames(page)
+        assert slider_value_text(page) == f"{percent}%", key
