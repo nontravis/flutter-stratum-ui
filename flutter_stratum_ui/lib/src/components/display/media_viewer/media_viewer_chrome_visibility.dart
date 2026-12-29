@@ -205,10 +205,18 @@ class MediaViewerChromeVisibility extends ChangeNotifier {
 /// The fade runs on the theme's normal motion and jumps when motion is
 /// reduced.
 class MediaViewerChromeFade extends StatelessWidget {
-  const new({super.key, required this.visibility, required this.child});
+  const new({
+    super.key,
+    required this.visibility,
+    this.onEnd,
+    required this.child,
+  });
 
   /// The state that decides whether [child] shows.
   final MediaViewerChromeVisibility visibility;
+
+  /// Runs as a fade in or out ends, during the build when motion is reduced.
+  final VoidCallback? onEnd;
 
   /// The chrome to fade.
   final Widget child;
@@ -225,6 +233,7 @@ class MediaViewerChromeFade extends StatelessWidget {
           opacity: visibility.isShown ? 1 : 0,
           duration: duration,
           curve: curveOf(level),
+          onEnd: onEnd,
           alwaysIncludeSemantics: true,
           child: child,
         ),
