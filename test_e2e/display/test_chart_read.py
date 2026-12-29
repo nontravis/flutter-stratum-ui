@@ -50,8 +50,11 @@ WAIT_TIMEOUT_S = 10
 MAX_STOPS_TO_READER = 6
 # In points: over the plot, which starts at 8, and inside the 20 where a drag is a back swipe.
 BACK_SWIPE_START_X = 12
-BACK_SWIPE_WIDTH_SHARE = 0.8
+BACK_SWIPE_WIDTH_SHARE = 0.95
 BACK_SWIPE_VELOCITY = 800
+# A finger at rest lifts with no speed, so Flutter goes by how far the page came: past half goes back.
+# The speed itself is no proof, since a loaded simulator delivers the last moves late.
+BACK_SWIPE_HOLD_S = 0.3
 # What a browser does to a slider for a screen reader: move the input one step, then tell the page.
 _BROWSER_STEP = """(input, step) => {
   input[step]();
@@ -212,11 +215,11 @@ def test_the_back_swipe_from_the_screens_edge_over_the_chart_goes_back(
         "mobile: dragFromToWithVelocity",
         {
             "pressDuration": 0,
-            "holdDuration": 0,
+            "holdDuration": BACK_SWIPE_HOLD_S,
             "velocity": BACK_SWIPE_VELOCITY,
             "fromX": BACK_SWIPE_START_X,
             "fromY": middle,
-            "toX": round(chart.width * BACK_SWIPE_WIDTH_SHARE),
+            "toX": round(driver.get_window_size()["width"] * BACK_SWIPE_WIDTH_SHARE),
             "toY": middle,
         },
     )
