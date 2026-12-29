@@ -159,9 +159,9 @@ Open only the reference your task needs.
 | `StratumChartLegend`                  | Chart and graph             | built                                     |
 | `StratumChartArrowDiff`               | Chart and graph             | built                                     |
 | `StratumChartBarItem`                 | Chart and graph             | built                                     |
-| `StratumSparkline`                    | Chart and graph             | planned                                   |
-| `StratumTrendText`                    | Chart and graph             | planned                                   |
-| `StratumShareBar`                     | Chart and graph             | planned                                   |
+| `StratumSparkline`                    | Chart and graph             | built                                     |
+| `StratumTrendText`                    | Chart and graph             | built                                     |
+| `StratumShareBar`                     | Chart and graph             | built                                     |
 | `StratumCodeSnippet`                  | Code snippet                | planned                                   |
 | `StratumQrCode`                       | QR code                     | built                                     |
 | `StratumBarcode`, `StratumBarcodeType` | Barcode                     | built                                     |

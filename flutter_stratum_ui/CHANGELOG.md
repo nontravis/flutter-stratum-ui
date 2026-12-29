@@ -42,6 +42,8 @@
   button, which shows on hover and focus while a mouse is connected, and `copiesOnPress: false` leaves the copy to it.
 - `StratumLabels.mediaViewerCopied` is now `copiedLabel`, as the address text reads it too. New `copyItemLabel` and
   `copyFailedLabel`.
+- New members of `StratumLabels`, which an app that extends it for its own language adds: `chartReaderLabel`,
+  `chartThreshold`, and `chartTypeShareBar`.
 - `StratumLabels.chartNoData` is now `noDataLabel`, as the number text reads it too. New `numberMinusLabel`,
   `numberPlusLabel`, `numberUpLabel`, `numberDownLabel`, `numberAboutLabel`, `numberRangeLabel`, `numberPercentLabel`,
   and `amountHiddenLabel`.
@@ -127,8 +129,9 @@
 - `StratumChartLegend` takes `size`: `WidgetSize.medium` draws a 12 px dot and 14 px text. Without it the entry
   looks as before. It also takes `customWidth`, and `customHeight` as its least height: the entry grows past it with its
   text. `StratumChartLegendMetrics` holds the lengths of the two steps.
-- `StratumChartLegend` takes `controller` and `place`, which tie the entry to the `StratumLineChart` or
-  `StratumBarChart` on that controller. A mouse on the entry or on its item lights both, and the other tied entries fade
+- `StratumChartLegend` takes `controller` and `place`, which tie the entry to the `StratumLineChart`,
+  `StratumBarChart`, `StratumPieChart`, or `StratumShareBar` on that controller; `StratumChartPlace.slice(index)` names a
+  slice of a pie or a share of a bar. A mouse on the entry or on its item lights both, and the other tied entries fade
   to 40%. With `StratumChartPlace.series(index)` the entry lights a whole line and fades the others. When the chart has
   an `onSelectionChanged`, the entry is a button that selects the item, calls that callback, and takes at least the
   tap size of the platform. Without the two parameters the entry looks and acts as before.
