@@ -239,6 +239,28 @@ class _AnyDrag extends PanGestureRecognizer with _FirstPointerOnly {
   /// lies around the track gets none of them.
   final _later = EagerGestureRecognizer();
 
+  /// Hears the drag start and end; see [TrackDragScope.onDrag].
+  void Function(Object track, {required bool isOn})? onDrag;
+  bool _isDragging = false;
+
+  void _setDragging(bool value) {
+    if (value == _isDragging) return;
+    _isDragging = value;
+    onDrag?.call(this, isOn: value);
+  }
+
+  @override
+  void acceptGesture(int pointer) {
+    super.acceptGesture(pointer);
+    _setDragging(pointer == _first);
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {
+    super.didStopTrackingLastPointer(pointer);
+    _setDragging(false);
+  }
+
   @override
   void handleNonAllowedPointer(PointerDownEvent event) {
     if (_first != null) _later.addPointer(event);
@@ -246,6 +268,7 @@ class _AnyDrag extends PanGestureRecognizer with _FirstPointerOnly {
 
   @override
   void dispose() {
+    _setDragging(false);
     _later.dispose();
     super.dispose();
   }
@@ -418,7 +441,7 @@ class _SliderTrackState extends State<SliderTrack>
             excludeFromSemantics: true,
             gestures: takes
                 ? _gestures()
-                : TrackDragScope.isAround(context)
+                : TrackDragScope.maybeOf(context) != null
                 ? _claim()
                 : const {},
             child: AnimatedBuilder(
@@ -821,6 +844,7 @@ class _SliderTrackState extends State<SliderTrack>
         // The recognizer may be the one the track took input with, so each
         // callback is set. A drag with none takes no pointer.
         (drag) => drag
+          ..onDrag = TrackDragScope.maybeOf(context)?.onDrag
           ..supportedDevices = _dragDevices
           ..gestureSettings = settings
           ..onDown = null
@@ -848,6 +872,7 @@ class _SliderTrackState extends State<SliderTrack>
       // A cancel before the drag won, so nothing was reported.
       ..onCancel = null;
 
+    final scope = TrackDragScope.maybeOf(context);
     return {
       TapGestureRecognizer:
           GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
@@ -856,10 +881,10 @@ class _SliderTrackState extends State<SliderTrack>
               ..gestureSettings = settings
               ..onTapUp = _handleTapUp,
           ),
-      if (TrackDragScope.isAround(context))
+      if (scope != null)
         _AnyDrag: GestureRecognizerFactoryWithHandlers<_AnyDrag>(
           _AnyDrag.new,
-          setUp,
+          (drag) => setUp(drag..onDrag = scope.onDrag),
         )
       else if (_isHorizontal)
         _HorizontalDrag: GestureRecognizerFactoryWithHandlers<_HorizontalDrag>(

@@ -588,12 +588,16 @@ class _EnabledVerticalDrag extends VerticalDragGestureRecognizer {
   bool hasSufficientGlobalDistanceToAccept(
     PointerDeviceKind pointerDeviceKind,
     double? deviceTouchSlop,
-  ) => pointerDeviceKind == PointerDeviceKind.mouse && isOnControl()
-      ? globalDistanceMoved.abs() > kTouchSlop
-      : super.hasSufficientGlobalDistanceToAccept(
-          pointerDeviceKind,
-          deviceTouchSlop,
-        );
+  ) {
+    // The page may have said no since the press.
+    if (!isEnabled()) return false;
+    return pointerDeviceKind == PointerDeviceKind.mouse && isOnControl()
+        ? globalDistanceMoved.abs() > kTouchSlop
+        : super.hasSufficientGlobalDistanceToAccept(
+            pointerDeviceKind,
+            deviceTouchSlop,
+          );
+  }
 }
 
 /// Marks the pose a [DragToClose] holds, so one below it that holds the same

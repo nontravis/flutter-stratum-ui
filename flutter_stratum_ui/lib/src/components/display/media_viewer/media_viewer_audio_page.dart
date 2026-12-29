@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/inline_au
 import 'package:flutter_stratum_ui/src/components/control/slider_range/track_drag_scope.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_between_bars.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_side_buttons.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_swipe.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -88,6 +89,7 @@ class MediaViewerAudioPage extends StatelessWidget {
           children: [
             ExcludeSemantics(child: cover),
             TrackDragScope(
+              onDrag: MediaViewerSwipeArea.of(context)?.holdFor,
               child: StratumInlineAudioPlayer(
                 controller: controller,
                 // The page's group speaks for the player, which takes no empty

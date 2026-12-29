@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_clip.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_clip_keys.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_side_buttons.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_swipe.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
@@ -65,6 +66,7 @@ class MediaViewerClipControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final insets = MediaQuery.viewPaddingOf(context);
     return TrackDragScope(
+      onDrag: MediaViewerSwipeArea.of(context)?.holdFor,
       child: ValueListenableBuilder<EdgeInsets>(
         valueListenable: extents,
         builder: (context, bands, _) => LayoutBuilder(

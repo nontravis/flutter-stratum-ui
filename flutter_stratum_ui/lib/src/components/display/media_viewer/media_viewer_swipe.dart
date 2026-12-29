@@ -60,6 +60,9 @@ class MediaViewerSwipe implements MediaViewerHandOff {
   /// The pans whose light flicks a part under them keeps.
   final _keptPans = <int>{};
 
+  /// The controls whose drag runs.
+  final _holders = <Object>{};
+
   /// The finger whose drag moves the pager now, else null.
   _Finger? _dragging;
 
@@ -105,9 +108,9 @@ class MediaViewerSwipe implements MediaViewerHandOff {
   @override
   bool get isLeaving => isLeavingItem();
 
-  /// Whether two or more fingers are down on the pages and the controls, so
-  /// that none of them alone may page or close.
-  bool get hasManyFingers => _fingers.length > 1;
+  /// Whether a control holds a drag now, the one thing that keeps the other
+  /// fingers from the viewer. A finger that only rests keeps nothing.
+  bool get isHeld => _holders.isNotEmpty;
 
   /// Notes what the browser tells of the wheel event Flutter sends next.
   @visibleForTesting
@@ -205,6 +208,10 @@ class MediaViewerSwipe implements MediaViewerHandOff {
 
   void _startDrag(_Finger finger) {
     if (_dragging != null) return;
+    if (isHeld) {
+      finger.isLost = true;
+      return;
+    }
     _yieldWheel();
     _dragging = finger;
     _follow(finger);
@@ -230,9 +237,6 @@ class MediaViewerSwipe implements MediaViewerHandOff {
     final finger = _fingers[pointer];
     // One touch moves one item, whatever other fingers came and went.
     if (finger == null || _dragging != null || finger.hasPaged) return;
-    // The page hears only its own fingers, and another one may hold a control
-    // above it.
-    if (hasManyFingers) return;
     if (from != null) finger.countFrom(from);
     finger
       ..isLost = false
@@ -255,12 +259,27 @@ class MediaViewerSwipe implements MediaViewerHandOff {
   void leaveLightFlick(int pointer) => _keptPans.add(pointer);
 
   @override
+  void holdFor(Object control, {required bool isOn}) {
+    if (!isOn) {
+      _holders.remove(control);
+      return;
+    }
+    _holders.add(control);
+    _dropWheel();
+    if (_dragging case final finger?) {
+      _settle(finger, 0, 0);
+    } else if (pager.isDragging) {
+      unawaited(pager.lift(0, 0));
+    }
+  }
+
+  @override
   void land() {
     if (isLeaving) landOnAim();
   }
 
   @override
-  double drag(double dx) => pager.drag(dx);
+  double drag(double dx) => isHeld ? dx : pager.drag(dx);
 
   @override
   void release(double velocityX) {
@@ -348,7 +367,7 @@ class MediaViewerSwipe implements MediaViewerHandOff {
   void _takeWheel(PointerSignalEvent event) {
     if (event is! PointerScrollEvent) return;
     event.respond(allowPlatformDefault: false);
-    if (_isZoomKeyDown || !canPage()) {
+    if (_isZoomKeyDown || isHeld || !canPage()) {
       hold(event);
     } else if (_isTrackpad) {
       _followWheel(event);

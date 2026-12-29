@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/media_scr
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_volume_slider.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_controls.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -44,6 +45,20 @@ Future<void> _flick(WidgetTester tester, {bool isBack = false}) async {
 
 Iterable<String> _named(List<String> commands, String command) =>
     commands.where((it) => it.startsWith(command));
+
+/// The node that takes the focus in [control].
+FocusNode _focusNodeOf(WidgetTester tester, Finder control) {
+  final box = tester.element(control);
+  return FocusManager.instance.rootScope.descendants.firstWhere((node) {
+    if (!node.canRequestFocus || node is FocusScopeNode) return false;
+    var isInside = node.context == box;
+    node.context?.visitAncestorElements((element) {
+      isInside = isInside || element == box;
+      return !isInside;
+    });
+    return isInside;
+  });
+}
 
 void main() {
   late FakePlaybackFactory factory;
@@ -177,11 +192,9 @@ void main() {
         _video(poster),
         MediaViewerItem.image(poster),
       ]);
-      Focus.of(
-        tester.element(
-          find.descendant(of: iconButton('Pause'), matching: find.byType(Icon)),
-        ),
-      ).requestFocus();
+      final pause = _focusNodeOf(tester, iconButton('Pause'))..requestFocus();
+      await tester.pump();
+      expect(pause.hasPrimaryFocus, isTrue);
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump();
@@ -239,6 +252,133 @@ void main() {
       expect(find.byType(MediaViewer), findsOneWidget);
       expect(viewerOf(tester).index, 0);
       expect(factory.all.single.isDisposed, isFalse);
+    });
+  }
+
+  group('while a finger drags the scrubber of a video', () {
+    Future<void> move(
+      WidgetTester tester,
+      TestGesture finger,
+      Offset by,
+    ) async {
+      for (var i = 0; i < 6; i++) {
+        await finger.moveBy(by);
+        await tester.pump(_frame);
+      }
+    }
+
+    Future<TestGesture> land(WidgetTester tester, Offset? at) =>
+        tester.startGesture(at ?? tester.getCenter(find.byType(MediaScrubber)));
+
+    Future<void> open(WidgetTester tester) async {
+      final poster = await readyPicture(tester);
+      await openPlaying(tester, factory, [
+        _video(poster),
+        MediaViewerItem.image(poster),
+      ]);
+    }
+
+    void expectKept(WidgetTester tester) {
+      expect(find.byType(MediaViewer), findsOneWidget);
+      expect(viewerOf(tester).index, 0);
+      expect(factory.all.single.isDisposed, isFalse);
+    }
+
+    testWidgets('pointer and drag: another one pans a zoomed picture, and '
+        'pages nothing past its edge', (tester) async {
+      await open(tester);
+      viewerOf(tester).zoom.zoomIn();
+      await settleClips(tester);
+      final scrubbing = await land(tester, null);
+      await move(tester, scrubbing, const Offset(6, 0));
+      final panning = await land(tester, const Offset(700, 250));
+      await move(tester, panning, const Offset(-110, 0));
+      await panning.up();
+      await settleClips(tester);
+
+      expectKept(tester);
+      await scrubbing.up();
+    });
+
+    for (final by in const [Offset(-60, 0), Offset(0, 60)]) {
+      testWidgets('pointer and drag: one that landed before and drags by $by '
+          'neither pages nor closes', (tester) async {
+        await open(tester);
+        final other = await land(tester, _onClip);
+        final scrubbing = await land(tester, null);
+        await move(tester, scrubbing, const Offset(6, 0));
+        await move(tester, other, by);
+        await other.up();
+        await settleClips(tester);
+
+        expectKept(tester);
+        await scrubbing.up();
+      });
+
+      testWidgets('pointer and drag: a drag by $by that runs as the scrubber '
+          'is taken goes back', (tester) async {
+        await open(tester);
+        final other = await land(tester, _onClip);
+        await move(tester, other, by);
+        final scrubbing = await land(tester, null);
+        await move(tester, scrubbing, const Offset(6, 0));
+        await other.up();
+        await settleClips(tester);
+
+        expectKept(tester);
+        await scrubbing.up();
+      });
+    }
+
+    testWidgets('a sideways wheel pages nothing, and pages again once the '
+        'finger is up', (tester) async {
+      await open(tester);
+      final scrubbing = await land(tester, null);
+      await move(tester, scrubbing, const Offset(6, 0));
+      void turn(int second) => tester.binding.handlePointerEvent(
+        PointerScrollEvent(
+          timeStamp: Duration(seconds: second),
+          position: _onClip,
+          scrollDelta: const Offset(40, 0),
+        ),
+      );
+      turn(100);
+      await settleClips(tester);
+      expectKept(tester);
+
+      await scrubbing.up();
+      await settleClips(tester);
+      turn(110);
+      await settleClips(tester);
+      expect(viewerOf(tester).index, 1);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  });
+
+  for (final by in const [Offset(-50, 0), Offset(0, 50)]) {
+    testWidgets('pointer and drag: a thumb that rests on the strip leaves a '
+        'drag by $by to another finger', (tester) async {
+      final poster = await readyPicture(tester);
+      await openClips(tester, [
+        for (var i = 0; i < 4; i++) MediaViewerItem.image(poster),
+      ]);
+      final thumb = await tester.startGesture(
+        tester.getCenter(find.byType(MediaViewerStrip)) + const Offset(300, 0),
+      );
+      final finger = await tester.startGesture(_onClip);
+      for (var i = 0; i < 6; i++) {
+        await finger.moveBy(by);
+        await tester.pump(_frame);
+      }
+      await finger.up();
+      await settleClips(tester);
+
+      if (by.dy == 0) {
+        expect(viewerOf(tester).index, 1);
+      } else {
+        expect(find.byType(MediaViewer), findsNothing);
+      }
+      await thumb.up();
+      await settleClips(tester);
     });
   }
 
