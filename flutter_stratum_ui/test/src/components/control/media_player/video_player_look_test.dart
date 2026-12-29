@@ -507,7 +507,9 @@ void _expectFloatBar(WidgetTester tester, _Drawn drawn, String reason) {
   );
   expect(
     style.borderRadius,
-    BorderRadius.circular(theme.radius.md),
+    BorderRadius.circular(
+      drawn.size == WidgetSize.large ? theme.radius.lg : theme.radius.md,
+    ),
     reason: reason,
   );
   expect(style.backgroundBlur!.sigmaX, 12, reason: reason);

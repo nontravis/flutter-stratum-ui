@@ -189,7 +189,11 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
       color: color,
       borderColor: theme.transparent.white.p25,
       borderWidth: theme.border.sm,
-      borderRadius: BorderRadius.circular(theme.radius.md),
+      borderRadius: BorderRadius.circular(
+        widget.metrics.step == WidgetSize.large
+            ? theme.radius.lg
+            : theme.radius.md,
+      ),
       child: child,
     );
   }
