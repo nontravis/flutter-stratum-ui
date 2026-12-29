@@ -25,3 +25,22 @@ setup() {
   [ "${status}" -eq 1 ]
   [[ "${output}" == *"lib/a.g.dart"* ]]
 }
+
+# Stubs an elek with <count> files to run, and a CPU limit that fails.
+over_the_limit() {
+  printf '#!/usr/bin/env bash\necho "$*" >>"${LOG}"\n[[ "$*" != *--dry-run* ]] || echo "%s/1 test files to run"\n' "$1" >"${HOME}/bin/dart"
+  printf '#!/usr/bin/env bash\necho "limit $1 $2" >>"${LOG}"\nexit 1\n' >"${REPO}/tools/test_cpu_limit.sh"
+  chmod +x "${REPO}/tools/test_cpu_limit.sh"
+  echo "# none" >"${REPO}/tools/elek_always_run.txt"
+}
+
+@test "a file over the CPU limit fails the gate, whether elek ran files or had none to run" {
+  local count
+  for count in 0 1; do
+    over_the_limit "${count}"
+    : >"${LOG}"
+    run tools/elek_gate.sh flutter_stratum_ui
+    [ "${status}" -eq 1 ]
+    [ "$(tail -1 "${LOG}")" = "limit . ${HOME}/.cache/flutter_stratum_ui/elek/main" ]
+  done
+}

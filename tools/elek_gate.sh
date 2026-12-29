@@ -62,6 +62,7 @@ main() {
   if [[ "${no_cache}" == true ]]; then
     local no_cache_status=0
     dart run elek --no-cache --shards "${SHARDS}" --store "${store}" || no_cache_status=$?
+    check_cpu_limit "${script_dir}" "${name}" "${store}" || no_cache_status=$?
     return "${no_cache_status}"
   fi
 
@@ -82,7 +83,8 @@ main() {
   pending="$(pending_count "${dry_run}")"
   if [[ "${pending}" == 0 && ${#always_run[@]} -eq 0 ]]; then
     echo "elek: all cached, nothing to run"
-    return 0
+    check_cpu_limit "${script_dir}" "${name}" "${store}"
+    return
   fi
 
   local status=0
@@ -99,7 +101,15 @@ main() {
   if [[ ${#not_run[@]} -gt 0 ]]; then
     flutter test --no-pub "${not_run[@]}" || status=$?
   fi
+  check_cpu_limit "${script_dir}" "${name}" "${store}" || status=$?
   return "${status}"
+}
+
+# Fails when a test file of the package in the working directory is over the CPU limit. The catalog is left out:
+# its render files each open a whole section, and grow with it.
+check_cpu_limit() {
+  local script_dir="$1" name="$2" store="$3"
+  [[ "${name}" == widgetbook ]] || "${script_dir}/test_cpu_limit.sh" . "${store}"
 }
 
 # Fails naming each generated file a fresh build_runner build changes, adds, or removes, so a stale committed
