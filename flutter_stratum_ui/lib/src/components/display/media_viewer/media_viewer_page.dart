@@ -381,7 +381,7 @@ class MediaViewerPage extends StatelessWidget {
     return _node(
       label: name,
       child: MediaViewerItemFade(
-        opacity: MediaViewerRoute.itemFadeOf(context),
+        opacity: MediaViewerRoute.fadeOf(context),
         child: StackLayout(
           fit: StackFit.expand,
           children: [

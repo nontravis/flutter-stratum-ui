@@ -159,7 +159,10 @@ class _MediaViewerClipPageState extends State<MediaViewerClipPage> {
       customActions: widget.customActions,
       customActionsChanged: widget.customActionsChanged,
       child: MediaViewerItemFade(
-        opacity: MediaViewerRoute.itemFadeOf(context),
+        // With no cover nothing flies to the page.
+        opacity: widget.item.picture == null
+            ? MediaViewerRoute.fadeOf(context)
+            : MediaViewerRoute.itemFadeOf(context),
         child: _isVideo
             ? widget.gesturesBuilder(_buildVideo(controller), zooms: true)
             : widget.gesturesBuilder(

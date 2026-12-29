@@ -1463,7 +1463,7 @@ when it closes.
   starts from that widget's look, which a Stratum picture component gives it (else set `borderRadius` and `fit` on the
   `SharedElement`), and morphs to the contained picture with square corners on a straight line; the close lasts as
   long as the open. A file with no cover flies its mark only while the viewer's page shows that mark: on the
-  cannot-preview card, and on a video or audio file's page. The black ground and the controls fade in and out around
+  cannot-preview card, and on a video or audio file's page. With a `playbackFactory` such a file flies only its cover. The black ground and the controls fade in and out around
   the item; with no tag or no such widget, the item shows at once on open and fades on close. A file page with no cover
   that no mark flies to, such as one that shows the file's content, fades in with the ground and out on close. The viewer needs no router setup. The
   flight rules are in

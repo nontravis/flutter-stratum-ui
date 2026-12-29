@@ -23,6 +23,8 @@ import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_waiting_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -260,6 +262,52 @@ void main() {
       await settleClips(tester);
       expect(tester.takeException(), isNull);
     });
+  });
+
+  group('as the viewer opens', () {
+    for (final (what, itemOf, isFull)
+        in <(String, MediaViewerItem Function(ReadyPicture), bool)>[
+          ('a clip with a poster stands at full strength', clip, true),
+          (
+            'a sound with no cover fades in with the ground',
+            (_) => const MediaViewerItem.file(
+              MediaViewerFile.path('/files/a.mp3', name: 'a.mp3'),
+            ),
+            false,
+          ),
+          (
+            'a video file with no poster fades in with the ground',
+            (_) => const MediaViewerItem.file(
+              MediaViewerFile.path('/files/a.mp4', name: 'a.mp4'),
+            ),
+            false,
+          ),
+          (
+            'the card of a clip over the limit fades in with the ground',
+            (_) => MediaViewerItem.file(
+              ClipLoader().file(byteSize: kMediaViewerMaxPreviewBytes + 1),
+            ),
+            false,
+          ),
+        ]) {
+      testWidgets(what, (tester) async {
+        final poster = await readyPicture(tester);
+        await openClips(
+          tester,
+          [itemOf(poster)],
+          factory: factory,
+          settle: false,
+        );
+        await tester.pump(const Duration(milliseconds: 60));
+
+        final fade = tester.widget<MediaViewerItemFade>(
+          find.byType(MediaViewerItemFade),
+        );
+        expect(fade.opacity.value, isFull ? 1 : inExclusiveRange(0, 1));
+        await settleClips(tester);
+        expect(fade.opacity.value, 1);
+      });
+    }
   });
 
   group('the first clip', () {
