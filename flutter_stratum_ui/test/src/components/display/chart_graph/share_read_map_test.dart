@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit_value.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_part.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_levels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_read_map.dart';
@@ -103,5 +104,35 @@ void main() {
         ],
       ),
     );
+  });
+
+  test('in rows a band ends half a gap from the next row, and that of an item '
+      'with no parts takes the empty place below it', () {
+    final rows = _map(const [
+      ChartCategory(
+        label: 'Food',
+        value: 50,
+        color: ColorEnum.orange,
+        parts: [
+          StratumChartPart(label: 'Groceries', value: 25),
+          StratumChartPart(label: 'Coffee', value: 25),
+        ],
+      ),
+      ChartCategory(label: 'Rent', value: 50, color: ColorEnum.violet),
+    ]);
+
+    // Food stands at 0 to 148 px, Groceries at 0 to 72, and Coffee from 76.
+    for (final (index, band) in const [
+      (0, Rect.fromLTRB(0, 0, 150, 18)),
+      (1, Rect.fromLTRB(0, 18, 74, 36)),
+      (2, Rect.fromLTRB(74, 18, 150, 36)),
+      (3, Rect.fromLTRB(150, 0, 300, 36)),
+    ]) {
+      expect(
+        rows.bandOf(index, const Size(300, 36)),
+        rectMoreOrLessEquals(band),
+        reason: '$index',
+      );
+    }
   });
 }

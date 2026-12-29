@@ -7,8 +7,10 @@ library;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_part.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_tooltip.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_share.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -21,14 +23,17 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_leve
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_read_layer.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_reader.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_semantics.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_shade.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/share_bar_plot.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/share_bar_widths.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/share_read_map.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-/// Splits one whole into parts by share, in one low bar as wide as its parent.
+/// Splits one whole into parts by share, in one low bar as wide as its parent,
+/// and shows what each part is made of in rows below it.
 ///
 /// Also called: Proportion Bar, Stacked Bar.
 ///
@@ -40,8 +45,15 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// medium 16, or large 32 px. New data moves the parts over the theme's
 /// motion.
 ///
-/// A mouse that rests on a part reads it: the others fade to 40%, and a small
-/// card above the bar names it, as [tooltip] says. A finger or a pen reads by
+/// The `parts` of a share stand in a second row, inside its width and in shades
+/// of its color, and their own parts in a third one. Each row is as high as
+/// [size] says, 4 px from the next, while [customHeight] is the height of the
+/// whole bar. A share with no parts leaves the place below it empty. New data
+/// with another shape shows at once.
+///
+/// A mouse that rests on a part reads it: it stays full with the share it
+/// belongs to and the parts it holds, the others fade to 40%, and a small card
+/// above the bar names it alone, as [tooltip] says. A finger or a pen reads by
 /// a tap or a sideways drag, with a light haptic tick at each new part; a
 /// vertical drag scrolls the page. What it read stays until a press elsewhere,
 /// a scroll of the page, or data without that part. Under an app root from
@@ -54,7 +66,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// again clears it.
 ///
 /// The parent must give a bounded width, or [customWidth] must. More than six
-/// shares stop a debug build.
+/// shares, or parts of one parent, stop a debug build, and so do a fourth level
+/// and parts that do not add up to their parent's value.
 ///
 /// ## Keyboard
 ///
@@ -63,7 +76,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// - Left and Right read the part on that side of the screen; with none read,
 ///   Right takes the first part and Left the last, and in right-to-left text
 ///   the other way around
-/// - Home and End read the first and the last part
+/// - Home and End read the first and the last part, of the row being read
+/// - Down reads the first part of the one read, and Up the one it belongs to;
+///   with one row both go on to the page
 /// - Enter and Space select the part read, or clear it when it is the selected
 ///   one, with [onSelectionChanged] only
 /// - Escape clears the part read, then the selected one, then goes on to the
@@ -82,10 +97,12 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// ## Accessibility
 ///
 /// - Put a [StratumChartLegend] entry for each share beside the bar: it draws
-///   no legend, and color alone names no part
+///   no legend, and color alone names no part. A share's entry looks read while
+///   one of its parts is read or selected
 /// - Reads as one image, "Share bar", over one node for each part, such as
-///   "Food, 4,800, 20%"; reads the loading word while [loading], or the
-///   no-data word when no part is left
+///   "Food, 12,000, 50%", or "Food, Eating out, 4,080, 17%" for a part of a
+///   share, right after that share; reads the loading word while [loading], or
+///   the no-data word when no part is left
 /// - Has one adjustable node before the part nodes, the stop the keys use,
 ///   named "Read values" or [readerLabel]: a swipe up or down reads the next
 ///   part or the one before, so a part too narrow for a finger is reached too
@@ -176,9 +193,10 @@ class StratumShareBar extends StratumStatefulWidget {
   /// Holds the part the bar reads, for an app that sets it or shares it with
   /// another chart or a [StratumChartLegend]; null keeps it in the bar.
   ///
-  /// The share at index 1 as given is `StratumChartPlace.slice(1)`. A part the
-  /// app sets as `highlighted` or `selected` shows with [showHover] off too and
-  /// calls no callback. One the bar does not draw shows nothing.
+  /// The share at index 1 as given is `StratumChartPlace.slice(1)`, and its
+  /// first part `StratumChartPlace.slice(1, part: 0)`. A part the app sets as
+  /// `highlighted` or `selected` shows with [showHover] off too and calls no
+  /// callback. One the bar does not draw shows nothing.
   final StratumChartController? controller;
 
   /// Whether a mouse, a finger, a pen, a key, a screen reader's swipe, or a
@@ -193,8 +211,9 @@ class StratumShareBar extends StratumStatefulWidget {
   /// it names the selected one, while [showHover] is on.
   ///
   /// The card shows [periodLabel], then the part's label and value. It stands
-  /// above the bar, centered on the part, or below it with no room above, and
-  /// needs an [Overlay] above the bar, which an app with a navigator has.
+  /// above the top row, centered on the part, or below the last one with no
+  /// room above, and needs an [Overlay] above the bar, which an app with a
+  /// navigator has.
   final StratumChartTooltip? tooltip;
 
   /// Called with the part a pointer, a key, a screen reader, or a mouse on a
@@ -283,15 +302,13 @@ class _StratumShareBarState extends State<StratumShareBar> {
       'StratumShareBar takes $_maxShares shares at most, but got '
       '${shares.length}: group the smallest into one named "Other".',
     );
-    assert(
-      shares.every((share) => share.parts.isEmpty),
-      'StratumShareBar draws no parts of a share yet: leave '
-      'StratumShare.parts empty.',
-    );
+    for (final StratumShare(:label, :parts) in shares) {
+      assert(_crowdedIn(label, parts) == null, _crowdedIn(label, parts));
+    }
     final theme = StratumTheme.of(context, themeMode: widget.themeMode);
     final fit = widget.resolveBoxSize(
       context,
-      boxOf: _heightOf,
+      boxOf: _barHeightOf,
       steps: _steps,
       bounds: widget.customStyle,
     );
@@ -300,7 +317,10 @@ class _StratumShareBarState extends State<StratumShareBar> {
     final isEmpty = _map.count == 0;
     final style = widget.resolveStyle(
       context,
-      WidgetStyle(width: fit.width, height: fit.height ?? _heightOf(fit.step)),
+      WidgetStyle(
+        width: fit.width,
+        height: fit.height ?? _barHeightOf(fit.step),
+      ),
       widget.customStyle,
     );
     return ChartReading(
@@ -313,10 +333,7 @@ class _StratumShareBarState extends State<StratumShareBar> {
           child: CustomSingleChildLayout(
             delegate: _FullWidth(),
             child: switch (widget.loading) {
-              true => SkeletonShape(
-                radius: radius,
-                themeMode: widget.themeMode,
-              ),
+              true => _loadingRows(radius),
               false when isEmpty => ContainerLayout(
                 style: WidgetStyle(
                   backgroundColor: theme.color.background.control.progress,
@@ -342,6 +359,23 @@ class _StratumShareBarState extends State<StratumShareBar> {
     );
   }
 
+  /// One shimmer for each row the shares would draw.
+  Widget _loadingRows(double radius) => LayoutBuilder(
+    builder: (context, constraints) => SkeletonZone(
+      themeMode: widget.themeMode,
+      child: ColumnLayout(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        gap: shareRowGap(constraints.maxHeight, _map.rows),
+        children: [
+          for (var row = 0; row < _map.rows; row++)
+            Expanded(
+              child: SkeletonShape(radius: radius, themeMode: widget.themeMode),
+            ),
+        ],
+      ),
+    ),
+  );
+
   /// [plot] with its pointers and its card.
   Widget _readable(StratumTheme theme, ChartReadFormat format, Widget plot) {
     final layer = ChartReadLayer(
@@ -360,6 +394,8 @@ class _StratumShareBarState extends State<StratumShareBar> {
       placeOf: (_) => ChartCardPlace.aboveOrBelow,
       anchorOf: _map.anchorOf,
       gap: theme.space.xs4,
+      markColorOf: (context, index) =>
+          chartItemColorOf(context, _map.items[index]),
       themeMode: widget.themeMode,
       child: hasRegion
           ? TapTargetPadding(
@@ -370,6 +406,24 @@ class _StratumShareBarState extends State<StratumShareBar> {
           : layer,
     );
   }
+
+  /// What a debug build stops on in the [parts] of [label] and below, or null
+  /// when each parent has few enough.
+  static String? _crowdedIn(String label, List<StratumChartPart> parts) {
+    if (parts.length > _maxShares) {
+      return 'StratumShareBar takes $_maxShares parts in one parent at most, '
+          'but "$label" has ${parts.length}: group the smallest into one named '
+          '"Other".';
+    }
+    return parts
+        .map((part) => _crowdedIn(part.label, part.parts))
+        .nonNulls
+        .firstOrNull;
+  }
+
+  /// The height of the whole bar at [step], every row and the gaps between.
+  double _barHeightOf(WidgetSize step) =>
+      _heightOf(step) * _map.rows + shareBarGap * (_map.rows - 1);
 
   static double _heightOf(WidgetSize step) => switch (step) {
     WidgetSize.extraTiny || WidgetSize.tiny || WidgetSize.small => 8,

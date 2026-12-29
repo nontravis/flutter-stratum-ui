@@ -1364,7 +1364,7 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   12 px text) or `WidgetSize.medium` (14 px text and a 12 px dot), for a large chart or reading from farther away.
   `customWidth` and `customHeight` set the box; a height of 24 px or more draws the medium step.
   - **`controller`** and **`place`** — tie the entry to a line or bar chart or a share bar: give both the chart's `controller`, and the
-    entry the item it stands for, `.bar(index)`, `.slice(index)` for a part of a share bar, or `.series(index)` for a
+    entry the item it stands for, `.bar(index)`, `.slice(index)` for a share of a share bar, or `.series(index)` for a
     whole line. One without the other asserts.
     `StratumChartLegend(label: 'Income', color: ColorEnum.blue, controller: _chart, place: const
     StratumChartPlace.series(0))`. A mouse on the entry or on the item lights both, and the other tied entries fade to
@@ -1408,16 +1408,26 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   `WidgetSize.small` 8 px, `medium` 16 px (the default), or `large` 32 px. The bar fills its parent's width, which
   must be bounded, unless `customWidth` sets the length; `customHeight` sets the height. `formatValue` words the
   values in the card and for a screen reader, and `loading`, `loadingLabel`, `noDataLabel`, `chartTypeLabel`, and `semanticsLabel`
-  work as on the charts. It draws no legend, so put a `StratumChartLegend` for each share beside it. `StratumShare.parts`
-  asserts, so do not build on it yet. For progress use `StratumProgressBar`, or `StratumSegmentedBar` for stages.
+  work as on the charts. It draws no legend, so put a `StratumChartLegend` for each share beside it. For progress use
+  `StratumProgressBar`, or `StratumSegmentedBar` for stages.
+  - **`StratumShare.parts`** — what a share is made of, 1 to 6 `StratumChartPart`s (`label`, `value`, and `parts` once
+    more): `StratumShare(label: 'Food', value: 12000, color: ColorEnum.blue, parts: [StratumChartPart(label:
+    'Groceries', value: 7000), StratumChartPart(label: 'Eating out', value: 5000)])`. The parts stand in a second row
+    inside the share's width, in shades of its color, and their own parts in a third row; a share with none leaves its
+    place there empty. Each row is as high as `size` says, 4 px from the next, so the bar is 20, 36, or 68 px high with
+    two rows and 32, 56, or 104 px with three, while `customHeight` is the height of the whole bar. The values of the
+    parts add up to their parent's, else a debug build stops, as it does on a seventh part in one parent and on a
+    fourth level.
   - It reads and selects as a line or bar chart does, with the same `showHover`, `tooltip`, `controller`,
-    `onHighlightChanged`, `onSelectionChanged`, and `readerLabel`. The part read stays full while the others fade to
-    40%; the selected part does too, and is 2 px taller above and below, over whatever is there. The card stands above
-    the bar, or below it with no room above, and shows **`periodLabel`** (`periodLabel: 'March 2026'`; an empty text
-    asserts), the part's label, and its value.
-  - A part's place is `StratumChartPlace.slice(index)`, with the index in `shares`. Give the bar and its legend entries
-    one `controller`: `StratumChartLegend(label: 'Food', color: ColorEnum.blue, controller: _chart, place: const
-    StratumChartPlace.slice(0))`.
+    `onHighlightChanged`, `onSelectionChanged`, and `readerLabel`. The part read stays full, with the share it belongs to
+    and the parts it holds, while the others fade to 40%; the selected part does too, and is 2 px taller above and
+    below, over whatever is there. The card stands above the top row, or below the last one with no room above, and
+    shows **`periodLabel`** (`periodLabel: 'March 2026'`; an empty text asserts), the part's label, and its value.
+  - A share's place is `StratumChartPlace.slice(index)`, with the index in `shares`; a part of it is
+    `.slice(index, part: 1)`, and a part of that one `.slice(index, part: 1, subpart: 0)`. Give the bar and
+    its legend entries one `controller`: `StratumChartLegend(label: 'Food', color: ColorEnum.blue, controller: _chart, place: const
+    StratumChartPlace.slice(0))`. The entries name the shares: one looks read while a part of its share is read or
+    selected, and a tap on it selects the share.
   - Under `StratumApplication` a finger or a mouse finds a low bar in a strip 44 px high on iOS, 48 on Android, and 24
     elsewhere. The strip takes no room, and a button inside it keeps its own taps. Elsewhere wrap the page in a
     `HitOnlyRegion`, or only the bar itself takes a touch.
@@ -1437,8 +1447,10 @@ neighboring points share a node read as first and last date, low, high, and last
 after its value, and a shared node reads all of its points' words; points on one day read their time of day, and each
 series of two or more reads its own summary node. With no data it reads the no-data word, then today when marked. A pie reads its type word over one node per drawn slice, such as "Direct, 28%", and a slice under 1%
 reads "<1%"; with more than 32 drawn slices, neighboring slices share a node that reads each one in order. A share
-bar reads "Share bar" over one node per part with its name, value, and share, such as "Food, 4,800, 20%"; it takes the
-keys, the adjustable node, and the picks described below as a bar chart does. A trend text
+bar reads "Share bar" over one node per part with its name, value, and share, such as "Food, 4,800, 20%"; a part of a
+share reads right after it with both names, "Food, Eating out, 4,080, 17%". It takes the keys, the adjustable node, and the
+picks described below as a bar chart does, and with more than one row Down reads the first part of the item read and Up
+the item it belongs to. A trend text
 reads one phrase, such as "Up 10 percent, vs last month", with its mark silent; its `semanticsLabel` replaces the phrase,
 but not for a hidden or loading number.
 Color never carries the meaning alone: pair each series with a `StratumChartLegend` or a label beside the chart. A line

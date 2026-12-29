@@ -4,8 +4,14 @@
 
 - New `StratumShareBar`: one whole split into parts by share, in one low bar as wide as its parent. It takes 2 to 6
   `StratumShare`s, each with a `label`, a `value`, and a `color`, and is 8, 16, or 32 px high (`size`). A tiny part
-  keeps 8 px while there is room, and a screen reader hears each part's true share. `StratumShare.parts` does not
-  draw yet; a debug build stops on a share with parts.
+  keeps 8 px while there is room, and a screen reader hears each part's true share.
+- `StratumShareBar` draws what a share is made of: its `parts` (`StratumChartPart`s) stand in a second row inside its
+  width, in shades of its color, and their own parts in a third one. The bar is then 20, 36, or 68 px high with two
+  rows and 32, 56, or 104 px with three; `customHeight` is the height of the whole bar. Reading a part keeps its share
+  and its own parts in full color, Up and Down move between the rows, and the card names the part alone. A place is
+  `StratumChartPlace.slice(index, part: 1)`, and the `StratumChartLegend` entry of the share looks read meanwhile. A
+  debug build stops on more than six parts in one parent, on a fourth level, and on parts that do not add up to their
+  parent's value.
 - `StratumShareBar` reads a part under a pointer, by the keys, and with a screen reader, as the line and bar charts do,
   and takes the same `controller`, `showHover`, `tooltip`, `onHighlightChanged`, `onSelectionChanged`, and
   `readerLabel`. The other parts fade to 40%, and a selected part is 2 px taller above and below. The card stands above

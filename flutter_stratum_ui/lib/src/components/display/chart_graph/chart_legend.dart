@@ -46,8 +46,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// With a [controller] and a [place] the entry is tied to the chart on that
 /// controller that has the item. A mouse on either lights both, and the other
 /// tied entries fade to 40%; the selected item's entry has a border. An entry
-/// of a whole line lights that line and fades the others. A tap selects the
-/// item, or clears the selected one, once the chart has an
+/// of a whole line lights that line and fades the others. The entry of a
+/// category looks read while a part of it is read or selected. A tap selects
+/// the item, or clears the selected one, once the chart has an
 /// `onSelectionChanged`, which hears it as it hears a tap on the chart. An
 /// entry whose item no chart has, and one that is [loading], stay as with no
 /// controller.
@@ -108,8 +109,8 @@ class StratumChartLegend extends StratumStatelessWidget {
   /// for an entry on its own.
   final StratumChartController? controller;
 
-  /// The item of the chart the entry stands for: a bar, a whole line, or a part
-  /// of a share bar.
+  /// The item of the chart the entry stands for: a bar, a whole line, or a main
+  /// category of a share bar.
   final StratumChartPlace? place;
 
   /// The legend's own style over the theme's, field by field.
@@ -410,7 +411,8 @@ class _TiedEntryState extends State<_TiedEntry> {
   _TiedLook _lookNow() {
     final _TiedEntry(:controller, :place) = widget;
     final isSelected = controller.selected == place;
-    final isRead = controller.highlighted == place;
+    final isRead =
+        controller.highlighted == place || controller.isPartLit(place);
     if (!isSelected && !isRead && !controller.lightsEntry ||
         !controller.isHeld(place)) {
       return _TiedLook.normal;

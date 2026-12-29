@@ -30,6 +30,17 @@ Color chartShadeOf(
   return shades[(own + skipped + step) % shades.length];
 }
 
+/// The color [item] draws in, a shade of its category's.
+@internal
+Color chartItemColorOf(BuildContext context, ChartLevelItem item) =>
+    chartShadeOf(
+      context,
+      item.color,
+      item.shade,
+      level: item.level,
+      step: item.step,
+    );
+
 /// The tokens of [color] that step toward the page, each nearer than the one
 /// before; one that is not, or that is the page's own color, is left out.
 List<Color> _shadesOf(StratumColorTokens tokens, ColorEnum color) {

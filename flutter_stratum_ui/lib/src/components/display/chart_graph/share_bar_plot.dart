@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart' show listEquals;
@@ -16,15 +17,16 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
 
-/// How far the selected part reaches past the bar above and below.
+/// The most the selected part reaches past its row above and below.
 const double _selectedReach = 2;
 
 /// The parts of a share bar over their reading nodes; it fills its parent.
 ///
 /// It draws any number of parts. The parts move to new shares by [motion],
-/// but a new parent width, or another number of parts, shows at once. While
-/// [reader] reads a part or has one selected, the others fade; the selected
-/// part draws past the bar's own box.
+/// but a new parent width, or parts and rows of another shape, show at once.
+/// While [reader] reads a part or has one selected, it stays lit with those it
+/// belongs to and those it holds, and the others fade; the selected part draws
+/// past its row, and past the bar's own box.
 @internal
 class ShareBarPlot extends StatefulWidget {
   const new({
@@ -95,7 +97,7 @@ class _ShareBarPlotState extends State<ShareBarPlot> {
             readerNode: reader.isStop ? _readerNode(wordsOf) : null,
             nodes: chartShareNodes(
               items: map.items,
-              rects: _boxesAt(constraints.maxWidth),
+              rects: _boxesAt(constraints.biggest),
               wordsOf: wordsOf,
             ),
           ),
@@ -106,21 +108,14 @@ class _ShareBarPlotState extends State<ShareBarPlot> {
 
   Widget _buildParts(BuildContext context, ChartReadView view) {
     final colors = [
-      for (final item in widget.map.items)
-        chartShadeOf(
-          context,
-          item.color,
-          item.shade,
-          level: item.level,
-          step: item.step,
-        ),
+      for (final item in widget.map.items) chartItemColorOf(context, item),
     ];
     final fade = chartFadeMotion(context, StratumTheme.of(context).animation);
     final isRightToLeft = Directionality.of(context) == TextDirection.rtl;
     final opacities = _opacitiesFor(view);
     if (!listEquals(opacities, _opacities)) _opacities = opacities;
     return TweenAnimationBuilder<List<double>>(
-      key: ValueKey(_shares.length),
+      key: ValueKey(_shape),
       tween: _ListTween(end: _shares),
       duration: widget.motion.duration,
       curve: widget.motion.curve,
@@ -130,6 +125,7 @@ class _ShareBarPlotState extends State<ShareBarPlot> {
         curve: fade.curve,
         builder: (context, opacities, _) => CustomPaint(
           painter: _PartsPainter(
+            map: widget.map,
             shares: shares,
             colors: [
               for (final (index, color) in colors.indexed)
@@ -147,7 +143,10 @@ class _ShareBarPlotState extends State<ShareBarPlot> {
   /// The selected part decides what is lit only while none is read.
   List<double> _opacitiesFor(ChartReadView view) {
     final marked = {?view.read, ?view.cursor};
-    final lit = marked.isEmpty ? {?view.selected} : marked;
+    final leading = marked.isEmpty ? {?view.selected} : marked;
+    final lit = {
+      for (final index in leading) ...widget.map.levels.litBy(index),
+    };
     return [
       for (var index = 0; index < widget.map.count; index++)
         if (lit.isEmpty || lit.contains(index)) 1 else chartFadedOpacity,
@@ -172,12 +171,22 @@ class _ShareBarPlotState extends State<ShareBarPlot> {
     for (final item in widget.map.items) item.drawn,
   ];
 
-  /// Where each part stands at rest, as fractions of a bar [width] px wide.
-  List<Rect> _boxesAt(double width) {
-    if (width <= 0) return List.filled(_shares.length, Rect.zero);
+  /// Which part stands under which one. Parts of another shape cannot move into
+  /// these, so they get an animation and a painter of their own.
+  String get _shape =>
+      widget.map.items.map((item) => item.parent ?? '').join(',');
+
+  /// Where each part stands at rest, as fractions of a bar of [size].
+  List<Rect> _boxesAt(Size size) {
+    if (size.isEmpty) return List.filled(_shares.length, Rect.zero);
     return [
-      for (final box in widget.map.boxesOn(Size(width, 1)))
-        Rect.fromLTRB(box.left / width, 0, box.right / width, 1),
+      for (final box in widget.map.boxesOn(size))
+        Rect.fromLTRB(
+          box.left / size.width,
+          box.top / size.height,
+          box.right / size.width,
+          box.bottom / size.height,
+        ),
     ];
   }
 }
@@ -194,6 +203,7 @@ class _ListTween extends Tween<List<double>> {
 
 class _PartsPainter extends CustomPainter {
   const new({
+    required this.map,
     required this.shares,
     required this.colors,
     required this.selected,
@@ -201,6 +211,9 @@ class _PartsPainter extends CustomPainter {
     required this.isRightToLeft,
   });
 
+  final ShareReadMap map;
+
+  /// The share of its parent each part draws over now.
   final List<double> shares;
   final List<Color> colors;
 
@@ -211,22 +224,29 @@ class _PartsPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final split = shareBarWidths(shares, size.width);
     final corner = Radius.circular(radius);
-    var start = 0.0;
-    for (final (index, width) in split.widths.indexed) {
-      final left = isRightToLeft ? size.width - start - width : start;
-      final reach = index == selected ? _selectedReach : 0.0;
+    for (final (index, box) in map.boxesOn(size, drawn: shares).indexed) {
+      final left = isRightToLeft ? size.width - box.right : box.left;
+      final reach = index == selected ? _reachOn(size) : 0.0;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTRB(left, -reach, left + width, size.height + reach),
+          Rect.fromLTRB(
+            left,
+            box.top - reach,
+            left + box.width,
+            box.bottom + reach,
+          ),
           corner,
         ),
         Paint()..color = colors[index],
       );
-      start += width + split.gap;
     }
   }
+
+  /// Half the gap at most, so the selected part never touches the next row.
+  double _reachOn(Size size) => map.rows == 1
+      ? _selectedReach
+      : math.min(_selectedReach, shareRowGap(size.height, map.rows) / 2);
 
   @override
   bool shouldRepaint(_PartsPainter oldDelegate) =>

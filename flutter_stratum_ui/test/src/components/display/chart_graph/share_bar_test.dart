@@ -1,4 +1,3 @@
-import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_part.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_share.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
@@ -23,6 +22,7 @@ import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import 'chart_painted_text.dart';
 import 'chart_reading_probe.dart';
+import 'share_bar_probe.dart';
 
 const _rent = StratumShare(label: 'Rent', value: 50, color: ColorEnum.violet);
 const _food = StratumShare(label: 'Food', value: 30, color: ColorEnum.orange);
@@ -37,11 +37,6 @@ const _spending = [
 ];
 
 Finder get _subject => find.byType(StratumShareBar);
-
-Finder get _plot => find.descendant(
-  of: find.byType(ShareBarPlot),
-  matching: find.byType(CustomPaint),
-);
 
 /// [bar] on the page background of [theme], in a parent 300 px wide.
 Widget _host(
@@ -60,24 +55,9 @@ Widget _host(
   );
 }
 
-/// The parts the bar draws, each with its color.
-List<(RRect, Color)> _parts(WidgetTester tester) {
-  final parts = <(RRect, Color)>[];
-  expect(
-    tester.renderObject(_plot),
-    paints..everything((method, arguments) {
-      if (method == #drawRRect) {
-        parts.add((arguments[0] as RRect, (arguments[1] as Paint).color));
-      }
-      return true;
-    }),
-  );
-  return parts;
-}
-
 /// The left edge and the width of each part drawn, in the order drawn.
 List<(double, double)> _spans(WidgetTester tester) => [
-  for (final (part, _) in _parts(tester))
+  for (final (part, _) in shareBarParts(tester))
     (_rounded(part.left), _rounded(part.width)),
 ];
 
@@ -108,7 +88,7 @@ void main() {
       await tester.pumpWidget(_host(const StratumShareBar(shares: _shares)));
       expect(_spans(tester), [(0, 146), (150, 87.6), (241.6, 58.4)]);
       expect(
-        [for (final (_, color) in _parts(tester)) color],
+        [for (final (_, color) in shareBarParts(tester)) color],
         [
           isSameColorAs(icon.violet),
           isSameColorAs(icon.orange),
@@ -191,7 +171,7 @@ void main() {
       ];
 
       await tester.pumpWidget(_host(StratumShareBar(shares: many(6))));
-      expect(_parts(tester), hasLength(6));
+      expect(shareBarParts(tester), hasLength(6));
 
       await tester.pumpWidget(_host(StratumShareBar(shares: many(7))));
       expect(tester.takeException(), isAssertionNaming('"Other"'));
@@ -224,26 +204,7 @@ void main() {
           ),
         ),
       );
-      expect(_parts(tester), hasLength(7));
-    });
-
-    testWidgets('a share with parts stops a debug build', (tester) async {
-      await tester.pumpWidget(
-        _host(
-          const StratumShareBar(
-            shares: [
-              StratumShare(
-                label: 'Food',
-                value: 5,
-                color: ColorEnum.blue,
-                parts: [StratumChartPart(label: 'Coffee', value: 5)],
-              ),
-            ],
-          ),
-        ),
-      );
-
-      expect(tester.takeException(), isAssertionNaming('StratumShare.parts'));
+      expect(shareBarParts(tester), hasLength(7));
     });
   });
 
@@ -260,7 +221,7 @@ void main() {
         );
 
         expect(tester.getSize(_subject), Size(300, height));
-        final (part, _) = _parts(tester).first;
+        final (part, _) = shareBarParts(tester).first;
         expect(part.height, height);
         expect(part.tlRadius, Radius.circular(radius));
       }
@@ -278,7 +239,7 @@ void main() {
           _host(StratumShareBar(shares: _shares, customHeight: height)),
         );
 
-        final (part, _) = _parts(tester).first;
+        final (part, _) = shareBarParts(tester).first;
         expect(part.height, height);
         expect(part.tlRadius, Radius.circular(radius), reason: '$height');
       }
@@ -549,7 +510,7 @@ void main() {
           'Food, 30, 30%',
           'Travel, 20, 20%',
         ].indexed) {
-          final part = _parts(tester)[index].$1.outerRect;
+          final part = shareBarParts(tester)[index].$1.outerRect;
           expect(
             chartReadingRect(tester, label),
             rectMoreOrLessEquals(part.shift(bar.topLeft), epsilon: 0.01),
@@ -602,7 +563,7 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(
-            contrastRatio(_parts(tester).single.$2, page),
+            contrastRatio(shareBarParts(tester).single.$2, page),
             greaterThanOrEqualTo(3),
             reason: '$name ${color.name}',
           );
@@ -652,7 +613,7 @@ void main() {
         ),
       );
 
-      final parts = _parts(tester);
+      final parts = shareBarParts(tester);
       for (final index in [1, 2]) {
         final gap = parts[index].$1.left - parts[index - 1].$1.right;
         expect(gap, moreOrLessEquals(4));
@@ -690,7 +651,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        return _parts(tester).first.$2;
+        return shareBarParts(tester).first.$2;
       }
 
       final light = defaultThemeSet.light.color.icon.color.violet;
@@ -715,7 +676,7 @@ void main() {
 
       expect(_filledBox(tester).color, isSameColorAs(magenta));
       expect(tester.getSize(_subject), const Size(300, 16));
-      expect(_parts(tester), hasLength(3));
+      expect(shareBarParts(tester), hasLength(3));
     });
   });
 }

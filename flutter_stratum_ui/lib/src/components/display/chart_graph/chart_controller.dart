@@ -186,7 +186,24 @@ class StratumChartController extends ChangeNotifier {
   /// Whether the item read or the one selected has a legend entry of its own,
   /// so that the other entries fade.
   @internal
-  bool get lightsEntry => _hasEntry(_highlighted) || _hasEntry(_selected);
+  bool get lightsEntry =>
+      _hasEntry(_highlighted) ||
+      _hasEntry(_selected) ||
+      _entryPlaces.any(isPartLit);
+
+  /// Whether a part of the category at [place] is read or selected, on any
+  /// level below it.
+  @internal
+  bool isPartLit(StratumChartPlace place) =>
+      _isPartOf(place, _highlighted) || _isPartOf(place, _selected);
+
+  bool _isPartOf(StratumChartPlace category, StratumChartPlace? place) =>
+      category is StratumChartSlicePlace &&
+      place is StratumChartSlicePlace &&
+      category.part == null &&
+      place.part != null &&
+      place.index == category.index &&
+      isHeld(place);
 
   bool _hasEntry(StratumChartPlace? place) =>
       place != null && _entryPlaces.contains(place) && isHeld(place);

@@ -26,6 +26,7 @@ import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/focus_ring_probe.dart';
 import 'chart_painted_text.dart';
 import 'chart_reading_probe.dart';
+import 'share_bar_probe.dart';
 
 /// 24,000 in all. On a bar of 300 px the parts run from 0 to 146, 150 to
 /// 237.6, and 241.6 to 300.
@@ -125,31 +126,8 @@ List<String> _texts(WidgetTester tester) => [
     text.data!,
 ];
 
-/// The parts [bar] draws, each with its color.
-List<(RRect, Color)> _parts(WidgetTester tester, {Finder? bar}) {
-  final parts = <(RRect, Color)>[];
-  expect(
-    tester.renderObject(
-      find.descendant(
-        of: find.descendant(
-          of: bar ?? _subject,
-          matching: find.byType(ShareBarPlot),
-        ),
-        matching: find.byType(CustomPaint),
-      ),
-    ),
-    paints..everything((method, arguments) {
-      if (method == #drawRRect) {
-        parts.add((arguments[0] as RRect, (arguments[1] as Paint).color));
-      }
-      return true;
-    }),
-  );
-  return parts;
-}
-
 List<double> _alphas(WidgetTester tester, {Finder? bar}) => [
-  for (final (_, color) in _parts(tester, bar: bar)) color.a,
+  for (final (_, color) in shareBarParts(tester, bar: bar)) color.a,
 ];
 
 /// Every part but the one at [lit] faded; none for null.
@@ -160,7 +138,7 @@ Matcher _isLit(int? lit) => equals([
 
 /// How far each part reaches above and below the bar.
 List<(double, double)> _reaches(WidgetTester tester) => [
-  for (final (part, _) in _parts(tester))
+  for (final (part, _) in shareBarParts(tester))
     (-part.top, part.bottom - tester.getSize(_subject).height),
 ];
 
@@ -696,7 +674,7 @@ void main() {
           ),
         ),
       );
-      expect(_parts(tester).last.$1.width, closeTo(8, 0.001));
+      expect(shareBarParts(tester).last.$1.width, closeTo(8, 0.001));
       await _press(tester, .tab);
       await _press(tester, .end);
       await _press(tester, .escape);
@@ -783,7 +761,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(read.places, [_food, null]);
       expect(picked.places, [_food, null]);
-      expect(_parts(tester), hasLength(2));
+      expect(shareBarParts(tester), hasLength(2));
       expect(_alphas(tester), everyElement(1));
       expect(_card, findsNothing);
     });
@@ -916,7 +894,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        final (_, faded) = _parts(tester).first;
+        final (_, faded) = shareBarParts(tester).first;
         ratios.add(contrastRatio(Color.alphaBlend(faded, page), page));
       }
       measured[name] = ratios.reduce((a, b) => a < b ? a : b);
