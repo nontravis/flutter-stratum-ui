@@ -189,21 +189,27 @@ class ChartReaderNode extends StatelessWidget {
   String _wordsAt(int? index) => index == null ? restingValue : wordsOf(index);
 }
 
-/// Builds [builder] with the selected item of [reader], and again by itself
-/// only when that one changes.
+/// Builds [builder] with what [valueOf] takes from the view of [reader], and
+/// again by itself only when that value changes.
 @internal
-class ChartSelectionBuilder extends StatefulWidget {
-  const new({super.key, required this.reader, required this.builder});
+class ChartViewBuilder<T> extends StatefulWidget {
+  const new({
+    super.key,
+    required this.reader,
+    required this.valueOf,
+    required this.builder,
+  });
 
   final ChartReader reader;
-  final Widget Function(BuildContext context, int? selected) builder;
+  final T Function(ChartReadView view) valueOf;
+  final Widget Function(BuildContext context, T value) builder;
 
   @override
-  State<ChartSelectionBuilder> createState() => _ChartSelectionBuilderState();
+  State<ChartViewBuilder<T>> createState() => _ChartViewBuilderState<T>();
 }
 
-class _ChartSelectionBuilderState extends State<ChartSelectionBuilder> {
-  late int? _selected = widget.reader.value.selected;
+class _ChartViewBuilderState<T> extends State<ChartViewBuilder<T>> {
+  late T _value = widget.valueOf(widget.reader.value);
 
   @override
   void initState() {
@@ -212,13 +218,13 @@ class _ChartSelectionBuilderState extends State<ChartSelectionBuilder> {
   }
 
   @override
-  void didUpdateWidget(ChartSelectionBuilder oldWidget) {
+  void didUpdateWidget(ChartViewBuilder<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.reader, widget.reader)) {
       oldWidget.reader.removeListener(_sync);
       widget.reader.addListener(_sync);
     }
-    _selected = widget.reader.value.selected;
+    _value = widget.valueOf(widget.reader.value);
   }
 
   @override
@@ -228,12 +234,12 @@ class _ChartSelectionBuilderState extends State<ChartSelectionBuilder> {
   }
 
   void _sync() {
-    final selected = widget.reader.value.selected;
-    if (selected != _selected) setState(() => _selected = selected);
+    final value = widget.valueOf(widget.reader.value);
+    if (value != _value) setState(() => _value = value);
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, _selected);
+  Widget build(BuildContext context) => widget.builder(context, _value);
 }
 
 /// Turns pointers over [child], a plot, into items of [reader].

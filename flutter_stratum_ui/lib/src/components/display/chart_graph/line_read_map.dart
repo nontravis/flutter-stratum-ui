@@ -66,6 +66,15 @@ class LineReadMap implements ChartReadMap {
     for (final points in _points) _readingsOf(points),
   ];
 
+  late final List<StratumChartHit> _seriesHits = [
+    for (final (index, line) in _series.indexed)
+      StratumChartHit(
+        place: StratumChartPlace.series(index),
+        label: line.label,
+        values: [for (final given in _points[index]) _valueOf(index, given)],
+      ),
+  ];
+
   bool get _isStep => _curve == StratumLineCurve.step;
 
   @override
@@ -121,14 +130,8 @@ class LineReadMap implements ChartReadMap {
       Rect.fromLTWH(_positions[index] * size.width, 0, 0, size.height);
 
   @override
-  StratumChartHit? hitOfSeries(int series) {
-    if (series < 0 || series >= _series.length) return null;
-    return StratumChartHit(
-      place: StratumChartPlace.series(series),
-      label: _series[series].label,
-      values: [for (final given in _points[series]) _valueOf(series, given)],
-    );
-  }
+  StratumChartHit? hitOfSeries(int series) =>
+      series < 0 || series >= _series.length ? null : _seriesHits[series];
 
   /// Where the dot of each series stands at the item [index], from 0 to 1
   /// across the plot and down it from the top; null for a series with none.

@@ -308,7 +308,7 @@ class StratumBarChart extends StratumStatefulWidget {
   final String? readerLabel;
 
   /// Holds the item the chart reads, for an app that sets it or shares it with
-  /// another chart; null keeps it in the chart.
+  /// another chart or a [StratumChartLegend]; null keeps it in the chart.
   ///
   /// An item the app sets as `highlighted` or `selected` shows with [showHover]
   /// off too and calls no callback. One the data does not have shows nothing.
@@ -332,26 +332,29 @@ class StratumBarChart extends StratumStatefulWidget {
   /// above the chart, which an app with a navigator has.
   final StratumChartTooltip? tooltip;
 
-  /// Called with the item a pointer, a key, or a screen reader reads, and with
-  /// null when it clears.
+  /// Called with the item a pointer, a key, a screen reader, or a mouse on a
+  /// legend entry reads, and with null when it clears.
   ///
   /// The item clears when the mouse leaves, when the finger that read it has
   /// lifted and the reader presses elsewhere or scrolls the page, when the
   /// focus leaves or the reader presses elsewhere after a key or a screen
   /// reader read it, when Escape or another tooltip closes its card, when
   /// another chart on the same [controller] reads instead, and when new data
-  /// has no such item. New values of an item call nothing.
+  /// has no such item, on this and on every other chart of the [controller].
+  /// New values of an item call nothing.
   final ValueChanged<StratumChartHit?>? onHighlightChanged;
 
   /// Called with the item a click, a tap, Enter, Space, or a screen reader's
-  /// double tap selects, and with null when the same again, Escape, or data
-  /// without the item clears it; null for a chart nobody selects on.
+  /// double tap selects, here or on a legend entry of the [controller], and
+  /// with null when the same again, Escape, or data without the item clears it;
+  /// null for a chart nobody selects on.
   ///
   /// The chart then takes a tap for itself, so a parent's own `onTap` does not
   /// run. The item stays selected until it is cleared; an item the app sets as
   /// `selected` on [controller] shows with no callback too, and calls none. Of
   /// two charts on one [controller] only the one it was selected on calls,
-  /// whichever of them clears it.
+  /// whichever of them clears it; a legend entry selects on the first one that
+  /// has this callback and the item.
   final ValueChanged<StratumChartHit?>? onSelectionChanged;
 
   /// The chart's own style over the theme's, field by field.
@@ -511,8 +514,9 @@ class _StratumBarChartState extends State<StratumBarChart> {
                         maxBarWidth: widget.maxBarWidth,
                         themeMode: widget.themeMode,
                       )
-                    : ChartSelectionBuilder(
+                    : ChartViewBuilder(
                         reader: _reader,
+                        valueOf: (view) => view.selected,
                         builder: (context, selected) => plot(
                           _rodWidthFor(constraints.maxWidth),
                           selected,

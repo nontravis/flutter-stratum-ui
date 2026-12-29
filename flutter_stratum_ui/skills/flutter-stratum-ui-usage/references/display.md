@@ -1283,7 +1283,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   the tap, so a parent's own `onTap` does not run; leave it null inside a card that opens on a tap. With
   `showHover: false` a tap still picks and the keys still move the mark, with no card and no `onHighlightChanged`.
 - **`controller`** (line and bar) — a `StratumChartController`, for an app that sets the item itself
-  (`controller.highlighted = StratumChartPlace.date(day)`) or gives one to two charts, which then mark the same item. A
+  (`controller.highlighted = StratumChartPlace.date(day)`) or gives one to two charts, which then mark the same item,
+  or to a chart and its `StratumChartLegend` entries. An item that new data takes from one of two charts stays while the other has it. A
   place the app sets shows with `showHover: false` too and calls no `onHighlightChanged` until a pointer, a key, or a screen reader takes it over;
   a place the data lacks shows nothing. Each of the two charts shows its own card. `controller.selected` picks an item the
   same way: its look shows with no `onSelectionChanged` too, and setting it calls none. A pick on one of two charts shows
@@ -1299,6 +1300,16 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   series color, the label, and the value; one per series beside the chart. `size` is `WidgetSize.small` (the default,
   12 px text) or `WidgetSize.medium` (14 px text and a 12 px dot), for a large chart or reading from farther away.
   `customWidth` and `customHeight` set the box; a height of 24 px or more draws the medium step.
+  - **`controller`** and **`place`** — tie the entry to a line or bar chart: give both the chart's `controller`, and the
+    entry the item it stands for, `.bar(index)` or `.series(index)` for a whole line. One without the other asserts.
+    `StratumChartLegend(label: 'Income', color: ColorEnum.blue, controller: _chart, place: const
+    StratumChartPlace.series(0))`. A mouse on the entry or on the item lights both, and the other tied entries fade to
+    40%; an entry of a line fades the other lines too. A read date fades no entry, as it holds every line. The entry of
+    the selected item has a border. Both callbacks of the chart hear a line as a `StratumChartHit` with its `label` and
+    all of its points.
+  - When a chart on the controller has an `onSelectionChanged`, a tap on the entry selects the item and the same again
+    clears it; the first such chart with the item hears it, so write no `onTap` of your own around the entry. The entry then takes
+    44 px on iOS, 48 px on Android, and 24 px elsewhere at the least, so leave the row that room.
 - **`StratumChartArrowDiff`** — `percent` (finite, such as 1.54): a dashed arrow, rising in the positive color or
   falling in the negative one, with the signed text; a change that rounds to zero draws no arrow. `upLabel`,
   `downLabel`, `noChangeLabel` replace the reading. On its own the arrow is `StratumChartArrowDiff.arrowHeight` (54)
@@ -1332,7 +1343,8 @@ stop: a swipe up reads the next item and a swipe down the one before, all of the
 mark and card, as "Mar 21, 2026, 4.4, up 33.33 percent". What it read clears when the reader leaves the node. `showHover: false`
 takes the node away, unless the chart takes a pick. With `onSelectionChanged` a double tap on that node picks the item it
 reads, and the node of one bar or point is a button that picks it; both say "selected". A node that neighboring points
-share does neither. At a large text size the names in the card wrap and it grows.
+share does neither. A `StratumChartLegend` tied to a chart that takes a pick is a Tab stop and a button that says
+"selected"; Enter and Space pick its item or clear it. At a large text size the names in the card wrap and it grows.
 
 **Related:** `StratumBarChart` for values side by side, `StratumLineChart` for change over time, `StratumPieChart` for
 parts of one whole, `StratumChartBarItem` for one share.

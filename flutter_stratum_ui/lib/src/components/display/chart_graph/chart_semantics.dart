@@ -668,8 +668,9 @@ class ChartReadingOverlay extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) => reader == null
             ? _nodesOn(context, constraints.biggest)
-            : ChartSelectionBuilder(
+            : ChartViewBuilder(
                 reader: reader,
+                valueOf: (view) => view.selected,
                 builder: (context, _) => _nodesOn(context, constraints.biggest),
               ),
       ),

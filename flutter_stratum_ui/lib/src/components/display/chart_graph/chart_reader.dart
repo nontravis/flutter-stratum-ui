@@ -18,7 +18,8 @@ enum ChartReadSource {
   legend,
   app;
 
-  bool get isPointer => this == mouse || this == touch;
+  /// A legend entry is read by a mouse that rests on it.
+  bool get isPointer => this == mouse || this == touch || this == legend;
 }
 
 /// What a chart shows now, as indexes into its map; a series, which is no item
@@ -51,6 +52,16 @@ class ChartReadView {
   /// that shares its controller.
   final bool isReadByPointer;
 
+  /// This view without its items, so two that light the same series are equal.
+  ChartReadView get ofSeries =>
+      ChartReadView(readSeries: readSeries, selectedSeries: selectedSeries);
+
+  /// Whether the series at [index] fades, as only others are lit.
+  bool fadesSeries(int index) =>
+      (readSeries != null || selectedSeries != null) &&
+      index != readSeries &&
+      index != selectedSeries;
+
   @override
   bool operator ==(Object other) =>
       other is ChartReadView &&
@@ -80,9 +91,11 @@ class ChartReadView {
 /// widgets build is told after the frame, as a listener may rebuild.
 @internal
 class ChartReader extends ChangeNotifier
-    implements ValueListenable<ChartReadView> {
+    implements ValueListenable<ChartReadView>, ChartControllerHost {
   new() {
-    _controller.addListener(_handleController);
+    _controller
+      ..addListener(_handleController)
+      ..attachHost(this);
   }
 
   /// The chart's one focus stop, for keys and for a screen reader.
@@ -123,11 +136,15 @@ class ChartReader extends ChangeNotifier
   @override
   ChartReadView get value => _view;
 
+  @override
+  bool get takesReading => canRead;
+
   /// Whether a pointer or a key finds an item to read.
   bool get canRead => _isReadable && _hasItems;
 
   /// Whether the reader picks items here: the app asked to hear it, and there
   /// is one to pick.
+  @override
   bool get takesSelection => _onSelectionChanged != null && _hasItems;
 
   /// Whether the chart is a stop for the keys and for a screen reader.
@@ -175,9 +192,9 @@ class ChartReader extends ChangeNotifier
 
   /// Takes the chart's new data and settings, while the chart builds.
   ///
-  /// An item the last data held and [map] lacks clears, read or selected, and
-  /// so does one this chart's own input reads when the chart can read no more;
-  /// the app hears null once.
+  /// An item the last data held and [map] lacks clears, read or selected, once
+  /// no other chart on the controller holds it. One this chart's own input
+  /// reads clears when the chart can read no more. The app hears null once.
   void update({
     required ChartReadMap map,
     required bool isLoading,
@@ -208,13 +225,39 @@ class ChartReader extends ChangeNotifier
       _cursor = null;
     }
     if (!canRead || isGone || isEnded) _restedPlace = null;
-    if (place != null && (isGone || isEnded)) {
+    if (place != null && isEnded) {
       _afterFrame(() => _clear(before, place, isTold: wasReadable));
+    } else if (place != null && isGone) {
+      _afterFrame(() => _clearLost(before, place, isTold: wasReadable));
     }
     if (selected != null && isSelectedGone) {
-      _afterFrame(() => _clearSelected(next, selected));
+      _afterFrame(() {
+        if (!next.isHeld(selected)) _clearSelected(next, selected);
+      });
     }
     _refresh();
+    next.tellTieChange();
+  }
+
+  @override
+  bool holds(StratumChartPlace place) => _holds(_map, place);
+
+  @override
+  void readPlace(StratumChartPlace? place) => runOutsideBuild(() {
+    if (!_isDisposed) _readPlace(place, ChartReadSource.legend);
+  });
+
+  @override
+  void pickPlace(StratumChartPlace place) {
+    final map = _map;
+    if (map == null || !takesSelection) return;
+    final hit = _hitOf(map, place);
+    if (hit == null) return;
+    if (_isSame(map, _controller.selected, place)) {
+      return _controller.clearPick(orElse: _handlePickCleared);
+    }
+    _controller.pick(place, _handlePickCleared);
+    _onSelectionChanged?.call(hit);
   }
 
   /// Reads the item at [index] for [source]; null clears what [source] reads,
@@ -223,7 +266,7 @@ class ChartReader extends ChangeNotifier
   /// The app hears an item once, one it set itself too when [source] takes it
   /// over.
   void read(int? index, ChartReadSource source) =>
-      _outsideBuild(() => _read(index, source));
+      runOutsideBuild(() => _read(index, source));
 
   /// Reads the item at [index] once a mouse comes to it; null for a mouse on
   /// none.
@@ -276,13 +319,7 @@ class ChartReader extends ChangeNotifier
   /// Selects the item at [index] and tells the app, or clears it when it is the
   /// selected one; nothing on a chart that takes no pick.
   void pick(int index) {
-    final map = _map;
-    if (map == null || !takesSelection || index >= map.count) return;
-    if (map.indexOf(_controller.selected) == index) {
-      return _controller.clearPick(orElse: _handlePickCleared);
-    }
-    _controller.pick(map.placeAt(index), _handlePickCleared);
-    _onSelectionChanged?.call(map.hitOf(index));
+    if (_placeAt(index) case final place?) pickPlace(place);
   }
 
   /// Picks the item that is marked, for a key; false when there is none or the
@@ -346,28 +383,58 @@ class ChartReader extends ChangeNotifier
 
   bool _shows(StratumChartPlace place) => !_isLoading && _holds(_map, place);
 
+  StratumChartPlace? _placeAt(int index) => switch (_map) {
+    final map? when index < map.count => map.placeAt(index),
+    _ => null,
+  };
+
   void _read(int? index, ChartReadSource source) {
+    final place = index == null ? null : _placeAt(index);
+    if (index == null || place != null) _readPlace(place, source);
+  }
+
+  void _readPlace(StratumChartPlace? place, ChartReadSource source) {
     final map = _map;
     final shown = _controller.highlighted;
-    if (index == null) {
+    if (place == null) {
       if (shown != null && isOwnReading && _source == source) {
         _clear(_controller, shown, isTold: true);
       }
       return;
     }
-    if (map == null || !canRead || index >= map.count) return;
-    final isShown = map.indexOf(shown) == index;
+    if (map == null || !canRead || !_holds(map, place)) return;
+    final isShown = _isSame(map, shown, place);
     final isTold = isShown && isOwnReading;
-    final place = (isShown ? shown : null) ?? map.placeAt(index);
+    final read = isShown ? shown! : place;
     _controller.takeOver(_handleReadingEnded);
-    _ownPlace = place;
+    _ownPlace = read;
     _source = source;
-    _controller.read(place, isByPointer: source.isPointer);
+    _controller.read(read, isByPointer: source.isPointer);
     // The controller tells nothing when only the source is new.
     _refresh();
     if (isTold) return;
     _hasToldItem = true;
-    _onHighlightChanged?.call(map.hitOf(index));
+    _onHighlightChanged?.call(_hitOf(map, place));
+  }
+
+  /// Clears [place], which this chart's data lost, from [controller], unless
+  /// something else took it over or another chart still holds it.
+  ///
+  /// The app that heard of it hears null; this chart's own for an item no chart
+  /// read.
+  void _clearLost(
+    StratumChartController controller,
+    StratumChartPlace place, {
+    required bool isTold,
+  }) {
+    if (controller.isDisposed ||
+        controller.highlighted != place ||
+        controller.isHeld(place)) {
+      return;
+    }
+    final isUntold = !controller.isReadByChart && !_hasToldItem;
+    controller.endReading();
+    if (isTold && isUntold) _tellNull();
   }
 
   /// Clears [place] from [controller], unless something else took it over.
@@ -399,8 +466,11 @@ class ChartReader extends ChangeNotifier
     if (identical(next, _controller)) return;
     _controller
       ..removeListener(_handleController)
-      ..leave(_handleReadingEnded, _handlePickCleared);
-    _controller = next..addListener(_handleController);
+      ..leave(_handleReadingEnded, _handlePickCleared)
+      ..detachHost(this);
+    _controller = next
+      ..addListener(_handleController)
+      ..attachHost(this);
     _ownPlace = null;
   }
 
@@ -424,7 +494,7 @@ class ChartReader extends ChangeNotifier
     final view = _currentView();
     if (view == _view) return;
     _view = view;
-    _outsideBuild(() {
+    runOutsideBuild(() {
       if (!_isDisposed) notifyListeners();
     });
   }
@@ -456,23 +526,31 @@ class ChartReader extends ChangeNotifier
       map != null &&
       (map.indexOf(place) != null || _seriesOf(map, place) != null);
 
-  static void _outsideBuild(VoidCallback action) {
-    final phase = SchedulerBinding.instance.schedulerPhase;
-    if (phase == SchedulerPhase.persistentCallbacks) {
-      _afterFrame(action);
-    } else {
-      action();
-    }
-  }
+  static StratumChartHit? _hitOf(ChartReadMap map, StratumChartPlace place) =>
+      switch (place) {
+        StratumChartSeriesPlace(:final index) => map.hitOfSeries(index),
+        _ => switch (map.indexOf(place)) {
+          final index? => map.hitOf(index),
+          null => null,
+        },
+      };
 
-  static void _afterFrame(VoidCallback action) =>
-      SchedulerBinding.instance.addPostFrameCallback((_) => action());
+  /// Whether [a] and [b], one that [map] holds, mean one item of it.
+  static bool _isSame(
+    ChartReadMap map,
+    StratumChartPlace? a,
+    StratumChartPlace b,
+  ) => switch (map.indexOf(b)) {
+    final index? => map.indexOf(a) == index,
+    null => a == b,
+  };
 
   @override
   void dispose() {
     final controller = _controller
       ..removeListener(_handleController)
-      ..leave(_handleReadingEnded, _handlePickCleared);
+      ..leave(_handleReadingEnded, _handlePickCleared)
+      ..detachHost(this);
     // A chart that leaves the page takes its mark off the charts that share
     // its controller.
     if (_ownPlace case final place? when isOwnReading) {
@@ -487,3 +565,18 @@ class ChartReader extends ChangeNotifier
     super.dispose();
   }
 }
+
+/// Runs [action] now, or after the frame while widgets build, as a listener it
+/// tells may rebuild.
+@internal
+void runOutsideBuild(VoidCallback action) {
+  final phase = SchedulerBinding.instance.schedulerPhase;
+  if (phase == SchedulerPhase.persistentCallbacks) {
+    _afterFrame(action);
+  } else {
+    action();
+  }
+}
+
+void _afterFrame(VoidCallback action) =>
+    SchedulerBinding.instance.addPostFrameCallback((_) => action());

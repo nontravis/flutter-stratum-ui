@@ -59,6 +59,12 @@
 - `StratumChartBarItem` takes `customWidth`, from 12 to 40 px; a debug build stops outside that range.
 - `StratumChartLegend` takes `size`: `WidgetSize.medium` draws a 12 px dot and 14 px text. Without it the entry
   looks as before. It also takes `customWidth` and `customHeight`.
+- `StratumChartLegend` takes `controller` and `place`, which tie the entry to the `StratumLineChart` or
+  `StratumBarChart` on that controller. A mouse on the entry or on its item lights both, and the other tied entries fade
+  to 40%. With `StratumChartPlace.series(index)` the entry lights a whole line and fades the others. When the chart has
+  an `onSelectionChanged`, the entry is a button that selects the item, calls that callback, and takes at least the
+  tap size of the platform. Without the two parameters the entry looks and acts as before.
+- New data without the item that is read or selected clears it only once no chart on the `controller` has it any more.
 - Breaking: `StratumBarChart` draws no gray track behind its bars by default. Pass `showBackground: true` to keep the
   old look.
 - Fixed: the bars of `StratumBarChart` paint nothing outside the plot while a value moves to the other side of zero,

@@ -27,7 +27,7 @@ class LinePlotSeries {
 /// zero row shares with the plot.
 const double _baseline = 0;
 
-/// The opacity of the area gradient where it meets its line.
+/// The opacity of the area gradient where it meets its line, of the line's own.
 const double _areaTopAlpha = 0.24;
 
 /// The radius of a dot at a change, its ring not counted.
@@ -84,7 +84,7 @@ Widget linePlot({
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    line.color.withValues(alpha: _areaTopAlpha),
+                    line.color.withValues(alpha: line.color.a * _areaTopAlpha),
                     line.color.withValues(alpha: 0),
                   ],
                 ),

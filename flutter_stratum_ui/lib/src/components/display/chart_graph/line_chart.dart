@@ -2,6 +2,7 @@
 /// @docImport 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
 library;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
@@ -33,6 +34,7 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_toda
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_value_rows.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/fl_chart_adapter.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_read_map.dart';
+import 'package:flutter_stratum_ui/src/themes/animation.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -84,6 +86,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// [controller] sets the date from the app. With [onSelectionChanged] a click
 /// or a tap selects the date, and the parent hears no tap: it keeps a solid
 /// line and a ring around each of its dots until the same again clears it.
+/// A whole line that a [StratumChartLegend] on the same [controller] reads or
+/// selects fades the other lines to 40%.
 ///
 /// ## Keyboard
 ///
@@ -338,7 +342,7 @@ class StratumLineChart extends StratumStatefulWidget {
   final String? downLabel;
 
   /// Holds the item the chart reads, for an app that sets it or shares it with
-  /// another chart; null keeps it in the chart.
+  /// another chart or a [StratumChartLegend]; null keeps it in the chart.
   ///
   /// An item the app sets as `highlighted` or `selected` shows with [showHover]
   /// off too and calls no callback. One the data does not have shows nothing.
@@ -364,26 +368,29 @@ class StratumLineChart extends StratumStatefulWidget {
   /// above the chart, which an app with a navigator has.
   final StratumChartTooltip? tooltip;
 
-  /// Called with the item a pointer, a key, or a screen reader reads, and with
-  /// null when it clears.
+  /// Called with the item a pointer, a key, a screen reader, or a mouse on a
+  /// legend entry reads, and with null when it clears.
   ///
   /// The item clears when the mouse leaves, when the finger that read it has
   /// lifted and the reader presses elsewhere or scrolls the page, when the
   /// focus leaves or the reader presses elsewhere after a key or a screen
   /// reader read it, when Escape or another tooltip closes its card, when
   /// another chart on the same [controller] reads instead, and when new data
-  /// has no such item. New values of an item call nothing.
+  /// has no such item, on this and on every other chart of the [controller].
+  /// New values of an item call nothing.
   final ValueChanged<StratumChartHit?>? onHighlightChanged;
 
   /// Called with the item a click, a tap, Enter, Space, or a screen reader's
-  /// double tap selects, and with null when the same again, Escape, or data
-  /// without the item clears it; null for a chart nobody selects on.
+  /// double tap selects, here or on a legend entry of the [controller], and
+  /// with null when the same again, Escape, or data without the item clears it;
+  /// null for a chart nobody selects on.
   ///
   /// The chart then takes a tap for itself, so a parent's own `onTap` does not
   /// run. The item stays selected until it is cleared; an item the app sets as
   /// `selected` on [controller] shows with no callback too, and calls none. Of
   /// two charts on one [controller] only the one it was selected on calls,
-  /// whichever of them clears it.
+  /// whichever of them clears it; a legend entry selects on the first one that
+  /// has this callback and the item.
   final ValueChanged<StratumChartHit?>? onSelectionChanged;
 
   /// The chart's own style over the theme's, field by field.
@@ -396,6 +403,10 @@ class StratumLineChart extends StratumStatefulWidget {
 class _StratumLineChartState extends State<StratumLineChart> {
   final ChartReader _reader = ChartReader();
   late LineReadMap _map;
+
+  /// What the plot was built with last, to tell a lit line from new data.
+  ChartReadView _drawnLines = const ChartReadView();
+  List<StratumLineSeries>? _drawnSeries;
 
   @override
   void initState() {
@@ -758,21 +769,58 @@ class _StratumLineChartState extends State<StratumLineChart> {
       ? Transform.flip(flipX: true, child: plot)
       : plot;
 
-  /// The loading line while loading, else the engine plot of [series].
+  /// The loading line while loading, else the engine plot of [series], where a
+  /// line that is lit as a whole fades the others.
   Widget _plot(
     ChartMotion motion,
     List<LinePlotSeries> series,
     ChartGrid grid,
   ) => widget.loading
       ? ChartLoadingLine(themeMode: widget.themeMode)
-      : _engine(motion, series, grid);
+      : ChartViewBuilder(
+          reader: _reader,
+          valueOf: (view) => view.ofSeries,
+          builder: (context, lines) => _engine(
+            motion,
+            [
+              for (final (index, line) in series.indexed)
+                if (lines.fadesSeries(index)) _faded(line) else line,
+            ],
+            grid,
+            lines,
+          ),
+        );
+
+  LinePlotSeries _faded(LinePlotSeries line) => LinePlotSeries(
+    points: line.points,
+    color: chartFadedColor(line.color, isFaded: true),
+    showArea: line.showArea,
+    isStep: line.isStep,
+    dots: line.dots,
+  );
+
+  /// How the plot moves to its next look: a lit line fades the others on a
+  /// level of its own, and new data moves them by [motion].
+  ChartMotion _motionTo(
+    ChartReadView lines,
+    ChartMotion motion,
+    StratumAnimation animation,
+  ) {
+    final isFade =
+        lines != _drawnLines && listEquals(widget.series, _drawnSeries);
+    _drawnLines = lines;
+    _drawnSeries = widget.series;
+    return isFade ? chartFadeMotion(context, animation) : motion;
+  }
 
   Widget _engine(
-    ChartMotion motion,
+    ChartMotion dataMotion,
     List<LinePlotSeries> series,
     ChartGrid grid,
+    ChartReadView lines,
   ) {
     final theme = StratumTheme.of(context, themeMode: widget.themeMode);
+    final motion = _motionTo(lines, dataMotion, theme.animation);
     return linePlot(
       series: series,
       minY: grid.minY,

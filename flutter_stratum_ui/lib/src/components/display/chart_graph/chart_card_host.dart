@@ -65,8 +65,8 @@ class ChartCardHost extends StatefulWidget {
     required this.anchorOf,
     required this.gap,
     this.surroundings,
-    this.themeMode,
     required this.child,
+    this.themeMode,
   });
 
   final ChartReader reader;
