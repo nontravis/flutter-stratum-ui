@@ -1396,7 +1396,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
 - **`StratumChartLegend`** — `label`, an optional `value` text you format, `color`, `size`, `loading`: a dot in the
   series color, the label, and the value; one per series beside the chart. `size` is `WidgetSize.small` (the default,
   12 px text) or `WidgetSize.medium` (14 px text and a 12 px dot), for a large chart or reading from farther away.
-  `customWidth` and `customHeight` set the box; a height of 24 px or more draws the medium step.
+  `customWidth` sets the width and `customHeight` the least height, which the entry grows past with its text; a height of
+  24 px or more draws the medium step.
   - **`controller`** and **`place`** — tie the entry to a line, bar, or pie chart or a share bar: give both the chart's
     `controller`, and the entry the item it stands for, `.bar(index)`, `.slice(index)` for a slice or a share, or
     `.series(index)` for a whole line. One without the other asserts.

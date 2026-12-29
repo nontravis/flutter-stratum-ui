@@ -36,8 +36,9 @@ legend hugs its content, and a long text wraps once the parent's width ends.
 [size] picks one of two steps: [WidgetSize.small], also taken for null,
 draws an 8 px dot and 12 px text, and [WidgetSize.medium] a 12 px dot and
 14 px text. Any other size takes the nearer step. The theme's default
-widget size does not apply. A [customHeight] of 24 px or more picks the
-medium step, and [customWidth] and [customHeight] set the legend's box.
+widget size does not apply. [customWidth] sets the width, and
+[customHeight] the least height, which the legend grows past with its text;
+one of 24 px or more picks the medium step.
 
 With a [controller] and a [place] the entry is tied to the chart on that
 controller that has the item. A mouse on either lights both, and the other

@@ -10,10 +10,12 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_legend_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_length.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_color.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
@@ -41,8 +43,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// [size] picks one of two steps: [WidgetSize.small], also taken for null,
 /// draws an 8 px dot and 12 px text, and [WidgetSize.medium] a 12 px dot and
 /// 14 px text. Any other size takes the nearer step. The theme's default
-/// widget size does not apply. A [customHeight] of 24 px or more picks the
-/// medium step, and [customWidth] and [customHeight] set the legend's box.
+/// widget size does not apply. [customWidth] sets the width, and
+/// [customHeight] the least height, which the legend grows past with its text;
+/// one of 24 px or more picks the medium step.
 ///
 /// With a [controller] and a [place] the entry is tied to the chart on that
 /// controller that has the item. A mouse on either lights both, and the other
@@ -117,20 +120,8 @@ class StratumChartLegend extends StratumStatelessWidget {
   /// The legend's own style over the theme's, field by field.
   final WidgetStyle? customStyle;
 
-  /// The heights Figma draws, which pick the step of a custom height.
-  static const double _smallHeight = 16;
-  static const double _mediumHeight = 24;
-  static const double _smallDotSide = 8;
-  static const double _mediumDotSide = 12;
-
-  /// The corner radius of the small swatch in px; Figma draws the legend
-  /// mark as a rounded square, which no theme radius step matches.
-  static const double _smallSwatchRadius = 3;
-
   /// The corner radius of the loading square at both steps, in px.
   static const double _loadingSquareRadius = 3;
-  static const double _smallLoadingTextWidth = 42;
-  static const double _mediumLoadingTextWidth = 48;
 
   static const List<WidgetSize> _steps = [WidgetSize.small, WidgetSize.medium];
 
@@ -159,18 +150,17 @@ class StratumChartLegend extends StratumStatelessWidget {
     final radius = BorderRadius.circular(theme.radius.full);
     final fit = resolveBoxSize(
       context,
-      boxOf: (step) => step == WidgetSize.medium ? _mediumHeight : _smallHeight,
+      boxOf: (step) => StratumChartLegendMetrics.of(step).height,
       steps: _steps,
       bounds: customStyle,
     );
     final isMedium = fit.step.index >= WidgetSize.medium.index;
-    final dotSide = isMedium ? _mediumDotSide : _smallDotSide;
+    final metrics = StratumChartLegendMetrics.of(fit.step);
     final spacing = isMedium ? theme.space.xs3 : theme.space.xs4;
-    final box = resolveStyle(
+    final style = resolveStyle(
       context,
       WidgetStyle(
         width: fit.width,
-        height: fit.height,
         padding: SpaceDirectional.insetSymmetric(
           horizontal: spacing,
           vertical: 0,
@@ -178,7 +168,11 @@ class StratumChartLegend extends StratumStatelessWidget {
         borderRadius: radius,
       ).merge(look == null ? null : _styleOf(context, look)),
       customStyle,
-    );
+    ).resolvedIn(context);
+    // Merged with the style, its lower minHeight would replace the custom one.
+    final box = fit.height == null || style.height != null
+        ? style
+        : style.copyWith(minHeight: fit.height);
     final value = this.value?.trim().isEmpty ?? true ? null : this.value;
     final row = RowLayout(
       style: box,
@@ -186,12 +180,12 @@ class StratumChartLegend extends StratumStatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       gap: spacing,
       children: loading
-          ? _loadingParts(isMedium: isMedium, dotSide: dotSide)
+          ? _loadingParts(metrics, isMedium: isMedium)
           : [
               _swatch(
                 context,
-                side: dotSide,
-                radius: isMedium ? theme.radius.xs2 : _smallSwatchRadius,
+                side: metrics.dot,
+                radius: metrics.dotRadius ?? theme.radius.xs2,
               ),
               Flexible(
                 child: _text(context, label, primary: true, isMedium: isMedium),
@@ -291,17 +285,17 @@ class StratumChartLegend extends StratumStatelessWidget {
 
   /// The skeleton form Figma draws: a square where the dot sits and a text
   /// bar where the label sits.
-  List<Widget> _loadingParts({
+  List<Widget> _loadingParts(
+    StratumChartLegendMetrics metrics, {
     required bool isMedium,
-    required double dotSide,
   }) => [
     SkeletonShape(
       radius: _loadingSquareRadius,
-      width: dotSide,
-      height: dotSide,
+      width: metrics.dot,
+      height: metrics.dot,
     ),
     SizedBox(
-      width: isMedium ? _mediumLoadingTextWidth : _smallLoadingTextWidth,
+      width: metrics.loadingTextWidth,
       child: StratumTextSkeleton(
         fontSize: isMedium ? FontSize.s14 : FontSize.s12,
         length: StratumTextSkeletonLength.full,

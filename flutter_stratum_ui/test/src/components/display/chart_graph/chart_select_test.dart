@@ -1389,6 +1389,78 @@ void main() {
     });
   });
 
+  for (final (name, wide, narrow, placeOf)
+      in <
+        (
+          String,
+          Widget,
+          Widget Function(StratumChartController controller),
+          StratumChartPlace Function(int index),
+        )
+      >[
+        (
+          'line',
+          _line(
+            series: [
+              _series(const [2, 5, 8]),
+            ],
+            onPicked: (_) {},
+          ),
+          (controller) => _line(controller: controller, onPicked: (_) {}),
+          _date,
+        ),
+        (
+          'bar',
+          _bars(count: 3, onPicked: (_) {}),
+          (controller) => _bars(controller: controller, onPicked: (_) {}),
+          StratumChartPlace.bar,
+        ),
+      ]) {
+    testWidgets('target size: each item of a $name chart with wide bands meets '
+        'the platform size', (tester) async {
+      await tester.pumpWidget(_app(wide));
+      for (final guideline in [
+        iOSTapTargetGuideline,
+        androidTapTargetGuideline,
+        const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+      ]) {
+        await expectLater(tester, meetsGuideline(guideline));
+      }
+    });
+
+    testWidgets('target size: the arrow keys and the adjustable node reach '
+        'every item of a $name chart whose bands are narrower than any '
+        'target', (tester) async {
+      final controller = _controller();
+      await tester.pumpWidget(
+        _app(SizedBox(width: 200, child: narrow(controller))),
+      );
+      expect(chartPlotRect(tester).width / _dayCount, lessThan(24));
+      final places = [for (final day in _allDays) placeOf(day)];
+
+      await _press(tester, .tab);
+      final byKeys = <StratumChartPlace?>[];
+      for (final _ in places) {
+        await _press(tester, .arrowRight);
+        byKeys.add(controller.highlighted);
+      }
+      expect(byKeys, places);
+      await _press(tester, .enter);
+      expect(controller.selected, places.last);
+
+      await _press(tester, .escape);
+      final aloud = <StratumChartPlace?>[];
+      for (final _ in places) {
+        await _act(tester, chartReaderNode(tester)!, .increase);
+        aloud.add(controller.highlighted);
+      }
+      expect(aloud, places);
+      await _act(tester, chartReaderNode(tester)!, .decrease);
+      await _act(tester, chartReaderNode(tester)!, .tap);
+      expect(controller.selected, places[_dayCount - 2]);
+    });
+  }
+
   testWidgets('mouse cursor: a chart that can be picked shows the clickable '
       'cursor, one that only reads the arrow', (tester) async {
     MouseCursor? cursor() =>
