@@ -14,6 +14,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_cha
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_curve.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_detail.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_slice.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_share.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_trend_color.dart';
@@ -35,6 +36,7 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../kit/example_gallery.dart';
@@ -123,6 +125,49 @@ final List<GalleryExample> pieChartExamples = [
       width: _fullWidth,
       chart: StratumPieChart(slices: _slices(context, _spending)),
       legend: _spendingLegend,
+    ),
+  ),
+  _read(
+    'Spending on one category',
+    const StratumChartPlace.slice(0),
+    (context, controller) => _charted(
+      context,
+      width: _fullWidth,
+      chart: StratumPieChart(
+        slices: spendingPieSlices(context),
+        controller: controller,
+      ),
+      legend: (context) => _shareLegend(
+        context,
+        _spending,
+        gap: _wideEntryGap,
+        controller: controller,
+      ),
+    ),
+  ),
+  _read(
+    'Traffic from one source',
+    const StratumChartPlace.slice(3),
+    (context, controller) => _charted(
+      context,
+      width: _fullWidth,
+      // The room above the ring is where Figma draws the card of the slice
+      // read.
+      chart: Padding(
+        padding: const EdgeInsets.only(top: _cardRoom),
+        child: StratumPieChart(
+          slices: _slices(context, _sources, perPercent: _visitsPerPercent),
+          periodLabel: _march2026.of(context),
+          controller: controller,
+          detail: StratumPieDetail.tooltip,
+        ),
+      ),
+      legend: (context) => _shareLegend(
+        context,
+        _sources,
+        gap: _narrowEntryGap,
+        controller: controller,
+      ),
     ),
   ),
 ];
@@ -243,6 +288,12 @@ const _monthSpending = [
 
 /// What one percent of the month's spending is in baht.
 const _bahtPerPercent = 240;
+
+/// What one percent of the spending by category is in baht.
+const _categoryBahtPerPercent = 248;
+
+/// What one percent of the traffic by source is in visits.
+const _visitsPerPercent = 124;
 
 const _march2026 = SampleText(th: 'มีนาคม 2569', en: 'March 2026');
 
@@ -439,7 +490,8 @@ const _wideEntryGap = 16.0;
 /// a wrapped legend, in px.
 const _narrowEntryGap = 8.0;
 
-/// The height of the card Figma draws above a bar, with its gap, in px.
+/// The height of the card Figma draws above a bar or a ring, with its gap, in
+/// px.
 const _cardRoom = 65.0;
 
 /// The gap between two step bars, in px.
@@ -689,11 +741,29 @@ Widget _spendingLegend(BuildContext context) =>
 
 List<StratumPieSlice> _slices(
   BuildContext context,
-  List<(SampleText, int, ColorEnum)> shares,
-) => [
+  List<(SampleText, int, ColorEnum)> shares, {
+  int perPercent = 1,
+}) => [
   for (final (label, share, color) in shares)
-    StratumPieSlice(label: label.of(context), value: share, color: color),
+    StratumPieSlice(
+      label: label.of(context),
+      value: share * perPercent,
+      color: color,
+    ),
 ];
+
+/// The spending by category in baht, its food with the icon Figma gives it.
+List<StratumPieSlice> spendingPieSlices(BuildContext context) {
+  final [food, ...others] = _slices(
+    context,
+    _spending,
+    perPercent: _categoryBahtPerPercent,
+  );
+  return [
+    food.copyWith(icon: const Icon(PhosphorIconsRegular.forkKnife)),
+    ...others,
+  ];
+}
 
 /// The chart takes a selection, so a tap on its legend entry picks the line.
 Widget _revenueChart(StratumChartController controller) => StratumLineChart(

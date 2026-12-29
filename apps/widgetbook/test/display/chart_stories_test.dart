@@ -4,8 +4,10 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_cha
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_tooltip.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_curve.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_detail.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_trend_color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_arrow_diff.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_bar_item.dart';
@@ -38,6 +40,144 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
 import '../support/variant_cells.dart';
+
+/// The Figma variants of one pie: its slices, and the node of each look.
+class _PieExample {
+  const _PieExample({
+    required this.number,
+    required this.values,
+    required this.hues,
+    required this.normal,
+    required this.hovered,
+    required this.selected,
+  });
+
+  final int number;
+  final List<int> values;
+  final List<ColorEnum> hues;
+  final String? normal;
+  final List<String> hovered;
+  final List<String> selected;
+}
+
+const _pieExamples = [
+  _PieExample(
+    number: 1,
+    values: [20, 20, 20, 20, 20],
+    hues: [
+      ColorEnum.red,
+      ColorEnum.green,
+      ColorEnum.amber,
+      ColorEnum.blue,
+      ColorEnum.teal,
+    ],
+    normal: '40000548:331',
+    hovered: [
+      '40002796:61707',
+      '40002796:61726',
+      '40002796:61745',
+      '40002796:61764',
+      '40002796:61783',
+    ],
+    selected: [
+      '40002796:61802',
+      '40002796:61821',
+      '40002796:61840',
+      '40002796:61859',
+      '40002796:61878',
+    ],
+  ),
+  _PieExample(
+    number: 2,
+    values: [50, 30, 20],
+    hues: [ColorEnum.blue, ColorEnum.teal, ColorEnum.violet],
+    normal: '40001321:301078',
+    hovered: ['40002796:61897', '40002796:61914', '40002796:61931'],
+    selected: ['40002796:61948', '40002796:61965', '40002796:61982'],
+  ),
+  _PieExample(
+    number: 3,
+    values: [40, 25, 20, 15],
+    hues: [ColorEnum.green, ColorEnum.amber, ColorEnum.red, ColorEnum.blue],
+    normal: '40001321:301087',
+    hovered: [
+      '40002796:61999',
+      '40002796:62017',
+      '40002796:62035',
+      '40002796:62053',
+    ],
+    selected: [
+      '40002796:62071',
+      '40002796:62089',
+      '40002796:62107',
+      '40002796:62125',
+    ],
+  ),
+  _PieExample(
+    number: 4,
+    values: [25, 20, 18, 15, 12, 10],
+    hues: [
+      ColorEnum.blue,
+      ColorEnum.teal,
+      ColorEnum.violet,
+      ColorEnum.green,
+      ColorEnum.amber,
+      ColorEnum.red,
+    ],
+    normal: '40001321:301097',
+    hovered: [
+      '40002796:62143',
+      '40002796:62163',
+      '40002796:62183',
+      '40002796:62203',
+      '40002796:62223',
+      '40002796:62243',
+    ],
+    selected: [
+      '40002796:62263',
+      '40002796:62283',
+      '40002796:62303',
+      '40002796:62323',
+      '40002796:62343',
+      '40002796:62363',
+    ],
+  ),
+  _PieExample(
+    number: 5,
+    values: [70, 30],
+    hues: [ColorEnum.brand, ColorEnum.teal],
+    normal: '40001321:301109',
+    hovered: ['40002796:62383', '40002796:62399'],
+    selected: ['40002796:62415', '40002796:62431'],
+  ),
+];
+
+/// The sum of the slices of [chart].
+num _total(StratumPieChart chart) =>
+    chart.slices.fold<num>(0, (sum, slice) => sum + slice.value);
+
+/// How opaque each legend entry tied to [controller] draws, in entry order.
+List<double> _entryOpacities(
+  WidgetTester tester,
+  StratumChartController controller,
+) {
+  final entries = find.byWidgetPredicate(
+    (widget) => widget is StratumChartLegend && widget.controller == controller,
+  );
+  return [
+    for (var entry = 0; entry < entries.evaluate().length; entry++)
+      tester
+              .widgetList<Opacity>(
+                find.descendant(
+                  of: entries.at(entry),
+                  matching: find.byType(Opacity),
+                ),
+              )
+              .firstOrNull
+              ?.opacity ??
+          1,
+  ];
+}
 
 Future<void> _openGallery<T extends Widget>(
   WidgetTester tester,
@@ -538,7 +678,12 @@ void main() {
     ]);
 
     await _openGallery<StratumPieChart>(tester, pie.StratumPieChartComponent);
-    expect(_captions(tester), ['Traffic by source', 'Spending by category']);
+    expect(_captions(tester), [
+      'Traffic by source',
+      'Spending by category',
+      'Spending on one category',
+      'Traffic from one source',
+    ]);
 
     await _openGallery<StratumChartBarItem>(
       tester,
@@ -851,6 +996,17 @@ void main() {
           (15, ColorEnum.blue),
         ],
         [(50, ColorEnum.blue), (30, ColorEnum.teal), (20, ColorEnum.violet)],
+        [
+          (12400, ColorEnum.blue),
+          (7440, ColorEnum.teal),
+          (4960, ColorEnum.violet),
+        ],
+        [
+          (4960, ColorEnum.green),
+          (3100, ColorEnum.amber),
+          (2480, ColorEnum.red),
+          (1860, ColorEnum.blue),
+        ],
       ],
     );
   });
@@ -858,24 +1014,138 @@ void main() {
   testWidgets('a pie and its legend agree', (tester) async {
     await _openGallery<StratumPieChart>(tester, pie.StratumPieChartComponent);
 
-    final slices = [
+    final entries = [
       for (final chart in tester.widgetList<StratumPieChart>(
         find.byType(StratumPieChart),
       ))
-        ...chart.slices,
+        for (final slice in chart.slices)
+          [
+            slice.label,
+            slice.color,
+            '${(slice.value * 100 / _total(chart)).round()}%',
+          ],
     ];
     final legends = tester.widgetList<StratumChartLegend>(
       _inGallery(find.byType(StratumChartLegend)),
     );
+    expect([
+      for (final entry in legends) [entry.label, entry.color, entry.value],
+    ], entries);
+  });
+
+  testWidgets('the spending example names its category in the center and '
+      'lights its entry', (tester) async {
+    await _openGallery<StratumPieChart>(tester, pie.StratumPieChartComponent);
+    final finder = find.byType(StratumPieChart).at(2);
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+
+    final chart = tester.widget<StratumPieChart>(finder);
+    expect(chart.controller?.highlighted, const StratumChartPlace.slice(0));
+    for (final word in const ['Food', '12,400', '50%']) {
+      expect(
+        find.descendant(of: finder, matching: find.text(word)),
+        findsOneWidget,
+        reason: word,
+      );
+    }
     expect(
-      [
-        for (final entry in legends) [entry.label, entry.color, entry.value],
-      ],
-      [
-        for (final slice in slices)
-          [slice.label, slice.color, '${slice.value}%'],
-      ],
+      find.descendant(
+        of: finder,
+        matching: find.byIcon(PhosphorIconsRegular.forkKnife),
+      ),
+      findsOneWidget,
     );
+    expect(_entryOpacities(tester, chart.controller!), [1, 0.4, 0.4]);
+  });
+
+  testWidgets('the traffic example reads one source in a card and lights its '
+      'entry', (tester) async {
+    await _openGallery<StratumPieChart>(tester, pie.StratumPieChartComponent);
+    final finder = find.byType(StratumPieChart).at(3);
+
+    final cards = await _cardsAt(tester, finder);
+
+    final chart = tester.widget<StratumPieChart>(finder);
+    expect(chart.detail, StratumPieDetail.tooltip);
+    expect(chart.controller?.highlighted, const StratumChartPlace.slice(3));
+    expect(cards, contains(equals(['March 2026', 'Email', '1,860'])));
+    expect(_entryOpacities(tester, chart.controller!), [0.4, 0.4, 0.4, 1]);
+  });
+
+  testWidgets('a pie example keeps its read look after the mouse leaves it', (
+    tester,
+  ) async {
+    await _openGallery<StratumPieChart>(tester, pie.StratumPieChartComponent);
+    final charts = tester
+        .widgetList<StratumPieChart>(find.byType(StratumPieChart))
+        .where((chart) => chart.controller != null)
+        .toList();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+
+    expect(charts, hasLength(2));
+    for (final chart in charts) {
+      final place = chart.controller!.highlighted;
+      await tester.ensureVisible(find.byWidget(chart));
+      await tester.pumpAndSettle();
+      // The top of the ring, a slice neither example starts on.
+      final rect = tester.getRect(find.byWidget(chart));
+      await mouse.moveTo(rect.topCenter + Offset(0, rect.height / 20));
+      await tester.pumpAndSettle();
+      expect(chart.controller!.highlighted, isNot(place));
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+
+      expect(chart.controller!.highlighted, place);
+    }
+  });
+
+  testWidgets('the pie chart Accessibility story names the tap beside the '
+      'drag', (tester) async {
+    await _expectTapBesideDrag<StratumPieChart>(
+      tester,
+      pie.StratumPieChartComponent,
+    );
+  });
+
+  testWidgets('the pie chart Playground reports onHighlightChanged', (
+    tester,
+  ) async {
+    final page = pie.StratumPieChartComponent;
+    await openStory<StratumPieChart>(
+      tester,
+      '${page.fullPath}/${StoryNames.playground}',
+      catalog: [page],
+    );
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+
+    // The top of the ring; its middle is the hole, which reads nothing.
+    final rect = tester.getRect(find.byType(StratumPieChart));
+    await mouse.moveTo(rect.topCenter + Offset(0, rect.height / 20));
+    await tester.pump();
+
+    expect(find.text('onHighlightChanged called'), findsOneWidget);
+  });
+
+  testWidgets('the pie chart Playground reports onSelectionChanged once '
+      'selectable', (tester) async {
+    final page = pie.StratumPieChartComponent;
+    await openStory<StratumPieChart>(
+      tester,
+      '${page.fullPath}/${StoryNames.playground}',
+      knobs: {'selectable': 'true'},
+      catalog: [page],
+    );
+
+    final rect = tester.getRect(find.byType(StratumPieChart));
+    await tester.tapAt(rect.topCenter + Offset(0, rect.height / 20));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('onSelectionChanged called'), findsOneWidget);
   });
 
   for (final (locale, days) in const [
@@ -1238,11 +1508,26 @@ void main() {
       '🚦 state=NORMAL, 🔖 example=1 · 40000548:331',
       '🚦 state=EMPTY, 🔖 example=-- · 40000541:16425',
       '🚦 state=LOADING, 🔖 example=-- · 40000541:123393',
+      for (final example in _pieExamples) ...[
+        if (example.normal case final node? when example.number > 1)
+          '🚦 state=NORMAL, 🔖 example=${example.number} · $node',
+        for (final (state, nodes) in [
+          ('HOVERED', example.hovered),
+          ('SELECTED', example.selected),
+        ])
+          for (final (index, node) in nodes.indexed)
+            '🚦 state=$state, 🔖 example=${example.number}, '
+                '🔖 slice=${index + 1} · $node',
+      ],
+      '📐 size=LARGE · 40002783:491957',
+      '📐 size=MEDIUM · 40002783:492646',
+      '📐 size=SMALL · 40002783:492653',
     ]);
     for (final cell in cells) {
       final chart = inCell(cell, find.byType(StratumPieChart));
       final drawn = tester.widget<StratumPieChart>(chart);
-      final state = variantValues(cell)['state'];
+      final named = variantValues(cell);
+      final state = named['state'];
       expect(tester.getSize(chart), const Size(350, 350), reason: cell.caption);
       expect(drawn.loading, state == 'LOADING', reason: cell.caption);
       expect(
@@ -1250,17 +1535,72 @@ void main() {
         state == 'EMPTY',
         reason: cell.caption,
       );
+      if (named['size'] case final size?) {
+        expect(drawn.center.size?.name.toUpperCase(), size);
+        expect(
+          drawn.controller?.highlighted,
+          const StratumChartPlace.slice(0),
+          reason: cell.caption,
+        );
+        continue;
+      }
+      final number = int.tryParse(named['example']!);
+      if (number == null) continue;
+      final example = _pieExamples[number - 1];
+      expect(
+        [for (final slice in drawn.slices) (slice.value, slice.color)],
+        [
+          for (final (index, value) in example.values.indexed)
+            (value, example.hues[index]),
+        ],
+        reason: cell.caption,
+      );
+      final place = switch (named['slice']) {
+        final slice? => StratumChartPlace.slice(int.parse(slice) - 1),
+        null => null,
+      };
+      expect(
+        (drawn.controller?.highlighted, drawn.controller?.selected),
+        (state == 'HOVERED' ? place : null, state == 'SELECTED' ? place : null),
+        reason: cell.caption,
+      );
     }
-    final five = tester.widget<StratumPieChart>(
-      inCell(cells.first, find.byType(StratumPieChart)),
-    );
-    expect(five.slices.map((slice) => (slice.value, slice.color)), const [
-      (20, ColorEnum.red),
-      (20, ColorEnum.green),
-      (20, ColorEnum.amber),
-      (20, ColorEnum.blue),
-      (20, ColorEnum.teal),
-    ]);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a mouse and a tap leave a pie Variants cell in its state', (
+    tester,
+  ) async {
+    final cells = await openFigmaCells(tester, pie.StratumPieChartComponent);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+
+    for (final state in const ['HOVERED', 'SELECTED']) {
+      final cell = cells.firstWhere(
+        (cell) => variantValues(cell)['state'] == state,
+      );
+      final chart = inCell(cell, find.byType(StratumPieChart));
+      await tester.ensureVisible(chart);
+      await tester.pump(_oneSecond);
+      final controller = tester.widget<StratumPieChart>(chart).controller!;
+      final held = (controller.highlighted, controller.selected);
+      final rect = tester.getRect(chart);
+      final onRing = rect.centerLeft + Offset(rect.width / 20, 0);
+
+      await mouse.moveTo(onRing);
+      await tester.pump(_oneSecond);
+      await mouse.moveTo(Offset.zero);
+      await tester.pump(_oneSecond);
+      await tester.tapAt(onRing);
+      await tester.pump(_oneSecond);
+
+      expect(
+        (controller.highlighted, controller.selected),
+        held,
+        reason: state,
+      );
+    }
     await tester.pumpWidget(const SizedBox());
   });
 
