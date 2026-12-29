@@ -370,7 +370,7 @@ class _MenuListState extends State<MenuList> {
     HardwareKeyboard.instance.removeHandler(_endRestsOnKey);
     _typedTimer?.cancel();
     for (final pointer in _pointers.values) {
-      pointer.leaveSpot();
+      pointer.stop();
     }
     _scrollController.dispose();
     _rowNodes.forEach(_disposeRowNode);
@@ -1335,7 +1335,7 @@ class _MenuListState extends State<MenuList> {
       return;
     }
     if (event is PointerRemovedEvent) {
-      _pointers.remove(event.device)?.leaveSpot();
+      _pointers.remove(event.device)?.stop();
       return;
     }
     final pointer = _pointers.putIfAbsent(event.device, _Pointer.new);
@@ -1344,7 +1344,7 @@ class _MenuListState extends State<MenuList> {
     if (!hasMoved) return;
     if (event.down) {
       // A drag scrolls the list as this event arrives, before the next layout.
-      _whenLaidOut(() => _onPointerMoved(pointer));
+      pointer.moveOnceLaidOut(() => _onPointerMoved(pointer));
     } else {
       _onPointerMoved(pointer);
     }
@@ -1365,7 +1365,7 @@ class _MenuListState extends State<MenuList> {
     final isModifierAlone = _modifiers.contains(event.logicalKey);
     if (event is! KeyUpEvent && !isModifierAlone) {
       for (final pointer in _pointers.values) {
-        pointer.leaveSpot();
+        pointer.stop();
       }
     }
     return false;
@@ -1617,6 +1617,9 @@ class _Pointer {
   /// next move then finds its spot.
   _RowSpot? spot;
 
+  /// The last move that waits for a layout; null once [stop] dropped it.
+  Object? _waitingMove;
+
   /// Null once the pointer left [spot], also for a rest that ended but still
   /// waits for a layout.
   Timer? _rest;
@@ -1635,10 +1638,26 @@ class _Pointer {
     _rest = rest;
   }
 
+  /// Runs [onMoved] with the tree laid out, unless [stop] or a later move comes
+  /// first.
+  void moveOnceLaidOut(VoidCallback onMoved) {
+    final move = _waitingMove = Object();
+    _whenLaidOut(() {
+      if (identical(_waitingMove, move)) onMoved();
+    });
+  }
+
   void leaveSpot() {
     spot = null;
     _rest?.cancel();
     _rest = null;
+  }
+
+  /// Ends the rest and drops a move that still waits, so only the next move
+  /// starts a rest.
+  void stop() {
+    _waitingMove = null;
+    leaveSpot();
   }
 }
 
@@ -1726,6 +1745,9 @@ class _SubmenuRowState extends State<_SubmenuRow> {
   );
   bool _wasOpen = false;
 
+  /// Whether focus was in the submenu at the last report.
+  bool _hadSubmenuFocus = false;
+
   /// The submenu rows an open page shows, kept current as the parent menu
   /// rebuilds with changed rows, as the anchored submenu is.
   late final ValueNotifier<List<StratumMenuItem>> _pageItems = ValueNotifier(
@@ -1759,6 +1781,7 @@ class _SubmenuRowState extends State<_SubmenuRow> {
 
   @override
   void dispose() {
+    _reportSubmenuFocus(false);
     _pageItems.dispose();
     FocusManager.instance.removeListener(_closeWhenFocusLeaves);
     _controller
@@ -1782,8 +1805,15 @@ class _SubmenuRowState extends State<_SubmenuRow> {
     }
   }
 
-  void _onSubmenuFocusChanged() =>
-      widget.onSubmenuFocusChange(_submenuNode.hasFocus);
+  /// Reports only focus that went in or left: the node also notifies as focus
+  /// falls to it from a row of the submenu that was blocked or left.
+  void _onSubmenuFocusChanged() => _reportSubmenuFocus(_submenuNode.hasFocus);
+
+  void _reportSubmenuFocus(bool hasFocus) {
+    if (hasFocus == _hadSubmenuFocus) return;
+    _hadSubmenuFocus = hasFocus;
+    widget.onSubmenuFocusChange(hasFocus);
+  }
 
   bool _isInSubmenu(FocusNode? node) => isFocusWithin(node, _submenuNode);
 
