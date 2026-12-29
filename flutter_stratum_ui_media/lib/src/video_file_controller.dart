@@ -27,9 +27,11 @@ const _moveWindow = Duration(milliseconds: 500);
 /// On the web it takes no request headers and no file path: it then fails with
 /// no retry, so load the file in the app and pass [MediaSource.bytes]. Bytes
 /// become a temporary file, or in a browser a blob address, that goes when the
-/// controller does. On Windows it takes request headers only for an `https`
-/// address on port 443: its engine sends them there whatever the address says,
-/// so any other one fails the same way.
+/// controller does. A web address plays over `http`, `https`, `data`, or
+/// `blob` alone, and fails the same way with any other scheme. On Windows it
+/// takes request headers only for an `https` address on port 443: its engine
+/// sends them there whatever the address says, so any other one fails the same
+/// way.
 ///
 /// A live stream, marked so on its source, and a clip with no known length have
 /// no duration and take no seek; after the end, a play loads it again. Where
@@ -269,7 +271,10 @@ class VideoFileController extends VideoPlaybackController {
   // MARK: - Private Methods
 
   Future<void> _load() async {
-    if (_refusal() case final reason?) return _refuse(reason);
+    if (refusedScheme(source, isWeb: isWeb) case final reason?) {
+      return _refuse(reason);
+    }
+    if (_refusal() case final reason?) return _refuse('$reason $source');
     value = value.copyWith(
       phase: MediaPlaybackPhase.loading,
       isEnded: false,
@@ -364,7 +369,7 @@ class VideoFileController extends VideoPlaybackController {
   void _refuse(String reason) {
     assert(() {
       reportEngineError(
-        UnsupportedError('$reason $source'),
+        UnsupportedError(reason),
         null,
         'while loading a video source',
       );

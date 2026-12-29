@@ -28,6 +28,24 @@ String redactedError(Object error, MediaSource source) {
   return '$kind on $source';
 }
 
+/// Why no engine is given [source], for the scheme of its web address; null
+/// when it may. Another scheme can reach a file share, or whatever else an
+/// engine opens by name. A browser resolves an address with no scheme against
+/// the page.
+///
+/// It names the scheme alone, since the rest may hold a secret.
+@internal
+String? refusedScheme(MediaSource source, {required bool isWeb}) {
+  if (source is! MediaNetworkSource) return null;
+  final scheme = source.uri.scheme;
+  if (const {'http', 'https', 'data', 'blob'}.contains(scheme) ||
+      (isWeb && scheme.isEmpty)) {
+    return null;
+  }
+  return 'A network source plays over http, https, data, or blob, not '
+      '"$scheme".';
+}
+
 /// One load at a time, which everyone who asks for one waits on, and which ends
 /// at a disposal, since the engine may never answer after it.
 @internal

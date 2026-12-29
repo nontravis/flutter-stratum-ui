@@ -89,6 +89,9 @@ and `onCaptionChanged`.
   `video_player` before it makes the controller.
 - A debug build reports why a load or a playback failed, with a web address cut to its origin.
 
+Both controllers play a `MediaSource.network` address over `http`, `https`, `data`, or `blob`, and in a browser one
+with no scheme, beside the page. Any other scheme, such as `file` or `rtsp`, fails with no retry.
+
 ## Play clips in the media viewer
 
 `MediaFilePlaybackFactory` makes the two controllers above for a widget that asks for them, such as the media viewer of

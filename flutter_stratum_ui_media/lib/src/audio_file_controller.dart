@@ -18,11 +18,16 @@ import 'package:flutter_stratum_ui_media/src/web_volume_stub.dart'
 /// on a pressed one a start waits as long as it takes.
 const _playLimit = Duration(seconds: 3);
 
+/// What an app does about a source the engine cannot take.
+const _useBytes = 'Load the file in the app and pass MediaSource.bytes.';
+
 /// Plays an audio [source] on all six platforms, from the first [load] or
 /// [play] on.
 ///
 /// It takes no request headers, and on the web no file path: it then fails
 /// with no retry, so load the file in the app and pass [MediaSource.bytes].
+/// A web address plays over `http`, `https`, `data`, or `blob` alone, and
+/// fails the same way with any other scheme.
 /// A refused play leaves it ready and paused. A live stream, marked so on its
 /// source, has no duration and takes no seek; on Android neither does a clip
 /// with no known length.
@@ -210,7 +215,10 @@ class AudioFileController extends MediaPlaybackController {
   // MARK: - Private Methods
 
   Future<void> _load() async {
-    if (_refusal() case final reason?) return _refuse(reason);
+    if (refusedScheme(source, isWeb: isWeb) case final reason?) {
+      return _refuse(reason);
+    }
+    if (_refusal() case final reason?) return _refuse('$reason $source');
     value = value.copyWith(
       phase: MediaPlaybackPhase.loading,
       isEnded: false,
@@ -296,18 +304,15 @@ class AudioFileController extends MediaPlaybackController {
   /// Why the engine cannot take [source]; null when it can.
   String? _refusal() => switch (source) {
     MediaNetworkSource(:final headers) when headers.isNotEmpty =>
-      'The audio engine sends no request headers.',
-    MediaFileSource() when isWeb => 'A browser plays no file path.',
+      'The audio engine sends no request headers. $_useBytes',
+    MediaFileSource() when isWeb => 'A browser plays no file path. $_useBytes',
     _ => null,
   };
 
   void _refuse(String reason) {
     assert(() {
       reportEngineError(
-        UnsupportedError(
-          '$reason Load the file in the app and pass MediaSource.bytes. '
-          '$source',
-        ),
+        UnsupportedError(reason),
         null,
         'while loading an audio source',
       );
