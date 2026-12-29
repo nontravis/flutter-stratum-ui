@@ -959,8 +959,8 @@ class _SideBySide extends StatelessWidget {
 /// The recipe of a card's title.
 final _cardTitleStyle = StratumTextStyle.header.s18;
 
-/// The recipe of a card's description, the kit's muted caption.
-final _cardCaptionStyle = StratumTextStyle.body.s12.colorTertiary;
+/// The recipe of a card's description, the kit's caption.
+final _cardCaptionStyle = StratumTextStyle.body.s12.colorPrimary;
 
 /// The recipe of what prints under a card's stage.
 final _cardBodyStyle = StratumTextStyle.body.s14;
@@ -968,7 +968,7 @@ const _fallbackBorder = Color(0xFFBDBDBD);
 const _fallbackBorderWidth = 1.0;
 const _fallbackHeaderFill = Colors.black12;
 
-/// One Accessibility case as a card: its title, a muted description, the
+/// One Accessibility case as a card: its title, a description, the
 /// stage in a border, then [below] under the stage in the body text style.
 /// With no Stratum theme above, the texts take the ambient style and the
 /// border a fixed gray.
