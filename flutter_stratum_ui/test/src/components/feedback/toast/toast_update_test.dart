@@ -2079,6 +2079,43 @@ void _frontTests() {
 }
 
 void main() {
+  testWidgets('a content change in an app laid out narrower than its window '
+      'throws nothing', (tester) async {
+    tester.view.physicalSize = const Size(1600, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.binding.setSurfaceSize(const Size(400, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final controller = await _shown(
+      tester,
+      (c) => c.showToast(
+        message: _message,
+        placement: const StratumToastPlacement.float(
+          StratumToastCorner.bottomCenter,
+        ),
+      ),
+    );
+    await _finish(tester, controller);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Done'), findsOneWidget);
+  });
+
+  testWidgets('a content change in an empty box shows the new content and '
+      'throws nothing', (tester) async {
+    _view(tester);
+    final controller = await _shown(
+      tester,
+      (c) => c.showToast(message: _message),
+    );
+    await tester.binding.setSurfaceSize(Size.zero);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await _finish(tester, controller);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Done', skipOffstage: false), findsOneWidget);
+  });
+
   _frontTests();
   testWidgets('an outcome that waited for a swipe comes to the front once the '
       'card behind springs back', (tester) async {
