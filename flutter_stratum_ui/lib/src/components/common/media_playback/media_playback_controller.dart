@@ -13,7 +13,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_player/medi
 /// Open the engine at the first [load] or [play]. Release it in [dispose], and
 /// when an `await` ends after that. A command does nothing after [dispose],
 /// and its future always ends without a throw: a failure goes into [value].
-/// Set [canSetVolume] before the value that reports the clip ready.
+/// Set [canSetVolume] before the value that reports the clip ready, or call
+/// [notifyListeners] when it changes later.
 abstract class MediaPlaybackController extends ChangeNotifier
     implements ValueListenable<MediaPlaybackValue> {
   /// Captions start on [captionTrack], or off with none. A [source] marked live

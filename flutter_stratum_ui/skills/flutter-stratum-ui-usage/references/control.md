@@ -3311,6 +3311,7 @@ void initState() {
     - After each `await`, check `isDisposed`, and release the engine you just opened. A value set after `dispose` is
       dropped, but an engine left open plays on. A command after `dispose` does nothing.
     - Set what `canSetVolume` and `pictureSize` return before the value that reports ready; neither tells a listener.
+      Where `canSetVolume` changes later, call `notifyListeners`.
     - A value you set never changes the caption choice; only `setCaption` does.
 - **`AudioFileController`** — from `package:flutter_stratum_ui_media/flutter_stratum_ui_media.dart`, the ready
   `MediaPlaybackController` for audio on all six platforms: `AudioFileController(source, pausesOthers: true)`. It takes
