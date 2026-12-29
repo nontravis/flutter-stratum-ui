@@ -5,8 +5,8 @@ the text `First page`, and a line `Read: <words or none>` that echoes what the c
 chart's node is named `Read values`. Its value is the span of the days until something reads the chart,
 then the day read, such as `Mar 2, 2026, 6, up 50 percent`.
 
-A browser steps the node as it does any slider, and Right and Left step it by the chart's own keys.
-Up and Down do not inside a scroll view, which a test holds. TalkBack steps it with a swipe up or down.
+A browser steps the node as it does any slider, and all four arrow keys step it by the chart's own keys.
+TalkBack steps it with a swipe up or down.
 Appium can send no increment of its own: UiAutomator2 has no command for a scroll action on a node, and
 XCUITest none for `accessibilityIncrement`. So Android's level 1 leg reads the day with a keyboard's
 arrow key and leaves the increment to TalkBack, and the iOS leg reads the element at rest.
@@ -66,7 +66,6 @@ MAX_STOPS_TO_READER = 6
 BACK_SWIPE_START_X = 12
 BACK_SWIPE_WIDTH_SHARE = 0.8
 BACK_SWIPE_VELOCITY = 800
-UP_DOWN_GAP_REASON = "Flutter web's scroll shortcuts take Up and Down before the chart's slider"
 # What a browser does to a slider for a screen reader: move the input one step, then tell the page.
 _BROWSER_STEP = """(input, step) => {
   input[step]();
@@ -159,12 +158,8 @@ def test_right_and_left_on_the_focused_slider_step_one_day_each(
     _wait_for_web(page, platform, FIRST_DAY, FIRST_DAY)
 
 
-# WORKAROUND: the chart leaves Up and Down to the page, and inside a scroll view Flutter's own web
-# shortcuts take both as a scroll and cancel them, so the browser's slider never steps; remove when
-# the chart keeps them from those shortcuts. strict=True fails the run once it does.
 @pytest.mark.web
 @pytest.mark.level1
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=UP_DOWN_GAP_REASON)
 def test_up_and_down_on_the_focused_slider_step_one_day_each(
     driver: Any, platform: str, app_id: str
 ) -> None:

@@ -71,7 +71,7 @@ class _ShareBarPlotState extends State<ShareBarPlot> {
           step: item.step,
         ),
     ];
-    final locale = builtInLocaleOf(context);
+    final wordsOf = chartShareWording(widget.format, builtInLocaleOf(context));
     final isRightToLeft = Directionality.of(context) == TextDirection.rtl;
     return StackLayout(
       fit: StackFit.expand,
@@ -93,10 +93,9 @@ class _ShareBarPlotState extends State<ShareBarPlot> {
         LayoutBuilder(
           builder: (context, constraints) => ChartReadingOverlay(
             nodes: chartShareNodes(
-              widget.format,
               items: _items,
               rects: _boxesAt(constraints.maxWidth),
-              locale: locale,
+              wordsOf: wordsOf,
             ),
           ),
         ),

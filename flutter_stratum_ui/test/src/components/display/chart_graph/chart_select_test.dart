@@ -888,6 +888,122 @@ void main() {
     });
   });
 
+  group('a pick on a chart whose app swaps its controller', () {
+    const swapped = Key('swapped');
+    const other = Key('other');
+
+    testWidgets('ends, and the app hears null once, while the old controller '
+        'keeps it for its other chart', (tester) async {
+      final picked = _Heard();
+      final first = _controller();
+      final second = _controller(selected: _date(5));
+      Widget host(StratumChartController controller) => _app(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _line(key: swapped, controller: controller, onPicked: picked.call),
+            _line(key: other, controller: first),
+          ],
+        ),
+      );
+      await tester.pumpWidget(host(first));
+      await _tap(tester, 3, chart: find.byKey(swapped));
+      await tester.pumpWidget(host(second));
+      await tester.pump();
+      expect(picked.places, [_date(3), null]);
+      expect(second.selected, _date(5));
+      expect(_pickedDay(tester, chart: find.byKey(other)), _isDay(3));
+    });
+
+    testWidgets('stays when the new controller holds the same item, and the '
+        'app hears null once another chart clears it there', (tester) async {
+      final picked = _Heard();
+      final second = _controller(selected: _date(3));
+      Widget host(StratumChartController? controller) => _app(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _line(key: swapped, controller: controller, onPicked: picked.call),
+            _line(key: other, controller: second, onPicked: (_) {}),
+          ],
+        ),
+      );
+      await tester.pumpWidget(host(null));
+      await _tap(tester, 3, chart: find.byKey(swapped));
+      await tester.pumpWidget(host(second));
+      await tester.pump();
+      expect(picked.places, [_date(3)]);
+
+      await _tap(tester, 3, chart: find.byKey(other));
+      expect(picked.places, [_date(3), null]);
+
+      await tester.pumpWidget(host(null));
+      await tester.pump();
+      expect(_pickedDay(tester, chart: find.byKey(swapped)), isNull);
+    });
+
+    for (final (name, day, last) in [
+      ('clears it', 3, null),
+      ('picks another', 5, _date(5)),
+    ]) {
+      testWidgets('stays when the other chart there picked the same item, and '
+          'both apps hear its end once when that chart $name', (tester) async {
+        final picked = _Heard();
+        final pickedOnOther = _Heard();
+        final first = _controller();
+        final second = _controller();
+        Widget host(StratumChartController controller) => _app(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _line(
+                key: swapped,
+                controller: controller,
+                onPicked: picked.call,
+              ),
+              _line(
+                key: other,
+                controller: second,
+                onPicked: pickedOnOther.call,
+              ),
+            ],
+          ),
+        );
+        await tester.pumpWidget(host(first));
+        await _tap(tester, 3, chart: find.byKey(swapped));
+        await _tap(tester, 3, chart: find.byKey(other));
+        await tester.pumpWidget(host(second));
+        await tester.pump();
+        expect(picked.places, [_date(3)]);
+
+        await _tap(tester, day, chart: find.byKey(other));
+        expect(picked.places, [_date(3), null]);
+        expect(pickedOnOther.places, [_date(3), last]);
+      });
+    }
+  });
+
+  testWidgets('a chart that gets another controller in place of a disposed one '
+      'tells the app once that its item is read no more', (tester) async {
+    final heard = _Heard();
+    final first = StratumChartController();
+    final second = _controller();
+    Widget host(StratumChartController controller) =>
+        _app(_line(controller: controller, onHeard: heard.call));
+    await tester.pumpWidget(host(first));
+    final mouse = await _mouse(tester);
+    await mouse.moveTo(_over(tester, 3));
+    await tester.pump();
+    first.dispose();
+    await tester.pumpWidget(host(second));
+    await tester.pump();
+    expect(heard.places, [_date(3), null]);
+
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
+    expect(heard.places, [_date(3), null]);
+  });
+
   group('an item one of two charts lost', () {
     const losing = Key('losing');
     const holding = Key('holding');

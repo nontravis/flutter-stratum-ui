@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
@@ -88,12 +90,16 @@ final List<GalleryExample> barChartExamples = [
     build: (context) =>
         SizedBox(width: _fullWidth, child: _profitAndLoss(context)),
   ),
+  _read('Visits on one day', const StratumChartPlace.bar(3), _visitsDayChart),
+  (
+    caption: 'The best month',
+    build: (context) => const SizedBox(width: _fullWidth, child: _BestMonth()),
+  ),
   (
     caption: 'Income and expense',
     build: (context) =>
         SizedBox(width: _fullWidth, child: _incomeAndExpense(context)),
   ),
-  _read('Visits on one day', const StratumChartPlace.bar(3), _visitsDayChart),
 ];
 
 /// The Figma examples of the pie charts, in Figma order.
@@ -176,6 +182,7 @@ const _visits = SampleText(th: 'การเข้าชม', en: 'Visits');
 const _balance = SampleText(th: 'ยอดคงเหลือ', en: 'Balance');
 const _costs = SampleText(th: 'ค่าใช้จ่าย', en: 'Costs');
 const _daySales = SampleText(th: 'ยอดขาย', en: 'Sales');
+const _highestIncome = SampleText(th: 'รายรับสูงสุด:', en: 'Highest income:');
 const _latte = SampleText(th: 'ลาเต้', en: 'Latte');
 const _croissant = SampleText(th: 'ครัวซองต์', en: 'Croissant');
 const _baht = SampleText(th: 'บาท', en: 'baht');
@@ -303,7 +310,7 @@ const _revenueUnderFinger = <int, num>{..._revenueByDay, 22: 4.5};
 
 /// The revenue as a day with its own detail draws it, a touch higher on the
 /// day it reads.
-final _salesByDay = <int, num>{..._revenueByDay}..[13] = 5.9;
+final _salesByDay = <int, num>{..._revenueByDay}..[13] = _detailSales;
 
 /// The cups and pieces sold on the day Figma reads, when its sales were
 /// [_detailSales]; another day's counts follow its own sales.
@@ -337,6 +344,12 @@ const _visitsByWeekday = <num>[4, 6.5, 5, 8, 6, 9, 7.5];
 
 /// The profit of each month of 2026; below zero is a loss.
 const _profitByMonth = <num>[4, -2.5, 5.5, 7, 6, -4, 5, 7.5, -2, 6.5, 8, 9.5];
+
+/// The income of each month of 2026; August is the best one.
+const _incomeByMonth = <num>[
+  ...[16500, 16500, 14000, 11000, 11000, 14000],
+  ...[16500, 50000, 14000, 16500, 14000, 19500],
+];
 
 /// The percent of the daily step goal, Monday to Sunday.
 const _stepsByWeekday = [80, 65, 100, 45, 90, 75, 60];
@@ -827,6 +840,75 @@ Widget _fingerChart(BuildContext context, StratumChartController controller) =>
       controller: controller,
       tooltip: const StratumChartTooltip(showChange: false),
     );
+
+/// The year's income with its best month picked, as Figma draws it, and that
+/// month's amount under the chart; a tap picks another bar, or clears.
+class _BestMonth extends StatefulWidget {
+  const _BestMonth();
+
+  @override
+  State<_BestMonth> createState() => _BestMonthState();
+}
+
+class _BestMonthState extends State<_BestMonth> {
+  late final StratumChartController _controller = StratumChartController(
+    selected: StratumChartPlace.bar(_incomeByMonth.indexOf(_best)),
+  );
+
+  static final num _best = _incomeByMonth.reduce(math.max);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.center,
+    gap: context.theme.space.xs,
+    children: [
+      StratumBarChart(
+        color: ColorEnum.green,
+        seriesLabel: _income.of(context),
+        bars: [
+          for (final (month, income) in _incomeByMonth.indexed)
+            StratumBar(
+              label: '${_months[month].of(context)} ${_year2026.of(context)}',
+              value: income,
+            ),
+        ],
+        from: DateTime(2026),
+        to: DateTime(2026, 12, 31),
+        layout: StratumChartLayout.compact,
+        showNumbers: false,
+        // Figma draws no card here; the line under the chart names the amount.
+        tooltip: null,
+        controller: _controller,
+        onSelectionChanged: (_) {},
+      ),
+      // Wraps, so large text never overflows the chart's width.
+      WrapLayout(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        gap: context.theme.space.xs4,
+        children: [
+          Text(
+            _highestIncome.of(context),
+            style: StratumTextStyle.body.s14.build(context),
+          ),
+          StratumNumberText(
+            _best,
+            fontSize: FontSize.s14,
+            prefix: '฿',
+            unitLabel: _baht.of(context),
+          ),
+        ],
+      ),
+    ],
+  );
+}
 
 /// Each bar's label is its day, which heads its card.
 Widget _visitsDayChart(

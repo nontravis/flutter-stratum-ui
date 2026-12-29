@@ -541,39 +541,6 @@ List<ChartReadingNode> _barRun(
   ];
 }
 
-/// Returns one node for each slice over the box that holds its sector of a
-/// ring whose hole is [innerShare] of the outer radius, or, with more slices
-/// than the budget, one node for each run of neighboring slices read as every
-/// slice's label and share, in order, over the union of their boxes.
-///
-/// [shares] are the slices' shares of the ring, in order, from 0 to 1; the
-/// first starts at the three o'clock mark and they run clockwise. [texts] are
-/// the shares as the text a reader hears.
-///
-/// Internal: no barrel exports this file.
-List<ChartReadingNode> chartPieNodes(
-  ChartReadFormat format, {
-  required List<String> labels,
-  required List<double> shares,
-  required List<String> texts,
-  required double innerShare,
-}) {
-  var start = 0.0;
-  final count = labels.length;
-  final points = <ChartReadingNode>[];
-  for (var i = 0; i < count; i++) {
-    final end = start + shares[i];
-    points.add(
-      ChartReadingNode(
-        label: format.labels.chartPoint(labels[i], texts[i]),
-        rect: _sectorBounds(start, end, innerShare),
-      ),
-    );
-    start = end;
-  }
-  return _withinBudget(points);
-}
-
 /// [points], or, with more than the budget, one node for each run of
 /// neighbors, read as every one's label in order over the union of their
 /// boxes.
@@ -599,61 +566,39 @@ ChartReadingNode _joined(List<ChartReadingNode> run) => ChartReadingNode(
 /// The least share that reads as itself; one that rounds to 0% reads "<1%".
 const double _minReadShare = 0.01;
 
-/// Returns one node for each of [items] over its box in [rects], reading its
-/// names, its value, and its true share, such as "Food, 4,800, 20%"; with more
-/// items than the budget, neighbors share a node.
+/// Returns what words an item for a reader: its names, its value, and its true
+/// share, such as "Food, 4,800, 20%".
 @internal
-List<ChartReadingNode> chartShareNodes(
-  ChartReadFormat format, {
-  required List<ChartLevelItem> items,
-  required List<Rect> rects,
-  required Locale locale,
-}) {
+String Function(ChartLevelItem item) chartShareWording(
+  ChartReadFormat format,
+  Locale locale,
+) {
   final percent = NumberFormat.percentPattern(locale.toLanguageTag());
   String shareText(double share) => (share * 100).round() == 0
       ? '<${percent.format(_minReadShare)}'
       : percent.format(share);
-  return _withinBudget([
-    for (final (index, item) in items.indexed)
-      ChartReadingNode(
-        label: [
-          ...item.names,
-          format.value(item.value),
-          shareText(item.share),
-        ].join(_partSeparator),
-        rect: rects[index],
-      ),
-  ]);
+  return (item) => [
+    ...item.names,
+    format.value(item.value),
+    shareText(item.share),
+  ].join(_partSeparator);
 }
 
-/// The box, in a unit square, around the ring sector from [start] to [end]
-/// of a turn.
-Rect _sectorBounds(double start, double end, double innerShare) {
-  const center = 0.5;
-  const outer = 0.5;
-  const quarter = math.pi / 2;
-  final first = start * 2 * math.pi;
-  final last = end * 2 * math.pi;
-  Offset at(double angle, double radius) => Offset(
-    center + radius * math.cos(angle),
-    center + radius * math.sin(angle),
-  );
-  final inner = outer * innerShare;
-  final edges = [
-    at(first, outer),
-    at(last, outer),
-    at(first, inner),
-    at(last, inner),
-    for (var k = (first / quarter).ceil(); k * quarter < last; k++)
-      at(k * quarter, outer),
-  ];
-  return Rect.fromLTRB(
-    edges.map((edge) => edge.dx).reduce(math.min<double>),
-    edges.map((edge) => edge.dy).reduce(math.min<double>),
-    edges.map((edge) => edge.dx).reduce(math.max<double>),
-    edges.map((edge) => edge.dy).reduce(math.max<double>),
-  );
-}
+/// Returns one node for each of [items] over its box in [rects], read as
+/// [wordsOf] words it; with more items than the budget, neighbors share a node.
+@internal
+List<ChartReadingNode> chartShareNodes({
+  required List<ChartLevelItem> items,
+  required List<Rect> rects,
+  required String Function(ChartLevelItem item) wordsOf,
+}) => _withinBudget([
+  for (final (index, item) in items.indexed)
+    ChartReadingNode(
+      label: wordsOf(item),
+      rect: rects[index],
+      itemIndex: index,
+    ),
+]);
 
 /// Reads [child] as one image node labeled [label].
 ///

@@ -194,7 +194,8 @@ class ChartReader extends ChangeNotifier
   ///
   /// An item the last data held and [map] lacks clears, read or selected, once
   /// no other chart on the controller holds it. One this chart's own input
-  /// reads clears when the chart can read no more. The app hears null once.
+  /// reads clears when the chart can read no more. A pick made here ends with a
+  /// new [controller] that does not hold it. The app hears null once.
   void update({
     required ChartReadMap map,
     required bool isLoading,
@@ -214,6 +215,10 @@ class ChartReader extends ChangeNotifier
     final isEnded =
         isOwnReading && (isLoading || !isReadable || !identical(next, before));
     final wasReadable = _isReadable;
+    final leftPick =
+        !identical(next, before) && before.isPickOf(_handlePickCleared)
+        ? before.selected
+        : null;
 
     _attach(next);
     if (!isLoading) _map = map;
@@ -233,6 +238,7 @@ class ChartReader extends ChangeNotifier
         before.loseReading(this, () => _clearLost(before, isTold: wasReadable));
       });
     }
+    if (leftPick != null) _endLeftPick(leftPick, next);
     if (selected != null && isSelectedGone) {
       _afterFrame(() {
         if (next.selected != selected) return;
@@ -444,8 +450,10 @@ class ChartReader extends ChangeNotifier
     StratumChartPlace place, {
     required bool isTold,
   }) {
-    if (controller.isDisposed || controller.highlighted != place) return;
-    if (!controller.isTakenFrom(_handleReadingEnded)) {
+    if (controller.highlighted != place) return;
+    if (controller.isDisposed) {
+      if (isTold && _hasToldItem) _tellNull();
+    } else if (!controller.isTakenFrom(_handleReadingEnded)) {
       controller.highlighted = null;
       if (isTold) _tellNull();
     } else if (isTold && _hasToldItem) {
@@ -462,6 +470,16 @@ class ChartReader extends ChangeNotifier
     controller.clearPick(orElse: _handlePickCleared);
   }
 
+  /// Ends [pick], made on this chart, for its app when the chart went over to
+  /// [next], unless that one holds the same item.
+  void _endLeftPick(StratumChartPlace pick, StratumChartController next) {
+    final map = _map;
+    if (map != null && _isSame(map, next.selected, pick)) {
+      return next.adoptPick(_handlePickCleared);
+    }
+    _afterFrame(_handlePickCleared);
+  }
+
   void _tellNull() {
     _hasToldItem = false;
     _onHighlightChanged?.call(null);
@@ -473,6 +491,8 @@ class ChartReader extends ChangeNotifier
       ..removeListener(_handleController)
       ..leave(_handleReadingEnded, _handlePickCleared)
       ..detachHost(this);
+    // Only this chart holds it, and it may come back to it.
+    _ownController.selected = null;
     _controller = next
       ..addListener(_handleController)
       ..attachHost(this);

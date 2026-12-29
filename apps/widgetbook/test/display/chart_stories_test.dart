@@ -1,3 +1,5 @@
+import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_tooltip.dart';
@@ -13,6 +15,9 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_valu
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/pie_chart.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
+// The package brings fl_chart, and only its bars show how far one fades.
+// ignore: depend_on_referenced_packages
+import 'package:fl_chart/fl_chart.dart' show BarChart;
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -160,6 +165,9 @@ Future<void> _expectSelectionReport<T extends Widget>(
   expect(find.textContaining('onSelectionChanged called'), findsOneWidget);
 }
 
+/// Long enough for a fade and a scroll, on a page that never settles.
+const _oneSecond = Duration(seconds: 1);
+
 void main() {
   testWidgets("each line example shows its item's card with Figma's words", (
     tester,
@@ -206,7 +214,9 @@ void main() {
 
     final cards = await _cardsInTurn<StratumBarChart>(
       tester,
-      (chart) => chart.controller,
+      // The best month has a picked bar, and reads nothing.
+      (chart) =>
+          chart.controller?.highlighted == null ? null : chart.controller,
     );
 
     expect(cards, [
@@ -292,6 +302,37 @@ void main() {
 
       expect(chart.controller!.highlighted, place);
     }
+  });
+
+  testWidgets('the best month shows its bar full and the others at 40 %', (
+    tester,
+  ) async {
+    await _openGallery<StratumBarChart>(tester, bar.StratumBarChartComponent);
+    final finder = find.byType(StratumBarChart).at(3);
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+
+    final chart = tester.widget<StratumBarChart>(finder);
+    expect(chart.controller?.selected, const StratumChartPlace.bar(7));
+    final colors = tester
+        .widget<BarChart>(
+          find.descendant(of: finder, matching: find.byType(BarChart)),
+        )
+        .data
+        .barGroups
+        .map((group) => group.barRods.firstWhere((rod) => rod.toY > 0).color!.a)
+        .toList();
+    expect(colors, [
+      for (var month = 0; month < 12; month++)
+        month == 7 ? 1 : closeTo(0.4, 0.01),
+    ]);
+    expect(find.text('Highest income:'), findsOneWidget);
+    final amount = find.descendant(
+      of: find.ancestor(of: finder, matching: find.byType(ColumnLayout)).first,
+      matching: find.byType(StratumNumberText),
+    );
+    expect(tester.widget<StratumNumberText>(amount).value, 50000);
+    expect(_cardWords(tester), isNot(contains(contains('August 2026'))));
   });
 
   testWidgets("picking a day shows that day's detail under the chart", (
@@ -382,6 +423,47 @@ void main() {
     expect(chart.controller?.selected, const StratumChartPlace.series(0));
   });
 
+  testWidgets('a mouse and a tap leave a tied legend Variants cell in its '
+      'state', (tester) async {
+    await openStory<VariantsGrid>(
+      tester,
+      '${legend.StratumChartLegendComponent.fullPath}/${StoryNames.variants}',
+      catalog: [legend.StratumChartLegendComponent],
+    );
+    final charts = find.byType(StratumBarChart);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+
+    expect(charts, findsNWidgets(6));
+    for (var cell = 0; cell < 6; cell++) {
+      await tester.ensureVisible(charts.at(cell));
+      await tester.pump(_oneSecond);
+      final controller = tester
+          .widget<StratumBarChart>(charts.at(cell))
+          .controller!;
+      final state = (controller.highlighted, controller.selected);
+      // The left bar, then the right one: one of them is not the cell's own.
+      final rect = tester.getRect(charts.at(cell));
+      for (final share in const [0.25, 0.75]) {
+        final point = Offset(rect.left + rect.width * share, rect.center.dy);
+        await mouse.moveTo(point);
+        await tester.pump(_oneSecond);
+        await mouse.moveTo(Offset.zero);
+        await tester.pump(_oneSecond);
+        await tester.tapAt(point);
+        await tester.pump(_oneSecond);
+
+        expect(
+          (controller.highlighted, controller.selected),
+          state,
+          reason: 'cell $cell at $share',
+        );
+      }
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the legend Variants draw each state at each size', (
     tester,
   ) async {
@@ -450,8 +532,9 @@ void main() {
     expect(_captions(tester), [
       'Visits by day',
       'Profit and loss by month',
-      'Income and expense',
       'Visits on one day',
+      'The best month',
+      'Income and expense',
     ]);
 
     await _openGallery<StratumPieChart>(tester, pie.StratumPieChartComponent);
@@ -639,7 +722,7 @@ void main() {
         ],
       ),
     ];
-    expect(charts, hasLength(expected.length + 2));
+    expect(charts, hasLength(expected.length + 3));
     for (var index = 0; index < expected.length; index++) {
       final (:from, :to, :bars) = expected[index];
       final chart = charts[index];
@@ -726,7 +809,7 @@ void main() {
 
     final chart = tester
         .widgetList<StratumBarChart>(find.byType(StratumBarChart))
-        .elementAt(2);
+        .elementAt(4);
     expect(
       [for (final bar in chart.bars) (bar.value, bar.downValue)],
       const [

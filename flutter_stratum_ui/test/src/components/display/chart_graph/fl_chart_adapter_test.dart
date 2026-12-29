@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/donut_plot.dart';
@@ -33,6 +34,8 @@ Widget _donut(
   List<double> values,
   List<Color> colors, {
   Duration duration = Duration.zero,
+  ValueListenable<DonutLook> look = const AlwaysStoppedAnimation(DonutLook()),
+  Duration fadeDuration = Duration.zero,
 }) => Directionality(
   textDirection: TextDirection.ltr,
   child: Center(
@@ -46,6 +49,11 @@ Widget _donut(
           ringWidth: _outer - _inner,
           gap: _halfGap * 2,
           cornerRadius: 6,
+          look: look,
+          growth: 3,
+          fadedOpacity: 0.4,
+          fadeDuration: fadeDuration,
+          fadeCurve: Curves.linear,
           duration: duration,
           curve: Curves.linear,
         ),
@@ -129,16 +137,27 @@ double _redGreenGap(_Pixels pixels) {
   return clear * step * math.pi / 180 * 112;
 }
 
-List<Path> _drawnPaths(WidgetTester tester) {
-  final paths = <Path>[];
+List<Path> _drawnPaths(WidgetTester tester) => [
+  for (final (path, _) in _drawnSlices(tester)) path,
+];
+
+List<double> _drawnAlphas(WidgetTester tester) => [
+  for (final (_, color) in _drawnSlices(tester)) color.a,
+];
+
+/// The path and the color of each slice the donut draws now.
+List<(Path, Color)> _drawnSlices(WidgetTester tester) {
+  final slices = <(Path, Color)>[];
   expect(
     find.byType(CustomPaint).last,
     paints..everything((method, arguments) {
-      if (method == #drawPath) paths.add(arguments.first as Path);
+      if (method == #drawPath) {
+        slices.add((arguments[0] as Path, (arguments[1] as Paint).color));
+      }
       return true;
     }),
   );
-  return paths;
+  return slices;
 }
 
 void main() {
@@ -685,5 +704,60 @@ void main() {
     for (var index = 0; index < first.length; index++) {
       expect(second[index], same(first[index]));
     }
+  });
+
+  testWidgets('a fade builds no path again, and one that turns starts where it '
+      'is', (tester) async {
+    final look = ValueNotifier(const DonutLook());
+    addTearDown(look.dispose);
+    await tester.pumpWidget(
+      _donut(
+        [1, 2],
+        [_red, _green],
+        look: look,
+        fadeDuration: const Duration(milliseconds: 400),
+      ),
+    );
+    final atRest = _drawnPaths(tester);
+
+    look.value = const DonutLook(lit: {0});
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(_drawnAlphas(tester), [1, closeTo(0.7, 0.001)]);
+
+    look.value = const DonutLook(lit: {1});
+    await tester.pump();
+    expect(_drawnAlphas(tester), [1, closeTo(0.7, 0.001)]);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(_drawnAlphas(tester), [closeTo(0.7, 0.001), closeTo(0.85, 0.001)]);
+
+    await tester.pumpAndSettle();
+    expect(_drawnAlphas(tester), [closeTo(0.4, 0.001), 1]);
+    for (final (index, path) in _drawnPaths(tester).indexed) {
+      expect(path, same(atRest[index]));
+    }
+  });
+
+  testWidgets('the grown slice builds one path, which a fade keeps', (
+    tester,
+  ) async {
+    final look = ValueNotifier(const DonutLook());
+    addTearDown(look.dispose);
+    await tester.pumpWidget(_donut([1, 2], [_red, _green], look: look));
+    final atRest = _drawnPaths(tester);
+
+    look.value = const DonutLook(lit: {1}, grown: 1);
+    await tester.pump();
+    final grown = _drawnPaths(tester);
+    expect(grown.first, same(atRest.first));
+    expect(grown.last, isNot(same(atRest.last)));
+
+    look.value = const DonutLook(lit: {0}, grown: 1);
+    await tester.pump();
+    expect(_drawnPaths(tester).last, same(grown.last));
+
+    look.value = const DonutLook();
+    await tester.pump();
+    expect(_drawnPaths(tester).last, same(atRest.last));
   });
 }

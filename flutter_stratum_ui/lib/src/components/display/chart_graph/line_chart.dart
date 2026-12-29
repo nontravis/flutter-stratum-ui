@@ -97,6 +97,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   Right takes the first date and Left the last, and in right-to-left text
 ///   the other way around
 /// - Home and End read the first and the last date
+/// - Up and Down scroll the page, or with a screen reader on read the next date
+///   and the one before
 /// - Enter and Space select the date read, or clear it when it is the selected
 ///   one, with [onSelectionChanged] only
 /// - Escape clears the date read, then the selected one, then goes on to the
