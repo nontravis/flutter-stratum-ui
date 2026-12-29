@@ -45,6 +45,7 @@ abstract class MediaPlaybackController extends ChangeNotifier
   bool _wasPlayAsked = false;
   bool _hasPlayed = false;
   MediaCaptionTrack? _lastCaptionTrack;
+  bool _isTellingLater = false;
 
   @override
   MediaPlaybackValue get value => _value;
@@ -52,6 +53,10 @@ abstract class MediaPlaybackController extends ChangeNotifier
   /// Tells the listeners when [next] differs. It keeps the caption choice,
   /// which only [setCaption] changes, and the live mark of [source]; a live
   /// value holds no length. It drops a value set after [dispose].
+  ///
+  /// A value set during a build, as by a `play` in `initState`, holds at once,
+  /// and the listeners hear it at the end of the frame, since they may not
+  /// rebuild before.
   @protected
   set value(MediaPlaybackValue next) {
     if (_isDisposed) return;
@@ -185,7 +190,18 @@ abstract class MediaPlaybackController extends ChangeNotifier
     MediaPlaybackTurn.update(this);
     // A listener of the controller this one paused may have disposed it.
     if (_isDisposed) return;
-    notifyListeners();
+    _tell();
+  }
+
+  void _tell() {
+    if (!_isFrameBuilding) return notifyListeners();
+    if (_isTellingLater) return;
+    _isTellingLater = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _isTellingLater = false;
+      // A dispose tells them itself.
+      if (!_isDisposed) notifyListeners();
+    }, debugLabel: 'MediaPlaybackController.value');
   }
 
   static bool _isLiveSource(MediaSource source) =>

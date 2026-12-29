@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,6 +11,36 @@ Future<T> _loaded<T extends MediaPlaybackController>(T controller) async {
   await controller.load();
   return controller;
 }
+
+/// Runs [onInit] as it first builds, as a page that starts a clip does.
+class _Starter extends StatefulWidget {
+  const new(this.onInit);
+
+  final VoidCallback onInit;
+
+  @override
+  State<_Starter> createState() => _StarterState();
+}
+
+class _StarterState extends State<_Starter> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onInit();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
+/// Draws whether [controller] plays, as a player's button does.
+Widget _button(MediaPlaybackController controller) => ValueListenableBuilder(
+  valueListenable: controller,
+  builder: (context, value, _) => Text(
+    value.isPlaying ? 'Pause' : 'Play',
+    textDirection: TextDirection.ltr,
+  ),
+);
 
 void main() {
   test('starting one pauses the one that plays', () async {
@@ -167,6 +197,46 @@ void main() {
     expect(slow.commands, contains('pause'));
     expect(next.value.isPlaying, isTrue);
   });
+
+  for (final (name, isOtherPlaying) in [
+    ('another player that is mounted', true),
+    ('its own mounted player alone', false),
+  ]) {
+    testWidgets('a play during a build, with $name, raises nothing and each '
+        'button follows', (tester) async {
+      final playing = await _loaded(FakePlaybackController());
+      final started = await _loaded(FakePlaybackController());
+      if (isOtherPlaying) await playing.play();
+      final isOpen = ValueNotifier(false);
+      addTearDown(isOpen.dispose);
+      // The starter builds in a part of its own, as a page that opens does, so
+      // the buttons are no children of what is building.
+      await tester.pumpWidget(
+        Column(
+          children: [
+            _button(playing),
+            _button(started),
+            ValueListenableBuilder(
+              valueListenable: isOpen,
+              builder: (context, open, _) => open
+                  ? _Starter(() => unawaited(started.play()))
+                  : const SizedBox.shrink(),
+            ),
+          ],
+        ),
+      );
+
+      isOpen.value = true;
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      await tester.pump();
+
+      expect(started.value.isPlaying, isTrue);
+      expect(find.text('Pause'), findsOne);
+      expect(find.text('Play'), findsOne);
+      expect(playing.value.isPlaying, isFalse);
+    });
+  }
 }
 
 /// Takes a pause, and goes on reporting that it plays, as an engine does
