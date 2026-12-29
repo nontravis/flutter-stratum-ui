@@ -189,7 +189,7 @@ final List<GalleryExample> shareBarExamples = [
     'Spending this month',
     null,
     (context, controller) =>
-        _spendingBar(context, controller, size: WidgetSize.medium),
+        _monthBar(context, controller, size: WidgetSize.medium),
   ),
   // The room above the bar is where Figma draws the card of the part read.
   _read(
@@ -197,7 +197,21 @@ final List<GalleryExample> shareBarExamples = [
     const StratumChartPlace.slice(2),
     (context, controller) => Padding(
       padding: const EdgeInsets.only(top: _cardRoom),
-      child: _spendingBar(context, controller, size: WidgetSize.large),
+      child: _monthBar(context, controller, size: WidgetSize.large),
+    ),
+  ),
+  _read(
+    'Spending by category and detail, as a bar',
+    const StratumChartPlace.slice(0, part: 1),
+    (context, controller) => Padding(
+      padding: const EdgeInsets.only(top: _cardRoom),
+      child: _spendingBar(
+        context,
+        controller,
+        shares: nestedShares(context, depth: 2),
+        entries: _spending,
+        size: WidgetSize.medium,
+      ),
     ),
   ),
 ];
@@ -766,29 +780,45 @@ Widget _shareLegend(
 ]);
 
 /// The month's spending in a bar of [size], with its legend tied to it.
+Widget _monthBar(
+  BuildContext context,
+  StratumChartController controller, {
+  required WidgetSize size,
+}) => _spendingBar(
+  context,
+  controller,
+  shares: [
+    for (final (label, share, color) in _monthSpending)
+      StratumShare(
+        label: label.of(context),
+        value: share * _bahtPerPercent,
+        color: color,
+      ),
+  ],
+  entries: _monthSpending,
+  size: size,
+);
+
+/// The [shares] of March in a bar of [size], with a legend of [entries] tied
+/// to it.
 Widget _spendingBar(
   BuildContext context,
   StratumChartController controller, {
+  required List<StratumShare> shares,
+  required List<(SampleText, int, ColorEnum)> entries,
   required WidgetSize size,
 }) => _charted(
   context,
   width: _fullWidth,
   chart: StratumShareBar(
-    shares: [
-      for (final (label, share, color) in _monthSpending)
-        StratumShare(
-          label: label.of(context),
-          value: share * _bahtPerPercent,
-          color: color,
-        ),
-    ],
+    shares: shares,
     periodLabel: _march2026.of(context),
     size: size,
     controller: controller,
   ),
   legend: (context) => _shareLegend(
     context,
-    _monthSpending,
+    entries,
     gap: _wideEntryGap,
     controller: controller,
     size: WidgetSize.small,
@@ -838,6 +868,17 @@ List<StratumPieSlice> nestedSpending(BuildContext context, {int depth = 3}) => [
               ],
             ),
       ],
+    ),
+];
+
+/// [nestedSpending] as the shares of a bar, a row for each level.
+List<StratumShare> nestedShares(BuildContext context, {int depth = 3}) => [
+  for (final slice in nestedSpending(context, depth: depth))
+    StratumShare(
+      label: slice.label,
+      value: slice.value,
+      color: slice.color,
+      parts: slice.parts,
     ),
 ];
 

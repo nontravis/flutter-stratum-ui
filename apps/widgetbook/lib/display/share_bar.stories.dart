@@ -55,6 +55,9 @@ final _docs = CatalogDocs(
   dos: [
     'Use it where a card or a phone screen has no room for a pie chart.',
     'Give 2 to 6 parts, and group the smallest into one named `Other`.',
+    'Give a share `parts` to show what it is made of: the top row holds the '
+        'categories, the second row the parts of each, and the third row the '
+        'parts of those parts.',
     'Put a tied `StratumChartLegend` entry for each part under it, since '
         'color alone names no part.',
     'Give it a parent with a bounded width, or set `customWidth`.',
@@ -133,6 +136,8 @@ final _sharePresets = <RequiredPreset<List<StratumShare>>>[
     'Four parts',
     (context) => _shares(context, [8400, 7200, 4800, 3600]),
   ),
+  RequiredPreset('Two rows', (context) => nestedShares(context, depth: 2)),
+  RequiredPreset('Three rows', nestedShares),
   RequiredPreset('Two parts', (context) => _shares(context, [65, 35])),
   RequiredPreset('Six parts', (context) => _shares(context, _figmaValues[6]!)),
   RequiredPreset('A tiny part', (context) => _shares(context, [900, 99, 1])),
@@ -259,11 +264,17 @@ final $Playground = _Story(
 );
 
 /// What the Figma `state` property of a variant says.
-enum _State { normal, empty, loading }
+enum _State { normal, empty, loading, hovered, selected }
 
-/// One one-row variant of the Figma `ShareBar` set.
+/// One variant of the Figma `ShareBar` set.
 class _Variant {
-  const _Variant(this.size, this.state, this.parts, this.nodeId);
+  const _Variant(
+    this.size,
+    this.state,
+    this.parts,
+    this.nodeId, {
+    this.rows = 1,
+  });
 
   final WidgetSize size;
   final _State state;
@@ -272,25 +283,66 @@ class _Variant {
   final int? parts;
   final String nodeId;
 
+  /// How many levels of parts the variant draws.
+  final int rows;
+
   VariantCell cell() => VariantCell(
     caption:
         '📐 size=${size.name.toUpperCase()}, '
         '🚦 state=${state.name.toUpperCase()}, '
         '🔢 part=${parts ?? '--'}, '
-        '🔢 row=1 · $nodeId',
+        '🔢 row=$rows · $nodeId',
     child: FigmaFrame(
       width: 320,
-      child: Builder(
-        builder: (context) => StratumShareBar(
-          shares: state == _State.empty
-              ? const []
-              : _shares(context, _figmaValues[parts ?? 3]!),
-          size: size,
-          loading: state == _State.loading,
-        ),
+      // A cell shows one state, so it takes no pointer and no focus.
+      child: ExcludeFocus(
+        child: IgnorePointer(child: _HeldBar(variant: this)),
       ),
     ),
   );
+}
+
+/// The bar of [variant], holding the part Figma reads or selects.
+class _HeldBar extends StatefulWidget {
+  const _HeldBar({required this.variant});
+
+  final _Variant variant;
+
+  @override
+  State<_HeldBar> createState() => _HeldBarState();
+}
+
+class _HeldBarState extends State<_HeldBar> {
+  /// The second part of the first category.
+  static const _place = StratumChartPlace.slice(0, part: 1);
+
+  late final StratumChartController? _controller =
+      switch (widget.variant.state) {
+        _State.hovered => StratumChartController()..highlighted = _place,
+        _State.selected => StratumChartController(selected: _place),
+        _State.normal || _State.empty || _State.loading => null,
+      };
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final _Variant(:size, :state, :parts, :rows) = widget.variant;
+    return StratumShareBar(
+      shares: switch (state) {
+        _State.empty => const [],
+        _ when rows > 1 => nestedShares(context, depth: rows),
+        _ => _shares(context, _figmaValues[parts ?? 3]!),
+      },
+      size: size,
+      loading: state == _State.loading,
+      controller: _controller,
+    );
+  }
 }
 
 const _variants = <_Variant>[
@@ -301,6 +353,7 @@ const _variants = <_Variant>[
   _Variant(WidgetSize.small, _State.normal, 6, '40002796:94077'),
   _Variant(WidgetSize.small, _State.empty, null, '40002796:94090'),
   _Variant(WidgetSize.small, _State.loading, null, '40002796:94092'),
+  _Variant(WidgetSize.small, _State.normal, 3, '40002809:493007', rows: 2),
   _Variant(WidgetSize.medium, _State.normal, 2, '40002796:94094'),
   _Variant(WidgetSize.medium, _State.normal, 3, '40002796:94099'),
   _Variant(WidgetSize.medium, _State.normal, 4, '40002796:94106'),
@@ -308,6 +361,10 @@ const _variants = <_Variant>[
   _Variant(WidgetSize.medium, _State.normal, 6, '40002796:94126'),
   _Variant(WidgetSize.medium, _State.empty, null, '40002796:94139'),
   _Variant(WidgetSize.medium, _State.loading, null, '40002796:94141'),
+  _Variant(WidgetSize.medium, _State.normal, 3, '40002809:493031', rows: 2),
+  _Variant(WidgetSize.medium, _State.hovered, 3, '40002809:493079', rows: 2),
+  _Variant(WidgetSize.medium, _State.selected, 3, '40002809:493103', rows: 2),
+  _Variant(WidgetSize.medium, _State.normal, 3, '40002809:493127', rows: 3),
   _Variant(WidgetSize.large, _State.normal, 2, '40002796:94143'),
   _Variant(WidgetSize.large, _State.normal, 3, '40002796:94148'),
   _Variant(WidgetSize.large, _State.normal, 4, '40002796:94155'),
@@ -315,6 +372,7 @@ const _variants = <_Variant>[
   _Variant(WidgetSize.large, _State.normal, 6, '40002796:94175'),
   _Variant(WidgetSize.large, _State.empty, null, '40002796:94188'),
   _Variant(WidgetSize.large, _State.loading, null, '40002796:94190'),
+  _Variant(WidgetSize.large, _State.normal, 3, '40002809:493055', rows: 2),
 ];
 
 final $Variants = _Story(

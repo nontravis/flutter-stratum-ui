@@ -37,6 +37,14 @@ const _values = {
   6: [34, 26, 18, 12, 8, 2],
 };
 
+/// How many rows the shares of [bar] go down.
+int _depthOf(StratumShareBar bar) =>
+    bar.shares.any((share) => share.parts.any((part) => part.parts.isNotEmpty))
+    ? 3
+    : bar.shares.any((share) => share.parts.isNotEmpty)
+    ? 2
+    : 1;
+
 Future<void> _openExamples(WidgetTester tester) =>
     openScenario<StratumShareBar>(
       tester,
@@ -68,19 +76,17 @@ Map<String, double?> _entryOpacities(
 };
 
 void main() {
-  testWidgets('the Variants story draws the 21 one-row Figma variants', (
-    tester,
-  ) async {
+  testWidgets('the Variants story draws the 27 Figma variants', (tester) async {
     final cells = await openFigmaCells(tester, _page);
 
-    expect(cells, hasLength(21));
+    expect(cells, hasLength(27));
     expect(
       cells.first.caption,
       '📐 size=SMALL, 🚦 state=NORMAL, 🔢 part=2, 🔢 row=1 · 40002796:94045',
     );
     expect(
       cells.last.caption,
-      '📐 size=LARGE, 🚦 state=LOADING, 🔢 part=--, 🔢 row=1 · 40002796:94190',
+      '📐 size=LARGE, 🚦 state=NORMAL, 🔢 part=3, 🔢 row=2 · 40002809:493055',
     );
     for (final cell in cells) {
       final values = variantValues(cell);
@@ -89,6 +95,9 @@ void main() {
       );
       expect(bar.size?.name, values['size']!.toLowerCase());
       expect(bar.loading, values['state'] == 'LOADING', reason: cell.caption);
+      if (values['row'] != '1') {
+        continue;
+      }
       if (values['state'] == 'NORMAL') {
         expect(
           [for (final share in bar.shares) share.color],
@@ -107,7 +116,52 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the Example story draws the two Figma examples in order', (
+  testWidgets('the Variants story draws one cell for each variant with rows, '
+      'holding the part Figma picks', (tester) async {
+    final cells = [
+      for (final cell in await openFigmaCells(tester, _page))
+        if (variantValues(cell)['row'] != '1') cell,
+    ];
+
+    expect(
+      [for (final cell in cells) cell.caption.split(' · ').last],
+      [
+        '40002809:493007',
+        '40002809:493031',
+        '40002809:493079',
+        '40002809:493103',
+        '40002809:493127',
+        '40002809:493055',
+      ],
+    );
+    const eatingOut = StratumChartPlace.slice(0, part: 1);
+    for (final cell in cells) {
+      final values = variantValues(cell);
+      final bar = tester.widget<StratumShareBar>(
+        inCell(cell, find.byType(StratumShareBar)),
+      );
+      expect(bar.size?.name, values['size']!.toLowerCase());
+      expect(
+        [for (final share in bar.shares) share.color],
+        [ColorEnum.blue, ColorEnum.teal, ColorEnum.violet],
+        reason: cell.caption,
+      );
+      expect(_depthOf(bar), int.parse(values['row']!), reason: cell.caption);
+      expect(
+        bar.controller?.highlighted,
+        values['state'] == 'HOVERED' ? eatingOut : null,
+        reason: cell.caption,
+      );
+      expect(
+        bar.controller?.selected,
+        values['state'] == 'SELECTED' ? eatingOut : null,
+        reason: cell.caption,
+      );
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Example story draws the three Figma examples in order', (
     tester,
   ) async {
     await _openExamples(tester);
@@ -117,7 +171,11 @@ void main() {
           .widget<ExampleGallery>(find.byType(ExampleGallery))
           .examples
           .map((example) => example.caption),
-      ['Spending this month', 'Spending on one category, as a bar'],
+      [
+        'Spending this month',
+        'Spending on one category, as a bar',
+        'Spending by category and detail, as a bar',
+      ],
     );
     await tester.pumpWidget(const SizedBox());
   });
@@ -127,7 +185,7 @@ void main() {
   ) async {
     await _openExamples(tester);
     await tester.pumpAndSettle();
-    final [month, category] = tester
+    final [month, category, _] = tester
         .widgetList<StratumShareBar>(find.byType(StratumShareBar))
         .toList();
     const food = StratumChartPlace.slice(2);
@@ -143,7 +201,8 @@ void main() {
       'Food': 1,
       'Travel': 0.4,
     });
-    expect(find.text('March 2026'), findsOneWidget);
+    // This card and the one of the example below name the month.
+    expect(find.text('March 2026'), findsNWidgets(2));
     expect(find.textContaining('4,800'), findsOneWidget);
     expect(
       tester.getBottomLeft(find.textContaining('4,800')).dy,
@@ -162,6 +221,27 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(category.controller?.highlighted, food);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the nested example lights Eating out and Food', (tester) async {
+    await _openExamples(tester);
+    await tester.pumpAndSettle();
+    final detail = tester
+        .widgetList<StratumShareBar>(find.byType(StratumShareBar))
+        .last;
+
+    expect(
+      detail.controller?.highlighted,
+      const StratumChartPlace.slice(0, part: 1),
+    );
+    expect(_depthOf(detail), 2);
+    expect(_entryOpacities(tester, detail), {
+      'Food': 1,
+      'Travel': 0.4,
+      'Bills': 0.4,
+    });
+    expect(find.textContaining('4,080'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }
