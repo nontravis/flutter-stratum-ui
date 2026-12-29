@@ -2,3 +2,5 @@
 apps/example/assets/remote_themes/*.zip binary
 apps/example/assets/remote_themes/**/*.yaml text eol=lf
 apps/example/assets/remote_themes/**/*.svg text eol=lf
+# Every branch adds an entry at the same place: keep them all.
+flutter_stratum_ui/CHANGELOG.md merge=union

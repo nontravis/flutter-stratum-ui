@@ -1,27 +1,40 @@
 #!/usr/bin/env bash
-# Runs the full gate: lint, analyze, the VM tests of the packages and the catalog
-# through elek, the tests of the other apps, and the browser tests.
-# Usage: tools/full_gate.sh [--no-pub] [--no-cache]
+# Runs the full gate: the tests of the gate scripts (needs bats), lint, analyze,
+# the VM tests of the packages and the catalog through elek, the tests of the
+# other apps, and the browser tests.
+# Usage: tools/full_gate.sh [--no-pub] [--no-cache] [--only <step name>]
 #   --no-pub    add it to the app and Chrome test steps, for when `flutter pub get`
 #               fails on the private git dependencies.
 #   --no-cache  add it to each elek step and the lint run, as before a release.
+#   --only      run the one step of that name, as printed after "start:".
+# One gate runs on the machine at a time: a second one waits. A caller that holds
+# the lock sets GATE_LOCK_HELD=1.
 # An elek step skips each test file that passed last time with the same inputs,
 # so an unchanged tree reruns only the files in tools/elek_always_run.txt.
 # Runs every step, prints each one's exit code and duration on stderr, names
-# the failed steps at the end, and exits 1 when any failed, 2 on a bad option.
+# the failed steps at the end, and exits 1 when any failed, 2 on a bad
+# option, 3 when no step has the name --only gives.
 set -euo pipefail
 
-readonly USAGE="usage: full_gate.sh [--no-pub] [--no-cache]"
+# shellcheck source=tools/gate_lock.sh
+source "$(dirname "${BASH_SOURCE[0]}")/gate_lock.sh"
+
+readonly USAGE="usage: full_gate.sh [--no-pub] [--no-cache] [--only <step name>]"
 # Matches the annotation of a test file that runs only in a browser.
 readonly BROWSER_ONLY="^@TestOn\(['\"][^'\"]*(browser|chrome)"
 
 FAILED=()
+# The one step to run, or empty for every step, and whether a step had its name.
+ONLY=""
+ONLY_FOUND=false
 
 # Runs <command...> in <dir> (relative to the repo root) as the step <name>;
 # reports its exit code and duration, and records a failure.
 run_step() {
   local root="$1" name="$2" dir="$3"
   shift 3
+  [[ -n "${ONLY}" && "${name}" != "${ONLY}" ]] && return 0
+  ONLY_FOUND=true
   local status=0 start="${SECONDS}"
   echo "full_gate: start: ${name}" >&2
   (cd "${root}/${dir}" && "$@") || status=$?
@@ -76,12 +89,25 @@ test_mouse_cursor_files() {
   "$@" "${files[@]}"
 }
 
+# Resolves the packages first: no other step does it for a package of its own.
+analyze_with_packages() {
+  { dart pub get || dart pub get --offline; } && dart analyze
+}
+
 main() {
   local no_pub=false no_cache=false
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --no-pub) no_pub=true ;;
       --no-cache) no_cache=true ;;
+      --only)
+        if [[ -z "${2:-}" ]]; then
+          echo "${USAGE}" >&2
+          return 2
+        fi
+        ONLY="$2"
+        shift
+        ;;
       *)
         echo "${USAGE}" >&2
         return 2
@@ -89,6 +115,7 @@ main() {
     esac
     shift
   done
+  take_gate_lock "full_gate.sh in ${PWD}"
 
   local script_dir root
   script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -110,6 +137,8 @@ main() {
   fi
   local chrome=("${flutter_test[@]}" --platform chrome)
 
+  # First, since these scripts decide what lands.
+  run_step "${root}" "gate scripts" . bats tools/test
   # The lint package's own checks, the lint run, and `flutter analyze` of the
   # package, the catalog, and the example app.
   run_step "${root}" "lint gate" . "${lint[@]}"
@@ -139,7 +168,12 @@ main() {
     flutter_stratum_ui_media_actions test_browser_only_files "${chrome[@]}"
   # The package analyze excludes this tool: it needs xml ^6, the package ^7.
   run_step "${root}" "analyze icons tool" \
-    flutter_stratum_ui/tools/icons dart analyze
+    flutter_stratum_ui/tools/icons analyze_with_packages
+
+  if [[ "${ONLY_FOUND}" == false ]]; then
+    echo "full_gate: no step is named '${ONLY}'" >&2
+    return 3
+  fi
 
   if [[ ${#FAILED[@]} -gt 0 ]]; then
     local name
