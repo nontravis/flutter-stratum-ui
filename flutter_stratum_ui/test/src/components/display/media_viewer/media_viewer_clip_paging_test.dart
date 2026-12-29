@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show ValueGetter;
 import 'package:flutter/gestures.dart'
     show
         PointerDeviceKind,
