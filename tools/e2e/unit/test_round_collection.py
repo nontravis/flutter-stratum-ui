@@ -348,7 +348,7 @@ def test_collect_only_builds_once_per_platform_and_wasm(pytester: pytest.Pyteste
     builds = _lines(result, "round: build")
     assert builds == [
         "round: build macos ['flutter', 'build', 'macos', '--debug']",
-        "round: build web ['flutter', 'build', 'web', '-o', 'build/web_js']",
+        "round: build web ['flutter', 'build', 'web', '--no-wasm-dry-run', '-o', 'build/web_js']",
         "round: build web ['flutter', 'build', 'web', '--wasm', '-o', 'build/web_wasm']",
         "round: build ios ['flutter', 'build', 'ios', '--simulator', '--debug']",
     ]
