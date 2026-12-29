@@ -44,7 +44,7 @@ enum DragToCloseDirection {
 /// them is a drag. A control is what offers a screen reader a tap or a value to
 /// change, shows the click pointer, or is the track of a scrollbar. A mouse
 /// press on a text field of the library never pulls the page: a drag there
-/// selects text.
+/// selects text. A PIN input selects none, so it is a control like any other.
 ///
 /// Content that scrolls moves the page only for a drag that starts at its
 /// scroll edge and keeps pulling past it, whether its physics clamps or
