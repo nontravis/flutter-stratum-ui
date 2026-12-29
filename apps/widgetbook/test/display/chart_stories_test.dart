@@ -1,4 +1,5 @@
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold_color.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_tooltip.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_curve.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_trend_color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -24,6 +25,7 @@ import 'package:stratum_ui_widgetbook/display/chart_legend.stories.dart'
 import 'package:stratum_ui_widgetbook/display/line_chart.stories.dart' as line;
 import 'package:stratum_ui_widgetbook/display/pie_chart.stories.dart' as pie;
 import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
+import 'package:stratum_ui_widgetbook/kit/preset.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/kit/variants_grid.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
@@ -210,6 +212,44 @@ void main() {
       tester,
       bar.StratumBarChartComponent,
     );
+  });
+
+  testWidgets('the bar chart Playground offers no tooltip preset that changes '
+      'nothing on a bar', (tester) async {
+    final arg = bar.$Playground.args.list
+        .whereType<PresetArg<StratumChartTooltip>>()
+        .single;
+
+    expect(
+      [for (final preset in arg.values) preset.name],
+      ['Default', 'With a slot', 'None'],
+    );
+  });
+
+  testWidgets('an example keeps its read look after the mouse leaves it', (
+    tester,
+  ) async {
+    await _openGallery<StratumLineChart>(
+      tester,
+      line.StratumLineChartComponent,
+    );
+    final chart = tester
+        .widgetList<StratumLineChart>(find.byType(StratumLineChart))
+        .firstWhere((chart) => chart.controller?.highlighted != null);
+    final place = chart.controller!.highlighted;
+    await tester.ensureVisible(find.byWidget(chart));
+    await tester.pumpAndSettle();
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(find.byWidget(chart)));
+    await tester.pumpAndSettle();
+    expect(chart.controller!.highlighted, isNot(place));
+    await mouse.moveTo(Offset.zero);
+    await tester.pumpAndSettle();
+
+    expect(chart.controller!.highlighted, place);
   });
 
   testWidgets('each chart page draws its own Figma examples in order', (

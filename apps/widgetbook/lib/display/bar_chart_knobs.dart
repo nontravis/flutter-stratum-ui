@@ -12,6 +12,7 @@ import '../kit/custom_size_presets.dart';
 import '../layout/layout_page.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
+import 'line_chart_knobs.dart' show chartTooltipPresets;
 
 /// One field per `StratumBarChart` constructor param, the `argsType` of its
 /// stories.
@@ -82,6 +83,13 @@ class BarChartKnobs {
   final bool loading;
   final Preset<WidgetStyle> customStyle;
 }
+
+/// The `tooltip` presets of the bar chart: the shared ones without `Own
+/// words`, whose two formats a bar card never calls.
+final barChartTooltipPresets = [
+  for (final preset in chartTooltipPresets)
+    if (preset.name != 'Own words') preset,
+];
 
 /// The `customHeight` presets of the bar chart: `None`, then 120, 200, 320
 /// px.

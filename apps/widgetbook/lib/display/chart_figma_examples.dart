@@ -640,8 +640,13 @@ class _ReadChartState extends State<_ReadChart> {
     super.dispose();
   }
 
+  /// A mouse takes the reading over and clears it on leaving, so the Figma
+  /// place is set again.
   @override
-  Widget build(BuildContext context) => widget.builder(context, _controller);
+  Widget build(BuildContext context) => MouseRegion(
+    onExit: (_) => _controller.highlighted = widget.place,
+    child: widget.builder(context, _controller),
+  );
 }
 
 /// The revenue of March 2026 by the day of [revenue], as the two revenue
