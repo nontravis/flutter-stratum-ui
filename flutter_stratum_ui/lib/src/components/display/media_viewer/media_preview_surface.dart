@@ -250,8 +250,9 @@ class MediaPreviewSurface extends StatelessWidget {
     return state.hover.withValues(alpha: 0);
   }
 
-  /// The layers the viewer enlarges from. A mark or a glyph is wrapped at its
-  /// own size, which keeps the scale of its flight true.
+  /// The layers of the item. The viewer enlarges from a picture or a file mark,
+  /// which its page draws too; the mark is wrapped at its own size, which keeps
+  /// the scale of its flight true.
   Widget _content(
     BuildContext context,
     StratumTheme theme,
@@ -292,34 +293,12 @@ class MediaPreviewSurface extends StatelessWidget {
           ],
         ),
       ),
-      MediaPreviewLook.audio => Center(
-        child: enlarging(
-          Icon(
-            PhosphorIconsFill.musicNotesSimple,
-            size: _glyphSize,
-            color: theme.color.icon.defaults.tertiary,
-          ),
-          corners: BorderRadius.zero,
-        ),
+      MediaPreviewLook.audio => _glyph(
+        PhosphorIconsFill.musicNotesSimple,
+        theme.color.icon.defaults.tertiary,
       ),
-      // The viewer flies its own mark for a text file, at full opacity, so it
-      // grows from a point. The lines stay, since a flight would crop them.
-      // An empty source counts as off screen, so this one is 1 px.
-      MediaPreviewLook.text => StackLayout(
-        fit: StackFit.expand,
-        children: [
-          if (isLoading)
-            const SizedBox.shrink()
-          else
-            _textLines(context, text ?? ''),
-          Center(
-            child: enlarging(
-              const SizedBox.square(dimension: 1),
-              corners: BorderRadius.zero,
-            ),
-          ),
-        ],
-      ),
+      MediaPreviewLook.text =>
+        isLoading ? const SizedBox.shrink() : _textLines(context, text ?? ''),
       MediaPreviewLook.file =>
         file == null
             ? const SizedBox.shrink()

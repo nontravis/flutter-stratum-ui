@@ -83,7 +83,8 @@ final _docs = CatalogDocs(
     'Enter or Space opens the preview; Esc closes the viewer and focus returns '
         'to the preview.',
     'With reduced motion the preview fades into the viewer in place of '
-        'enlarging.',
+        'enlarging. So does a preview that draws something else than the '
+        "viewer's page, such as a text file's lines.",
   ],
 );
 

@@ -42,7 +42,8 @@ Map<String, _Looping> _looping(
 /// without end on purpose (a spinner, a shimmer, a bar showing progress it
 /// cannot know), so a scene of theirs never comes to rest. Measured: every
 /// other scenario of these pages still rests, and each listed scenario still
-/// keeps a frame scheduled, which the render test checks.
+/// keeps a frame scheduled a second after it opens, which the render test
+/// checks.
 final _loopingScenarios = <String, _Looping>{
   ..._looping(_allButReducedMotion, {
     '${CatalogFolder.loading}/Spinner indeterminate':
@@ -102,7 +103,9 @@ final _loopingScenarios = <String, _Looping>{
       '${CatalogFolder.dropdown}/Dropdown': 'its loading state spins',
       '${CatalogFolder.dropdown}/Tag dropdown': 'its loading state spins',
       '${CatalogFolder.textInput}/Tag input': 'its loading state spins',
-      '${CatalogFolder.mediaViewer}/Media viewer': 'its PDF page waits, spinning, on an engine the test clock never runs',
+      '${CatalogFolder.mediaViewer}/Media viewer':
+          'its PDF page waits, spinning once the wait is late, on an engine the '
+          'test clock never runs',
       '${CatalogFolder.qrCodeAndBarcode}/QR code': 'its loading state shimmers',
       '${CatalogFolder.qrCodeAndBarcode}/Barcode': 'its loading state shimmers',
     },

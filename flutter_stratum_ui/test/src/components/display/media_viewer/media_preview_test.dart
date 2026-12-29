@@ -76,11 +76,18 @@ int _paintOrderOf(WidgetTester tester, Finder finder) => find
     .toList()
     .indexOf(tester.element(finder));
 
-Future<void> _letLoadsFinish(WidgetTester tester) async {
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 200)),
-  );
-  await tester.pumpAndSettle();
+/// Lets a real decode run until the picture draws; it runs off the test clock
+/// and takes as long as the machine needs, up to 10 seconds.
+Future<ui.Image> _decodedPicture(WidgetTester tester) async {
+  ui.Image? drawn() =>
+      tester.widgetList<RawImage>(find.byType(RawImage)).firstOrNull?.image;
+  for (var step = 0; drawn() == null && step < 500; step++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump();
+  }
+  return drawn()!;
 }
 
 void main() {
@@ -394,9 +401,8 @@ void main() {
         StratumMediaPreview(item: MediaViewerItem.image(MemoryImage(png))),
       ),
     );
-    await _letLoadsFinish(tester);
 
-    final decoded = tester.widget<RawImage>(find.byType(RawImage)).image!;
+    final decoded = await _decodedPicture(tester);
     expect(decoded.width, lessThan(1000));
     expect(decoded.width, greaterThanOrEqualTo(100));
   });

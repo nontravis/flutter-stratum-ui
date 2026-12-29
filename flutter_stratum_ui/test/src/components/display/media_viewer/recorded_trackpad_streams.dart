@@ -9,6 +9,7 @@ class RecordedWheelStream {
     required this.timeStamps,
     required this.deltas,
     this.crossDeltas = const [],
+    this.flagFlips,
   });
 
   /// Each event's time stamp, in ms after the first event.
@@ -21,6 +22,15 @@ class RecordedWheelStream {
   /// Each event's vertical delta, in logical px; empty when it was never
   /// recorded, which reads as no vertical delta.
   final List<double> crossDeltas;
+
+  /// The events at which the browser's momentum flag flips, from false at the
+  /// start; null when the browser tells none.
+  final List<int>? flagFlips;
+
+  /// Whether the browser says momentum made event [index]; null when it says
+  /// nothing.
+  bool? isMomentumAt(int index) =>
+      flagFlips?.where((flip) => flip <= index).length.isOdd;
 
   /// The vertical delta of event [index].
   double crossDeltaAt(int index) =>

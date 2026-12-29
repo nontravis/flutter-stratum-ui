@@ -1220,7 +1220,13 @@ class _StratumInkWellState extends State<StratumInkWell>
     );
     // Always built with its handlers, so toggling onHover or disabled never
     // changes the structure below and the pointer stays tracked while disabled.
+    // InkWell's region inside draws the cursor. This one holds it unresolved,
+    // so a surface that hides its semantics still tells that it takes a click
+    // on a native app, which draws the arrow.
     result = MouseRegion(
+      cursor: disabled || widget.onTap == null
+          ? MouseCursor.defer
+          : widget.mouseCursor ?? WidgetStateMouseCursor.adaptiveClickable,
       onEnter: (_) => _handlePointer(inside: true),
       onExit: (_) => _handlePointer(inside: false),
       child: result,

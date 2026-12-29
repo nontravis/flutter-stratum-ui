@@ -1,6 +1,8 @@
 import 'package:flutter/gestures.dart'
     show GestureBinding, PointerScrollEvent, PointerSignalEvent;
 import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_swipe.dart'
+    show MediaViewerSwipeArea;
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Grows with its [child] up to the height its parent allows, then scrolls.
@@ -45,6 +47,14 @@ class _MediaViewerScrollBoxState extends State<MediaViewerScrollBox> {
     );
   }
 
+  /// Runs below the list, whose own scroll would else take the vertical part of
+  /// a swipe that pages.
+  void _onSideways(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent) return;
+    final swipe = MediaViewerSwipeArea.of(context);
+    if (swipe != null && swipe.isSideways(event)) swipe.claim(event);
+  }
+
   @override
   Widget build(BuildContext context) {
     // The scroll stays here, so its overscroll never pulls the viewer's item.
@@ -60,7 +70,11 @@ class _MediaViewerScrollBoxState extends State<MediaViewerScrollBox> {
             controller: _scroll,
             shrinkWrap: true,
             itemCount: 1,
-            itemBuilder: (_, _) => widget.child,
+            itemBuilder: (_, _) => Listener(
+              behavior: HitTestBehavior.opaque,
+              onPointerSignal: _onSideways,
+              child: widget.child,
+            ),
           ),
         ),
       ),

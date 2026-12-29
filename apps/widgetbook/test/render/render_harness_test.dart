@@ -115,6 +115,38 @@ class _LoopsState extends State<_Loops> with SingleTickerProviderStateMixin {
   );
 }
 
+/// Rests until the wait a load has before its spinner shows is over.
+class _LoopsLate extends StatefulWidget {
+  const _LoopsLate();
+
+  @override
+  State<_LoopsLate> createState() => _LoopsLateState();
+}
+
+class _LoopsLateState extends State<_LoopsLate> {
+  bool _isLate = false;
+  late final Timer _wait;
+
+  @override
+  void initState() {
+    super.initState();
+    _wait = Timer(
+      const Duration(milliseconds: 300),
+      () => setState(() => _isLate = true),
+    );
+  }
+
+  @override
+  void dispose() {
+    _wait.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _isLate ? const _Loops() : const SizedBox(width: 10, height: 10);
+}
+
 /// A page whose one Accessibility scenario, named [scenario], draws [scene].
 Component _accessibilityPage(
   String path,
@@ -900,6 +932,28 @@ void main() {
     await expectLater(
       expectOpens(tester, _scenarioCase(page)),
       throwsA(_failureWith('remove it from the looping table')),
+    );
+  });
+
+  testWidgets('the rest check lets a page that loops on purpose start to '
+      'animate late', (tester) async {
+    final page = _accessibilityPage(
+      CatalogFolder.loading,
+      'Spinner',
+      const _LoopsLate(),
+      scenario: StoryNames.contrastAndLabels,
+    );
+
+    await expectOpens(tester, _scenarioCase(page));
+  });
+
+  testWidgets('the rest check fails on an Accessibility scene that starts to '
+      'animate late and never stops', (tester) async {
+    final page = _accessibilityPage('Foundation', 'Late', const _LoopsLate());
+
+    await expectLater(
+      expectOpens(tester, _scenarioCase(page)),
+      throwsA(_failureWith('a frame is still scheduled')),
     );
   });
 

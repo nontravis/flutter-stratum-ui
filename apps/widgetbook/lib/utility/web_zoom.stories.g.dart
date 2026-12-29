@@ -42,7 +42,8 @@ Android, iOS, macOS, Windows, and Linux it builds [child] alone.
   that adds its own recognizer, such as a slider, no longer blocks the
   zoom.
 - A tap a child takes reaches it with no added delay, and a mouse double
-  click stays with the child.
+  click stays with the child. While the app is not zoomed in, so does every
+  mouse drag, and a click that slips still presses its button.
 - In debug builds on every platform the constructor asserts that
   [minScale] is above 0 and [maxScale] is at least [minScale].
 - New limits that leave the zoom outside them ease it to the nearest
