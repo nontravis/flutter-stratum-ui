@@ -227,6 +227,11 @@
   usable again.
 - A click on a menu row or group heading with a submenu keeps focus in the submenu, however soon after the pointer
   arrives. A menu row still takes the focus of a resting pointer when another row goes, and never once it slid away.
+- A pointer that comes back from an open submenu to its row, or comes to the row from outside the menu, moves focus to the
+  row again. Only focus that went into the submenu while the pointer was on the row stays there.
+- A menu that scrolls while the pointer rests on a row's more button no longer opens the row's submenu until the pointer
+  moves.
+- With a mouse and a pen over one menu, a pointer that crosses a row no longer ends the other one's rest.
 - Resting the pointer on a menu row that turns disabled before the rest ends no longer hides the focus border when a key
   later reaches the row.
 - A menu's divider row is tighter at large: 12 px above and below the line in place of 16 px, 25 px high in all in
