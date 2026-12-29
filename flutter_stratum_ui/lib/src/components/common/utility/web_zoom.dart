@@ -153,7 +153,7 @@ class _WebZoomViewerState extends State<_WebZoomViewer>
       key: _doubleTapKey,
       onDoubleTap: _onDoubleTap,
       child: MouseGate(
-        isShut: _hasNothingToPan,
+        isShut: (_) => _hasNothingToPan(),
         child: InteractiveViewer(
           transformationController: _controller,
           minScale: widget.minScale,

@@ -25,7 +25,8 @@ const StratumScrollbarLook mediaViewerScrollbarLook =
 /// The bar stays in place and in reach while [child] zooms, and takes a press
 /// across its whole box, the platform's tap target wide. A tap on the track
 /// scrolls by the room between the chrome, so no drag is needed and no line is
-/// passed over. Any other press on the track, off the thumb, goes to [child].
+/// passed over. Any other press on the track, off the thumb, goes to [child],
+/// where a mouse press selects no text and stays a click for 18 px.
 class MediaViewerScrollbar extends StatefulWidget {
   const new({
     super.key,
@@ -49,6 +50,14 @@ class MediaViewerScrollbar extends StatefulWidget {
   final MediaViewerZoomController? zoom;
 
   final Widget child;
+
+  /// Whether a press at the global position [global] belongs to the scrollbar
+  /// drawn over the page that holds [context].
+  static bool isAt(BuildContext context, Offset global) =>
+      context.findAncestorStateOfType<MediaViewerScrollbarState>()?.holds(
+        global,
+      ) ??
+      false;
 
   @override
   State<MediaViewerScrollbar> createState() => MediaViewerScrollbarState();

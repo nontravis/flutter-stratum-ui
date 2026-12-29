@@ -190,9 +190,10 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage>
             excludeFromSemantics: true,
             supportedDevices: const {PointerDeviceKind.mouse},
             onTap: () {},
-            // The button after the text keeps a click that slips.
+            // The button after the text and the scrollbar keep a click that
+            // slips.
             child: MouseGate(
-              isShut: () => isOnControl,
+              isShut: (position) => isOnControl || isOnBar(position),
               child: SelectionArea(
                 key: _selection,
                 focusNode: _selectionFocus,

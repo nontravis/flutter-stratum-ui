@@ -42,7 +42,9 @@ enum DragToCloseDirection {
 ///
 /// A mouse press on a control of the page stays a click for 18 px, and past
 /// them is a drag. A control is what offers a screen reader a tap or a value to
-/// change, or shows the click pointer.
+/// change, shows the click pointer, or is the track of a scrollbar. A mouse
+/// press on a text field of the library never pulls the page: a drag there
+/// selects text.
 ///
 /// Content that scrolls moves the page only for a drag that starts at its
 /// scroll edge and keeps pulling past it, whether its physics clamps or
@@ -281,6 +283,12 @@ class _DragToCloseState extends State<DragToClose>
   /// Whether the last mouse press stands on a control of the page.
   bool _isOnControl = false;
 
+  /// Whether that press stands on what takes a mouse drag itself.
+  ///
+  /// The page's drag stays out of such a press. On a touch platform a text
+  /// field drops a click that slips 1 px while another drag waits for it.
+  bool _isOnDragSurface = false;
+
   /// The mouse press that may still be a click of the page's own.
   PointerDownEvent? _click;
   ValueChanged<int>? _onMouseTaken;
@@ -354,6 +362,7 @@ class _DragToCloseState extends State<DragToClose>
               () => _EnabledVerticalDrag(
                 isEnabled: _isDragAllowed,
                 isOnControl: () => _isOnControl,
+                isOnDragSurface: () => _isOnDragSurface,
               ),
               (recognizer) {
                 recognizer
@@ -413,6 +422,7 @@ class _DragToCloseState extends State<DragToClose>
           if (_isDragging && isFirst) _isDragCancelled = true;
         },
         child: ClickWatch(
+          onDragSurfacePress: (isOn) => _isOnDragSurface = isOn,
           onPress: ({required isOnControl}) => _isOnControl = isOnControl,
           child: NotificationListener<ScrollNotification>(
             onNotification: _onScroll,
@@ -554,16 +564,25 @@ class _DragToCloseState extends State<DragToClose>
 }
 
 /// A vertical drag that joins the arena only while [isEnabled] says so, and
-/// leaves a mouse press on a control the slack of a tap.
+/// leaves a mouse press on a control the slack of a tap, and one on a text
+/// field all of it.
 class _EnabledVerticalDrag extends VerticalDragGestureRecognizer {
-  new({required this.isEnabled, required this.isOnControl});
+  new({
+    required this.isEnabled,
+    required this.isOnControl,
+    required this.isOnDragSurface,
+  });
 
   final ValueGetter<bool> isEnabled;
   final ValueGetter<bool> isOnControl;
+  final ValueGetter<bool> isOnDragSurface;
 
   @override
-  bool isPointerAllowed(PointerEvent event) =>
-      isEnabled() && super.isPointerAllowed(event);
+  bool isPointerAllowed(PointerEvent event) {
+    final isMouse = event.kind == PointerDeviceKind.mouse;
+    if (isMouse && isOnDragSurface()) return false;
+    return isEnabled() && super.isPointerAllowed(event);
+  }
 
   @override
   bool hasSufficientGlobalDistanceToAccept(

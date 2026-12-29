@@ -1,10 +1,20 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_stratum_ui/src/animations/shared_element/drag_to_close.dart';
 import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_expand_button_mode.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_node.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/rating/rating.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/horizontal_slider.dart';
+import 'package:flutter_stratum_ui/src/components/form/combobox/combobox.dart';
+import 'package:flutter_stratum_ui/src/components/form/number_input/number_input.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_area/text_area.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/pin_input.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/tag_input.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_expand_button.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -12,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../components/common/fakes/fake_stratum_theme.dart';
+import '../../components/common/fakes/windows_arrow_finder.dart';
 
 const _page = ValueKey<String>('page');
 const _spot = Offset(400, 200);
@@ -147,6 +158,37 @@ final _controls = <(String, _Controls, Finder?)>[
       ),
     ),
     find.byType(ElevatedButton),
+  ),
+  for (final (name, field) in _fields)
+    (
+      name,
+      (log) => Center(
+        child: SizedBox(
+          width: 400,
+          child: Focus(
+            canRequestFocus: false,
+            onFocusChange: (isFocused) => log.addAll([if (isFocused) 'focus']),
+            child: field,
+          ),
+        ),
+      ),
+      find.byType(EditableText),
+    ),
+];
+
+/// Fields a click puts the caret in.
+final _fields = <(String, Widget)>[
+  ('a text input', const StratumTextInput(label: 'Name')),
+  ('a tag input', const StratumTagInput(semanticLabel: 'Tags')),
+  ('a PIN input', const StratumPinInput(semanticLabel: 'Code')),
+  ('a text area', const StratumTextArea(semanticLabel: 'Notes')),
+  (
+    'a combobox',
+    StratumCombobox<String>(label: 'City', optionsBuilder: (_) => const []),
+  ),
+  (
+    'a number input',
+    StratumNumberInput(label: 'Count', value: 1, onChanged: (_) {}),
   ),
 ];
 
@@ -297,34 +339,189 @@ void main() {
   });
 
   for (final (name, controls, finder) in _controls) {
-    testWidgets('a mouse click that slips on $name acts as one that does not', (
-      tester,
-    ) async {
-      final log = <String>[];
+    testWidgets(
+      'a mouse click that slips on $name acts as one that does not',
+      (tester) async {
+        final log = <String>[];
+        await _pumpPage(
+          tester,
+          HitOnlyRegion(
+            child: DragToClose(
+              child: Material(
+                key: _page,
+                child: SizedBox.expand(child: controls(log)),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final box = tester.getRect(finder!);
+        // Off the center, where a screen reader's tap would land.
+        final at = Offset(box.left + box.width * 0.75, box.center.dy);
+
+        await _press(tester, at, 0);
+        final straight = [...log];
+        expect(straight, hasLength(1));
+
+        for (final slip in [3.0, 15.0]) {
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pump();
+          log.clear();
+          await _press(tester, at, slip);
+          expect(log, straight, reason: 'slip $slip');
+          expect(_topOf(tester), 0, reason: 'slip $slip');
+        }
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.macOS,
+        TargetPlatform.android,
+      }),
+    );
+  }
+
+  testWidgets(
+    'a mouse drag down from a text area selects its text and leaves '
+    'the page, and one from a PIN input pulls the page',
+    (tester) async {
+      final text = TextEditingController(text: 'one\ntwo\nthree\nfour');
+      addTearDown(text.dispose);
       await _pumpPage(
         tester,
-        HitOnlyRegion(
-          child: DragToClose(
-            child: Material(child: SizedBox.expand(child: controls(log))),
+        DragToClose(
+          child: Material(
+            key: _page,
+            child: ListView(
+              children: [
+                StratumTextArea(semanticLabel: 'Notes', controller: text),
+                const StratumPinInput(semanticLabel: 'Code'),
+              ],
+            ),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      final box = tester.getRect(finder!);
-      // Off the center, where a screen reader's tap would land.
-      final at = Offset(box.left + box.width * 0.75, box.center.dy);
+      final editors = find.byType(EditableText);
 
-      await _press(tester, at, 0);
-      final straight = [...log];
-      expect(straight, hasLength(1));
-
-      for (final slip in [3.0, 15.0]) {
-        log.clear();
-        await _press(tester, at, slip);
-        expect(log, straight, reason: 'slip $slip');
+      Future<double> pull(Offset from) async {
+        final mouse = await tester.startGesture(
+          from,
+          kind: PointerDeviceKind.mouse,
+        );
+        for (var i = 0; i < 40; i++) {
+          await mouse.moveBy(const Offset(0, 1));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        final top = _topOf(tester);
+        await mouse.up();
+        await mouse.removePointer();
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 400));
+        return top;
       }
+
+      final start = tester.getTopLeft(editors.first) + const Offset(1, 8);
+      expect(await pull(start), 0);
+      expect(text.selection.textInside(text.text), startsWith('one\n'));
+      expect(await pull(tester.getCenter(editors.last)), greaterThan(15));
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.android,
+    }),
+  );
+
+  for (final (name, bar) in [
+    (
+      'the library',
+      (Widget list) => StratumScrollbar(
+        customStyle: const StratumScrollbarStyle(
+          visibility: StratumScrollbarVisibility.always,
+        ),
+        child: list,
+      ),
+    ),
+    (
+      'the app',
+      (Widget list) =>
+          Scrollbar(thumbVisibility: true, trackVisibility: true, child: list),
+    ),
+  ]) {
+    testWidgets('a mouse click that slips on the scrollbar track of $name '
+        'scrolls one page', (tester) async {
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await _pumpPage(
+        tester,
+        DragToClose(
+          child: Material(
+            child: PrimaryScrollController(
+              controller: controller,
+              child: bar(
+                ListView(
+                  primary: true,
+                  children: const [SizedBox(height: 6000)],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final size = tester.getSize(find.byType(ListView));
+
+      final scrolled = <double>[];
+      for (final slip in [0.0, 3.0, 15.0]) {
+        controller.jumpTo(0);
+        await tester.pump();
+        await _press(tester, Offset(size.width - 4, size.height * 0.8), slip);
+        scrolled.add(controller.offset);
+      }
+
+      expect(scrolled.first, greaterThan(0));
+      expect(scrolled, everyElement(scrolled.first));
     }, variant: const TargetPlatformVariant({TargetPlatform.macOS}));
   }
+
+  testWidgets('a mouse that slides on the arrow of a Windows scrollbar scrolls '
+      'and leaves the page', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await _pumpPage(
+      tester,
+      DragToClose(
+        child: StratumScrollbar(
+          key: _page,
+          controller: controller,
+          look: StratumScrollbarLook.windows,
+          customStyle: const StratumScrollbarStyle(
+            visibility: StratumScrollbarVisibility.always,
+          ),
+          child: ListView(
+            controller: controller,
+            children: const [SizedBox(height: 6000)],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final arrow = tester.getCenter(windowsArrowPainters.last);
+
+    final mouse = await tester.startGesture(
+      arrow,
+      kind: PointerDeviceKind.mouse,
+    );
+    for (var i = 0; i < 40; i++) {
+      await mouse.moveBy(const Offset(0, 1));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    expect(controller.offset, greaterThan(0));
+    expect(_topOf(tester), 0);
+    await mouse.up();
+    await tester.pumpAndSettle();
+  });
 
   testWidgets('a mouse click that slips after its control moved, was disabled, '
       'or left runs what one that does not slip runs', (tester) async {

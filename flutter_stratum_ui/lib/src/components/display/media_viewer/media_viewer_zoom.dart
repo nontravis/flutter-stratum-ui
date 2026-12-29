@@ -23,6 +23,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/zoom_gestures.d
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_hand_off.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scrollbar.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -448,7 +449,7 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
           debugOwner: this,
           supportedDevices: const {PointerDeviceKind.mouse},
         )
-        ..isOnControl = (() => true)
+        ..isOnControl = ((_) => true)
         ..onStart = _onStart
         ..onUpdate = _onControlUpdate
         ..onEnd = _onEnd;
@@ -567,7 +568,7 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
               },
               onDoubleTap: _onDoubleTap,
               child: MouseGate(
-                isShut: () => _isOnControl,
+                isShut: _keepsClick,
                 child: InteractiveViewer(
                   transformationController: _transformation,
                   panEnabled: _isActive,
@@ -607,8 +608,13 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
   void _onPointerDown(PointerDownEvent event) {
     if (_downs.isEmpty) _isRegrip = false;
     _downs[event.pointer] = event;
-    if (_isOnControl) _controlDrag.addPointer(event);
+    if (_keepsClick(event.position)) _controlDrag.addPointer(event);
   }
+
+  /// Whether the mouse press at [position] stands on what takes a click: a
+  /// control of the item, or the scrollbar over it.
+  bool _keepsClick(Offset position) =>
+      _isOnControl || MediaViewerScrollbar.isAt(context, position);
 
   void _onPanStart(PointerPanZoomStartEvent event) =>
       _downs[event.pointer] = event;
