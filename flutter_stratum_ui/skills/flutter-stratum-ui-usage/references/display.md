@@ -1664,8 +1664,6 @@ reader and reads "Remove <name>"; with no name it reads "Remove photo", "Remove 
 
 ## NumberText
 
-In progress: the parts below work, and the component stays `planned` in the index until it is complete.
-
 **When to use and not:** Show an amount, a percent, or a quantity the reader compares or acts on, such as a balance or a
 daily change. Not a count of unread items (use `StratumCounter`), and not a wallet address, an account number, or a
 code.
