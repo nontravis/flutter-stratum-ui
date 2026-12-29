@@ -168,14 +168,17 @@ void main() {
     await tester.pumpWidget(_app(controller));
     await tester.pump();
 
-    final frame = tester
-        .getSemantics(find.bySemanticsLabel('Remove a'))
-        .parent!;
-    final nodes = frame.debugListChildrenInOrder(
+    final rows = tester.getSemantics(find.bySemanticsLabel('Remove a')).parent!;
+    final nodes = rows.debugListChildrenInOrder(
       DebugSemanticsDumpOrder.traversalOrder,
     );
+    // The scrolling rows' own unlabelled node sits inside the named group.
+    var group = rows;
+    while (group.label.isEmpty && group.parent != null) {
+      group = group.parent!;
+    }
 
-    expect(frame.label, 'Emails');
+    expect(group.label, 'Emails');
     expect(nodes.map((node) => node.label), [
       'a',
       'Remove a',
