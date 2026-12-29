@@ -19,7 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
-import '../../common/fakes/late_font_face.dart';
+import '../../common/fakes/inter_theme.dart';
 import '../../display/media/fake_picture.dart';
 import 'floated_audio_player_host.dart';
 import 'media_player_host.dart';
@@ -33,7 +33,7 @@ const _artist = 'Changelog';
 /// give the design its title and track.
 Future<void> _useDesignText(WidgetTester tester) async {
   await wideScreen(tester);
-  await registerRealFace(tester, 'Inter');
+  await registerInter(tester);
 }
 
 /// The player at the design's width of [platform].
@@ -59,7 +59,7 @@ Future<void> _pump(
   final isDesktop = platform == StratumFloatedAudioPlayerPlatform.desktop;
   await tester.pumpWidget(
     playerHost(
-      theme: theme,
+      theme: inInter(theme),
       width: null,
       // Lets the desktop frame stand in a window narrower than it.
       OverflowBox(

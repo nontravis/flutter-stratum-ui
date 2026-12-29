@@ -12,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/explore_probe.dart';
-import '../../common/fakes/late_font_face.dart';
+import '../../common/fakes/inter_theme.dart';
 import 'floated_audio_player_host.dart';
 import 'media_player_host.dart';
 import 'video_full_screen_host.dart';
@@ -77,14 +77,14 @@ void main() {
           ..devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         // The design's font, whose digits leave every button its room.
-        await registerRealFace(tester, 'Inter');
+        await registerInter(tester);
         final controller = readyVideo();
         await tester.pumpWidget(
           fullScreenApp(
             video(controller, style: style, size: size),
             width: width,
             // The design's weight, which the default theme leaves out.
-            themes: mediumThemes,
+            themes: inInterSet(mediumThemes),
           ),
         );
         await tester.pumpAndSettle();
@@ -119,7 +119,7 @@ void main() {
         ..physicalSize = const Size(520, 844)
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await registerRealFace(tester, 'Inter');
+      await registerInter(tester);
       final controller = readyVideo()
         ..value = const MediaPlaybackValue(
           phase: MediaPlaybackPhase.ready,
@@ -129,7 +129,7 @@ void main() {
         fullScreenApp(
           video(controller, style: style, size: WidgetSize.small),
           width: 280,
-          themes: mediumThemes,
+          themes: inInterSet(mediumThemes),
         ),
       );
       await tester.pumpAndSettle();

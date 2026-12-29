@@ -18,7 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
-import '../../common/fakes/late_font_face.dart';
+import '../../common/fakes/inter_theme.dart';
 import 'media_player_host.dart';
 
 const _past = Duration(seconds: 25);
@@ -31,7 +31,7 @@ Future<void> _useDesignTextAndWindow(WidgetTester tester) async {
     ..physicalSize = const Size(390, 844)
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await registerRealFace(tester, 'Inter');
+  await registerInter(tester);
 }
 
 /// The pressable surface of the button that [icon] stands on.
@@ -56,7 +56,7 @@ Future<void> _pump(
 }) async {
   await tester.pumpWidget(
     playerHost(
-      theme: theme,
+      theme: inInter(theme),
       width: null,
       UnconstrainedBox(
         child: StratumInlineAudioPlayer(

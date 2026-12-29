@@ -14,7 +14,8 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-import '../../common/fakes/late_font_face.dart';
+import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/inter_theme.dart';
 import '../../common/media_playback/fake_playback_controller.dart';
 import 'floated_audio_player_host.dart';
 import 'media_player_host.dart';
@@ -155,6 +156,7 @@ Future<void> _pump(
   await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(
     playerHost(
+      theme: inInter(fakeTheme),
       entry.build(() => _audio(isLive: isLive), () => _video(isLive: isLive)),
       width: entry.width,
       textDirection: direction,
@@ -188,7 +190,7 @@ void main() {
             'shows no time, gives the rail the room of the times, and keeps '
             'each button', (tester) async {
           await wideScreen(tester);
-          await registerRealFace(tester, 'Inter');
+          await registerInter(tester);
 
           await _pump(
             tester,
@@ -290,10 +292,11 @@ void main() {
     testWidgets('${entry.name}: a live stream past an hour keeps the rail '
         'where it was', (tester) async {
       await wideScreen(tester);
-      await registerRealFace(tester, 'Inter');
+      await registerInter(tester);
       late MediaPlaybackController controller;
       await tester.pumpWidget(
         playerHost(
+          theme: inInter(fakeTheme),
           entry.build(
             () => _audio().also((it) => controller = it),
             () => _video().also((it) => controller = it),
@@ -371,7 +374,7 @@ void main() {
   ]) {
     testWidgets('${style.name}: in full screen, right to left at 200 % text, a '
         'live video shows no time and keeps each button', (tester) async {
-      await registerRealFace(tester, 'Inter');
+      await registerInter(tester);
       final boxes = <List<Rect>>[];
       final rails = <double>[];
       for (final isLive in [false, true]) {
@@ -387,6 +390,7 @@ void main() {
               ),
             ),
             width: 280,
+            themes: inInterSet(defaultThemeSet),
           ),
         );
         tester.platformDispatcher.textScaleFactorTestValue = 2;

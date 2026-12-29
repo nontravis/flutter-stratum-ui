@@ -4,7 +4,7 @@ import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../common/fakes/fake_stratum_theme.dart';
-import '../../common/fakes/late_font_face.dart';
+import '../../common/fakes/inter_theme.dart';
 import '../../display/media/fake_picture.dart';
 import 'floated_audio_player_host.dart';
 import 'media_player_host.dart';
@@ -21,7 +21,11 @@ void main() {
         tester,
       ) async {
         await wideScreen(tester);
-        if (font == 'the design font') await registerRealFace(tester, 'Inter');
+        final isDesignFont = font == 'the design font';
+        if (isDesignFont) await registerInter(tester);
+        final theme = isDesignFont
+            ? inInter(defaultThemeSet.light)
+            : defaultThemeSet.light;
         final picture = ReadyPicture(await pictureOf(tester));
         final controller = readyController(duration: const Duration(hours: 2));
         if (failed) {
@@ -35,7 +39,7 @@ void main() {
         for (var width = 860.0; width >= 288; width--) {
           await tester.pumpWidget(
             playerHost(
-              theme: defaultThemeSet.light,
+              theme: theme,
               width: width,
               floated(
                 controller,

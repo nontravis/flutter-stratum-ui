@@ -10,7 +10,8 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-import '../../common/fakes/late_font_face.dart';
+import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/inter_theme.dart';
 import 'floated_audio_player_host.dart';
 import 'media_player_host.dart';
 import 'video_full_screen_host.dart';
@@ -124,7 +125,9 @@ void main() {
     (tester) async {
       final semantics = tester.ensureSemantics();
       await wideScreen(tester);
-      await registerRealFace(tester, 'Inter');
+      await registerInter(tester);
+      final theme = inInter(fakeTheme);
+      final themes = inInterSet(defaultThemeSet);
       for (final direction in TextDirection.values) {
         for (final MapEntry(key: state, :value) in _states.entries) {
           Future<void> walk(
@@ -151,6 +154,7 @@ void main() {
                 'Article audio',
                 () {
                   return playerHost(
+                    theme: theme,
                     textDirection: direction,
                     StratumInlineAudioPlayer(
                       controller: readyController()..value = value,
@@ -173,6 +177,7 @@ void main() {
             ]) {
               await walk('video ${style.name} ${size.name}', 'Lesson 1', () {
                 return playerHost(
+                  theme: theme,
                   width: width,
                   textDirection: direction,
                   video(readyVideo()..value = value, style: style, size: size),
@@ -187,6 +192,7 @@ void main() {
           ]) {
             await walk(name, 'Podcast player', () {
               return playerHost(
+                theme: theme,
                 width: width,
                 textDirection: direction,
                 floated(
@@ -213,6 +219,7 @@ void main() {
             final controller = readyVideo();
             await tester.pumpWidget(
               fullScreenApp(
+                themes: themes,
                 video(controller, style: style, size: size),
                 width: width,
               ),
@@ -237,6 +244,7 @@ void main() {
         await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(
           playerHost(
+            theme: theme,
             width: 240,
             textScale: 2,
             textDirection: direction,

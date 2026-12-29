@@ -31,7 +31,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/explore_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
-import '../../common/fakes/late_font_face.dart';
+import '../../common/fakes/inter_theme.dart';
 import '../../common/media_playback/fake_playback_controller.dart';
 import 'media_player_host.dart';
 import 'video_player_host.dart';
@@ -144,7 +144,7 @@ Future<void> _useDesignTextAndWindow(WidgetTester tester) async {
     ..physicalSize = const Size(520, 844)
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await registerRealFace(tester, 'Inter');
+  await registerInter(tester);
 }
 
 /// The player at the design's own width, its box unstretched, in an app that
@@ -161,7 +161,7 @@ Future<void> _pump(
   await tester.pumpWidget(
     MaterialApp(
       home: StratumThemeApplication(
-        themes: themes ?? mediumThemes,
+        themes: inInterSet(themes ?? mediumThemes),
         themeMode: themeMode,
         child: Material(
           child: HitOnlyRegion(
@@ -682,6 +682,7 @@ void main() {
         for (var width = 520.0; width >= 100; width--) {
           await tester.pumpWidget(
             playerHost(
+              theme: inInter(fakeTheme),
               video(
                 controller,
                 style: StratumVideoPlayerStyle.float,
