@@ -861,6 +861,32 @@ void main() {
     }
   });
 
+  testWidgets('before the first play and through the load, a video with a bar '
+      'keeps its picture light under the badge', (tester) async {
+    await _useDesignTextAndWindow(tester);
+    for (final style in [
+      StratumVideoPlayerStyle.faded,
+      StratumVideoPlayerStyle.float,
+    ]) {
+      final controller = idleVideo();
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, controller, size: _large.size, style: style);
+      final shade = find.descendant(
+        of: find.byType(VideoPlayBadge),
+        matching: find.byType(ColoredBox),
+      );
+      expect(find.byType(VideoPlayBadge), findsOneWidget, reason: style.name);
+      expect(shade, findsNothing, reason: style.name);
+
+      controller.value = controller.value.copyWith(
+        phase: MediaPlaybackPhase.loading,
+      );
+      await tester.pump();
+
+      expect(shade, findsNothing, reason: '${style.name} loading');
+    }
+  });
+
   testWidgets('an empty picture leaves the middle to the play badge, and '
       'draws its icon on color under a bar', (tester) async {
     await _useDesignTextAndWindow(tester);

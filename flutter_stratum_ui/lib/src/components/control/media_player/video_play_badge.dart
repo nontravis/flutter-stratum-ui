@@ -9,9 +9,9 @@ import 'package:meta/meta.dart';
 
 /// The mark in the middle of a video with no controls, and of one with a bar
 /// before its first play: the play glyph while it does not play, the spinner of
-/// a load, or the replay glyph at the end. It fills its box, shades the whole
-/// of it at 30% black while the mark shows so the mark stands out, takes no
-/// pointer, and reads nothing to a screen reader.
+/// a load, or the replay glyph at the end. It fills its box, takes no pointer,
+/// and reads nothing to a screen reader. While the mark shows it shades the
+/// whole box at 30% black, unless [shades] is false.
 ///
 /// Internal: no barrel exports this file.
 @internal
@@ -21,6 +21,7 @@ class VideoPlayBadge extends StatelessWidget {
     required this.controller,
     this.foreground,
     this.awaitsMove = false,
+    this.shades = true,
     required this.metrics,
   });
 
@@ -36,6 +37,9 @@ class VideoPlayBadge extends StatelessWidget {
   /// until the bar takes over.
   final bool awaitsMove;
 
+  /// Whether the box darkens around the mark, so the mark stands out.
+  final bool shades;
+
   // MARK: - Build
 
   @override
@@ -45,39 +49,37 @@ class VideoPlayBadge extends StatelessWidget {
       child: ExcludeSemantics(
         child: MediaPlayLookBuilder(
           controller: controller,
-          builder: (context, look) =>
-              look.isPlaying && !look.showsSpinner && !awaitsMove
-              ? const SizedBox.shrink()
-              : ColoredBox(
-                  color: theme.transparent.black.p30,
-                  child: Center(
-                    child: ContainerLayout(
-                      style: WidgetStyle(
-                        width: metrics.badgeSide,
-                        height: metrics.badgeSide,
-                        alignment: Alignment.center,
-                        backgroundColor: theme.transparent.black.p40,
-                        borderRadius: BorderRadius.circular(
-                          metrics.badgeRadius,
-                        ),
-                      ),
-                      child: MediaPlayGlyph(
-                        look: awaitsMove && look.isPlaying
-                            ? const MediaPlayLook(
-                                isPlaying: true,
-                                isEnded: false,
-                                showsSpinner: true,
-                              )
-                            : look,
-                        size: metrics.badgeGlyphSide,
-                        color:
-                            foreground ??
-                            theme.color.icon.defaults.primaryOnColor,
-                        themeMode: ThemeMode.dark,
-                      ),
-                    ),
-                  ),
+          builder: (context, look) {
+            if (look.isPlaying && !look.showsSpinner && !awaitsMove) {
+              return const SizedBox.shrink();
+            }
+            final mark = Center(
+              child: ContainerLayout(
+                style: WidgetStyle(
+                  width: metrics.badgeSide,
+                  height: metrics.badgeSide,
+                  alignment: Alignment.center,
+                  backgroundColor: theme.transparent.black.p40,
+                  borderRadius: BorderRadius.circular(metrics.badgeRadius),
                 ),
+                child: MediaPlayGlyph(
+                  look: awaitsMove && look.isPlaying
+                      ? const MediaPlayLook(
+                          isPlaying: true,
+                          isEnded: false,
+                          showsSpinner: true,
+                        )
+                      : look,
+                  size: metrics.badgeGlyphSide,
+                  color: foreground ?? theme.color.icon.defaults.primaryOnColor,
+                  themeMode: ThemeMode.dark,
+                ),
+              ),
+            );
+            return shades
+                ? ColoredBox(color: theme.transparent.black.p30, child: mark)
+                : mark;
+          },
         ),
       ),
     );

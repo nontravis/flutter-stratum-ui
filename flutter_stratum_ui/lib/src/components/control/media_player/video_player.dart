@@ -533,6 +533,8 @@ class _PlayerState extends State<_Player> {
               metrics: widget.metrics,
               foreground: _player.customStyle?.foreground,
               awaitsMove: !_isBare,
+              // A video with a bar keeps its picture light.
+              shades: _isBare,
             )
           else
             Center(child: _buildBareFailure(context, failure)),
