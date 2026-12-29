@@ -3180,7 +3180,7 @@ void initState() {
     they drop to a line of their own; in a narrower box still, the volume button joins that line.
   - **Volume:** a press on the button mutes, and the next brings the last volume back. A drag or a held key
     that ends at 0 keeps the volume from before it. On a desktop or the web, a hover
-    or the keyboard's focus also opens an upright slider above it, which Escape closes. On Android and iOS, and where
+    or focus that keys moved there also opens an upright slider above it, which Escape closes. On Android and iOS, and where
     `canSetVolume` is false, the button only mutes.
   - **Keys:** with the focus inside, Space or K plays and pauses, M mutes, Left and Right seek 5 s, and Up and Down
     change the volume by 5%. A focused button keeps its Space, a focused slider its arrows, and a key with a modifier

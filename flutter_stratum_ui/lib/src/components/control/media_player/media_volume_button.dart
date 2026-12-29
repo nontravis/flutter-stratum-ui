@@ -56,8 +56,9 @@ final class _VolumeState {
 
 /// The volume button of a media player: a press mutes, or brings the last
 /// volume back. On a desktop or the web, where the volume can be set, a hover
-/// or the keyboard's focus also opens an upright volume slider above it, which
-/// comes right after the button in the Tab order, and Escape closes it.
+/// or focus that Tab or an arrow key moved there also opens an upright volume
+/// slider above it, which comes right after the button in the Tab order, and
+/// Escape closes it.
 ///
 /// Internal: no barrel exports this file.
 @internal
@@ -79,7 +80,7 @@ class MediaVolumeButton extends StratumStatefulWidget {
   final MediaPlaybackController controller;
   final MediaPlayerLabels? labels;
 
-  /// Whether a hover or the focus may open the slider; false for a player
+  /// Whether a hover or a key's focus may open the slider; false for a player
   /// that draws a volume track of its own.
   final bool opensSlider;
 

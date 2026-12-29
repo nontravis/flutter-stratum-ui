@@ -16,6 +16,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/media_playback/fake_playback_controller.dart';
 import 'media_player_host.dart';
+import 'video_full_screen_host.dart';
 import 'video_player_host.dart';
 
 const _rest = Duration(seconds: 3);
@@ -763,6 +764,62 @@ void main() {
       await _wait(tester);
 
       expect(_isShown(tester), isFalse);
+    });
+
+    testWidgets('hides the bar after an arrow key in full screen that the '
+        'browser then left', (tester) async {
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        fullScreenApp(video(_playing()), navigatorKey: navigator, width: 480),
+      );
+      final track = tester.getCenter(find.byType(MediaScrubber));
+      final mouse = await mouseOver(tester, track);
+      await tester.tapAt(track, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      await tester.tap(enterButton, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+
+      // The browser's own key reaches no handler, and pops the route.
+      navigator.currentState!.pop();
+      await tester.pumpAndSettle();
+      await mouse.moveTo(Offset.zero);
+      await _wait(tester);
+
+      expect(_isShown(tester), isFalse);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    testWidgets('keeps it while an arrow key moved the focus to a control', (
+      tester,
+    ) async {
+      final outside = FocusNode();
+      addTearDown(outside.dispose);
+      await tester.pumpWidget(
+        playerHost(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              video(_playing(), size: WidgetSize.large),
+              TextButton(
+                focusNode: outside,
+                onPressed: () {},
+                child: const Text('Below'),
+              ),
+            ],
+          ),
+          width: 480,
+        ),
+      );
+      final mouse = await mouseOver(tester, _picture(tester));
+      outside.requestFocus();
+      await tester.pump();
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+      expect(outside.hasFocus, isFalse);
+
+      await mouse.moveTo(Offset.zero);
+      await _wait(tester);
+
+      expect(_isShown(tester), isTrue);
     });
 
     testWidgets('a finger that lifts hides nothing', (tester) async {

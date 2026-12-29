@@ -84,9 +84,9 @@ release build gets no grown touch area.
   comes, its play button takes the focus
 - The play button reads what the next press does: Play, Pause, or Replay,
   and the volume button Mute or Unmute
-- The keyboard's focus and a screen reader keep the controls shown, and
-  hidden controls keep their place and their actions for both; reduced
-  motion shows and hides them at once
+- Focus that Tab or an arrow key moved to a control, and a screen reader,
+  keep the controls shown, and hidden controls keep their place and their
+  actions for both; reduced motion shows and hides them at once
 - With the focus inside, Space or K plays and pauses, M mutes, F enters or
   leaves full screen, C turns captions on or off, Left and Right seek 5 s,
   and Up and Down change the volume by 5%

@@ -70,7 +70,7 @@ final _docs = CatalogDocs(
     'With the focus inside, Space or K plays and pauses, M mutes, F enters or '
         'leaves full screen, C turns captions on or off, Left and Right seek '
         '5 s, and Up and Down change the volume.',
-    'Keyboard focus and a screen reader keep the controls shown; reduced '
+    'Focus moved by keys and a screen reader keep the controls shown; reduced '
         'motion shows and hides them at once.',
     'The row of controls mirrors under right-to-left text, while both tracks '
         'stay left to right.',

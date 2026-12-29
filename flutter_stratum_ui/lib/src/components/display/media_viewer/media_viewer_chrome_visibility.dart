@@ -83,7 +83,7 @@ class MediaViewerChromeVisibility extends ChangeNotifier
   }
 
   /// Ties the chrome to the [controls] of a video that plays, so the two show
-  /// and hide as one, and the keyboard's focus on the chrome keeps both; null
+  /// and hide as one, and focus that keys moved to the chrome keeps both; null
   /// lets go, and leaves the chrome as it is.
   void follow(VideoControlsVisibility? controls) {
     final old = _controls;

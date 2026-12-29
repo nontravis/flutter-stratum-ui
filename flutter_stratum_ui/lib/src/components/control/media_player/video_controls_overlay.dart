@@ -21,10 +21,11 @@ enum _Hold { playback, spinner, focus, disabled }
 
 /// The [child] bar at the foot of a picture: it fades with [visibility], and
 /// holds it while the clip does not play, loads, stalls, or takes no input,
-/// while a pointer is down on the bar, and while the keyboard's focus sits in
-/// it. A hidden bar takes no pointer, and stays in the Tab order and the
-/// semantics tree with its actions. A new [visibility] on a live overlay gets
-/// none of these holds until each changes; key the overlay to change it.
+/// while a pointer is down on the bar, and while focus that Tab or an arrow
+/// key moved there sits in it. A hidden bar takes no pointer, and stays in the
+/// Tab order and the semantics tree with its actions. A new [visibility] on a
+/// live overlay gets none of these holds until each changes; key the overlay
+/// to change it.
 ///
 /// Internal: no barrel exports this file.
 @internal

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -38,7 +40,7 @@ class MediaKeyFocus extends ChangeNotifier {
   /// Whether keys made the last move of the focus, with no press since.
   bool _isMoved;
 
-  /// Whether the last key is one that moves the focus.
+  /// Whether a key that moves the focus is being handled now.
   bool _isMoveKey = false;
 
   FocusNode? _last = FocusManager.instance.primaryFocus;
@@ -60,8 +62,14 @@ class MediaKeyFocus extends ChangeNotifier {
   static bool get _isRinged =>
       FocusVisibility.instance.showsRing(FocusType.focusedVisible);
 
+  /// A key counts only for the move it makes itself. The focus moves in the
+  /// microtask that the key's own handling asks for, which comes after the
+  /// first one here and before the second.
   bool _noteKey(KeyEvent event) {
-    if (event is! KeyUpEvent) _isMoveKey = _moveKeys.contains(event.logicalKey);
+    if (event is! KeyUpEvent && _moveKeys.contains(event.logicalKey)) {
+      _isMoveKey = true;
+      scheduleMicrotask(() => scheduleMicrotask(() => _isMoveKey = false));
+    }
     return false;
   }
 
