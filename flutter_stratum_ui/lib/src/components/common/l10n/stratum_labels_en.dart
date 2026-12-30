@@ -170,6 +170,22 @@ class StratumLabelsEn extends StratumLabels {
   }
 
   @override
+  String get mediaPreviewPlayVideo => 'Play video';
+
+  @override
+  String mediaPreviewPlayVideoNamed(String name) {
+    return 'Play video, $name';
+  }
+
+  @override
+  String get mediaPreviewPlayAudio => 'Play audio';
+
+  @override
+  String mediaPreviewPlayAudioNamed(String name) {
+    return 'Play audio, $name';
+  }
+
+  @override
   String get mediaPreviewRemoveFile => 'Remove file';
 
   @override

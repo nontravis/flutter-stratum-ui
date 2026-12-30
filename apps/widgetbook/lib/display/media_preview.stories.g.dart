@@ -36,8 +36,8 @@ While [loading], or while the picture still decodes, it shows the loading
 look; a picture that cannot be shown draws the cannot-preview look. In
 both a press opens nothing.
 
-The viewer it opens has no playback factory, so a clip does not play there;
-call `showMediaViewer` with one from [onPressed] instead.
+With a [playbackFactory], a press on a video or audio item opens the viewer
+and its clip starts at once. With none, a clip does not play there.
 
 ## Use when
 
@@ -54,6 +54,8 @@ call `showMediaViewer` with one from [onPressed] instead.
 
 - Reads one button, "Open picture, `name`", with the word of the item's
   real kind; with [opensViewer] false it reads one image named `name`
+- A press that starts a clip reads "Play video, `name`" or "Play audio,
+  `name`", so sound never comes unasked
 - The name is [semanticLabel], else the item's label, else the shown
   [fileName], else the file's name; name a picture by what it shows
 - While loading or failed, the button reads as disabled and its name ends in
@@ -96,6 +98,7 @@ class MediaPreviewKnobsArgs extends StoryArgs<StratumMediaPreview> {
     required Arg<Preset<String>> semanticLabel,
     required Arg<Preset<String>> fileName,
     Arg<bool>? opensViewer,
+    required Arg<Preset<MediaPlaybackFactory>> playbackFactory,
     required Arg<Preset<String>> openLabel,
     required Arg<Preset<String>> removeLabel,
     required Arg<Preset<String>> loadingLabel,
@@ -115,6 +118,11 @@ class MediaPreviewKnobsArgs extends StoryArgs<StratumMediaPreview> {
          'opensViewer',
          opensViewer,
          BoolArg(true),
+       )!,
+       this.playbackFactoryArg = $initArg(
+         'playbackFactory',
+         playbackFactory,
+         null,
        )!,
        this.openLabelArg = $initArg('openLabel', openLabel, null)!,
        this.removeLabelArg = $initArg('removeLabel', removeLabel, null)!,
@@ -156,6 +164,7 @@ class MediaPreviewKnobsArgs extends StoryArgs<StratumMediaPreview> {
     required Preset<String> semanticLabel,
     required Preset<String> fileName,
     bool opensViewer = true,
+    required Preset<MediaPlaybackFactory> playbackFactory,
     required Preset<String> openLabel,
     required Preset<String> removeLabel,
     required Preset<String> loadingLabel,
@@ -178,6 +187,11 @@ class MediaPreviewKnobsArgs extends StoryArgs<StratumMediaPreview> {
        this.opensViewerArg = $initArg(
          'opensViewer',
          Arg.fixed(opensViewer),
+         null,
+       )!,
+       this.playbackFactoryArg = $initArg(
+         'playbackFactory',
+         Arg.fixed(playbackFactory),
          null,
        )!,
        this.openLabelArg = $initArg('openLabel', Arg.fixed(openLabel), null)!,
@@ -225,6 +239,8 @@ class MediaPreviewKnobsArgs extends StoryArgs<StratumMediaPreview> {
 
   final Arg<bool> opensViewerArg;
 
+  final Arg<Preset<MediaPlaybackFactory>> playbackFactoryArg;
+
   final Arg<Preset<String>> openLabelArg;
 
   final Arg<Preset<String>> removeLabelArg;
@@ -257,6 +273,8 @@ class MediaPreviewKnobsArgs extends StoryArgs<StratumMediaPreview> {
 
   bool get opensViewer => opensViewerArg.value;
 
+  Preset<MediaPlaybackFactory> get playbackFactory => playbackFactoryArg.value;
+
   Preset<String> get openLabel => openLabelArg.value;
 
   Preset<String> get removeLabel => removeLabelArg.value;
@@ -287,6 +305,7 @@ class MediaPreviewKnobsArgs extends StoryArgs<StratumMediaPreview> {
     semanticLabelArg,
     fileNameArg,
     opensViewerArg,
+    playbackFactoryArg,
     openLabelArg,
     removeLabelArg,
     loadingLabelArg,

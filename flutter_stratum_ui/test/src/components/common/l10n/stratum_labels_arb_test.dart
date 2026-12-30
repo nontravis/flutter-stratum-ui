@@ -393,6 +393,12 @@ final _getters = <String, String Function(StratumLabels)>{
   'mediaPreviewOpenFile': (labels) => labels.mediaPreviewOpenFile,
   'mediaPreviewOpenFileNamed': (labels) =>
       labels.mediaPreviewOpenFileNamed(_placeholders['name']! as String),
+  'mediaPreviewPlayVideo': (labels) => labels.mediaPreviewPlayVideo,
+  'mediaPreviewPlayVideoNamed': (labels) =>
+      labels.mediaPreviewPlayVideoNamed(_placeholders['name']! as String),
+  'mediaPreviewPlayAudio': (labels) => labels.mediaPreviewPlayAudio,
+  'mediaPreviewPlayAudioNamed': (labels) =>
+      labels.mediaPreviewPlayAudioNamed(_placeholders['name']! as String),
   'mediaPreviewRemoveFile': (labels) => labels.mediaPreviewRemoveFile,
   'qrCodeLabel': (labels) => labels.qrCodeLabel,
   'barcodeLabel': (labels) => labels.barcodeLabel,
@@ -498,9 +504,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 273 built-in string kinds', () {
+  test('the table holds exactly the 277 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(273));
+    expect(_getters, hasLength(277));
   });
 
   test('the back label reads in English and Thai', () {
