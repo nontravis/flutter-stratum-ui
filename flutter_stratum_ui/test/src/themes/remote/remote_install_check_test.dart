@@ -917,6 +917,85 @@ void main() {
       await expectRefused(install([...packed, 0]), 'bytes after the zip');
     });
 
+    test(
+      'whose picture is named by a number is refused, since the player reads '
+      'the number as written',
+      () async {
+        await expectRefused(
+          install(
+            utf8.encode('{"assets":[{"id":"i0","p":1.50}]}'),
+            files: {'anim/1.50': huge},
+          ),
+          'a file name',
+        );
+        await expectRefused(
+          install(
+            utf8.encode('{"assets":[{"id":"i0","u":1.50,"p":"a.png"}]}'),
+            files: {'anim/1.50/a.png': huge},
+          ),
+          'a folder name',
+        );
+      },
+    );
+
+    test(
+      'with a number under the same key outside its assets installs',
+      () async {
+        final gradient = utf8.encode('{"assets":[],"layers":[{"g":{"p":3}}]}');
+
+        await install(gradient, files: {'anim/3': huge});
+      },
+    );
+
+    test('the player reads a number name as it is written', () async {
+      final composition = await LottieComposition.fromBytes(
+        utf8.encode(
+          '{"v":"5.7.4","fr":30,"ip":0,"op":1,"w":4,"h":4,"layers":[],'
+          '"assets":[{"id":"i0","w":4,"h":4,"p":1.50}]}',
+        ),
+      );
+
+      expect(composition.images.values.single.fileName, '1.50');
+    });
+
+    /// A `data:` name that holds [picture] and normalizes to `big.png`, the
+    /// form the player matches a packed file by.
+    String traversing(List<int> picture) {
+      final bytes = [
+        for (final byte in picture)
+          '%${byte.toRadixString(16).padLeft(2, '0')}',
+      ].join();
+      return 'data:,$bytes/../big.png';
+    }
+
+    test('whose data: name also matches a packed picture over the budget is '
+        'refused', () async {
+      final packed = _dotLottie({
+        'animations/a.json': _lottie([_image(traversing(small))]),
+        'big.png': huge,
+      });
+
+      await expectRefused(install(packed), 'the packed file');
+    });
+
+    testWidgets('the player draws the packed file a data: name normalizes to', (
+      tester,
+    ) async {
+      final width = await tester.runAsync(() async {
+        final composition = await LottieComposition.fromBytes(
+          _dotLottie({
+            'animations/a.json': _lottie([
+              _image(traversing(await realPng(3, 3))),
+            ]),
+            'big.png': await realPng(7, 5),
+          }),
+        );
+        return composition.images.values.single.loadedImage?.width;
+      });
+
+      expect(width, 7);
+    });
+
     test('the player reads the pictures these fixtures declare', () async {
       final doubled = utf8.encode(
         '{"v":"5.7.4","fr":30,"ip":0,"op":1,"w":4,"h":4,"layers":[],'

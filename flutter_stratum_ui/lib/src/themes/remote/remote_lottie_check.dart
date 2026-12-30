@@ -46,31 +46,43 @@ RemoteThemeFailure? checkLottieFiles(
     final addresses = <String>{};
     final packedNames = <String>{};
     final themeNames = <String>{};
+    var isNamedOtherwise = false;
+    void read(Object? asset) {
+      if (asset is! Map<String, Object?>) return;
+      final name = asset['p'];
+      if (name == null) return;
+      final under = asset['u'] ?? '';
+      // The player takes a number as written, which the decode here loses.
+      if (name is! String || under is! String) {
+        isNamedOtherwise = true;
+        return;
+      }
+      packedNames.add(_packedName(p.posix.join(under, name)));
+      if (name.startsWith('data:')) {
+        addresses.add(name);
+        return;
+      }
+      final key = p.url.join(p.url.dirname('$folder/$path'), under, name);
+      if (key.startsWith('$folder/')) {
+        themeNames.add(key.substring(folder.length + 1));
+      }
+    }
+
     try {
       jsonDecode(
         utf8.decode(animation),
-        // Sees every object, one a later duplicate key replaces included,
-        // since the player reads each.
+        // Sees every list, one a later duplicate key replaces included, since
+        // the player reads each.
         reviver: (key, value) {
-          if (value is! Map<String, Object?>) return value;
-          final file = value['p'];
-          if (file is! String && file is! num) return value;
-          final name = '$file';
-          if (name.startsWith('data:')) {
-            addresses.add(name);
-            return value;
-          }
-          final under = '${value['u'] ?? ''}';
-          packedNames.add(_packedName(p.posix.join(under, name)));
-          final asset = p.url.join(p.url.dirname('$folder/$path'), under, name);
-          if (asset.startsWith('$folder/')) {
-            themeNames.add(asset.substring(folder.length + 1));
-          }
+          if (key == 'assets' && value is List) value.forEach(read);
           return value;
         },
       );
     } on FormatException {
       return _unsafe(path, 'is no JSON the install can read');
+    }
+    if (isNamedOtherwise) {
+      return _unsafe(path, 'names a picture with something but text');
     }
     final pictures = addresses
         .map(_bytesOf)
