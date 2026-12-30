@@ -63,21 +63,8 @@ RemoteZipContents readRemoteZip(
   required int maxEntries,
 }) {
   final data = bytes is Uint8List ? bytes : Uint8List.fromList(bytes);
-  final view = ByteData.sublistView(data);
-  final end = _EndRecord.find(view);
-  final entries = _walk(data, view, end, maxBytes, maxEntries);
-  final spans = _locate(data, view, entries, end);
-  for (final span in spans) {
-    final entry = span.entry;
-    checkEntryPath(entry.name);
-    checkEntryFileType(
-      entry.name,
-      externalAttributes: entry.attributes,
-      host: entry.host,
-    );
-    entry.checkFolderEntry();
-  }
-  final root = findThemeRoot(entries.map((entry) => entry.name));
+  final spans = _checkedSpans(data, maxBytes, maxEntries);
+  final root = findThemeRoot(spans.map((span) => span.entry.name));
   final files = <String, Uint8List>{};
   final unread = <String>[];
   var total = 0;
@@ -95,6 +82,45 @@ RemoteZipContents readRemoteZip(
     files[name.substring(root.length)] = content;
   }
   return (files: files, unread: unread);
+}
+
+/// Every file of the zip [data] by its whole name, in central directory order,
+/// read under the caps and the container, path, and file type rules of
+/// [readRemoteZip], with no theme root and no entry left unread.
+Map<String, Uint8List> readZipFiles(
+  Uint8List data, {
+  required int maxBytes,
+  required int maxEntries,
+}) {
+  final files = <String, Uint8List>{};
+  var total = 0;
+  final budget = HuffmanBlockBudget();
+  for (final span in _checkedSpans(data, maxBytes, maxEntries)) {
+    final content = _inflate(data, span, total, maxBytes, budget);
+    total += content.length;
+    final name = span.entry.name;
+    if (!name.endsWith('/')) files[name] = content;
+  }
+  return files;
+}
+
+/// The entries of [data] after every check that reads no content.
+List<_Span> _checkedSpans(Uint8List data, int maxBytes, int maxEntries) {
+  final view = ByteData.sublistView(data);
+  final end = _EndRecord.find(view);
+  final entries = _walk(data, view, end, maxBytes, maxEntries);
+  final spans = _locate(data, view, entries, end);
+  for (final span in spans) {
+    final entry = span.entry;
+    checkEntryPath(entry.name);
+    checkEntryFileType(
+      entry.name,
+      externalAttributes: entry.attributes,
+      host: entry.host,
+    );
+    entry.checkFolderEntry();
+  }
+  return spans;
 }
 
 // MARK: - Central directory

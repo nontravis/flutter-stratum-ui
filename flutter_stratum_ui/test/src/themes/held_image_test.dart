@@ -3,9 +3,9 @@ import 'dart:typed_data' show Uint8List;
 import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_image_header.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
+import 'package:flutter_stratum_ui/src/themes/held_image.dart';
+import 'package:flutter_stratum_ui/src/themes/picture_header.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'guarded_picture_fixtures.dart';
@@ -33,13 +33,13 @@ class _FakeCodec implements ui.Codec {
 }
 
 void main() {
-  late MediaViewerHeldBytes held;
+  late HeldBytes held;
 
-  setUp(() => held = MediaViewerHeldBytes(Uint8List(8)));
+  setUp(() => held = HeldBytes(Uint8List(8)));
 
   test('clearing the holder drops the header with the bytes', () {
-    final picture = MediaViewerHeldBytes(hostilePng(64, 48));
-    expect(picture.header, isA<MediaViewerImageSize>());
+    final picture = HeldBytes(hostilePng(64, 48));
+    expect(picture.header, isA<PictureSize>());
 
     picture.clear();
 
@@ -126,8 +126,8 @@ void main() {
       final data = await picture.toByteData(format: ui.ImageByteFormat.png);
       return data!.buffer.asUint8List();
     });
-    final holder = MediaViewerHeldBytes(png!);
-    final image = ResizeImage(MediaViewerHeldImage(holder), width: 8);
+    final holder = HeldBytes(png!);
+    final image = ResizeImage(HeldImage(holder), width: 8);
     final key = await image.obtainKey(ImageConfiguration.empty);
     final cache = PaintingBinding.instance.imageCache;
     final stream = image.resolve(ImageConfiguration.empty);
@@ -155,10 +155,10 @@ void main() {
   testWidgets('an animated picture drawn while its holder clears ends in a '
       'load error, never an unhandled one', (tester) async {
     final gif = animatedGif(40, 30, loops: true);
-    final holder = MediaViewerHeldBytes(gif);
+    final holder = HeldBytes(gif);
     final errors = <Object>[];
     var frames = 0;
-    final stream = MediaViewerGuardedImage(MediaViewerHeldImage(holder))
+    final stream = GuardedImage(HeldImage(holder))
         .resolve(ImageConfiguration.empty);
     final listener = ImageStreamListener((info, _) {
       info.image.dispose();

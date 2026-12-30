@@ -42,6 +42,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -919,10 +920,13 @@ class _StripThumbnailState extends State<_StripThumbnail> {
   Size get _widestSize => stripPictureBox(widget.height);
 
   /// The preview at the widest thumbnail's size, whatever its width now.
-  ImageProvider _previewOf(ImageProvider preview) => ResizeImage.resizeIfNeeded(
-    (_widestSize.width * MediaQuery.devicePixelRatioOf(context)).ceil(),
-    null,
+  ImageProvider _previewOf(ImageProvider preview) => GuardedImage.around(
     mediaViewerGuardedImage(context, preview),
+    resize: (inner) => ResizeImage.resizeIfNeeded(
+      (_widestSize.width * MediaQuery.devicePixelRatioOf(context)).ceil(),
+      null,
+      inner,
+    ),
   );
 
   @override
@@ -1011,10 +1015,13 @@ class _StripThumbnailState extends State<_StripThumbnail> {
   /// as when the viewer opens again, so it shows with no load.
   bool _isDecoded(ImageProvider picture) {
     var isDecoded = false;
-    final decode = CoverResizeImage(
+    final decode = GuardedImage.around(
       mediaViewerGuardedImage(context, picture),
-      box: _widestSize,
-      devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+      resize: (inner) => CoverResizeImage(
+        inner,
+        box: _widestSize,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+      ),
     );
     final cache = PaintingBinding.instance.imageCache;
     unawaited(

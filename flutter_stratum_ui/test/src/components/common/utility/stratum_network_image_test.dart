@@ -22,6 +22,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart'
     show GlobalMaterialLocalizations, MaterialApp, ThemeMode;
 
+import '../../../themes/guarded_picture_fixtures.dart';
 import '../../display/media/fake_picture.dart';
 import '../fakes/fake_stratum_theme.dart';
 import '../fakes/picture_store.dart';
@@ -448,6 +449,30 @@ void main() {
     expect(await tester.runAsync(store.savedKeys), isEmpty);
   });
 
+  testWidgets('a stored picture refused for its size stays stored, so the next '
+      'show downloads nothing', (tester) async {
+    final huge = _Server(hostilePng(16000, 16000));
+    final store = PictureStore(client: huge.client);
+    await _launch(tester, store);
+    Future<void> show() async {
+      await tester.pumpWidget(_show(StratumNetworkImage(_url)));
+      await _until(
+        tester,
+        () => find.text(_failedText).evaluate().isNotEmpty,
+        reason: 'the failed look never showed',
+      );
+      await _settle(tester);
+    }
+
+    await show();
+    await tester.pumpWidget(const SizedBox());
+    PaintingBinding.instance.imageCache.clear();
+    await show();
+
+    expect(huge.requests, hasLength(1));
+    expect(await tester.runAsync(store.savedKeys), hasLength(1));
+  });
+
   testWidgets('a source resolved alone downloads again after a failed '
       'download', (tester) async {
     final server = _Server(await _png(tester, _small))..status = 500;
@@ -702,9 +727,7 @@ void main() {
     unawaited(
       showMediaViewer(
         tester.element(find.byType(StratumImage)),
-        items: [
-          MediaViewerItem.image(StratumNetworkImage(_url), tag: 'pic'),
-        ],
+        items: [MediaViewerItem.image(StratumNetworkImage(_url), tag: 'pic')],
       ),
     );
     await tester.pump();

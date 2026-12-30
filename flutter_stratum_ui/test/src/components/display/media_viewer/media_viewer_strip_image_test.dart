@@ -2,9 +2,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_image.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
+import 'package:flutter_stratum_ui/src/themes/held_image.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'guarded_picture_fixtures.dart';
+import '../../../themes/guarded_picture_fixtures.dart';
 
 void main() {
   testWidgets('a picture of any shape decodes within twice the thumbnail a '
@@ -38,5 +40,41 @@ void main() {
       final got = target(size.$1, size.$2);
       expect((got.width, got.height), decoded, reason: '$size');
     }
+  });
+
+  testWidgets('the guard reads held bytes through the shrink of a thumbnail', (
+    tester,
+  ) async {
+    final (decode, calls) = countingDecode();
+    final image = GuardedImage(
+      MediaViewerStripImage(
+        HeldImage(HeldBytes(plainAvif(64, 32))),
+        box: const Size(84, 56),
+      ),
+    );
+
+    final outcome = await tester.runAsync(() => loadOutcome(image, decode));
+
+    expect(calls(), 0);
+    expect(outcome, isA<StateError>());
+  });
+
+  testWidgets('the guard over the shrink of a thumbnail refuses a picture over '
+      'the budget at the decode', (tester) async {
+    final image = GuardedImage(
+      MediaViewerStripImage(
+        BytesImage(hostilePng(16000, 16000)),
+        box: const Size(84, 56),
+      ),
+    );
+
+    final outcome = await tester.runAsync(
+      () => loadOutcome(
+        image,
+        PaintingBinding.instance.instantiateImageCodecWithSize,
+      ),
+    );
+
+    expect(outcome, isA<StateError>());
   });
 }

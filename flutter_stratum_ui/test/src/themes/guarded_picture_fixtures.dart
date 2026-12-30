@@ -1,11 +1,13 @@
 import 'dart:async';
+import 'dart:convert' show base64Decode;
 import 'dart:typed_data' show ByteData, Uint8List;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/widgets.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
 import 'package:flutter_test/flutter_test.dart'
-    show Finder, createTestImage, find;
+    show Finder, WidgetTester, createTestImage, find;
 
 final List<int> _crcTable = List<int>.generate(256, (n) {
   var c = n;
@@ -54,6 +56,60 @@ Uint8List hostilePng(int width, int height) =>
 /// so only the decode fails.
 Uint8List corruptPng() => _png(64, 48, List<int>.filled(40, 0xA5));
 
+/// The region of one frame of an [animatedPng].
+typedef PngFrame = ({int width, int height, int x, int y});
+
+/// A frame that fills the 64 by 48 canvas of an [animatedPng].
+const PngFrame wholeCanvas = (width: 64, height: 48, x: 0, y: 0);
+
+List<int> _frameControl(int sequence, PngFrame frame) => _chunk('fcTL', [
+  ..._be32(sequence),
+  ..._be32(frame.width),
+  ..._be32(frame.height),
+  ..._be32(frame.x),
+  ..._be32(frame.y),
+  0, 1, 0, 10, 0, 0, // a tenth of a second, then kept, then drawn over
+]);
+
+/// An animated PNG of a 64 by 48 canvas whose [frames] declare their own
+/// regions, each with a few bytes of data, never a full picture.
+///
+/// With [hidesDefault], the still picture is no part of the animation, so every
+/// frame follows it; else the first frame is the still picture. [canvas] is the
+/// region its header declares.
+Uint8List animatedPng(
+  List<PngFrame> frames, {
+  bool hidesDefault = false,
+  PngFrame canvas = wholeCanvas,
+}) {
+  var sequence = 0;
+  return Uint8List.fromList([
+    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, // signature
+    ..._chunk('IHDR', [
+      ..._be32(canvas.width),
+      ..._be32(canvas.height),
+      8,
+      6,
+      0,
+      0,
+      0,
+    ]),
+    ..._chunk('acTL', [..._be32(frames.length), ..._be32(0)]),
+    if (hidesDefault) ..._chunk('IDAT', _scanlineData),
+    for (final (index, frame) in frames.indexed) ...[
+      ..._frameControl(sequence++, frame),
+      if (index == 0 && !hidesDefault)
+        ..._chunk('IDAT', _scanlineData)
+      else
+        ..._chunk('fdAT', [..._be32(sequence++), ..._scanlineData]),
+    ],
+    ..._chunk('IEND', const []),
+  ]);
+}
+
+/// [frame] as a chunk of its own, to put where a test wants it.
+List<int> pngFrameChunk(PngFrame frame) => _frameControl(0, frame);
+
 List<int> _le16(int value) => [value & 0xFF, value >> 8];
 
 /// One 1 by 1 frame of a GIF, with a graphic control extension before it.
@@ -78,6 +134,46 @@ Uint8List animatedGif(int width, int height, {bool loops = false}) =>
       ..._gifFrame,
       0x3B,
     ]);
+
+/// A 1 by 1 GIF whose graphic control block is 3 bytes, not 4: the engine
+/// decodes it, and the header reader cannot say what each browser would read.
+Uint8List oddGif() => Uint8List.fromList([
+  ...'GIF89a'.codeUnits,
+  ..._le16(1),
+  ..._le16(1),
+  0x80, 0, 0, // two-color table, background, aspect
+  0, 0, 0, 255, 255, 255, // the color table
+  0x21, 0xF9, 3, 0, 10, 0, 0, // graphic control, a byte short
+  0x2C, 0, 0, 0, 0, 1, 0, 1, 0, 0, // image descriptor
+  2, 2, 0x44, 1, 0, // LZW data: one pixel
+  0x3B,
+]);
+
+/// A still HEIC with a movie box, a layout the header reader cannot read.
+Uint8List movingHeic() =>
+    Uint8List.fromList([...plainHeic(64, 48), ...isoBox('moov', const [])]);
+
+/// A real AVIF of 8 by 8 red pixels, which the engine draws where the platform
+/// reads AVIF, such as macOS.
+Uint8List realAvif() => base64Decode(
+  'AAAAIGZ0eXBhdmlmAAAAAE1pUHJhdmlmbWlhZm1pZjEAAAEhbWV0YQAAAAAAAAAhaGRscgAAAA'
+  'AAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAkZGluZgAAABxkcmVmAAAAAAAAAAEAAAAMdXJsIAAA'
+  'AAEAAAAOcGl0bQAAAAAAAQAAACNpaW5mAAAAAAABAAAAFWluZmUCAAAAAAEAAGF2MDEAAAAAgW'
+  'lwcnAAAABgaXBjbwAAABNjb2xybmNseAACAAIABoAAAAAMY2xsaQDLAEAAAAAUaXNwZQAAAAAA'
+  'AAAIAAAACAAAAAlpcm90AAAAABBwaXhpAAAAAAMICAgAAAAMYXYxQ4EADAAAAAAZaXBtYQAAAA'
+  'AAAAABAAEGgQIDBYaEAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAAVEAAAAmAAAAAW1kYXQAAAAA'
+  'AAAANhIACgwAAAABF+f/wIEBA0IyFBABkgAIIIIgAGjTBoezviHWB364',
+);
+
+/// An AVIF image sequence: a movie box after a still.
+Uint8List movingAvif() => Uint8List.fromList([
+  ...isoFile(const [], brand: 'avis', compatible: const ['avif', 'avis']),
+  ...plainAvif(64, 48).skip(_avifTypeLength),
+  ...isoBox('moov', const []),
+]);
+
+/// The length of the file type box of a [plainAvif].
+const int _avifTypeLength = 32;
 
 List<int> _be16(int value) => [(value >> 8) & 0xFF, value & 0xFF];
 
@@ -134,15 +230,20 @@ Uint8List plainAvif(int width, int height) => isoFile(
 /// decoder would accept.
 ///
 /// Its one item is of [itemType], which a HEIC writes as `hvc1`.
-Uint8List plainHeic(int width, int height, {String itemType = 'hvc1'}) =>
-    isoFile(
-      _still(
-        width,
-        height,
-        itemType: itemType,
-        settings: isoBox('hvcC', List.filled(23, 1)),
-      ),
-    );
+Uint8List plainHeic(
+  int width,
+  int height, {
+  String itemType = 'hvc1',
+  List<String> compatible = const ['mif1', 'heic'],
+}) => isoFile(
+  compatible: compatible,
+  _still(
+    width,
+    height,
+    itemType: itemType,
+    settings: isoBox('hvcC', List.filled(23, 1)),
+  ),
+);
 
 List<int> _still(
   int width,
@@ -187,6 +288,7 @@ Uint8List tiledHeic(
   String derivedType = 'grid',
   bool hasWideGrid = false,
   bool isGridInFile = false,
+  String brand = 'heic',
 }) {
   const tileSide = 512;
   const gridItem = 49;
@@ -203,7 +305,7 @@ Uint8List tiledHeic(
     ..._be16(item), ..._be16(method), ..._be16(0), //
     ..._be16(1), ..._be32(offset), ..._be32(length),
   ];
-  return isoFile([
+  return isoFile(brand: brand, [
     if (isGridInFile) ...isoBox('mdat', grid),
     ...isoFullBox('meta', [
       ..._pictureHandler,
@@ -258,10 +360,31 @@ List<int> isoItemInfo(int item, String type) => isoFullBox('infe', version: 2, [
   ..._be16(item), ..._be16(0), ...type.codeUnits, 0, //
 ]);
 
-/// [provider] without the guards and resizes the viewer wraps it in.
+/// A picture that decodes [bytes] through the callback it is given, and is no
+/// [MemoryImage], so no Dart header read sees it.
+class BytesImage extends ImageProvider<BytesImage> {
+  /// Creates a picture of [bytes].
+  const new(this.bytes);
+
+  /// The encoded picture.
+  final Uint8List bytes;
+
+  @override
+  Future<BytesImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture<BytesImage>(this);
+
+  @override
+  ImageStreamCompleter loadImage(BytesImage key, ImageDecoderCallback decode) =>
+      MultiFrameImageStreamCompleter(
+        codec: ui.ImmutableBuffer.fromUint8List(bytes).then(decode),
+        scale: 1,
+      );
+}
+
+/// [provider] without the guards and resizes wrapped around it.
 ImageProvider sourceOf(ImageProvider provider) => switch (provider) {
   ResizeImage(:final imageProvider) => sourceOf(imageProvider),
-  MediaViewerGuardedImage(:final inner) => sourceOf(inner),
+  GuardedImage(:final inner) => sourceOf(inner),
   _ => provider,
 };
 
@@ -283,6 +406,33 @@ class DecodeGrantedMemoryImage extends MemoryImage {
     onGranted();
     return codec;
   });
+}
+
+/// A picture that declares more pixels than the decode budget in a few bytes,
+/// and counts in [onGranted] each decode it is granted. It ends the load at
+/// the grant, so an unguarded draw fails too and decodes no pixel.
+MemoryImage overBudgetPicture({required VoidCallback onGranted}) =>
+    DecodeGrantedMemoryImage(
+      hostilePng(16000, 16000),
+      onGranted: () {
+        onGranted();
+        throw const Decoded();
+      },
+    );
+
+/// Lets the engine work between frames until no picture is still loading.
+Future<void> letPicturesLoad(WidgetTester tester) async {
+  final cache = PaintingBinding.instance.imageCache;
+  for (
+    var turn = 0;
+    turn < 10 || (turn < 500 && cache.pendingImageCount > 0);
+    turn++
+  ) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump(const Duration(milliseconds: 20));
+  }
 }
 
 /// Thrown by a stub decode, so a test can tell a decode that ran from the

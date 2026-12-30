@@ -9,8 +9,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart';
+import 'package:flutter_stratum_ui/src/themes/held_image.dart';
 
 /// The small pictures the strip draws for file items with no cover, kept until
 /// the viewer closes or the item goes.
@@ -196,8 +196,8 @@ class MediaViewerStripPictures {
   }
 
   /// The first frame of the picture in [held]; null when it does not decode.
-  Future<ui.Image?> _decoded(MediaViewerHeldBytes held) async {
-    final provider = shrink(MediaViewerHeldImage(held));
+  Future<ui.Image?> _decoded(HeldBytes held) async {
+    final provider = shrink(HeldImage(held));
     final decoded = Completer<ui.Image?>();
     final stream = provider.resolve(ImageConfiguration.empty);
     final listener = ImageStreamListener(

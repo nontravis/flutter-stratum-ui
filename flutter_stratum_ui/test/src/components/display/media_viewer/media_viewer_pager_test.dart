@@ -16,7 +16,6 @@ import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_butto
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page_gap.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
@@ -27,6 +26,7 @@ import 'package:flutter_stratum_ui/src/themes/config/theme_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -34,9 +34,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:octo_image/octo_image.dart' show OctoImage;
 
+import '../../../themes/guarded_picture_fixtures.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
-import 'guarded_picture_fixtures.dart';
 import 'recorded_trackpad_streams.dart';
 
 const Size _window = Size(400, 800);
@@ -4181,7 +4181,8 @@ void main() {
             matching: find.byType(OctoImage),
           ),
         );
-        final decode = picture.image as CoverResizeImage;
+        final decode =
+            (picture.image as GuardedImage).inner as CoverResizeImage;
         expect(decode.box, const Size(2 * 42, 56));
         expect(decode.widthPx, CoverResizeImage.stepAtLeast(2 * 42));
         expect(decode.heightPx, CoverResizeImage.stepAtLeast(56));
@@ -4855,17 +4856,22 @@ void main() {
         ],
       );
       final item = viewer.widget.items[0].picture!;
-      final detail = ResizeImage(
+      final width = (_window.width * 4).ceil();
+      final detail = GuardedImage.around(
         _guardedForViewer(item),
-        width: (_window.width * 4).ceil(),
-        height: (_window.height * 4).ceil(),
-        policy: ResizeImagePolicy.fit,
+        resize: (inner) => ResizeImage(
+          inner,
+          width: width,
+          height: (_window.height * 4).ceil(),
+          policy: ResizeImagePolicy.fit,
+        ),
       );
       Finder detailShown() => find.byWidgetPredicate(
-        (widget) =>
-            widget is Image &&
-            widget.image is ResizeImage &&
-            (widget.image as ResizeImage).width == detail.width,
+        (widget) => switch (widget) {
+          Image(image: GuardedImage(inner: final ResizeImage resized)) =>
+            resized.width == width,
+          _ => false,
+        },
       );
       final key = await detail.obtainKey(ImageConfiguration.empty);
       final loadsAt1x = loaded.length;
@@ -5056,18 +5062,21 @@ class _Drifting extends ImageProvider<_Drifting> {
 /// [picture] guarded as the viewer guards it in [_window] at a pixel ratio of
 /// 1: the guard with the zoom range's box.
 ImageProvider _guardedForViewer(ImageProvider picture) =>
-    MediaViewerGuardedImage(picture, maxAnimatedSize: _window * 4);
+    GuardedImage(picture, maxAnimatedSize: _window * 4);
 
 /// Whether [picture] was asked for at the size a page draws it in the
 /// window: the decode a full picture takes, not a thumbnail's.
 Future<bool> _isFullyDecoded(ImageProvider picture) async {
   final guarded = _guardedForViewer(picture);
   final covering = CoverResizeImage(guarded, box: _window, devicePixelRatio: 1);
-  final key = await ResizeImage(
+  final key = await GuardedImage.around(
     guarded,
-    width: covering.widthPx,
-    height: covering.heightPx,
-    policy: ResizeImagePolicy.fit,
+    resize: (inner) => ResizeImage(
+      inner,
+      width: covering.widthPx,
+      height: covering.heightPx,
+      policy: ResizeImagePolicy.fit,
+    ),
   ).obtainKey(ImageConfiguration.empty);
   final status = imageCache.statusForKey(key);
   return status.pending || status.live || status.keepAlive;
@@ -5075,10 +5084,13 @@ Future<bool> _isFullyDecoded(ImageProvider picture) async {
 
 /// Whether [picture] was asked for at a strip thumbnail's box.
 Future<bool> _isThumbnailDecoded(ImageProvider picture) async {
-  final key = await CoverResizeImage(
+  final key = await GuardedImage.around(
     _guardedForViewer(picture),
-    box: const Size(2 * 42, 56),
-    devicePixelRatio: 1,
+    resize: (inner) => CoverResizeImage(
+      inner,
+      box: const Size(2 * 42, 56),
+      devicePixelRatio: 1,
+    ),
   ).obtainKey(ImageConfiguration.empty);
   final status = imageCache.statusForKey(key);
   return status.pending || status.live || status.keepAlive;

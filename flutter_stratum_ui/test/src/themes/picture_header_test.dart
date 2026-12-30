@@ -2,20 +2,18 @@ import 'dart:typed_data' show ByteData, Endian, Uint8List;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_image_header.dart';
+import 'package:flutter_stratum_ui/src/themes/picture_header.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'guarded_picture_fixtures.dart';
 
 /// The declared size of [bytes], or null when the header is not a size.
-({int width, int height})? sizeOf(Uint8List bytes) =>
-    switch (readMediaViewerImageHeader(bytes)) {
-      MediaViewerImageSize(:final width, :final height) => (
-        width: width,
-        height: height,
-      ),
-      _ => null,
-    };
+({int width, int height})? sizeOf(Uint8List bytes) => switch (readPictureHeader(
+  bytes,
+)) {
+  PictureSize(:final width, :final height) => (width: width, height: height),
+  _ => null,
+};
 
 Uint8List _jpeg({
   required int width,
@@ -509,8 +507,8 @@ void main() {
       final png = hostilePng(10, 10);
       for (final length in [8, 12, 23]) {
         expect(
-          readMediaViewerImageHeader(png.sublist(0, length)),
-          isA<MediaViewerImageUnreadable>(),
+          readPictureHeader(png.sublist(0, length)),
+          isA<PictureUnreadable>(),
         );
       }
     });
@@ -518,10 +516,146 @@ void main() {
     test('whose first chunk is not a header is unreadable', () {
       final png = hostilePng(10, 10);
       png[12] = 0x58;
-      expect(
-        readMediaViewerImageHeader(png),
-        isA<MediaViewerImageUnreadable>(),
-      );
+      expect(readPictureHeader(png), isA<PictureUnreadable>());
+    });
+  });
+
+  group('an animated PNG', () {
+    const huge = (width: 12000, height: 10000, x: 0, y: 0);
+
+    test('whose frames all fit its canvas declares the canvas', () {
+      for (final hidesDefault in [false, true]) {
+        final png = animatedPng(const [
+          wholeCanvas,
+          (width: 1, height: 1, x: 63, y: 47),
+        ], hidesDefault: hidesDefault);
+
+        expect(sizeOf(png), (width: 64, height: 48), reason: '$hidesDefault');
+      }
+    });
+
+    test('with a frame bigger than its canvas or outside it is refused', () {
+      const outside = [
+        huge,
+        (width: 65, height: 48, x: 0, y: 0),
+        (width: 64, height: 49, x: 0, y: 0),
+        (width: 64, height: 48, x: 1, y: 0),
+        (width: 64, height: 48, x: 0, y: 1),
+        (width: 1, height: 1, x: 0xFFFFFFFF, y: 0),
+      ];
+      for (final frame in outside) {
+        for (final png in [
+          animatedPng([wholeCanvas, frame]),
+          animatedPng([frame]),
+          animatedPng([frame], hidesDefault: true),
+        ]) {
+          expect(
+            readPictureHeader(png),
+            isA<PictureRejected>(),
+            reason: '$frame',
+          );
+        }
+      }
+    });
+
+    test('with such a frame before its animation chunk is refused', () {
+      final png = animatedPng(const [wholeCanvas]);
+      // After the signature and the header chunk.
+      const headerEnd = 33;
+
+      final bytes = Uint8List.fromList([
+        ...png.sublist(0, headerEnd),
+        ...pngFrameChunk(huge),
+        ...png.sublist(headerEnd),
+      ]);
+
+      expect(readPictureHeader(bytes), isA<PictureRejected>());
+    });
+
+    test(
+      'cut inside a chunk, or with a frame chunk too short, is unreadable',
+      () {
+        final png = animatedPng(const [wholeCanvas, wholeCanvas]);
+        const endChunkLength = 12;
+        final cut = png.sublist(0, png.length - endChunkLength - 4);
+        final short = animatedPng(const [wholeCanvas]);
+        // The length field of the frame chunk, which follows the header and the
+        // animation chunk.
+        ByteData.sublistView(short).setUint32(53, 8);
+
+        expect(readPictureHeader(cut), isA<PictureUnreadable>());
+        expect(readPictureHeader(short), isA<PictureUnreadable>());
+      },
+    );
+
+    // A quarter of the decode budget a frame.
+    const quarter = (width: 4096, height: 4096, x: 0, y: 0);
+
+    test('whose frames together fill the decode budget declares its '
+        'canvas', () {
+      final png = animatedPng(List.filled(4, quarter), canvas: quarter);
+
+      expect(sizeOf(png), (width: 4096, height: 4096));
+    });
+
+    test('whose frames together pass the decode budget is refused, though '
+        'each is within it', () {
+      for (final hidesDefault in [false, true]) {
+        final png = animatedPng(
+          [...List.filled(4, quarter), (width: 1, height: 1, x: 0, y: 0)],
+          canvas: quarter,
+          hidesDefault: hidesDefault,
+        );
+
+        expect(png.length, lessThan(1000));
+        expect(
+          readPictureHeader(png),
+          isA<PictureRejected>(),
+          reason: '$hidesDefault',
+        );
+      }
+    });
+
+    test('is walked no further than the frame that passes the budget', () {
+      final png = animatedPng(List.filled(5, quarter), canvas: quarter);
+      const endChunkLength = 12;
+
+      // A chunk that runs past the bytes would make the walk unreadable.
+      final bytes = Uint8List.fromList([
+        ...png.sublist(0, png.length - endChunkLength),
+        ...List.filled(40, 0xFF),
+      ]);
+
+      expect(readPictureHeader(bytes), isA<PictureRejected>());
+    });
+
+    test('with frames whose area overflows 64 bits is refused', () {
+      const vast = (width: 0xFFFFFFFF, height: 0xFFFFFFFF, x: 0, y: 0);
+
+      final png = animatedPng([vast, vast], canvas: vast);
+
+      expect(readPictureHeader(png), isA<PictureRejected>());
+    });
+
+    test('is walked no further than its end chunk', () {
+      final png = animatedPng(const [wholeCanvas]);
+
+      final bytes = Uint8List.fromList([...png, ...List.filled(40, 0xFF)]);
+
+      expect(sizeOf(bytes), (width: 64, height: 48));
+    });
+
+    test('that is a still picture is walked no further than its data', () {
+      final png = hostilePng(64, 48);
+      const endChunkLength = 12;
+
+      final bytes = Uint8List.fromList([
+        ...png.sublist(0, png.length - endChunkLength),
+        ...pngFrameChunk(huge),
+        ...List.filled(40, 0xFF),
+      ]);
+
+      expect(sizeOf(bytes), (width: 64, height: 48));
     });
   });
 
@@ -597,28 +731,22 @@ void main() {
 
     test('with a segment shorter than its length field is unreadable', () {
       final bytes = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE1, 0, 1, 0, 0]);
-      expect(
-        readMediaViewerImageHeader(bytes),
-        isA<MediaViewerImageUnreadable>(),
-      );
+      expect(readPictureHeader(bytes), isA<PictureUnreadable>());
     });
 
     test('that ends before a frame header is unreadable', () {
       final bytes = _jpeg(width: 64, height: 48);
       for (final length in [2, 3, 6, 10]) {
         expect(
-          readMediaViewerImageHeader(bytes.sublist(0, length)),
-          isA<MediaViewerImageUnreadable>(),
+          readPictureHeader(bytes.sublist(0, length)),
+          isA<PictureUnreadable>(),
         );
       }
     });
 
     test('whose scan starts before a frame header is unreadable', () {
       final bytes = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xDA, 0, 2, 0, 0]);
-      expect(
-        readMediaViewerImageHeader(bytes),
-        isA<MediaViewerImageUnreadable>(),
-      );
+      expect(readPictureHeader(bytes), isA<PictureUnreadable>());
     });
   });
 
@@ -666,8 +794,8 @@ void main() {
       for (final blockLength in [0, 1, 3, 5]) {
         final body = [..._graphicControl(blockLength), ..._frame(2, 2)];
         expect(
-          readMediaViewerImageHeader(_gif(2, 2, body)),
-          isA<MediaViewerImageUnreadable>(),
+          readPictureHeader(_gif(2, 2, body)),
+          isA<PictureUnreadable>(),
           reason: 'a $blockLength byte graphic control block',
         );
       }
@@ -681,8 +809,8 @@ void main() {
             ..._frame(2, 2),
           ];
           expect(
-            readMediaViewerImageHeader(_gif(2, 2, body)),
-            isA<MediaViewerImageUnreadable>(),
+            readPictureHeader(_gif(2, 2, body)),
+            isA<PictureUnreadable>(),
             reason: 'a $blockLength byte $identifier block',
           );
         }
@@ -700,10 +828,7 @@ void main() {
       ];
       final gif = _gif(1, 1, body);
       expect(gif, hasLength(82));
-      expect(
-        readMediaViewerImageHeader(gif),
-        isA<MediaViewerImageUnreadable>(),
-      );
+      expect(readPictureHeader(gif), isA<PictureUnreadable>());
     });
 
     test('cut short before its first frame is unreadable', () {
@@ -713,10 +838,7 @@ void main() {
         [0x3B],
         _frame(2, 2).sublist(0, 9),
       ]) {
-        expect(
-          readMediaViewerImageHeader(_gif(3, 2, body)),
-          isA<MediaViewerImageUnreadable>(),
-        );
+        expect(readPictureHeader(_gif(3, 2, body)), isA<PictureUnreadable>());
       }
     });
   });
@@ -755,10 +877,7 @@ void main() {
 
     test('cut short is unreadable', () {
       final webp = _webp('VP8X', [0, 0, 0, 0, ..._le24(9), ..._le24(9)]);
-      expect(
-        readMediaViewerImageHeader(webp.sublist(0, 26)),
-        isA<MediaViewerImageUnreadable>(),
-      );
+      expect(readPictureHeader(webp.sublist(0, 26)), isA<PictureUnreadable>());
     });
   });
 
@@ -786,16 +905,16 @@ void main() {
 
     test('cut short is unreadable', () {
       expect(
-        readMediaViewerImageHeader(
+        readPictureHeader(
           _bmp(headerSize: 40, width: 2, height: 2).sublist(0, 24),
         ),
-        isA<MediaViewerImageUnreadable>(),
+        isA<PictureUnreadable>(),
       );
     });
   });
 
   group('a HEIF file', () {
-    final Matcher isUnreadable = isA<MediaViewerImageUnreadable>();
+    final Matcher isUnreadable = isA<PictureUnreadable>();
 
     /// The box that lists [boxes] of a file's pictures.
     List<int> meta(List<int> boxes) => isoFullBox('meta', boxes);
@@ -836,18 +955,21 @@ void main() {
         (width: 30, height: 20),
       );
       expect(
-        readMediaViewerImageHeader(
-          isoFile(boxes, brand: 'isom', compatible: ['mp41']),
-        ),
-        isA<MediaViewerImageUnknown>(),
+        readPictureHeader(isoFile(boxes, brand: 'isom', compatible: ['mp41'])),
+        isA<PictureUnknown>(),
       );
     });
 
-    test('with an AVIF brand or an AV1 picture is of no known format', () {
+    test('with an AVIF brand or an AV1 picture reads its size as an AVIF', () {
       final boxes = meta(isoProperties(isoSizeBox(64, 32)));
       final files = {
         'an AVIF still': plainAvif(64, 32),
-        'a compatible AVIF sequence brand': isoFile(
+        'a HEIC picture under a compatible AVIF brand': plainHeic(
+          64,
+          32,
+          compatible: ['mif1', 'heic', 'avif'],
+        ),
+        'a still under a sequence brand': isoFile(
           boxes,
           compatible: ['mif1', 'avis'],
         ),
@@ -856,13 +978,33 @@ void main() {
           32,
           itemType: 'av01',
         ),
+        'a tiled AVIF': tiledHeic(64, 32, gridWidth: 64, brand: 'avif'),
       };
       for (final MapEntry(:key, :value) in files.entries) {
-        expect(
-          readMediaViewerImageHeader(value),
-          isA<MediaViewerImageUnknown>(),
-          reason: key,
-        );
+        final size = switch (readPictureHeader(value)) {
+          PictureAvif(:final size) => (size.width, size.height),
+          _ => null,
+        };
+        final tile = key == 'a tiled AVIF' ? (512, 512) : (64, 32);
+        expect(size, tile, reason: key);
+      }
+    });
+
+    test('with an AVIF brand in a layout the reader does not read is of no '
+        'known format', () {
+      final files = {
+        'a sequence': movingAvif(),
+        'an AVIF with no size': isoFile(meta([]), brand: 'avif'),
+        'an AVIF cut short': plainAvif(64, 32).sublist(0, 60),
+        'an AV1 grid with no location under a HEIF brand': isoFile(
+          meta([
+            ...isoItemInfos([isoItemInfo(1, 'av01'), isoItemInfo(2, 'grid')]),
+            ...isoProperties(isoSizeBox(64, 48)),
+          ]),
+        ),
+      };
+      for (final MapEntry(:key, :value) in files.entries) {
+        expect(readPictureHeader(value), isA<PictureUnknown>(), reason: key);
       }
     });
 
@@ -914,7 +1056,7 @@ void main() {
       // The grid's location is the last 8 bytes before the media data.
       final location = heic.length - 40 - 8;
       heic[location] = 0x7F;
-      expect(readMediaViewerImageHeader(heic), isUnreadable);
+      expect(readPictureHeader(heic), isUnreadable);
     });
 
     test('is read through a 64 bit length and a length to the end', () {
@@ -929,12 +1071,10 @@ void main() {
     });
 
     test('with no size is unreadable', () {
-      expect(readMediaViewerImageHeader(isoFile([])), isUnreadable);
-      expect(readMediaViewerImageHeader(isoFile(meta([]))), isUnreadable);
+      expect(readPictureHeader(isoFile([])), isUnreadable);
+      expect(readPictureHeader(isoFile(meta([]))), isUnreadable);
       expect(
-        readMediaViewerImageHeader(
-          isoFile(meta(isoProperties(isoSizeBox(0, 20)))),
-        ),
+        readPictureHeader(isoFile(meta(isoProperties(isoSizeBox(0, 20))))),
         isUnreadable,
       );
     });
@@ -944,15 +1084,12 @@ void main() {
       const mediaDataLength = 24;
       for (var length = 8; length < heic.length - mediaDataLength; length++) {
         expect(
-          readMediaViewerImageHeader(heic.sublist(0, length)),
+          readPictureHeader(heic.sublist(0, length)),
           isUnreadable,
           reason: 'cut at $length',
         );
       }
-      expect(
-        readMediaViewerImageHeader(heic.sublist(0, heic.length - 1)),
-        isUnreadable,
-      );
+      expect(readPictureHeader(heic.sublist(0, heic.length - 1)), isUnreadable);
     });
 
     test('with stray bytes too few for a box after the last one reads its '
@@ -967,7 +1104,7 @@ void main() {
         ...isoProperties(isoSizeBox(30, 20)),
         0, 0, 0, 0, //
       ]);
-      expect(readMediaViewerImageHeader(isoFile(insideParent)), isUnreadable);
+      expect(readPictureHeader(isoFile(insideParent)), isUnreadable);
     });
 
     test('with a box length that does not fit is unreadable', () {
@@ -995,7 +1132,7 @@ void main() {
       };
       for (final MapEntry(:key, :value) in properties.entries) {
         expect(
-          readMediaViewerImageHeader(isoFile(meta(isoProperties(value)))),
+          readPictureHeader(isoFile(meta(isoProperties(value)))),
           isUnreadable,
           reason: key,
         );
@@ -1064,7 +1201,7 @@ void main() {
       };
       for (final MapEntry(:key, :value) in files.entries) {
         final bytes = value is Uint8List ? value : isoFile(value);
-        expect(readMediaViewerImageHeader(bytes), isUnreadable, reason: key);
+        expect(readPictureHeader(bytes), isUnreadable, reason: key);
       }
     });
 
@@ -1073,6 +1210,10 @@ void main() {
           meta([...isoItemInfos(infos), ...isoProperties(isoSizeBox(64, 48))]);
       final tables = {
         'an item of another codec': withItems([isoItemInfo(1, 'jpeg')]),
+        'an item of another codec after an AV1 one': withItems([
+          isoItemInfo(1, 'av01'),
+          isoItemInfo(2, 'jpeg'),
+        ]),
         'an item of no named type': withItems([
           isoFullBox('infe', [0, 1, 0, 0, 0]),
         ]),
@@ -1080,11 +1221,7 @@ void main() {
         'a grid with no location': withItems([isoItemInfo(1, 'grid')]),
       };
       for (final MapEntry(:key, :value) in tables.entries) {
-        expect(
-          readMediaViewerImageHeader(isoFile(value)),
-          isUnreadable,
-          reason: key,
-        );
+        expect(readPictureHeader(isoFile(value)), isUnreadable, reason: key);
       }
     });
 
@@ -1110,7 +1247,7 @@ void main() {
     test('with a brand list longer than any writer makes is unreadable', () {
       final boxes = meta(isoProperties(isoSizeBox(30, 20)));
       expect(
-        readMediaViewerImageHeader(
+        readPictureHeader(
           isoFile(boxes, compatible: List.filled(1100, 'mif1')),
         ),
         isUnreadable,
@@ -1128,7 +1265,7 @@ void main() {
 
       expect(sizeOf(withFree(maxBoxes - stillBoxes)), (width: 30, height: 20));
       expect(
-        readMediaViewerImageHeader(withFree(maxBoxes - stillBoxes + 1)),
+        readPictureHeader(withFree(maxBoxes - stillBoxes + 1)),
         isUnreadable,
       );
     });
@@ -1136,13 +1273,10 @@ void main() {
 
   test('bytes of no known format are unknown, and empty bytes too', () {
     expect(
-      readMediaViewerImageHeader(Uint8List.fromList('not a picture'.codeUnits)),
-      isA<MediaViewerImageUnknown>(),
+      readPictureHeader(Uint8List.fromList('not a picture'.codeUnits)),
+      isA<PictureUnknown>(),
     );
-    expect(
-      readMediaViewerImageHeader(Uint8List(0)),
-      isA<MediaViewerImageUnknown>(),
-    );
+    expect(readPictureHeader(Uint8List(0)), isA<PictureUnknown>());
   });
 
   group('the reader agrees with the engine', () {

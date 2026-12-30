@@ -210,6 +210,8 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
 - **`image`** — any `ImageProvider`: an asset, `StratumNetworkImage(url)` for a web address, or bytes in memory;
   null draws the box with no picture. The picture decodes at the box's size in device pixels, never at the file's full
   size, and is never stretched.
+- **Picture size limit** — as in [Media viewer](#media-viewer), every component that draws a picture, avatar, chat, and
+  theme assets included, shows its failed look for a header over 256 MiB decoded; a moving picture under it still plays.
 - **`semanticLabel`** — the alt text a screen reader reads once, as an image, whether the picture loads, shows, is
   missing, or fails; the node carries no value and no state. While the empty or failed look shows, the same node reads
   the look's visible label after the alt text, such as "Beach at dusk" then "Image unavailable", whole at any text scale.
@@ -321,7 +323,8 @@ reads; not for product numbers in bars, and not for a picture (use `StratumImage
 - **`logo`** — any `ImageProvider`, drawn at the center of the code. It takes at most 20% of the matrix width, the quiet
   zone left out, so a larger image shrinks to that and a smaller one keeps its size. The code draws no module within one
   module of that square, and a logo raises the error correction from level M to H so the code still scans. Null draws
-  no logo. The image's loading and errors stay Flutter's.
+  no logo. A logo that fails, or whose header declares over 256 MiB decoded, draws nothing and the code still
+  scans.
 - **`customSize`** — one value that sets both sides of the white card, modules and their quiet zone together; null is
   200 px, and a value below 120 draws at 120 px. A parent that gives less room shrinks the card, still
   square, while the state text and Refresh button keep their size. A value that is not finite stops a debug build.
@@ -1674,7 +1677,8 @@ when it closes.
   path has no limit off the web, since the engine reads it from the disk as it plays. Actions take any size. Bound the download
   of your own loader, and pass `byteSize` when you know it.
 - **`canDecodeMediaPicture(bytes)`** — true when the header names a picture (PNG, JPEG, GIF, WebP, BMP, HEIF still)
-  within the viewer's 256 MiB decode budget, and false for any other format, AVIF among them; ask it before you decode a stranger's picture yourself.
+  within the viewer's 256 MiB decode budget, and false for an AVIF, for any other format, and for an animated PNG
+  with a frame outside its canvas or frames that together pass the budget; ask it before you decode a stranger's picture yourself.
 - **`cleanFileName(name)`** — a stranger's file name without control, hidden, and text-direction characters, a line
   break or a run of spaces cut to one space, and half of a character replaced by U+FFFD; empty when nothing visible is left. The card shows and reads its file's
   name this way, cut in the middle past 255 characters, or the kind of file when the name is empty. Call it before your
@@ -1734,10 +1738,13 @@ when it closes.
 - **Picture size limit** — a picture whose header declares a decoded size over 256 MiB (width × height × 4 bytes), or
   whose header the engine cannot read, decodes nothing: an image item shows the failed look, and a file shows the
   cannot-preview card with no Retry. An in-memory picture, such as a file, is checked first by reading its PNG, JPEG,
-  GIF (up to its first frame), WebP, BMP, or HEIF still header; a file in any other format, AVIF and HEIF image
-  sequences included, shows the cannot-preview card on every platform; a GIF whose graphic control or loop count block
-  has a length browsers read apart is refused on every platform. On the web that is the only check: any other picture decodes
-  unchecked there. A picture of more than one frame, such as an animated GIF, whose header is wider or taller than
+  GIF (up to its first frame), WebP, BMP, HEIF still, or AVIF still header. A file whose header that read cannot make
+  out, an AVIF, a HEIF image sequence, or any other format shows the cannot-preview card on every platform, as does a
+  GIF whose graphic control or loop count block has a length browsers read apart. A `MemoryImage` of a known format
+  whose header that read cannot make out is left to the engine, except on the web and for HEIF on Android, where
+  nothing checks the size before the decode. An animated PNG with a frame bigger than its canvas or outside it, or
+  whose frames together hold more than 256 MiB, is refused everywhere the header is read. On the web that is the only
+  check: any other picture decodes unchecked there. A picture of more than one frame, such as an animated GIF, whose header is wider or taller than
   the zoom range needs also shows the failed look or the card, since shrinking it would still hold every frame; on
   the web that rule applies only to an in-memory picture in a format the header reader knows.
 - **`tag`** — a widget on the opener's screen wrapped in a `SharedElement` with the same tag makes the

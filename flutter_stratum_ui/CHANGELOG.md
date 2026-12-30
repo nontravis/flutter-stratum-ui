@@ -11,6 +11,15 @@
   or `openWithLabel` still comes first. HTML and SVG never open there.
 - `flutter_stratum_ui_media_actions` takes `pasteboard` from its repository until a release holds file support on iOS and
   Android. An app with a `pasteboard` from pub.dev of its own needs a `dependency_overrides` line; see the package README.
+- A picture whose header declares more than 256 MiB decoded now shows the failed look in every component that draws
+  one, not only the media viewer and preview, and is left out of a `StratumQrCode` logo. So does an in-memory animated
+  PNG, such as a file, with a frame bigger than its canvas or outside it, or whose frames together hold more than
+  256 MiB. An in-memory picture whose header the package cannot read is left to the engine, but refused on the web, for
+  HEIF on Android, and for a file the media viewer holds.
+- A remote theme whose Lottie asset slot holds pictures over 256 MiB decoded, alone or together, or a file that is no
+  picture the package reads, a sound included, is refused at install with the new
+  `StratumRemoteThemeErrorCode.unsafeLottie` (catalog code `unsafe_lottie`). So is a Lottie file that is not plain
+  JSON, that nests deeper than the player reads, or a `.lottie` zip the install cannot read.
 - `StratumFile` shows and reads its `name` without hidden and text-direction characters, so a file name cannot pass for
   another type; a name with nothing visible left shows the kind word. The file marks of `StratumFileIcon`, the media
   viewer, the media preview, and the chat follow the cleaned name too.

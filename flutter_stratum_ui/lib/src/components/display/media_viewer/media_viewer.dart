@@ -57,6 +57,7 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -257,9 +258,9 @@ class MediaViewerState extends State<MediaViewer>
   late final Animation<double> _routeFade;
   late final _stripPictures = MediaViewerStripPictures(
     files: _files,
-    shrink: (picture) => MediaViewerStripImage(
+    shrink: (picture) => GuardedImage.around(
       mediaViewerGuardedImage(context, picture),
-      box: _thumbnailBox,
+      resize: (inner) => MediaViewerStripImage(inner, box: _thumbnailBox),
     ),
     boxOf: () => _thumbnailBox,
   );

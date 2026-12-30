@@ -37,7 +37,13 @@ enum StratumRemoteThemeErrorCode {
 
   /// An SVG file the theme file names, as an illustration file or an SVG
   /// asset slot, breaks an install rule.
-  unsafeSvg;
+  unsafeSvg,
+
+  /// A Lottie asset slot holds pictures over the decode budget, alone or
+  /// together, or a file that is no picture the install reads, a sound
+  /// included; or its file is not plain JSON, nests too deep, or is a
+  /// `.lottie` zip the install cannot read.
+  unsafeLottie;
 
   static final _capital = RegExp('[A-Z]');
 
@@ -59,12 +65,13 @@ final class RemoteThemeFailure implements Exception {
   final String message;
 
   /// The entry path as the zip holds it, for `unsafeEntryPath`,
-  /// `missingEntry`, `unsafeSvg`, and a path held twice: untrusted
-  /// text, escaped before it is logged or shown.
+  /// `missingEntry`, `unsafeSvg`, `unsafeLottie`, and a path held twice:
+  /// untrusted text, escaped before it is logged or shown.
   final String? path;
 
-  /// The measured count or size, for `archiveTooLarge`, or the file's byte
-  /// size, for an `unsafeSvg` size failure.
+  /// The measured count or size, for `archiveTooLarge` and for an
+  /// `unsafeLottie` zip past the same caps, or the file's byte size, for an
+  /// `unsafeSvg` size failure.
   final int? measured;
 
   @override
