@@ -94,7 +94,7 @@ final _names = <RequiredPreset<String>>[
   const RequiredPreset('Trailing dot', _dotName),
   const RequiredPreset('Unknown extension', _unknownName),
   RequiredPreset('Long name', (context) => _longName.of(context)),
-  const RequiredPreset('Hidden U+202E, stays a PDF', _turnedName),
+  const RequiredPreset('Hidden U+202E, really an .exe', _turnedName),
   const RequiredPreset('Hidden characters only', _hiddenName),
 ];
 
@@ -108,7 +108,7 @@ String _dotName(BuildContext context) => 'notes.';
 
 String _unknownName(BuildContext context) => 'notes.xyz';
 
-String _turnedName(BuildContext context) => 'report.p\u202Edf';
+String _turnedName(BuildContext context) => 'invoice_\u202Efdp.exe';
 
 String _hiddenName(BuildContext context) => '\u202E\u200B';
 

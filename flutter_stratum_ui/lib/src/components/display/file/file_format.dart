@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/file_name.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 
 /// A file format that has a mark of its own, named by its extension.
@@ -50,10 +51,14 @@ final Map<String, FileFormat> _formatsByExtension = {
 
 /// The format whose extension ends [fileName], compared without case, or
 /// null when the name has no dot, ends in a dot, or the extension has no mark.
+///
+/// Reads the ending of the [cleanFileName] of [fileName], so hidden and
+/// text-direction characters cannot change the format.
 FileFormat? fileFormatOf(String fileName) {
-  final dot = fileName.lastIndexOf('.');
+  final name = cleanFileName(fileName);
+  final dot = name.lastIndexOf('.');
   if (dot < 0) return null;
-  return fileFormatOfExtension(fileName.substring(dot + 1));
+  return fileFormatOfExtension(name.substring(dot + 1));
 }
 
 /// The format whose bare [extension], such as `pdf`, compared without case, or
