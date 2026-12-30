@@ -87,7 +87,7 @@ final class RemoteInstallCheck {
 /// [appDefault] through [parseValues], then every font file, asset slot, and
 /// illustration file it names, each named svg file, asset slot and
 /// illustration alike, against the install rules, and each lottie asset slot
-/// file for a picture over the decode budget.
+/// file for pictures over the decode budget.
 ///
 /// Calls [nextGeneration] once, after the zip reads, for this check's
 /// generation. Throws `StratumRemoteThemeException` at the first failed

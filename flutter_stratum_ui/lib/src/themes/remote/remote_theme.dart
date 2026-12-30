@@ -70,12 +70,14 @@ class StratumRemoteThemeException implements Exception {
   final String message;
 
   /// The entry path exactly as the zip holds it, for `unsafeEntryPath`,
-  /// `missingEntry`, `unsafeSvg`, and an `invalidArchive` path held
-  /// twice: untrusted text the app escapes before it logs or shows it.
+  /// `missingEntry`, `unsafeSvg`, `unsafeLottie`, and an `invalidArchive`
+  /// path held twice: untrusted text the app escapes before it logs or shows
+  /// it.
   final String? path;
 
-  /// The measured entry count or size, for `archiveTooLarge`, or the file's
-  /// byte size, for an `unsafeSvg` size failure.
+  /// The measured entry count or size, for `archiveTooLarge` and for an
+  /// `unsafeLottie` zip past the same caps, or the file's byte size, for an
+  /// `unsafeSvg` size failure.
   final int? measured;
 
   /// The theme format report with every problem and its yaml path, for

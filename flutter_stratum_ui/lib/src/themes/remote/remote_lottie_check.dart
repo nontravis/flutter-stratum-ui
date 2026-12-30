@@ -235,7 +235,7 @@ Uint8List? _wholeBytesOf(String address) {
 
 RemoteThemeFailure _unsafe(String path, String why, {int? measured}) =>
     RemoteThemeFailure(
-      StratumRemoteThemeErrorCode.unsafeSvg,
+      StratumRemoteThemeErrorCode.unsafeLottie,
       'lottie file "${escapeZipText(path)}" $why',
       path: path,
       measured: measured,

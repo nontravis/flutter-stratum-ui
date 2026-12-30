@@ -790,7 +790,7 @@ void main() {
     Future<void> expectRefused(Future<RemoteInstallCheck> result, String why) =>
         expectLater(
           result,
-          _failsWith(StratumRemoteThemeErrorCode.unsafeSvg, path),
+          _failsWith(StratumRemoteThemeErrorCode.unsafeLottie, path),
           reason: why,
         );
 
