@@ -448,6 +448,42 @@ void main() {
     }
   });
 
+  test('with no animated box the guard keys a picture by its own key, so an '
+      "app's precache and evict reach it", () async {
+    final inner = MemoryImage(Uint8List(8));
+    for (final picture in <ImageProvider>[
+      inner,
+      ResizeImage(inner, width: 64),
+    ]) {
+      final own = await picture.obtainKey(ImageConfiguration.empty);
+
+      expect(
+        await GuardedImage(picture).obtainKey(ImageConfiguration.empty),
+        own,
+        reason: '${picture.runtimeType}',
+      );
+      expect(
+        await GuardedImage(
+          picture,
+          maxAnimatedSize: const Size(64, 64),
+        ).obtainKey(ImageConfiguration.empty),
+        isNot(own),
+        reason: '${picture.runtimeType}',
+      );
+    }
+  });
+
+  testWidgets('a guard with a box never takes the entry a guard with none '
+      'decoded', (tester) async {
+    final bytes = animatedGif(2000, 2000);
+
+    final plain = await _animatedOutcome(tester, bytes, null);
+    final boxed = await _animatedOutcome(tester, bytes, const Size(100, 100));
+
+    expect(plain, isNull);
+    expect(boxed, isA<StateError>());
+  });
+
   test('two guards over one picture are one cache entry', () async {
     final inner = MemoryImage(Uint8List(8));
     final one = GuardedImage(inner);

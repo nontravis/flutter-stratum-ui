@@ -55,8 +55,13 @@ bool isRefusedHeader(PictureHeader header) => switch (header) {
 /// the web, the animated rule is skipped. The guard goes outermost, over any
 /// resize: see [around]. A provider that builds its codec without the
 /// `decode` callback it is given is not guarded.
+///
+/// With no [maxAnimatedSize] the guard's cache key is the inner provider's own,
+/// so an app's `precacheImage` and `evict` of that provider reach it. With one,
+/// the key is a [GuardedImageKey], so no entry decoded without the box stands
+/// in for it.
 @immutable
-class GuardedImage extends ImageProvider<GuardedImageKey> {
+class GuardedImage extends ImageProvider<Object> {
   /// Guards the decode of [inner].
   const new(this.inner, {this.maxAnimatedSize});
 
@@ -96,13 +101,15 @@ class GuardedImage extends ImageProvider<GuardedImageKey> {
   }
 
   @override
-  Future<GuardedImageKey> obtainKey(ImageConfiguration configuration) {
+  Future<Object> obtainKey(ImageConfiguration configuration) {
+    final boxStep = _boxStep;
+    if (boxStep == null) return inner.obtainKey(configuration);
     Completer<GuardedImageKey>? completer;
     SynchronousFuture<GuardedImageKey>? result;
     unawaited(
       inner.obtainKey(configuration).then(
         (innerKey) {
-          final key = GuardedImageKey(innerKey, _boxStep);
+          final key = GuardedImageKey(innerKey, boxStep);
           if (completer == null) {
             result = SynchronousFuture<GuardedImageKey>(key);
           } else {
@@ -120,10 +127,7 @@ class GuardedImage extends ImageProvider<GuardedImageKey> {
   }
 
   @override
-  ImageStreamCompleter loadImage(
-    GuardedImageKey key,
-    ImageDecoderCallback decode,
-  ) {
+  ImageStreamCompleter loadImage(Object key, ImageDecoderCallback decode) {
     Future<ui.Codec> decodeWithinBudget(
       ui.ImmutableBuffer buffer, {
       ui.TargetImageSizeCallback? getTargetSize,
@@ -159,7 +163,10 @@ class GuardedImage extends ImageProvider<GuardedImageKey> {
       return codec;
     }
 
-    final completer = inner.loadImage(key.innerKey, decodeWithinBudget);
+    final completer = inner.loadImage(
+      maxAnimatedSize == null ? key : (key as GuardedImageKey).innerKey,
+      decodeWithinBudget,
+    );
     if (!kReleaseMode) {
       completer.debugLabel = '${completer.debugLabel} - Guarded';
     }
@@ -216,8 +223,8 @@ class GuardedImage extends ImageProvider<GuardedImageKey> {
   int get hashCode => Object.hash(GuardedImage, inner, _boxStep);
 }
 
-/// What the image cache keys a [GuardedImage] by: the inner
-/// provider's own key and its animated box as ladder steps.
+/// What the image cache keys a [GuardedImage] with an animated box by: the
+/// inner provider's own key and that box as ladder steps.
 @immutable
 class GuardedImageKey {
   /// Creates a key over [innerKey].
@@ -227,7 +234,7 @@ class GuardedImageKey {
   final Object innerKey;
 
   /// The animated box of the guard, as a ladder step per side.
-  final Size? boxStep;
+  final Size boxStep;
 
   @override
   bool operator ==(Object other) =>

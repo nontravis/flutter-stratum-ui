@@ -210,6 +210,33 @@ void main() {
     expect(tester.widget<RawImage>(find.byType(RawImage)).image, isNotNull);
   });
 
+  testWidgets('a picture the app precached shows at its own size on the first '
+      'frame, with no second load', (tester) async {
+    final picture = SlowPicture(await pictureOf(tester));
+    SlowPicture.loads = 0;
+    picture.resolve(ImageConfiguration.empty);
+    await tester.pump(picture.latency);
+
+    await tester.pumpWidget(
+      boxed(CoverPicture(image: picture, fit: BoxFit.none)),
+    );
+
+    expect(tester.widget<RawImage>(find.byType(RawImage)).image, isNotNull);
+    expect(SlowPicture.loads, 1);
+  });
+
+  testWidgets('a refused picture drawn at its own size leaves no entry under '
+      "the picture's own key", (tester) async {
+    final picture = overBudgetPicture(onGranted: () {});
+
+    await tester.pumpWidget(
+      boxed(CoverPicture(image: picture, fit: BoxFit.none)),
+    );
+    await letPicturesLoad(tester);
+
+    expect(PaintingBinding.instance.imageCache.containsKey(picture), isFalse);
+  });
+
   testWidgets('a failed picture drawn at its own size loads again on its next '
       'mount', (tester) async {
     final picture = _SelfEvictingPicture(await pictureOf(tester));

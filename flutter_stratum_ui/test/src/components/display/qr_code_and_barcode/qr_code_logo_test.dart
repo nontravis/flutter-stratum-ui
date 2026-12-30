@@ -127,6 +127,16 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets(
+      "an app's evict of the logo reaches the picture the code drew",
+      (tester) async {
+        final logo = ReadyPicture(await pictureOf(tester));
+        await tester.pumpWidget(_host(StratumQrCode(data: _data, logo: logo)));
+
+        expect(await logo.evict(), isTrue);
+      },
+    );
+
     testWidgets('a logo raises the encode level', (tester) async {
       final logo = ReadyPicture(await pictureOf(tester));
       QrMatrix drawnMatrix() =>
