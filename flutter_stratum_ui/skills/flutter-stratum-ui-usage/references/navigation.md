@@ -241,7 +241,7 @@ StratumTopNavigation(
 )
 ```
 
-**Key props:** `type`, `position`, `title`, `icon`, `brand`, `searchField`, `badge`, `breadcrumbs`, `sortButton`,
+**Key props:** `type`, `position`, `align`, `title`, `icon`, `brand`, `searchField`, `badge`, `breadcrumbs`, `sortButton`,
 `filterButton`, `closeButton`, `minimizeButton`, `searchButton`, `infoButton`, `moreButton`, `showSubMenu`, `left`,
 `center`, `right`, `onBack`, `onForward`, `backLabel`, `forwardLabel`, `fullWidth`, `primary`, and `windowSize`.
 `breadcrumbs` holds the parent pages only: the desktop title look draws it after the back and forward controls,
@@ -279,6 +279,11 @@ own width and the breadcrumbs shrink and scroll first.
   parent, with no wrapping: a slot child that fills its height does not stretch the bar, and one that forces an
   infinite height raises a layout error. A tight parent (`Expanded`, `Positioned.fill`) gives the box the parent's
   height, with the bar drawn at its top.
+- `align: StratumTopNavigationAlign.center` puts the middle of a mobile `base` or `title` bar in the middle of the
+  bar: the `center` slot at its own width, or the icon, title, badge, and info control together. `start`, the default,
+  draws as before. A side that reaches into the middle part moves it just clear; with no place left, parts give up
+  room as at `start`. A centered `title` bar draws no `sortButton` or `filterButton`, and every other look draws the
+  `start` align; a debug build reports both.
 - A bar with no `title` gives up room in a fixed order too, each part down to nothing before the next moves: the
   `center` from 200 px on the desktop looks (it keeps no floor on the mobile and right-side looks), then the `right`
   slot, then the `left` slot, each clipping its content. A search bar's field fills the room the other parts leave;

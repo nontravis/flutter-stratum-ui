@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New `StratumTopNavigation.align`: `StratumTopNavigationAlign.center` puts the center slot of a phone's base bar, or
+  the icon, title, badge, and info control of its title bar, in the middle of the bar. The default, `start`, keeps the
+  look.
 - New `showFullLoading`: covers the whole app with the full loading layer while one task runs, then returns its value
   or throws its error.
 - Look change: a menu row hides its shortcut keys when they would cut its label to less than half the row's width, as in
