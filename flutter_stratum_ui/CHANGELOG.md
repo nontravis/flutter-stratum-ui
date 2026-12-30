@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Look change: the media viewer's top and bottom bands are 60% black, not 80%, and stay 80% under high contrast.
+  Over a white picture the top bar's subtitle is then 3.2:1.
 - Look change: a media viewer caption takes at most 200 px, or a third of the viewer's height where that is less, plus
   the bottom safe area, and its bottom fades to clear while text is hidden below.
 - Look change: a `StratumQrCode` logo takes up to 20% of the card's width, 40 px on a 200 px card, not 20% of the

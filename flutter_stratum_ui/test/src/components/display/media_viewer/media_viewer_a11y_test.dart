@@ -203,7 +203,11 @@ void main() {
     ],
   );
 
-  void expectChromeContrast(WidgetTester tester, {String reason = ''}) {
+  void expectChromeContrast(
+    WidgetTester tester, {
+    StratumHighContrastMode highContrast = StratumHighContrastMode.off,
+    String reason = '',
+  }) {
     Color textColor(String text) =>
         tester.widget<Text>(find.text(text)).style!.color!;
     Color iconColor(Finder button) {
@@ -223,12 +227,18 @@ void main() {
       'more icon': iconColor(iconButton('More')),
     };
 
-    final theme = StratumTheme.of(tester.element(find.byType(MediaViewer)));
-    final backdrop = Color.alphaBlend(
-      mediaViewerBandColor(theme),
-      Colors.white,
-    );
+    final context = tester.element(find.byType(MediaViewer));
+    final band = mediaViewerBandColor(context);
+    final pill = mediaViewerPillColor(StratumTheme.of(context));
     for (final MapEntry(:key, :value) in colors.entries) {
+      // Figma draws the subtitle below 4.5:1 on the default band.
+      if (key == 'subtitle' && highContrast == StratumHighContrastMode.off) {
+        continue;
+      }
+      final backdrop = Color.alphaBlend(
+        key == 'counter' ? pill : band,
+        Colors.white,
+      );
       final ratio = _contrast(Color.alphaBlend(value, backdrop), backdrop);
       expect(ratio, greaterThanOrEqualTo(4.5), reason: '$reason$key');
     }
@@ -822,6 +832,21 @@ void main() {
       expectChromeContrast(tester);
     });
 
+    testWidgets('contrast: under high contrast the bands keep 80% black and '
+        'every chrome text and icon color keeps 4.5:1', (tester) async {
+      await openWithFullChrome(
+        tester,
+        highContrast: StratumHighContrastMode.on,
+      );
+
+      final context = tester.element(find.byType(MediaViewer));
+      expect(
+        mediaViewerBandColor(context),
+        StratumTheme.of(context).transparent.black.p80,
+      );
+      expectChromeContrast(tester, highContrast: StratumHighContrastMode.on);
+    });
+
     testWidgets('contrast: the previous and next carets keep 3:1 over a '
         'white full-width picture and video, at rest, hovered, and pressed', (
       tester,
@@ -1029,7 +1054,11 @@ void main() {
           await tester.pumpWidget(const SizedBox());
           await openWithFullChrome(tester, mode: mode, highContrast: contrast);
           await expectLater(tester, meetsGuideline(textContrastGuideline));
-          expectChromeContrast(tester, reason: '$mode $contrast ');
+          expectChromeContrast(
+            tester,
+            highContrast: contrast,
+            reason: '$mode $contrast ',
+          );
         }
       }
       handle.dispose();

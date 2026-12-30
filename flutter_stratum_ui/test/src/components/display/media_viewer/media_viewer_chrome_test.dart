@@ -2453,7 +2453,7 @@ void main() {
       expect(find.byType(MediaViewerBand), findsOneWidget);
     });
 
-    testWidgets('a band is drawn in the 80% black of the theme', (
+    testWidgets('a band is drawn in the 60% black of the theme', (
       tester,
     ) async {
       await open(tester, count: 1);
@@ -2467,6 +2467,28 @@ void main() {
       expect(
         fill.color,
         StratumTheme.of(tester.element(find.byType(MediaViewerBand)))
+            .transparent
+            .black
+            .p60,
+      );
+    });
+
+    testWidgets('the counter keeps its pill in the 80% black of the theme', (
+      tester,
+    ) async {
+      await open(tester);
+
+      final pill = tester.widget<ContainerLayout>(
+        find
+            .ancestor(
+              of: find.text('1 of 10'),
+              matching: find.byType(ContainerLayout),
+            )
+            .first,
+      );
+      expect(
+        pill.style!.backgroundColor,
+        StratumTheme.of(tester.element(find.text('1 of 10')))
             .transparent
             .black
             .p80,
