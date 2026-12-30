@@ -25,7 +25,7 @@ final StratumButtonComponent =
 before or after it, a badge count, and a keyboard shortcut hint.
 
 Draws the Figma Button: one of six [StratumButtonStyle]s at the five sizes
-[StratumButtonMetrics] holds. The extra tiny size draws the small step, and
+[StratumButtonMetrics] holds. The extra tiny size draws the tiny step, and
 the extra huge size the huge one. The button is as wide as its content
 in a parent that gives no tight width, and fills a tight width with its
 content centered. A [label] that does not fit, or a larger text scale,
