@@ -126,7 +126,7 @@ class _StratumSimpleTooltipContainerState
       touchTrigger: widget.touchTrigger,
       interactive: false,
       overlayBuilder: _buildBubble,
-      child: PressSurface(
+      child: PressSurface.longPress(
         isPressable:
             isEnabled && widget.touchTrigger == StratumTouchTrigger.longPress,
         child: widget.child,

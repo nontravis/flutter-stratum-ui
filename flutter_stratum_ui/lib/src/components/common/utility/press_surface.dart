@@ -1,19 +1,34 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabledScope;
 import 'package:meta/meta.dart';
 
+/// The presses a surface takes, from none to all.
+@internal
+enum PressTake {
+  none,
+
+  /// A touch long press alone; a tap and every mouse press stay free.
+  touchLongPress,
+  every,
+}
+
 /// Marks [child] as part of a surface a person presses, so what lies in it
-/// leaves the press to the surface.
+/// leaves to the surface the presses it takes.
 @internal
 class PressSurface extends StatelessWidget {
   const new({super.key, this.isPressable = true, required this.child})
-    : _isBoundary = false;
+    : _take = PressTake.every,
+      _isBoundary = false;
+
+  /// Marks [child] as part of a surface that takes only a touch long press.
+  const new longPress({super.key, this.isPressable = true, required this.child})
+    : _take = PressTake.touchLongPress,
+      _isBoundary = false;
 
   /// Marks [child] as standing outside every surface around it, as an overlay
   /// opened from one does.
   const new boundary({super.key, required this.child})
     : isPressable = false,
+      _take = PressTake.none,
       _isBoundary = true;
 
   /// Whether this surface takes a press while enabled; one that does not
@@ -21,32 +36,30 @@ class PressSurface extends StatelessWidget {
   final bool isPressable;
 
   final Widget child;
+  final PressTake _take;
   final bool _isBoundary;
 
-  /// Whether [context] sits in a surface a person presses, a disabled one
-  /// included.
-  static bool isAround(BuildContext context) =>
-      _isMarked(context) || StratumDisabledScope.of(context);
+  /// What the surfaces around [context] take together.
+  static PressTake takenAround(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_PressSurfaceScope>()?.take ??
+      PressTake.none;
 
-  static bool _isMarked(BuildContext context) =>
-      context
-          .dependOnInheritedWidgetOfExactType<_PressSurfaceScope>()
-          ?.isPressable ??
-      false;
+  PressTake _takeWith(PressTake around) =>
+      isPressable && _take.index > around.index ? _take : around;
 
   @override
   Widget build(BuildContext context) => _PressSurfaceScope(
-    isPressable: !_isBoundary && (isPressable || _isMarked(context)),
+    take: _isBoundary ? PressTake.none : _takeWith(takenAround(context)),
     child: child,
   );
 }
 
 class _PressSurfaceScope extends InheritedWidget {
-  const new({required this.isPressable, required super.child});
+  const new({required this.take, required super.child});
 
-  final bool isPressable;
+  final PressTake take;
 
   @override
   bool updateShouldNotify(_PressSurfaceScope oldWidget) =>
-      isPressable != oldWidget.isPressable;
+      take != oldWidget.take;
 }

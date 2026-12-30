@@ -24,9 +24,10 @@ const Set<PointerDeviceKind> _longPressDevices = {
 /// Lets a person select the line of a number, [child], and copy it.
 ///
 /// The line joins the selection area around it, or gets one of its own while
-/// [isSelectable], but never inside a surface a person presses, nor where the
-/// app lays no overlay or no Material localizations for its toolbar. A line
-/// selected whole stays so as its text changes.
+/// [isSelectable], but never inside a surface that takes every press, nor where
+/// the app lays no overlay or no Material localizations for its toolbar. In one
+/// that takes a touch long press alone, a mouse still selects. A line selected
+/// whole stays so as its text changes.
 @internal
 class NumberTextSelection extends StatefulWidget {
   const new({
@@ -71,9 +72,16 @@ class _NumberTextSelectionState extends State<NumberTextSelection> {
   /// Whether the app lays what the area draws its handles and toolbar with.
   bool _hasRoomForToolbar = false;
 
+  /// The presses that belong to what lies around the line.
+  PressTake _taken = PressTake.none;
+
+  bool get _selectsOnLongPress =>
+      widget.selectsOnLongPress && _taken == PressTake.none;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _taken = PressSurface.takenAround(context);
     _hasRoomForToolbar =
         Overlay.maybeOf(context) != null &&
         Localizations.of<MaterialLocalizations>(
@@ -99,7 +107,7 @@ class _NumberTextSelectionState extends State<NumberTextSelection> {
   /// drag, from a scroll view or a page.
   bool _isShut(PointerDownEvent press) =>
       press.kind != PointerDeviceKind.mouse &&
-      !(widget.selectsOnLongPress && _hasSelection && _focusNode.hasFocus);
+      !(_selectsOnLongPress && _hasSelection && _focusNode.hasFocus);
 
   void _selectByLongPress() {
     unawaited(HapticFeedback.selectionClick());
@@ -129,16 +137,17 @@ class _NumberTextSelectionState extends State<NumberTextSelection> {
     if (SelectionContainer.maybeOf(context) != null) return _selectable();
     if (!widget.isSelectable ||
         !_hasRoomForToolbar ||
-        PressSurface.isAround(context)) {
+        _taken == PressTake.every) {
       return widget.child;
     }
-    final line = MouseRegion(
-      cursor: SystemMouseCursors.text,
-      onEnter: (_) => _addOwnArea(),
-      child: _hasOwnArea ? _ownArea(context) : widget.child,
+    return Listener(
+      onPointerDown: _selectsOnLongPress ? _onPointerDown : null,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.text,
+        onEnter: (_) => _addOwnArea(),
+        child: _hasOwnArea ? _ownArea(context) : widget.child,
+      ),
     );
-    if (!widget.selectsOnLongPress) return line;
-    return Listener(onPointerDown: _onPointerDown, child: line);
   }
 
   Widget _selectable({bool isOneWord = false}) => _SelectableLine(

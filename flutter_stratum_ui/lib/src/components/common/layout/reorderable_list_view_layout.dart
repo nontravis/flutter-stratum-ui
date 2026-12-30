@@ -4634,7 +4634,7 @@ class _ReorderableBodyState extends State<_ReorderableBody>
         enabled: !exiting,
         child: MetaData(
           behavior: HitTestBehavior.opaque,
-          child: PressSurface(child: current),
+          child: PressSurface.longPress(child: current),
         ),
       );
     }

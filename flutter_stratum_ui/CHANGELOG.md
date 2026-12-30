@@ -5,13 +5,14 @@
 - A person can now select and copy a `StratumNumberText`, whichever constructor makes it. A mouse drag selects a part of
   the number, a double click, a triple click, or a touch long press all of it, and the copy shortcut or Copy takes the
   text shown. The number shows the text cursor, and the highlight is the one of the text inputs. It adds no Tab stop.
-  A touch long press on a compact number still opens the full number and selects nothing.
-- What changes in an app: a lone number now takes a mouse click, which also moves the keyboard focus to it. Inside a
-  Stratum control the press still goes to the control; so it does in a chat message with `onLongPress` or
-  `onSecondaryTap`, an item of a list that a long press moves, and a tooltip container that a long press opens. A touch
-  tap, a scroll, or a swipe goes on as before. Around a number in a press handler of your own, set the new
-  `isSelectable` to `false`. A number in a page's `SelectionArea`
-  joins that selection, whatever `isSelectable` says.
+  A touch long press on a compact number that is cut still opens the full number and selects nothing.
+- What changes in an app: a lone number now takes a mouse click, which also moves the keyboard focus to it, and a touch
+  long press, so an `onTap` around it no longer hears that click, nor an `onLongPress` that long press. Around a number
+  in such a handler of your own, set the new `isSelectable` to `false`. Inside a Stratum control every press still goes
+  to the control, as in a chat message with `onLongPress` or `onSecondaryTap`. An item of a list that a long press
+  moves, and a tooltip container that a long press opens, keep the touch long press, and a mouse selects the number
+  there. A touch tap, a scroll, or a swipe goes on as before. A number in a page's `SelectionArea` joins that
+  selection, whatever `isSelectable` says.
 - A copy of a `StratumNumberText` or a `StratumTrendText` now holds a space where `showSuffixSpace` draws a gap; it read
   `1,234.50USD`. It holds none of the invisible marks beside a right-to-left unit.
 - A copy of a `StratumNumberText` now holds the new number whole while its digits roll, not digits out of order. The

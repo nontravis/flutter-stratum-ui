@@ -66,7 +66,7 @@ final _docs = CatalogDocs(
     'Turn `showSuffixSpace` on before a unit in letters, such as `BTC`, and '
         'leave it off before `%`.',
     'Turn `isSelectable` off in a press handler of your own, whose mouse click '
-        'the number takes; a Stratum control needs no option.',
+        'and touch long press the number takes; a Stratum control needs no option.',
   ],
   donts: [
     'Show unread items on an icon or tab; use `StratumCounter` instead.',
@@ -78,7 +78,8 @@ final _docs = CatalogDocs(
     'A hidden amount reads `Amount hidden` and nothing else.',
     'A mouse drag selects a part of it, and a double click, a triple click, '
         'or a touch long press selects all of it; the reading stays the same. '
-        'On a compact number the long press opens the full number instead.',
+        'On a compact number that is cut the long press opens the full number '
+        'instead.',
     'It takes no Tab stop; a focused parent control opens the full-number '
         'tooltip of a compact number.',
     'With reduced motion the rolling digits jump to the new value.',

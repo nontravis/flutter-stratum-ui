@@ -169,7 +169,7 @@ class _StratumRichTooltipContainerState
       interactive: holdsControls,
       staysOpenUnderRoute: widget.tooltip.image?.opensViewer ?? false,
       overlayBuilder: _buildBubble,
-      child: PressSurface(
+      child: PressSurface.longPress(
         isPressable:
             isEnabled && widget.touchTrigger == StratumTouchTrigger.longPress,
         child: widget.child,

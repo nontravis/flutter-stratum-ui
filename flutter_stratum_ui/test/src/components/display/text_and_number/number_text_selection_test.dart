@@ -4,9 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/reorderable_list_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_sign.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/popover_trigger.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/rolling_number.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
@@ -97,6 +99,14 @@ Future<TestGesture> _click(WidgetTester tester, int count) async {
   }
   await tester.pump();
   return mouse;
+}
+
+/// Holds a finger on [at] until a long press had time to open what it opens.
+Future<TestGesture> _hold(WidgetTester tester, Offset at) async {
+  final touch = await tester.startGesture(at);
+  await tester.pump(const Duration(milliseconds: 600));
+  await tester.pump(const Duration(milliseconds: 300));
+  return touch;
 }
 
 /// Presses the copy shortcut of the platform and returns the clipboard.
@@ -312,6 +322,20 @@ void main() {
           child: const StratumNumberText(1234.5),
         ),
       ),
+      (
+        'a pressable row around a box that only hears a hover',
+        RowLayout(
+          mainAxisSize: MainAxisSize.min,
+          interaction: Interaction(onTap: press),
+          children: [
+            RowLayout(
+              mainAxisSize: MainAxisSize.min,
+              interaction: Interaction(onHover: (_) {}),
+              children: const [StratumNumberText(1234.5)],
+            ),
+          ],
+        ),
+      ),
     ]) {
       for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
         testWidgets('a ${kind.name} press on the number reaches $name', (
@@ -355,6 +379,29 @@ void main() {
       await _leave(tester);
     });
 
+    for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
+      testWidgets('a ${kind.name} press on the number opens its menu', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _app(
+            const StratumPopupMenu(
+              triggerLabel: 'Rate',
+              items: [StratumMenuItem.action(label: 'Pay')],
+              child: StratumNumberText(1234.5),
+            ),
+          ),
+        );
+
+        await tester.tap(_subject, kind: kind);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Pay'), findsOneWidget);
+        expect(_area, findsNothing);
+        await _leave(tester);
+      });
+    }
+
     testWidgets('a number in a box that only hears a hover still selects', (
       tester,
     ) async {
@@ -397,22 +444,22 @@ void main() {
     });
   });
 
+  Widget reorderable(ValueChanged<int> onMoved) => _app(
+    ReorderableListViewLayout.builder(
+      itemCount: 4,
+      onReorderItem: (_, to) => onMoved(to),
+      itemBuilder: (_, index) => StratumNumberText(
+        1000 + index,
+        key: ValueKey(index),
+        fontSize: FontSize.s36,
+      ),
+    ),
+  );
+
   testWidgets('a touch long press on a number drags its item of a list that '
       'moves by one', (tester) async {
     int? movedTo;
-    await tester.pumpWidget(
-      _app(
-        ReorderableListViewLayout.builder(
-          itemCount: 4,
-          onReorderItem: (_, to) => movedTo = to,
-          itemBuilder: (_, index) => StratumNumberText(
-            1000 + index,
-            key: ValueKey(index),
-            fontSize: FontSize.s36,
-          ),
-        ),
-      ),
-    );
+    await tester.pumpWidget(reorderable((to) => movedTo = to));
     await tester.pumpAndSettle();
 
     final rows = tester.getSize(_subject.first).height;
@@ -427,6 +474,22 @@ void main() {
 
     expect(movedTo, isNotNull);
     expect(find.text('Copy'), findsNothing);
+    await _leave(tester);
+  });
+
+  testWidgets('a mouse drag selects a number in an item of a list that a long '
+      'press moves', (tester) async {
+    int? movedTo;
+    await tester.pumpWidget(reorderable((to) => movedTo = to));
+    await tester.pumpAndSettle();
+
+    await _drag(
+      tester,
+      find.descendant(of: _subject.first, matching: find.byType(RichText)),
+    );
+
+    expect(await _copy(tester), '1,000.00');
+    expect(movedTo, isNull);
     await _leave(tester);
   });
 
@@ -459,6 +522,16 @@ void main() {
       expect(find.text('Rate'), findsOneWidget);
       expect(find.text('Copy'), findsNothing);
       await touch.up();
+      await _leave(tester);
+    });
+
+    testWidgets('a mouse drag selects a number in the $name tooltip '
+        'container', (tester) async {
+      await tester.pumpWidget(_app(host(const StratumNumberText(1234.5))));
+
+      await _drag(tester, _subject);
+
+      expect(await _copy(tester), '1,234.50');
       await _leave(tester);
     });
   }
@@ -618,6 +691,12 @@ void main() {
     ) async {
       await tester.pumpWidget(host(const StratumNumberText(1234.5)));
 
+      final mouse = await _hover(tester, tester.getCenter(_subject));
+      await mouse.removePointer();
+      final touch = await _hold(tester, tester.getCenter(_subject));
+      await touch.up();
+      await tester.pump();
+
       expect(tester.takeException(), isNull);
       expect(_subject, findsOneWidget);
       expect(_area, findsNothing);
@@ -707,6 +786,35 @@ void main() {
       await _leave(tester);
     },
   );
+
+  for (final (name, number, copied) in [
+    ('has nothing cut', const StratumNumberText(950, isCompact: true), null),
+    (
+      'is hidden',
+      const StratumNumberText(1234567, isCompact: true, isHidden: true),
+      '••••',
+    ),
+  ]) {
+    testWidgets('a touch long press selects a compact number that $name', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(number));
+      final shown = tester
+          .widget<RichText>(
+            find.descendant(of: _subject, matching: find.byType(RichText)),
+          )
+          .text
+          .toPlainText();
+
+      final touch = await _hold(tester, tester.getCenter(_subject));
+      await touch.up();
+      await tester.pump();
+
+      expect(find.byType(StratumSimpleTooltip), findsNothing);
+      expect(await _copy(tester), copied ?? shown);
+      await _leave(tester);
+    });
+  }
 
   group("in a page's selection area a number", () {
     for (final isSelectable in [false, true]) {
@@ -875,6 +983,8 @@ void main() {
         ),
       ),
     );
+    await _hover(tester, tester.getCenter(_subject));
+    expect(_area, findsOneWidget);
     before.requestFocus();
     await tester.pump();
 

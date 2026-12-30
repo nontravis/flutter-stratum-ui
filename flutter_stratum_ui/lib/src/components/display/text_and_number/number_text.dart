@@ -283,9 +283,9 @@ class StratumNumberText extends StratumStatelessWidget {
   /// Lets a person select the number and copy the text shown: a mouse drag
   /// selects a part, and a double or triple click or a touch long press all.
   ///
-  /// Set it to false in a press handler of your own, whose click the number
-  /// takes; inside a Stratum control, and in a page's [SelectionArea], which
-  /// the number joins, it changes nothing.
+  /// Set it to false in a press handler of your own, whose mouse click and
+  /// touch long press the number takes; inside a Stratum control, and in a
+  /// page's [SelectionArea], which the number joins, it changes nothing.
   final bool isSelectable;
 
   /// The unit a screen reader says, such as "baht"; null reads "percent" for
@@ -374,8 +374,9 @@ class StratumNumberText extends StratumStatelessWidget {
       context,
       label: semanticsLabel ?? _reading(locale, from, to, fullFrom, fullTo),
       builder: (context) => _rolling(context, locale, ends, (context, roll) {
-        final line = _line(context, ends, shownColor, roll: roll);
-        if (!isCompact || ends.isEmpty || fullFrom == null) return line;
+        if (!isCompact || ends.isEmpty || fullFrom == null) {
+          return _line(context, ends, shownColor, roll: roll);
+        }
         final full = numberTextFullShownOf(
           from: ends.first,
           fullFrom: fullFrom,
@@ -393,7 +394,13 @@ class StratumNumberText extends StratumStatelessWidget {
           // A copy of the number takes the text it shows, not this one too.
           isSelectable: false,
           textDirection: TextDirection.ltr,
-          child: line,
+          child: _line(
+            context,
+            ends,
+            shownColor,
+            roll: roll,
+            isCut: full != null,
+          ),
         );
       }),
     );
@@ -471,6 +478,7 @@ class StratumNumberText extends StratumStatelessWidget {
     List<NumberTextParts> ends,
     StratumNumberTextColor shownColor, {
     NumberRoll? roll,
+    bool isCut = false,
   }) {
     final isRightToLeft = Directionality.of(context) == TextDirection.rtl;
     final text = numberTextSpan(
@@ -504,7 +512,8 @@ class StratumNumberText extends StratumStatelessWidget {
     );
     return NumberTextSelection(
       isSelectable: isSelectable,
-      selectsOnLongPress: !isCompact,
+      // The long press on a cut number opens the full one.
+      selectsOnLongPress: !isCut,
       text: text.toPlainText(),
       child: line,
     );
