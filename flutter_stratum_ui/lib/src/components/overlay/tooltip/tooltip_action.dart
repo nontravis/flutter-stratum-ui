@@ -1,6 +1,7 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
+import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions_run.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -39,23 +40,26 @@ class TooltipAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
-    return WrapLayout(
-      gap: theme.space.sm,
-      runGap: theme.space.xs2,
-      children: [
-        ?_button(
-          context,
-          primaryLabel,
-          StratumButtonStyle.shaded,
-          onPrimaryPressed,
-        ),
-        ?_button(
-          context,
-          secondaryLabel,
-          StratumButtonStyle.ghost,
-          onSecondaryPressed,
-        ),
-      ],
+    final buttons = [
+      ?_button(
+        context,
+        primaryLabel,
+        StratumButtonStyle.shaded,
+        onPrimaryPressed,
+      ),
+      ?_button(
+        context,
+        secondaryLabel,
+        StratumButtonStyle.ghost,
+        onSecondaryPressed,
+      ),
+    ];
+    return BottomActionsRun.positioned(
+      position: StratumBottomActionsPosition.start,
+      fills: List.filled(buttons.length, false),
+      space: theme.space,
+      size: WidgetSize.small,
+      children: buttons,
     );
   }
 

@@ -100,6 +100,7 @@ class StratumTopNavigation extends StratumStatelessWidget {
     this.backLabel,
     this.forwardLabel,
     this.position = StratumTopNavigationPosition.normal,
+    this.align = StratumTopNavigationAlign.start,
     this.fullWidth = false,
     super.windowSize,
     this.type = StratumTopNavigationType.base,
@@ -190,6 +191,11 @@ class StratumTopNavigation extends StratumStatelessWidget {
   /// Where the bar sits; a mobile window ignores it.
   final StratumTopNavigationPosition position;
 
+  /// Where the center slot, or the title with its icon, badge, and info
+  /// control, sits on a phone's base or title bar. Any other look draws
+  /// [StratumTopNavigationAlign.start].
+  final StratumTopNavigationAlign align;
+
   /// Whether the row fills the bar; false stops it at the theme's content
   /// width and centres it.
   final bool fullWidth;
@@ -205,7 +211,9 @@ class StratumTopNavigation extends StratumStatelessWidget {
   final VoidCallback? onForward;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _PartKeys(builder: _bar);
+
+  Widget _bar(BuildContext context, _Keys keys) {
     final theme = StratumTheme.of(context, themeMode: themeMode);
     final platform = topNavigationPlatformOf(resolveWindowSize(context));
     final isMobile = platform == TopNavigationPlatform.mobile;
@@ -216,11 +224,13 @@ class StratumTopNavigation extends StratumStatelessWidget {
       platform: platform,
       type: type,
       position: position,
+      align: align,
     );
     final misuse = TopNavigationMisuse(
       platform: platform,
       type: type,
       position: position,
+      align: align,
     );
     final onBack = misuse.drop('onBack', this.onBack, drawn: plan.back);
     final drawsPair = plan.back && !isMobile && !isRightSide;
@@ -239,7 +249,7 @@ class StratumTopNavigation extends StratumStatelessWidget {
         why: pairWhy,
       ),
     );
-    final parts = _parts().drawnBy(plan, misuse);
+    final parts = _parts(keys).drawnBy(plan, misuse);
     assert(misuse.report(), 'Reporting a misuse always succeeds.');
     final minimizeBeside = !fullWidth ? parts.minimizeCell(theme) : null;
     final row = _row(
@@ -252,6 +262,7 @@ class StratumTopNavigation extends StratumStatelessWidget {
       platform: platform,
       isRightSide: isRightSide,
       minimize: fullWidth ? parts.minimizeCell(theme) : null,
+      backKey: keys.back,
     );
     final barPadding = _barPadding(theme, isTall: isTall, isMobile: isMobile);
     return TopNavigationHeight(
@@ -323,23 +334,42 @@ class StratumTopNavigation extends StratumStatelessWidget {
     required TopNavigationPlatform platform,
     required bool isRightSide,
     required Widget? minimize,
+    required GlobalKey backKey,
   }) {
     final isTall = platform == TopNavigationPlatform.mobile || isRightSide;
-    final start = _startCell(
+    final backControl = _backControl(
       context,
-      theme,
-      plan,
-      parts,
-      onBack: onBack,
-      pair: pair,
-      platform: platform,
+      onBack,
+      pair,
+      platform,
       isRightSide: isRightSide,
-      minimize: minimize,
     );
+    final back = backControl == null
+        ? null
+        : KeyedSubtree(key: backKey, child: backControl);
+    final centeredTitle =
+        plan.centered && type == StratumTopNavigationType.title;
+    final start = centeredTitle
+        ? TopNavigationLead(
+            fixed: back ?? const SizedBox.shrink(),
+            slot: const SizedBox.shrink(),
+          )
+        : _startCell(
+            context,
+            theme,
+            plan,
+            parts,
+            back: back,
+            platform: platform,
+            isRightSide: isRightSide,
+            minimize: minimize,
+          );
     final isTitled = parts.title != null;
     final field = parts.searchField;
     final gap = isTall ? 0.0 : _desktopRowGap;
-    final center = parts.center;
+    final center = centeredTitle
+        ? _titleCenter(context, theme, plan, parts)
+        : parts.center;
     return ContainerLayout(
       style: WidgetStyle(
         maxWidth: fullWidth ? null : theme.layouts.maxWidthContent,
@@ -361,12 +391,17 @@ class StratumTopNavigation extends StratumStatelessWidget {
         gap: gap,
         centerFloor: isTall || field != null ? 0 : _centerFloor,
         centerHoldsLeast: field != null,
-        giveWay: isTitled
+        giveWay: centeredTitle
+            ? isTitled
+                  ? topNavigationCenteredTitleGiveWay
+                  : topNavigationCenteredBareGiveWay
+            : isTitled
             ? topNavigationTitleGiveWay
             : field == null
             ? topNavigationBareGiveWay
             : topNavigationSearchGiveWay,
         hasCenter: field != null || center != null,
+        centerHugs: plan.centered,
         start: start,
         center: field == null
             ? center ?? const SizedBox.shrink()
@@ -376,11 +411,11 @@ class StratumTopNavigation extends StratumStatelessWidget {
     );
   }
 
-  TopNavigationParts _parts() => TopNavigationParts(
+  TopNavigationParts _parts(_Keys keys) => TopNavigationParts(
     title: _drawnTitle,
     left: left,
     center: center,
-    icon: icon,
+    icon: _keyed(keys.icon, icon),
     brand: brand,
     searchField: searchField,
     badge: badge,
@@ -390,10 +425,13 @@ class StratumTopNavigation extends StratumStatelessWidget {
     closeButton: closeButton,
     minimizeButton: minimizeButton,
     searchButton: searchButton,
-    infoButton: infoButton,
+    infoButton: _keyed(keys.info, infoButton),
     moreButton: moreButton,
     showSubMenu: showSubMenu,
   );
+
+  Widget? _keyed(GlobalKey key, Widget? child) =>
+      child == null ? null : KeyedSubtree(key: key, child: child);
 
   /// The title, or null when it is empty, so an empty title draws nothing.
   String? get _drawnTitle {
@@ -437,29 +475,54 @@ class StratumTopNavigation extends StratumStatelessWidget {
     return !isRightSide;
   }
 
+  /// The center cell of a centered title bar: the icon, then the title, badge,
+  /// and info control, as wide as they are.
+  Widget _titleCenter(
+    BuildContext context,
+    StratumTheme theme,
+    TopNavigationPartPlan plan,
+    TopNavigationParts parts,
+  ) {
+    final title = parts.title;
+    final titleStyle = title == null
+        ? null
+        : _titleStyle(context, isDesktopTitle: false);
+    final cluster = parts.titleCluster(
+      theme,
+      plan,
+      title: title == null ? null : _title(title, titleStyle!),
+      titleStyle: titleStyle,
+    );
+    final framedIcon = parts.framedIcon(theme, plan);
+    final icon = framedIcon == null
+        ? null
+        : TopNavigationClipFocus(child: framedIcon);
+    if (title == null) {
+      return TopNavigationLead(
+        fixed: icon ?? const SizedBox.shrink(),
+        slot: cluster ?? const SizedBox.shrink(),
+      );
+    }
+    return TopNavigationStart(
+      gap: 0,
+      inset: theme.space.xs,
+      lead: icon,
+      cluster: cluster!,
+    );
+  }
+
   /// The start cell in drawn order: [minimize] when the row holds it, the
-  /// back control, the left part, and the title cluster.
+  /// [back] control, the left part, and the title cluster.
   Widget _startCell(
     BuildContext context,
     StratumTheme theme,
     TopNavigationPartPlan plan,
     TopNavigationParts parts, {
-    required VoidCallback? onBack,
-    required _PairInputs pair,
+    required Widget? back,
     required TopNavigationPlatform platform,
     required bool isRightSide,
     required Widget? minimize,
   }) {
-    final backControl = _backControl(
-      context,
-      onBack,
-      pair,
-      platform,
-      isRightSide: isRightSide,
-    );
-    final back = backControl != null && plan.searchField
-        ? parts.searchBack(backControl)
-        : backControl;
     final title = parts.title;
     final isDesktopTitle =
         platform == TopNavigationPlatform.desktop && !isRightSide;
@@ -508,7 +571,7 @@ class StratumTopNavigation extends StratumStatelessWidget {
     }
     final fixed = [
       ?minimize,
-      ?back,
+      ?(back != null && plan.searchField ? parts.searchBack(back) : back),
       ?brandSpot,
       ...parts.titleLead(theme, plan),
     ];
@@ -598,6 +661,30 @@ class StratumTopNavigation extends StratumStatelessWidget {
       style: style,
     ),
   );
+}
+
+/// The keys of the parts a switch of look or align moves to another cell.
+class _Keys {
+  final GlobalKey<State<StatefulWidget>> back = GlobalKey();
+  final GlobalKey<State<StatefulWidget>> icon = GlobalKey();
+  final GlobalKey<State<StatefulWidget>> info = GlobalKey();
+}
+
+/// Holds the keys that keep the state and focus of those parts.
+class _PartKeys extends StatefulWidget {
+  const new({required this.builder});
+
+  final Widget Function(BuildContext context, _Keys keys) builder;
+
+  @override
+  State<_PartKeys> createState() => _PartKeysState();
+}
+
+class _PartKeysState extends State<_PartKeys> {
+  final _keys = _Keys();
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _keys);
 }
 
 /// The forward half's inputs that survive the look's drops.

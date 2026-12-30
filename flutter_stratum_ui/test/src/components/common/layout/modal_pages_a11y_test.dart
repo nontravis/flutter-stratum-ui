@@ -101,15 +101,15 @@ Widget _keyboardHost(Widget child, {StratumThemeData? theme}) => themedHost(
 /// The harness a test drives: an inline layout of [type] whose first page
 /// holds [_FirstBody].
 class _Rig {
-  new({this.type = ModalLayoutType.modal});
+  new({this.type = ModalLayoutStyle.modal});
 
-  final ModalLayoutType type;
+  final ModalLayoutStyle type;
   final FocusNode pusher = FocusNode(debugLabel: 'pusher');
   final ValueNotifier<bool> showPusher = ValueNotifier(true);
   late ModalPages pages;
 
   Widget layout() => ModalLayout(
-    type: type,
+    style: type,
     onClose: () {},
     body: _FirstBody(
       pusher: pusher,
@@ -278,7 +278,7 @@ void main() {
       handle.dispose();
     });
 
-    for (final type in [ModalLayoutType.modal, ModalLayoutType.bottomSheet]) {
+    for (final type in [ModalLayoutStyle.modal, ModalLayoutStyle.bottomSheet]) {
       testWidgets('keyboard and focus: a pushed page in a $type takes focus on '
           'its first stop after the header', (tester) async {
         final rig = _Rig(type: type);
@@ -308,7 +308,7 @@ void main() {
         final labels = builtInLabelsOf(
           tester.element(find.byType(StratumBackButton)),
         );
-        final dismissLabel = type == ModalLayoutType.modal
+        final dismissLabel = type == ModalLayoutStyle.modal
             ? labels.closeButtonLabel
             : labels.dismissLabel;
         expect(

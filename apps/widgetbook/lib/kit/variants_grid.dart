@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 final _headingStyle = StratumTextStyle.header.s20;
 
 /// The recipe of a cell caption.
-final _captionStyle = StratumTextStyle.body.s12.colorTertiary;
+final _captionStyle = StratumTextStyle.body.s12.colorPrimary;
 
 /// The gap between cells and between lines of cells.
 const _cellGap = 8.0;

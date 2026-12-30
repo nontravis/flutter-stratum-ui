@@ -17,7 +17,7 @@ abstract class StratumLinkTextStyle with _$StratumLinkTextStyle {
 
     /// The color of the underline in every state, drawn as given; null keeps
     /// the underline of [color] at the theme's idle, hover, and press
-    /// strengths.
+    /// strengths, whole on a `MediaPlate`.
     Color? underlineColor,
   }) = _StratumLinkTextStyle;
 

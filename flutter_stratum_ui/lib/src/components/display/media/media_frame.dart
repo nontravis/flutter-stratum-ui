@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/clipped_media_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_loading_look.dart';
@@ -34,12 +35,14 @@ const double _touchCloseInset = 12;
 ///
 /// The box fills the parent's width and takes the height its ratio gives, or
 /// with an unbounded width the parent's height and the width its ratio gives
-/// for it. It keeps that shape whether the picture loads, shows, is missing,
-/// or fails. The picture decodes at the box's size in device pixels, never at
-/// the file's full size. A picture arriving after the first frame crossfades
-/// over its placeholder, at once under reduced motion. While the picture
-/// loads, or while [loading] holds with no picture, the box shows the
-/// [loadingLook]; inside a skeleton mode the whole box is one skeleton shape.
+/// for it. Under a [ClippedMediaScope] its corners are square unless
+/// [customStyle] sets a radius. It keeps that shape whether the picture loads,
+/// shows, is missing, or fails. The picture decodes at the box's size in device
+/// pixels, never at the file's full size. A picture arriving after the first
+/// frame crossfades over its placeholder, at once under reduced motion. While
+/// the picture loads, or while [loading] holds with no picture, the box shows
+/// the [loadingLook]; inside a skeleton mode the whole box is one skeleton
+/// shape.
 /// While [loading] holds over a shown picture, the picture alone is blurred
 /// and no spinner shows; over a failed picture the spinner centers on the
 /// failed look, or on the [placeholder].
@@ -162,7 +165,10 @@ class _MediaFrameState extends State<MediaFrame> {
     final spinnerAboveChild = widget.child != null;
     final skeleton = SkeletonModeScope.isActive(context);
     final borderRadius =
-        custom?.borderRadius ?? BorderRadius.circular(theme.radius.md);
+        custom?.borderRadius ??
+        (ClippedMediaScope.isOn(context)
+            ? BorderRadius.zero
+            : BorderRadius.circular(theme.radius.md));
     final surface =
         custom?.background ?? theme.color.background.defaults.surfaceLight;
     final box = StackLayout(
@@ -200,7 +206,10 @@ class _MediaFrameState extends State<MediaFrame> {
             // node that names the box.
             child: Semantics(
               container: true,
-              child: SizedBox.expand(child: child),
+              child: ClippedMediaScope(
+                isClipped: false,
+                child: SizedBox.expand(child: child),
+              ),
             ),
           ),
         if (spinnerAboveChild && !skeleton)

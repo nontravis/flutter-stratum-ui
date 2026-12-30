@@ -55,7 +55,7 @@ class StratumStateButtons implements StratumStateActions {
  final  StratumFeedbackAction? tertiary;
 /// Null seats the buttons at the center of a centered section, else at
 /// the start.
- final  StratumStateActionsPosition? position;
+ final  StratumBottomActionsPosition? position;
 
 /// Create a copy of StratumStateActions
 /// with the given fields replaced by the non-null parameter values.
@@ -89,7 +89,7 @@ abstract mixin class $StratumStateButtonsCopyWith<$Res> implements $StratumState
   factory $StratumStateButtonsCopyWith(StratumStateButtons value, $Res Function(StratumStateButtons) _then) = _$StratumStateButtonsCopyWithImpl;
 @useResult
 $Res call({
- StratumFeedbackAction? primary, StratumFeedbackAction? secondary, StratumFeedbackAction? tertiary, StratumStateActionsPosition? position
+ StratumFeedbackAction? primary, StratumFeedbackAction? secondary, StratumFeedbackAction? tertiary, StratumBottomActionsPosition? position
 });
 
 
@@ -112,7 +112,7 @@ primary: freezed == primary ? _self.primary : primary // ignore: cast_nullable_t
 as StratumFeedbackAction?,secondary: freezed == secondary ? _self.secondary : secondary // ignore: cast_nullable_to_non_nullable
 as StratumFeedbackAction?,tertiary: freezed == tertiary ? _self.tertiary : tertiary // ignore: cast_nullable_to_non_nullable
 as StratumFeedbackAction?,position: freezed == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
-as StratumStateActionsPosition?,
+as StratumBottomActionsPosition?,
   ));
 }
 

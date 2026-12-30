@@ -11,7 +11,7 @@ import '../media/fake_picture.dart';
 const _data = 'https://example.com/ticket/42';
 const _paddingModules = 1;
 const _logoShare = 0.2;
-const _versionOneLogoShare = 0.14;
+const _versionOneLogoShare = 0.1;
 
 Widget _host(Widget child) => MediaQuery(
   data: const MediaQueryData(),
@@ -82,16 +82,32 @@ void main() {
       expect(skipped, greaterThan(0));
     });
 
+    testWidgets('a logo takes 40 px of a 200 px card', (tester) async {
+      final logo = ReadyPicture(
+        await pictureOf(tester, width: 400, height: 400),
+      );
+      await tester.pumpWidget(
+        _host(
+          Center(
+            child: StratumQrCode(data: _data, logo: logo),
+          ),
+        ),
+      );
+
+      expect(tester.getSize(_glyph), const Size.square(200));
+      final shown = tester.getSize(find.byType(Image));
+      expect(shown.width, closeTo(40, 1e-6));
+      expect(shown.height, closeTo(40, 1e-6));
+    });
+
     testWidgets('a logo over the cap shrinks to the cap', (tester) async {
       final logo = ReadyPicture(
         await pictureOf(tester, width: 400, height: 400),
       );
       await tester.pumpWidget(_host(StratumQrCode(data: _data, logo: logo)));
 
-      final matrix = qrMatrixOf(_data, hasLogo: true)!;
       final side = tester.getSize(_glyph).shortestSide;
-      final module = side / (matrix.size + 2 * qrQuietModules);
-      final cap = _logoShare * matrix.size * module;
+      final cap = _logoShare * side;
       expect(tester.getSize(find.byType(Image)).width, closeTo(cap, 1e-6));
       expect(tester.getSize(find.byType(Image)).height, closeTo(cap, 1e-6));
     });
@@ -105,10 +121,9 @@ void main() {
       final matrix = qrMatrixOf('a', hasLogo: true)!;
       expect(matrix.size, 21);
       final side = tester.getSize(_glyph).shortestSide;
-      final module = side / (matrix.size + 2 * qrQuietModules);
       expect(
         tester.getSize(find.byType(Image)).width,
-        closeTo(_versionOneLogoShare * matrix.size * module, 1e-6),
+        closeTo(_versionOneLogoShare * side, 1e-6),
       );
     });
 

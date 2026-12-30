@@ -32,6 +32,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// tap target still grows to the platform minimum around it, so the laid-out
 /// box is never smaller than that minimum.
 ///
+/// On a `MediaPlate`, the words, icon, and underline take the plate's color;
+/// the underline is whole and doubles in thickness on hover and press.
+///
 /// ## Use when
 ///
 /// - A sentence or paragraph points to another page or an outside resource,

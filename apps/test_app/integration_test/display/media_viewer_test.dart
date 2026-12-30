@@ -14,6 +14,7 @@
 //     --target=integration_test/display/media_viewer_test.dart \
 //     -d web-server --browser-name=chrome
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_stratum_ui_media/flutter_stratum_ui_media.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -49,11 +50,20 @@ class _RecordingFactory implements MediaPlaybackFactory {
   }
 }
 
-/// Presses play on the clip in view and pages away once it has moved on;
-/// proves that it plays, and that its controller goes with the page.
-Future<void> _playThenPageAway(
+/// The thumbnail of the item named [name], the way a finger reaches another
+/// item without a swipe; the side buttons take no touch.
+Finder _thumbnail(String name) => find.descendant(
+  of: find.byType(MediaViewerStrip),
+  matching: find.bySemanticsLabel(name),
+);
+
+/// Presses play on the clip in view and, once it has moved on, pages to the
+/// item named [next]; proves that it plays, and that its controller goes with
+/// the page.
+Future<void> _playThenPageTo(
   WidgetTester tester,
   _RecordingFactory factory,
+  String next,
 ) async {
   final count = factory.made.length;
   await tester.tap(find.bySemanticsLabel(RegExp(r'^Play(, |$)')).first);
@@ -75,7 +85,7 @@ Future<void> _playThenPageAway(
     isTrue,
     reason: 'never moved on: ${controller.value}',
   );
-  await tester.tap(find.bySemanticsLabel('Next').first);
+  await tester.tap(_thumbnail(next));
   // A paused engine that is left behind is a leak too.
   expect(
     await pumpUntil(tester, () => controller.isDisposed),
@@ -278,7 +288,7 @@ void main() {
       find.semantics.byLabel(mediaViewerFixtureOpenFilesLabel),
       findsNothing,
     );
-    await tester.tap(find.bySemanticsLabel('Next').first);
+    await tester.tap(_thumbnail('File 2 of 2'));
     await tester.pumpAndSettle();
 
     expect(find.bySemanticsLabel(RegExp('File 2 of 2')), findsWidgets);
@@ -302,7 +312,7 @@ void main() {
 
     if (_canHear(tester)) expect(heard, contains('File 1 of 2'));
     expect(find.bySemanticsLabel(mediaViewerFixtureText), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Next').first);
+    await tester.tap(_thumbnail('File 2 of 2'));
     await tester.pumpAndSettle();
 
     expect(find.bySemanticsLabel('Page 1 of 2'), findsOneWidget);
@@ -318,8 +328,8 @@ void main() {
     await tester.tap(find.text(mediaViewerFixtureOpenClipsLabel));
     await tester.pumpAndSettle();
 
-    await _playThenPageAway(tester, factory);
-    await _playThenPageAway(tester, factory);
+    await _playThenPageTo(tester, factory, 'File 2 of 3');
+    await _playThenPageTo(tester, factory, 'Last');
 
     expect(factory.made, [
       isA<VideoFileController>(),

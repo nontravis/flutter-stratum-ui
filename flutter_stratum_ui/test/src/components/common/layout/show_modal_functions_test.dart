@@ -58,8 +58,8 @@ Future<T?> _show<T>(WidgetTester tester) => showAutoModal<T>(
 
 Widget _body(BuildContext context) => const ModalLayout(body: Text('Body'));
 
-ModalLayoutType _shown(WidgetTester tester) =>
-    ModalLayoutScope.maybeOf(tester.element(find.text('Body')))!.type;
+ModalLayoutStyle _shown(WidgetTester tester) =>
+    ModalLayoutScope.maybeOf(tester.element(find.text('Body')))!.style;
 
 void main() {
   testWidgets('showAutoModal shows a bottom sheet on a phone window', (
@@ -69,7 +69,7 @@ void main() {
     unawaited(_show<void>(tester));
     await tester.pumpAndSettle();
 
-    expect(_shown(tester), ModalLayoutType.bottomSheet);
+    expect(_shown(tester), ModalLayoutStyle.bottomSheet);
   });
 
   testWidgets('showAutoModal shows a centered modal on a tablet window', (
@@ -79,7 +79,7 @@ void main() {
     unawaited(_show<void>(tester));
     await tester.pumpAndSettle();
 
-    expect(_shown(tester), ModalLayoutType.modal);
+    expect(_shown(tester), ModalLayoutStyle.modal);
   });
 
   testWidgets('showAutoModal completes with the value the layout pops with', (
@@ -118,7 +118,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(_shown(tester), ModalLayoutType.bottomSheet);
+    expect(_shown(tester), ModalLayoutStyle.bottomSheet);
   });
 
   for (final (name, size) in [('phone', _phone), ('tablet', _tablet)]) {
@@ -134,7 +134,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(_shown(tester), ModalLayoutType.floating);
+      expect(_shown(tester), ModalLayoutStyle.float);
     });
   }
 
@@ -150,7 +150,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(_shown(tester), ModalLayoutType.modal);
+    expect(_shown(tester), ModalLayoutStyle.modal);
   });
 
   final tapOutside = <(String, Size, Future<void> Function(BuildContext))>[
@@ -229,8 +229,8 @@ void main() {
   }
 
   for (final (radius, look) in [
-    (32.0, ModalLayoutType.floating),
-    (31.0, ModalLayoutType.bottomSheet),
+    (32.0, ModalLayoutStyle.float),
+    (31.0, ModalLayoutStyle.bottomSheet),
   ]) {
     testWidgets('showAutoModal on a phone window with a ${radius.toInt()} px '
         'screen corner radius shows a ${look.name}', (tester) async {
@@ -242,12 +242,12 @@ void main() {
     });
   }
 
-  final byType = <(ModalLayoutType?, Size, ModalLayoutType)>[
-    (null, _phone, ModalLayoutType.bottomSheet),
-    (null, _tablet, ModalLayoutType.modal),
-    (ModalLayoutType.bottomSheet, _phone, ModalLayoutType.bottomSheet),
-    (ModalLayoutType.floating, _phone, ModalLayoutType.floating),
-    (ModalLayoutType.modal, _phone, ModalLayoutType.modal),
+  final byType = <(ModalLayoutStyle?, Size, ModalLayoutStyle)>[
+    (null, _phone, ModalLayoutStyle.bottomSheet),
+    (null, _tablet, ModalLayoutStyle.modal),
+    (ModalLayoutStyle.bottomSheet, _phone, ModalLayoutStyle.bottomSheet),
+    (ModalLayoutStyle.float, _phone, ModalLayoutStyle.float),
+    (ModalLayoutStyle.modal, _phone, ModalLayoutStyle.modal),
   ];
   for (final (type, size, look) in byType) {
     testWidgets('showModalByType opens the look of the function it maps to '

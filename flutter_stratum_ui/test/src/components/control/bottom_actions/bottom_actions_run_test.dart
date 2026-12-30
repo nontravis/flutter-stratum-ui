@@ -38,6 +38,21 @@ Future<void> _pump(
   ),
 );
 
+Widget _host(Widget child) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: Align(
+    alignment: AlignmentDirectional.topStart,
+    child: SizedBox(
+      width: _innerWidth,
+      child: Align(
+        alignment: AlignmentDirectional.topStart,
+        heightFactor: 1,
+        child: child,
+      ),
+    ),
+  ),
+);
+
 Widget _box(Key key, double width, [double height = 48]) =>
     SizedBox(key: key, width: width, height: height);
 
@@ -425,6 +440,108 @@ void main() {
 
       expect(_rectOf(tester, a), const Rect.fromLTWH(0, 0, 120, 48));
       expect(_rectOf(tester, b), const Rect.fromLTWH(136, 0, 252, 48));
+    });
+
+    testWidgets('lastOnTop puts the last child at the top of a stack, the '
+        'stack gap between them', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          BottomActionsRun(
+            fills: const [true, true],
+            spacing: _spacing,
+            runSpacing: _runSpacing,
+            stackSpacing: 4,
+            leastWidth: 0,
+            stacks: true,
+            lastOnTop: true,
+            children: [_box(a, 300), _box(b, 50)],
+          ),
+        ),
+      );
+
+      expect(_rectOf(tester, b), const Rect.fromLTWH(0, 0, 388, 48));
+      expect(_rectOf(tester, a), const Rect.fromLTWH(0, 52, 388, 48));
+    });
+
+    testWidgets('the widest intrinsic width of equal parts keeps them on one '
+        'row', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          IntrinsicWidth(
+            child: BottomActionsRun(
+              fills: const [false, true, true],
+              spacing: _spacing,
+              runSpacing: _runSpacing,
+              leastWidth: 0,
+              stacks: true,
+              children: [_box(a, 40), _box(b, 50), _box(c, 120)],
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.getSize(find.byType(BottomActionsRun)).width, 312);
+      expect(_rectOf(tester, c), const Rect.fromLTWH(192, 0, 120, 48));
+    });
+
+    testWidgets('a column is at most its width, centred, and answers that as '
+        'its intrinsic width', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          BottomActionsRun(
+            fills: const [false, false],
+            spacing: _spacing,
+            runSpacing: _runSpacing,
+            stackSpacing: 4,
+            leastWidth: 0,
+            columnWidth: 200,
+            children: [_box(a, 40), _box(b, 300)],
+          ),
+        ),
+      );
+
+      expect(_rectOf(tester, a), const Rect.fromLTWH(94, 0, 200, 48));
+      expect(_rectOf(tester, b), const Rect.fromLTWH(94, 52, 200, 48));
+      final render = tester.renderObject<RenderBox>(
+        find.byType(BottomActionsRun),
+      );
+      expect(render.getMaxIntrinsicWidth(double.infinity), 200);
+      expect(render.getMinIntrinsicWidth(double.infinity), 200);
+    });
+
+    testWidgets('the baseline, dry and laid out, is the first line one', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          Baseline(
+            baseline: 100,
+            baselineType: TextBaseline.alphabetic,
+            child: BottomActionsRun(
+              fills: const [false, false],
+              spacing: _spacing,
+              runSpacing: _runSpacing,
+              leastWidth: 0,
+              columnWidth: 200,
+              children: const [Text('one'), Text('two')],
+            ),
+          ),
+        ),
+      );
+
+      final run = find.byType(BottomActionsRun);
+      final render = tester.renderObject<RenderBox>(run);
+      final first = tester.renderObject<RenderBox>(find.text('one'));
+      final expected = first.getDryBaseline(
+        first.constraints,
+        TextBaseline.alphabetic,
+      )!;
+      expect(
+        render.getDryBaseline(render.constraints, TextBaseline.alphabetic),
+        expected,
+      );
+      final host = tester.getTopLeft(find.byType(Baseline));
+      expect(tester.getTopLeft(run).dy - host.dy, 100 - expected);
     });
   });
 }

@@ -233,7 +233,7 @@ Future<void> _restAt(
   Offset position,
 ) async {
   await mouse.moveTo(position);
-  await tester.pump(menuSubmenuOpenDelay * 2);
+  await tester.pump(menuHoverRest * 2);
   await tester.pumpAndSettle();
 }
 
@@ -533,9 +533,7 @@ void main() {
         await _restAt(tester, mouse, tester.getCenter(_button));
 
         await mouse.moveTo(tester.getCenter(find.text('Project')));
-        await tester.pump(
-          menuSubmenuOpenDelay - const Duration(milliseconds: 1),
-        );
+        await tester.pump(menuHoverRest - const Duration(milliseconds: 1));
         expect(_openMenus, 1);
         await tester.pump(const Duration(milliseconds: 1));
         await tester.pumpAndSettle();
@@ -549,7 +547,7 @@ void main() {
         await _open(tester, project: project);
 
         await mouse.moveTo(tester.getCenter(find.text('Project')));
-        await tester.pump(menuSubmenuOpenDelay ~/ 2);
+        await tester.pump(menuHoverRest ~/ 2);
         await _restAt(tester, mouse, tester.getCenter(_button));
 
         expect(_openMenus, 1);
@@ -639,8 +637,45 @@ void main() {
     }
   }
 
-  testWidgets('a scroll that moves the more button from under a still pointer '
-      'opens no submenu until the pointer moves', (tester) async {
+  for (final (time, before) in [
+    ('after', menuHoverRest * 2),
+    ('during', menuHoverRest ~/ 4),
+  ]) {
+    testWidgets('a scroll $time the rest that moves the more button from under '
+        'a still pointer opens no submenu until the pointer moves', (
+      tester,
+    ) async {
+      final mouse = await _mouse(tester);
+      await _open(tester, customHeight: 100);
+      final position = tester
+          .state<ScrollableState>(
+            find
+                .ancestor(
+                  of: _row('Project'),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          )
+          .position;
+      final pointer = tester.getRect(_button).bottomCenter - const Offset(0, 1);
+      await mouse.moveTo(pointer);
+      await tester.pump(before);
+
+      position.jumpTo(position.pixels + 4);
+      await tester.pump(menuHoverRest * 2);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(_row('Project')).contains(pointer), isTrue);
+      expect(tester.getRect(_button).contains(pointer), isFalse);
+      expect(_openMenus, 1);
+
+      await _restAt(tester, mouse, pointer + const Offset(1, 0));
+
+      expect(_openMenus, 2);
+    });
+  }
+
+  testWidgets('a scroll during the rest that moves the more button under a '
+      'still pointer opens no submenu', (tester) async {
     final mouse = await _mouse(tester);
     await _open(tester, customHeight: 100);
     final position = tester
@@ -651,18 +686,18 @@ void main() {
         )
         .position;
     final pointer = tester.getRect(_button).bottomCenter - const Offset(0, 1);
-    await _restAt(tester, mouse, pointer);
-
-    position.jumpTo(position.pixels + 4);
-    await tester.pump(menuSubmenuOpenDelay * 2);
+    position.jumpTo(4);
     await tester.pumpAndSettle();
-    expect(tester.getRect(_row('Project')).contains(pointer), isTrue);
     expect(tester.getRect(_button).contains(pointer), isFalse);
+    await mouse.moveTo(pointer);
+    await tester.pump(menuHoverRest ~/ 4);
+
+    position.jumpTo(0);
+    await tester.pump(menuHoverRest * 2);
+    await tester.pumpAndSettle();
+
+    expect(tester.getRect(_button).contains(pointer), isTrue);
     expect(_openMenus, 1);
-
-    await _restAt(tester, mouse, pointer + const Offset(1, 0));
-
-    expect(_openMenus, 2);
   });
 
   testWidgets('the pointer that moves from the more button onto the row leaves '
@@ -704,7 +739,7 @@ void main() {
         await _open(tester, project: _project(hasSubmenu: hasSubmenu));
 
         await mouse.moveTo(tester.getCenter(find.text('Project')));
-        await tester.pump(menuSubmenuOpenDelay ~/ 4);
+        await tester.pump(menuHoverRest ~/ 4);
         await mouse.moveTo(tester.getCenter(_button));
         await mouse.down(tester.getCenter(_button));
         await mouse.up();
@@ -712,7 +747,7 @@ void main() {
         await tester.pump();
         await tester.pump();
         expect(_hasFocusIn(find.byKey(_detailKey)), isTrue);
-        await tester.pump(menuSubmenuOpenDelay * 2);
+        await tester.pump(menuHoverRest * 2);
         await tester.pumpAndSettle();
 
         expect(find.text(_detail), findsOneWidget);
@@ -743,7 +778,7 @@ void main() {
           await _open(tester, project: _project(hasSubmenu: hasSubmenu));
           await _key(tester, LogicalKeyboardKey.arrowDown);
           await mouse.moveTo(tester.getCenter(find.text('Project')));
-          await tester.pump(menuSubmenuOpenDelay);
+          await tester.pump(menuHoverRest);
           await tester.pumpAndSettle();
           expect(_ringOf(tester, _row('Project')), FullWidgetState.normal);
 

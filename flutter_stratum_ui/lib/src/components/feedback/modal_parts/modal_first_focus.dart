@@ -37,7 +37,7 @@ class ModalFirstFocus extends StatefulWidget {
   /// False waits; focus is placed once it turns true.
   final bool isReady;
 
-  /// Never picked by the search in [child].
+  /// Never picked by the search in [child], with every node below them.
   final List<FocusNode> skipped;
 
   /// The key of what the user must see first, such as the title; null, or a
@@ -155,6 +155,12 @@ class _ModalFirstFocusState extends State<ModalFirstFocus> {
       // A node that left the tree keeps its context, never its parent.
       if (node.parent != null && node.canRequestFocus) return node;
     }
-    return firstTabStopIn(_content, reveal: false, skipped: widget.skipped);
+    return firstTabStopIn(
+      _content,
+      reveal: false,
+      skipped: [
+        for (final node in widget.skipped) ...[node, ...node.descendants],
+      ],
+    );
   }
 }

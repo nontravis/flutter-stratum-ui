@@ -448,6 +448,7 @@ class _BillingTableState extends State<_BillingTable> {
 
   @override
   Widget build(BuildContext context) => ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     gap: context.theme.space.sm,
     style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -487,6 +488,7 @@ class _BillingTableState extends State<_BillingTable> {
 }
 
 Widget _filesScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.sm,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -542,11 +544,11 @@ Widget _signupScene(BuildContext context) => Padding(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _billingScenario, scene: _billingScene),
     ExampleScenario(name: _filesScenario, scene: _filesScene),
     ExampleScenario(name: _signupScenario, scene: _signupScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

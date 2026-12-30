@@ -99,6 +99,7 @@ void main() {
       bool icons = false,
       bool closable = false,
       Widget? badge,
+      bool equalWidth = false,
       double textScale = 1,
       TextDirection textDirection = TextDirection.ltr,
     }) => themedHost(
@@ -124,6 +125,7 @@ void main() {
               direction: direction,
               iconPosition: iconPosition,
               customWidth: width,
+              equalWidth: equalWidth,
             ),
           ),
         ),
@@ -317,6 +319,14 @@ void main() {
         });
       }
     }
+
+    testWidgets('a bar of equal tabs', (tester) async {
+      await expectSameBar(
+        tester,
+        (selected) => bar(selected, equalWidth: true),
+        centered: true,
+      );
+    });
 
     testWidgets('a text selection over the bar takes each label once', (
       tester,

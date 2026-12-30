@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_controls.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
@@ -633,7 +634,7 @@ String? focusedPart() {
     part = switch (element.widget) {
       StratumButton(:final label) => label,
       StratumLinkText(:final text) => text,
-      StratumModalCloseButton() => 'close',
+      StratumModalCloseButton() || ModalLayoutCloseButton() => 'close',
       _ => null,
     };
     return part == null;

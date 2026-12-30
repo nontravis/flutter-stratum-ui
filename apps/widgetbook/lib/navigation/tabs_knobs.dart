@@ -21,6 +21,7 @@ class TabsKnobs {
     this.iconPosition = StratumTabIconPosition.start,
     this.closeButtonLabel,
     required this.positionLabel,
+    this.equalWidth = false,
     this.style = StratumTabsStyle.filled,
     this.size,
     required this.customWidth,
@@ -45,6 +46,7 @@ class TabsKnobs {
   /// What a screen reader reads for a tab's place among the tabs; `None`
   /// reads the built-in text.
   final Preset<String Function(int position, int count)> positionLabel;
+  final bool equalWidth;
   final StratumTabsStyle style;
   final WidgetSize? size;
   final Preset<double> customWidth;

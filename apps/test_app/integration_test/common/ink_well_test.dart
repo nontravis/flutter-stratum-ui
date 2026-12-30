@@ -123,6 +123,12 @@ void main() {
     const box = SizedBox(width: 200, height: 48);
     await tester.pumpWidget(
       MaterialApp(
+        // The web binds the arrow keys to scrolling, not to focus.
+        shortcuts: {
+          ...WidgetsApp.defaultShortcuts,
+          const SingleActivator(LogicalKeyboardKey.arrowDown):
+              const DirectionalFocusIntent(TraversalDirection.down),
+        },
         builder: (context, child) => StratumThemeApplication.controlled(
           controller: controller,
           themeMode: ThemeMode.light,

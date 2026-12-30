@@ -318,6 +318,7 @@ class _ExpandableState extends State<_Expandable> {
 Widget _bankScene(BuildContext context) {
   final space = context.theme.space;
   return ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     gap: space.sm,
     style: WidgetStyle(padding: EdgeInsets.all(space.md)),
@@ -358,6 +359,7 @@ Widget _bankScene(BuildContext context) {
 Widget _shopScene(BuildContext context) {
   final space = context.theme.space;
   return ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     gap: space.md,
     style: WidgetStyle(padding: EdgeInsets.all(space.md)),
@@ -377,6 +379,7 @@ Widget _shopScene(BuildContext context) {
 Widget _newsScene(BuildContext context) {
   final space = context.theme.space;
   return ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     gap: space.sm,
     style: WidgetStyle(padding: EdgeInsets.all(space.md)),
@@ -395,11 +398,11 @@ Widget _newsScene(BuildContext context) {
 }
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _bankScenario, scene: _bankScene),
     ExampleScenario(name: _shopScenario, scene: _shopScene),
     ExampleScenario(name: _newsScenario, scene: _newsScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

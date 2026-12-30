@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_controls.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal/alert_modal.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal/show_alert_modal.dart';
@@ -10,6 +12,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
+import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _phone = Size(400, 844);
@@ -19,10 +22,10 @@ const _primaryLabel = 'Delete';
 const _loadingLabel = 'Deleting';
 
 /// The window and screen corners that pick each look.
-const _looks = <(Size, double?, ModalLayoutType)>[
-  (_wide, null, ModalLayoutType.modal),
-  (_phone, 40, ModalLayoutType.floating),
-  (_phone, null, ModalLayoutType.bottomSheet),
+const _looks = <(Size, double?, ModalLayoutStyle)>[
+  (_wide, null, ModalLayoutStyle.modal),
+  (_phone, 40, ModalLayoutStyle.float),
+  (_phone, null, ModalLayoutStyle.bottomSheet),
 ];
 
 Future<void> _pumpApp(
@@ -74,8 +77,8 @@ StratumAlertModal _alert({VoidCallback? onPrimary, bool loading = false}) =>
       secondaryButton: StratumButton(label: 'Cancel', onPressed: () {}),
     );
 
-ModalLayoutType _shownLook(WidgetTester tester) =>
-    ModalLayoutScope.maybeOf(tester.element(find.text(_primaryLabel)))!.type;
+ModalLayoutStyle _shownLook(WidgetTester tester) =>
+    ModalLayoutScope.maybeOf(tester.element(find.text(_primaryLabel)))!.style;
 
 /// The data of the node that names the route.
 SemanticsData _routeNode() => find.semantics
@@ -90,8 +93,8 @@ SemanticsData _routeNode() => find.semantics
 void main() {
   for (final (size, radius, look) in [
     ..._looks,
-    (_phone, 32.0, ModalLayoutType.floating),
-    (_phone, 31.0, ModalLayoutType.bottomSheet),
+    (_phone, 32.0, ModalLayoutStyle.float),
+    (_phone, 31.0, ModalLayoutStyle.bottomSheet),
   ]) {
     testWidgets('shows the look the window and the screen corners pick: '
         '${look.name} at ${size.width.toInt()} px with a corner of $radius', (
@@ -182,6 +185,65 @@ void main() {
       semantics.dispose();
     });
   }
+
+  testWidgets('opened on a nearest navigator inside a modal layout, draws its '
+      'own surface, width, and close button', (tester) async {
+    final nearest = GlobalKey<NavigatorState>();
+    await _pumpApp(tester, _wide);
+    unawaited(
+      showCenterModal<void>(
+        _homeContext(tester),
+        builder: (_) => ModalLayout(
+          size: ModalLayoutSize.huge,
+          scrollBody: false,
+          body: SizedBox(
+            height: 600,
+            child: Navigator(
+              key: nearest,
+              onGenerateRoute: (_) => PageRouteBuilder<void>(
+                pageBuilder: (_, _, _) => const SizedBox.expand(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    unawaited(
+      showAlertModal<void>(
+        nearest.currentContext!,
+        useRootNavigator: false,
+        builder: (_) => _alert(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final own = find.descendant(
+      of: find.byType(StratumAlertModal),
+      matching: find.byType(ModalLayout),
+    );
+    expect(own, findsOneWidget);
+    expect(tester.getSize(own).width, 400);
+    expect(
+      find.descendant(of: own, matching: find.byType(ModalLayoutCloseButton)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('an empty label asserts with the name of this call', (
+    tester,
+  ) async {
+    await _pumpApp(tester, _wide);
+
+    expect(
+      () => showAlertModal<void>(
+        _homeContext(tester),
+        semanticsLabel: '',
+        builder: (_) => _alert(),
+      ),
+      throwsAssertionNaming('showAlertModal semanticsLabel'),
+    );
+  });
 
   testWidgets('names the alert by the passed label', (tester) async {
     final semantics = tester.ensureSemantics();

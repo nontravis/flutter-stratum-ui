@@ -43,7 +43,7 @@ class MediaViewerCounter extends StatelessWidget {
       child: Center(
         child: ContainerLayout(
           style: WidgetStyle(
-            backgroundColor: mediaViewerBandColor(theme),
+            backgroundColor: mediaViewerPillColor(theme),
             borderRadius: BorderRadius.circular(theme.radius.full),
             padding: EdgeInsets.symmetric(
               horizontal: theme.space.sm,

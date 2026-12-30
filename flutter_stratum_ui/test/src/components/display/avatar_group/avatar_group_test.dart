@@ -689,13 +689,13 @@ void main() {
     ) async {
       await tester.pumpWidget(_host(_group(_members(8))));
 
-      final white = _tokens.border.color.white;
+      final pageColor = _tokens.background.defaults.normal;
       final memberRing = _ringOf(_avatars.first);
       final overflowRing = _ringOf(_overflowButton);
       expect(tester.getSize(overflowRing), Size.square(_ringedSide));
       expect(tester.getSize(memberRing), Size.square(_ringedSide));
-      expect(_fills(tester, overflowRing).first, isSameColorAs(white));
-      expect(_fills(tester, memberRing).first, isSameColorAs(white));
+      expect(_fills(tester, overflowRing).first, isSameColorAs(pageColor));
+      expect(_fills(tester, memberRing).first, isSameColorAs(pageColor));
     });
 
     test('a maxAvatars below 1 fails a debug assertion naming it', () {
@@ -1947,7 +1947,7 @@ void main() {
         );
         expect(
           _fills(tester, overflowRing).first,
-          isSameColorAs(_tokens.border.color.white),
+          isSameColorAs(_tokens.background.defaults.normal),
         );
       });
     }
@@ -2441,8 +2441,8 @@ void main() {
       final (lightRing, lightFill) = await looksIn(_light);
       final (darkRing, darkFill) = await looksIn(dark);
 
-      expect(lightRing, isSameColorAs(_tokens.border.color.white));
-      expect(darkRing, isSameColorAs(dark.color.border.color.white));
+      expect(lightRing, isSameColorAs(_tokens.background.defaults.normal));
+      expect(darkRing, isSameColorAs(dark.color.background.defaults.normal));
       expect(lightFill, isSameColorAs(_tokens.background.defaults.surface));
       expect(darkFill, isSameColorAs(dark.color.background.defaults.surface));
       expect(darkRing, isNot(isSameColorAs(lightRing)));
@@ -2819,6 +2819,36 @@ void main() {
           await cursorAt(tester, value()),
           SystemMouseCursors.forbidden,
           reason: key,
+        );
+      }
+    });
+
+    testWidgets('mouse cursor: a mouse on a one-target row shows the enabled '
+        'tap cursor, the forbidden cursor while the group is '
+        'disabled', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      for (final (disabled, cursor) in [
+        (false, enabledTapCursor),
+        (true, SystemMouseCursors.forbidden),
+      ]) {
+        await tester.pumpWidget(
+          _host(
+            withCursorSentinel(
+              _group(
+                _members(8),
+                size: WidgetSize.small,
+                onPressed: () {},
+                disabled: disabled,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          await cursorAt(tester, tester.getCenter(_avatars.first)),
+          cursor,
+          reason: 'disabled: $disabled',
         );
       }
     });

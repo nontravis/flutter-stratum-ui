@@ -265,6 +265,7 @@ const _failedDraft = SampleText(
 );
 
 Widget _articleScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.md,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -272,6 +273,7 @@ Widget _articleScene(BuildContext context) => ColumnLayout(
 );
 
 Widget _recipeScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.md,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -281,17 +283,19 @@ Widget _recipeScene(BuildContext context) => ColumnLayout(
   ],
 );
 
-Widget _failedScene(BuildContext context) => Padding(
-  padding: EdgeInsets.all(context.theme.space.md),
-  child: _FormDemo(text: _failedDraft.of(context), failed: true),
+Widget _failedScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [_FormDemo(text: _failedDraft.of(context), failed: true)],
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _articleScenario, scene: _articleScene),
     ExampleScenario(name: _recipeScenario, scene: _recipeScene),
     ExampleScenario(name: _failedScenario, scene: _failedScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

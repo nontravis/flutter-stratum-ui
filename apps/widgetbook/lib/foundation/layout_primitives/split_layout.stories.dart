@@ -383,12 +383,12 @@ Widget _estateScene(BuildContext context) => _splitScene(context, [
 ]);
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _emailScenario, scene: _emailScene),
     ExampleScenario(name: _videoScenario, scene: _videoScene),
     ExampleScenario(name: _estateScenario, scene: _estateScene),
-    ...recipeScenarios(),
-  ],
+    ...recipeScenarios(wholeStage: wholeStageRecipes),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

@@ -38,13 +38,13 @@ abstract class StratumBottomActionsStyle with _$StratumBottomActionsStyle {
     /// Replaces the bar's padding on every side, top included.
     EdgeInsetsGeometry? padding,
 
-    /// The gap in px between actions on a row of a horizontal bar.
+    /// The gap in px between actions on a row.
     double? spacing,
 
-    /// The gap in px between the rows of a wrapped horizontal bar.
+    /// The gap in px between the rows of a wrapped bar.
     double? runSpacing,
 
-    /// The gap in px between the actions of a vertical bar.
+    /// The gap in px between the actions of a vertical or stacked bar.
     double? verticalSpacing,
 
     /// The greatest width in px of a vertical bar's column.

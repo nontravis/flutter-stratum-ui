@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import 'flick_rig.dart';
 import 'load_reports.dart';
+import 'media_viewer_clip_host.dart' show showSides;
 
 const _macOS = TargetPlatformVariant({TargetPlatform.macOS});
 
@@ -123,6 +124,7 @@ void main() {
       for (final moves in [20, 1]) {
         for (final slip in _slips) {
           final before = count();
+          if (name == 'Next') await showSides(tester, _named('Next'));
           await _slip(tester, at, slip, moves: moves);
           await rig.rest(const Duration(milliseconds: 800));
 
@@ -147,6 +149,7 @@ void main() {
     );
 
     for (final slip in _slips) {
+      await showSides(tester, _named('Next'));
       await _slip(tester, tester.getCenter(_named('Next')), slip);
       await rig.rest(const Duration(milliseconds: 800));
       expect(rig.moved, 1, reason: '$slip');
@@ -235,6 +238,7 @@ void main() {
       final retry = tester.getCenter(find.text('Retry').hitTestable().first);
       final next = tester.getCenter(_named('Next'));
       for (final at in [next, retry]) {
+        if (at == next) await showSides(tester, _named('Next'));
         await _slip(tester, at, const Offset(500, 0));
         await rig.rest(const Duration(milliseconds: 800));
         expect(rig.moved, -1, reason: '$at');
@@ -242,6 +246,7 @@ void main() {
         await rig.rest(const Duration(seconds: 1));
 
         final before = closes;
+        if (at == next) await showSides(tester, _named('Next'));
         await _slip(tester, at, const Offset(0, 300));
         await rig.rest(const Duration(milliseconds: 800));
         expect(closes, before + 1, reason: '$at');

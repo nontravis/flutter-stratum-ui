@@ -107,7 +107,7 @@ Widget _slotWidget() => const SizedBox(key: _slotKey, height: 48);
 Widget _widget({
   Set<_Role> roles = const {_Role.secondary, _Role.primary},
   StratumBottomActionsPosition position =
-      StratumBottomActionsPosition.horizontal,
+      StratumBottomActionsPosition.horizontalResponsive,
   bool reverse = false,
   bool safeArea = false,
   bool disabled = false,
@@ -133,7 +133,7 @@ Widget _widget({
 
 Widget _fourWidget({
   StratumBottomActionsPosition position =
-      StratumBottomActionsPosition.horizontal,
+      StratumBottomActionsPosition.horizontalResponsive,
   bool reverse = false,
   bool disabled = false,
   void Function(_Role role)? onTap,
@@ -147,8 +147,40 @@ Widget _fourWidget({
 
 const StratumBottomActionsPosition _vertical =
     StratumBottomActionsPosition.vertical;
-const StratumBottomActionsPosition _slotPosition =
-    StratumBottomActionsPosition.slot;
+const StratumBottomActionsPosition _horizontal =
+    StratumBottomActionsPosition.horizontal;
+
+const List<StratumBottomActionsPosition> _hugging = [
+  StratumBottomActionsPosition.start,
+  StratumBottomActionsPosition.center,
+  StratumBottomActionsPosition.end,
+];
+
+/// A bar of plain boxes [widths] px wide in the roles of the same index, so
+/// each action's content width is exact.
+Widget _boxBar(
+  List<double> widths, {
+  StratumBottomActionsPosition position =
+      StratumBottomActionsPosition.horizontalResponsive,
+  WidgetSize? size,
+}) {
+  Widget? box(_Role role) => role.index < widths.length
+      ? SizedBox(key: _keyOf(role), width: widths[role.index], height: 48)
+      : null;
+  return StratumBottomActions(
+    negativeButton: box(_Role.negative),
+    tertiaryButton: box(_Role.tertiary),
+    secondaryButton: box(_Role.secondary),
+    primaryButton: box(_Role.primary),
+    position: position,
+    size: size,
+  );
+}
+
+/// [role]'s rect from the bar's left padding edge.
+Rect _inner(WidgetTester tester, _Role role) => tester
+    .getRect(_action(role))
+    .shift(-tester.getTopLeft(_bar) - const Offset(_pagePadding, 0));
 
 /// The shown roles in on-screen order: the leading edge first for a
 /// horizontal bar (the right edge under right-to-left), the top first for a
@@ -415,34 +447,273 @@ void main() {
     });
 
     group('slot', () {
-      testWidgets('the slot position shows the slot at the inner width and '
-          'none of the role props', (tester) async {
+      for (final position in StratumBottomActionsPosition.values) {
+        testWidgets('a ${position.name} bar with a slot shows it at the inner '
+            'width and none of the role props', (tester) async {
+          await _pump(
+            tester,
+            _widget(position: position, slot: _slotWidget()),
+            width: _desktopWidth,
+          );
+          expect(find.byType(StratumButton), findsNothing);
+          final bar = tester.getRect(_bar);
+          final slot = tester.getRect(find.byKey(_slotKey));
+          expect(slot.left, bar.left + _desktopPagePadding);
+          expect(slot.right, bar.right - _desktopPagePadding);
+        });
+      }
+    });
+
+    group('position', () {
+      test('an unset position is horizontal responsive', () {
+        expect(
+          const StratumBottomActions().position,
+          StratumBottomActionsPosition.horizontalResponsive,
+        );
+      });
+
+      for (final (size, least) in const [
+        (WidgetSize.small, 80.0),
+        (WidgetSize.medium, 100.0),
+        (WidgetSize.large, 120.0),
+        (null, 120.0),
+        (WidgetSize.huge, 136.0),
+      ]) {
+        testWidgets('a horizontal responsive bar of size ${size?.name} is at '
+            'least $least px per action', (tester) async {
+          await _pump(tester, _boxBar([10, 10], size: size));
+          expect(_inner(tester, _Role.negative).width, least);
+          expect(_inner(tester, _Role.tertiary).width, least);
+        });
+      }
+
+      testWidgets('a horizontal bar gives every action an equal part with no '
+          'least width', (tester) async {
+        await _pump(tester, _boxBar([10, 20, 30, 40], position: _horizontal));
+        for (final role in _Role.values) {
+          expect(
+            _inner(tester, role),
+            Rect.fromLTWH(role.index * (85.0 + 16), 0, 85, 48),
+          );
+        }
+      });
+
+      testWidgets('a horizontal bar keeps one row when the widest content '
+          'just fits its part', (tester) async {
+        await _pump(tester, _boxBar([10, 186], position: _horizontal));
+        expect(
+          _inner(tester, _Role.negative),
+          const Rect.fromLTWH(0, 0, 186, 48),
+        );
+        expect(
+          _inner(tester, _Role.tertiary),
+          const Rect.fromLTWH(202, 0, 186, 48),
+        );
+      });
+
+      for (final (size, part) in const [
+        (WidgetSize.medium, 188.0),
+        (WidgetSize.large, 186.0),
+      ]) {
+        testWidgets('a ${size.name} horizontal bar stacks every action at the '
+            'inner width, in order from the top and 12 px apart, when one '
+            'content is 1 px wider than its part', (tester) async {
+          await _pump(
+            tester,
+            _boxBar([10, part + 1], position: _horizontal, size: size),
+          );
+          expect(
+            _inner(tester, _Role.negative),
+            const Rect.fromLTWH(0, 0, 388, 48),
+          );
+          expect(
+            _inner(tester, _Role.tertiary),
+            const Rect.fromLTWH(0, 60, 388, 48),
+          );
+        });
+      }
+
+      testWidgets('a stacked horizontal bar has no greatest width', (
+        tester,
+      ) async {
         await _pump(
           tester,
-          StratumBottomActions(
-            primaryButton: _button(_Role.primary, null),
-            secondaryButton: _button(_Role.secondary, null),
-            slot: _slotWidget(),
-            position: _slotPosition,
-          ),
+          _boxBar([10, 400], position: _horizontal),
+          width: _wideWidth,
         );
-        expect(find.byType(StratumButton), findsNothing);
-        final bar = tester.getRect(_bar);
-        final slot = tester.getRect(find.byKey(_slotKey));
-        expect(slot.left, bar.left + _pagePadding);
-        expect(slot.right, bar.right - _pagePadding);
+        final padding = _padding(tester);
+        expect(padding.start, padding.end);
+        expect(
+          _inner(tester, _Role.negative).width,
+          _wideWidth - 2 * padding.start,
+        );
       });
 
-      testWidgets('a horizontal bar ignores the slot', (tester) async {
-        await _pump(tester, _widget(slot: _slotWidget()));
-        expect(find.byKey(_slotKey), findsNothing);
-        expect(find.byType(StratumButton), findsNWidgets(2));
+      for (final (position, direction, lefts) in const [
+        (StratumBottomActionsPosition.start, TextDirection.ltr, [0.0, 26.0]),
+        (
+          StratumBottomActionsPosition.center,
+          TextDirection.ltr,
+          [171.0, 197.0],
+        ),
+        (StratumBottomActionsPosition.end, TextDirection.ltr, [342.0, 368.0]),
+        (StratumBottomActionsPosition.start, TextDirection.rtl, [378.0, 342.0]),
+        (
+          StratumBottomActionsPosition.center,
+          TextDirection.rtl,
+          [207.0, 171.0],
+        ),
+        (StratumBottomActionsPosition.end, TextDirection.rtl, [36.0, 0.0]),
+      ]) {
+        testWidgets('a ${position.name} bar under ${direction.name} text keeps '
+            'each action as wide as its content, at that edge', (tester) async {
+          await _pump(
+            tester,
+            _boxBar([10, 20], position: position),
+            textDirection: direction,
+          );
+          expect(
+            _inner(tester, _Role.negative),
+            Rect.fromLTWH(lefts[0], 0, 10, 48),
+          );
+          expect(
+            _inner(tester, _Role.tertiary),
+            Rect.fromLTWH(lefts[1], 0, 20, 48),
+          );
+        });
+      }
+
+      for (final (position, first, second) in const [
+        (StratumBottomActionsPosition.start, 0.0, 0.0),
+        (StratumBottomActionsPosition.center, 100.5, 101.0),
+        (StratumBottomActionsPosition.end, 201.0, 202.0),
+      ]) {
+        testWidgets('a ${position.name} bar wraps the action that is 1 px too '
+            'wide, with the same alignment', (tester) async {
+          await _pump(tester, _boxBar([186, 186], position: position));
+          expect(_inner(tester, _Role.tertiary).top, 0);
+          await _pump(tester, _boxBar([187, 186], position: position));
+          expect(
+            _inner(tester, _Role.negative),
+            Rect.fromLTWH(first, 0, 187, 48),
+          );
+          expect(
+            _inner(tester, _Role.tertiary),
+            Rect.fromLTWH(second, 60, 186, 48),
+          );
+        });
+      }
+
+      testWidgets('an action keeps its state across every position', (
+        tester,
+      ) async {
+        Widget bar(StratumBottomActionsPosition position) =>
+            StratumBottomActions(
+              primaryButton: const _Probe(),
+              position: position,
+            );
+        await _pump(tester, bar(StratumBottomActionsPosition.values.first));
+        final state = tester.state<_ProbeState>(find.byType(_Probe));
+        for (final position in StratumBottomActionsPosition.values.reversed) {
+          await _pump(tester, bar(position));
+          expect(tester.state<_ProbeState>(find.byType(_Probe)), same(state));
+        }
       });
 
-      testWidgets('a vertical bar ignores the slot', (tester) async {
-        await _pump(tester, _widget(position: _vertical, slot: _slotWidget()));
-        expect(find.byKey(_slotKey), findsNothing);
+      testWidgets('keyboard and focus: a row that stacks keeps the focus, and '
+          'Tab goes on down the stack', (tester) async {
+        await _pump(tester, _fourWidget(position: _horizontal), width: 800);
+        expect(await _tabOrder(tester, 2), [_Role.negative, _Role.tertiary]);
+        final focused = FocusManager.instance.primaryFocus;
+        await _pump(tester, _fourWidget(position: _horizontal), width: 300);
+        expect(
+          tester.getRect(_action(_Role.tertiary)).top,
+          greaterThan(tester.getRect(_action(_Role.negative)).top),
+        );
+        expect(FocusManager.instance.primaryFocus, same(focused));
+        expect(await _tabOrder(tester, 2), [_Role.secondary, _Role.primary]);
       });
+
+      testWidgets('keyboard and focus: focus stays on the same action when '
+          'the position changes', (tester) async {
+        await _pump(tester, _fourWidget(position: _horizontal), width: 800);
+        expect(await _tabOrder(tester, 3), [
+          _Role.negative,
+          _Role.tertiary,
+          _Role.secondary,
+        ]);
+        final focused = FocusManager.instance.primaryFocus;
+        for (final position in StratumBottomActionsPosition.values) {
+          await _pump(tester, _fourWidget(position: position), width: 800);
+          await tester.pump();
+          expect(
+            FocusManager.instance.primaryFocus,
+            same(focused),
+            reason: position.name,
+          );
+        }
+      });
+
+      for (final position in _hugging) {
+        testWidgets('keyboard and focus: Tab moves through a wrapped '
+            '${position.name} bar in on-screen order', (tester) async {
+          await _pump(tester, _fourWidget(position: position), width: 300);
+          expect(
+            tester.getRect(_action(_Role.primary)).top,
+            greaterThan(tester.getRect(_action(_Role.negative)).top),
+          );
+          expect(await _tabOrder(tester, 4), _Role.values);
+        });
+      }
+
+      for (final position in StratumBottomActionsPosition.values) {
+        testWidgets('the ${position.name} bar answers intrinsic, dry layout, '
+            'and baseline queries as it lays out', (tester) async {
+          Widget bar() => _fourWidget(position: position);
+          await _pump(tester, IntrinsicHeight(child: bar()), width: 360);
+          expect(tester.takeException(), isNull);
+          final box = tester.renderObject<RenderBox>(_bar);
+          final constraints = box.constraints;
+          expect(box.getMinIntrinsicHeight(360), box.size.height);
+          expect(box.getMaxIntrinsicHeight(360), box.size.height);
+          expect(box.getDryLayout(constraints), box.size);
+          final dry = box.getDryBaseline(constraints, TextBaseline.alphabetic);
+          expect(dry, isNotNull);
+
+          await _pump(
+            tester,
+            Align(
+              alignment: Alignment.topLeft,
+              child: IntrinsicWidth(child: bar()),
+            ),
+            width: _wideWidth,
+          );
+          final tops = {
+            for (final role in _Role.values) tester.getRect(_action(role)).top,
+          };
+          expect(
+            tops.length,
+            position == _vertical ? 4 : 1,
+            reason:
+                'at its own intrinsic width the bar neither wraps nor '
+                'stacks',
+          );
+        });
+      }
+    });
+
+    testWidgets('a horizontal row under an unbounded width gives every action '
+        "the widest one's width", (tester) async {
+      await _pump(
+        tester,
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: _boxBar([310, 65], position: _horizontal),
+        ),
+      );
+
+      expect(tester.getSize(_action(_Role.negative)).width, 310);
+      expect(tester.getSize(_action(_Role.tertiary)).width, 310);
     });
 
     group('vertical', () {
@@ -551,9 +822,9 @@ void main() {
 
     group('empty', () {
       for (final (name, position) in [
-        ('horizontal', StratumBottomActionsPosition.horizontal),
+        ('horizontal', StratumBottomActionsPosition.horizontalResponsive),
         ('vertical', _vertical),
-        ('slot', _slotPosition),
+        ('one-row', _horizontal),
       ]) {
         testWidgets('a $name bar with nothing to show is as tall as its '
             'bottom padding', (tester) async {
@@ -873,6 +1144,94 @@ void main() {
       });
     });
 
+    group('text scale:', () {
+      for (final position in StratumBottomActionsPosition.values) {
+        testWidgets('text scale: a ${position.name} bar at twice the text size '
+            'cuts off no label', (tester) async {
+          const labels = ['Delete', 'Not now', 'Go back', 'Confirm transfer'];
+          StratumButton button(String label) =>
+              StratumButton(label: label, onPressed: () {});
+          await _pump(
+            tester,
+            StratumBottomActions(
+              negativeButton: button(labels[0]),
+              tertiaryButton: button(labels[1]),
+              secondaryButton: button(labels[2]),
+              primaryButton: button(labels[3]),
+              position: position,
+            ),
+            width: 360,
+            textScaler: const TextScaler.linear(2),
+          );
+          expect(tester.takeException(), isNull);
+          for (final label in labels) {
+            final paragraph = tester.renderObject<RenderParagraph>(
+              find.text(label),
+            );
+            expect(paragraph.didExceedMaxLines, isFalse, reason: label);
+            expect(
+              paragraph.size.width,
+              greaterThanOrEqualTo(
+                paragraph.getMinIntrinsicWidth(double.infinity),
+              ),
+              reason: label,
+            );
+          }
+        });
+      }
+    });
+
+    group('text scale:', () {
+      for (final (name, width, height) in [
+        ('customWidth', 200.0, null),
+        ('customHeight', null, 36.0),
+      ]) {
+        for (final position in StratumBottomActionsPosition.values) {
+          testWidgets('text scale: a ${position.name} bar with a $name at '
+              'twice the text size cuts off no label', (tester) async {
+            const labels = ['Not now', 'Save all'];
+            StratumButton button(String label) =>
+                StratumButton(label: label, onPressed: () {});
+            await _pump(
+              tester,
+              Align(
+                alignment: Alignment.topLeft,
+                child: StratumBottomActions(
+                  secondaryButton: button(labels[0]),
+                  primaryButton: button(labels[1]),
+                  position: position,
+                  customWidth: width,
+                  customHeight: height,
+                ),
+              ),
+              textScaler: const TextScaler.linear(2),
+            );
+            expect(tester.takeException(), isNull);
+            for (final label in labels) {
+              final paragraph = tester.renderObject<RenderParagraph>(
+                find.text(label),
+              );
+              expect(paragraph.didExceedMaxLines, isFalse, reason: label);
+              expect(
+                paragraph.size.width,
+                greaterThanOrEqualTo(
+                  paragraph.getMinIntrinsicWidth(double.infinity),
+                ),
+                reason: label,
+              );
+              expect(
+                paragraph.size.height,
+                greaterThanOrEqualTo(
+                  paragraph.getMinIntrinsicHeight(paragraph.size.width),
+                ),
+                reason: label,
+              );
+            }
+          });
+        }
+      }
+    });
+
     group('target size:', () {
       testWidgets('target size: every action meets the platform size', (
         tester,
@@ -1180,7 +1539,7 @@ void main() {
           _Role.primary,
         },
         StratumBottomActionsPosition position =
-            StratumBottomActionsPosition.horizontal,
+            StratumBottomActionsPosition.horizontalResponsive,
         double? customWidth,
         double? customHeight,
       }) => StratumBottomActions(
@@ -1264,7 +1623,6 @@ void main() {
           await _pump(
             tester,
             StratumBottomActions(
-              position: StratumBottomActionsPosition.slot,
               slot: StratumButton(
                 key: _slotKey,
                 label: 'Slot',

@@ -18,7 +18,7 @@ mixin _$StratumLinkTextStyle {
 /// The color of the text, the underline, and the icon in every state.
  Color? get color;/// The color of the underline in every state, drawn as given; null keeps
 /// the underline of [color] at the theme's idle, hover, and press
-/// strengths.
+/// strengths, whole on a `MediaPlate`.
  Color? get underlineColor;
 /// Create a copy of StratumLinkTextStyle
 /// with the given fields replaced by the non-null parameter values.
@@ -95,7 +95,7 @@ class _StratumLinkTextStyle extends StratumLinkTextStyle {
 @override final  Color? color;
 /// The color of the underline in every state, drawn as given; null keeps
 /// the underline of [color] at the theme's idle, hover, and press
-/// strengths.
+/// strengths, whole on a `MediaPlate`.
 @override final  Color? underlineColor;
 
 /// Create a copy of StratumLinkTextStyle

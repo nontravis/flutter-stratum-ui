@@ -1,5 +1,5 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../kit/preset.dart';
@@ -13,11 +13,12 @@ class ModalLayoutKnobs {
     this.tab = SlotPreset.slot,
     this.body = SlotPreset.slot,
     this.showClose = true,
+    this.showIndicatorSpace = true,
     required this.borderRadius,
     this.safeArea,
     this.reachesTop,
     this.scrollBody = true,
-    this.type,
+    this.style,
     this.size = ModalLayoutSize.medium,
     required this.customStyle,
     this.closable = true,
@@ -31,6 +32,7 @@ class ModalLayoutKnobs {
   final SlotPreset body;
 
   final bool showClose;
+  final bool showIndicatorSpace;
   final Preset<BorderRadiusGeometry> borderRadius;
   final bool? safeArea;
 
@@ -39,9 +41,9 @@ class ModalLayoutKnobs {
 
   /// Null opens through `showAutoModal`, which lets the window size pick the
   /// look; each value opens through its own show function.
-  final ModalLayoutType? type;
+  final ModalLayoutStyle? style;
   final ModalLayoutSize size;
-  final Preset<ModalLayoutStyle> customStyle;
+  final Preset<ModalLayoutCustomStyle> customStyle;
 
   /// Whether the layout reports each close.
   final bool closable;

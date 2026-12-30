@@ -500,7 +500,7 @@ class _Private extends StatelessWidget {}
     });
 
     test('a page missing the helper gives one problem', () {
-      final problems = helperKnobProblems(page('ModalLayout'), ['type']);
+      final problems = helperKnobProblems(page('ModalLayout'), ['style']);
       expect(problems, ['subject: onClose needs the helper knob closable']);
     });
 
@@ -823,7 +823,9 @@ class StratumSubject {
     test('catalog pages match the runtime catalog', () {
       final runtime = <String>[
         for (final page in components)
-          if (!isFoundation(page) && !isTileGridPage(page))
+          if (!isFoundation(page) &&
+              !isTileGridPage(page) &&
+              !functionPages.contains(page.name))
             if (page.stories.any(
               (story) =>
                   story.name == StoryNames.playground &&

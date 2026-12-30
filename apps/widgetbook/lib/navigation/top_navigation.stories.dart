@@ -1,3 +1,4 @@
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
@@ -139,6 +140,12 @@ const _leftGroup = SampleText(th: 'ซ้าย', en: 'Left');
 const _centerGroup = SampleText(th: 'กลาง', en: 'Center');
 const _rightGroup = SampleText(th: 'ขวา', en: 'Right');
 const _brandGroup = SampleText(th: 'แบรนด์', en: 'Brand');
+
+const _galleryTitle = SampleText(th: 'แกลเลอรี', en: 'Gallery');
+const _galleryContent = SampleText(th: 'รูปภาพ', en: 'Photos');
+
+/// The height of the content under the bar in a phone screen scene.
+const _contentHeight = 240.0;
 
 /// The width of a search field in the bar's center.
 const _searchWidth = 320.0;
@@ -303,6 +310,7 @@ StratumTopNavigation _playgroundBar(
     platform: platform,
     type: args.type,
     position: position,
+    align: args.align,
   );
   final drawsPair =
       plan.back &&
@@ -323,8 +331,8 @@ StratumTopNavigation _playgroundBar(
     searchField: plan.searchField ? args.searchField.build(context) : null,
     badge: plan.titleExtras ? args.badge.build(context) : null,
     breadcrumbs: plan.breadcrumbs ? args.breadcrumbs.build(context) : null,
-    sortButton: plan.actions ? args.sortButton.build(context) : null,
-    filterButton: plan.actions ? args.filterButton.build(context) : null,
+    sortButton: plan.sortAndFilter ? args.sortButton.build(context) : null,
+    filterButton: plan.sortAndFilter ? args.filterButton.build(context) : null,
     closeButton: plan.actions ? args.closeButton.build(context) : null,
     minimizeButton: plan.minimize ? args.minimizeButton.build(context) : null,
     searchButton: plan.searchControl
@@ -341,6 +349,9 @@ StratumTopNavigation _playgroundBar(
     backLabel: _textOrNull(args.backLabel),
     forwardLabel: drawsPair ? _textOrNull(args.forwardLabel) : null,
     position: position,
+    align: plan.centered
+        ? StratumTopNavigationAlign.center
+        : StratumTopNavigationAlign.start,
     fullWidth: args.fullWidth,
     windowSize: args.windowSize,
     type: args.type,
@@ -535,6 +546,31 @@ Widget _modalHeaderScene(BuildContext context) => _phone(
   ),
 );
 
+Widget _centeredTitleScene(BuildContext context) => _phone(
+  ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      StratumTopNavigation(
+        windowSize: WindowSize.mobile,
+        fullWidth: true,
+        type: StratumTopNavigationType.title,
+        align: StratumTopNavigationAlign.center,
+        title: _galleryTitle.of(context),
+        onBack: reportCallback(context, 'onBack'),
+        searchButton: StratumIconButton(
+          icon: PhosphorIconsRegular.magnifyingGlass,
+          semanticLabel: _searchLabel.of(context),
+          style: StratumButtonStyle.ghost,
+          size: WidgetSize.medium,
+          onPressed: reportCallback(context, 'onSearchPressed'),
+        ),
+      ),
+      StratumSlot(name: _galleryContent.of(context), height: _contentHeight),
+    ],
+  ),
+);
+
 /// One Figma variant of the bar: the look it sets and the frame it is drawn in.
 final class _Variant {
   const _Variant({
@@ -544,6 +580,7 @@ final class _Variant {
     required this.type,
     required this.fullWidth,
     required this.position,
+    this.align = StratumTopNavigationAlign.start,
   });
 
   final String caption;
@@ -552,6 +589,7 @@ final class _Variant {
   final StratumTopNavigationType type;
   final bool fullWidth;
   final StratumTopNavigationPosition position;
+  final StratumTopNavigationAlign align;
 }
 
 const _variants = <_Variant>[
@@ -699,6 +737,42 @@ const _variants = <_Variant>[
     fullWidth: true,
     position: StratumTopNavigationPosition.normal,
   ),
+  _Variant(
+    caption: 'platform=MOBILE, type=BASE, fullWidth=True, position=NORMAL, align=CENTER · 40002694:589479',
+    width: 380.0,
+    windowSize: WindowSize.mobile,
+    type: StratumTopNavigationType.base,
+    fullWidth: true,
+    position: StratumTopNavigationPosition.normal,
+    align: StratumTopNavigationAlign.center,
+  ),
+  _Variant(
+    caption: 'platform=MOBILE, type=BASE, fullWidth=False, position=NORMAL, align=CENTER · 40002694:589484',
+    width: 380.0,
+    windowSize: WindowSize.mobile,
+    type: StratumTopNavigationType.base,
+    fullWidth: false,
+    position: StratumTopNavigationPosition.normal,
+    align: StratumTopNavigationAlign.center,
+  ),
+  _Variant(
+    caption: 'platform=MOBILE, type=TITLE, fullWidth=True, position=NORMAL, align=CENTER · 40002694:589489',
+    width: 380.0,
+    windowSize: WindowSize.mobile,
+    type: StratumTopNavigationType.title,
+    fullWidth: true,
+    position: StratumTopNavigationPosition.normal,
+    align: StratumTopNavigationAlign.center,
+  ),
+  _Variant(
+    caption: 'platform=MOBILE, type=TITLE, fullWidth=False, position=NORMAL, align=CENTER · 40002694:589506',
+    width: 380.0,
+    windowSize: WindowSize.mobile,
+    type: StratumTopNavigationType.title,
+    fullWidth: false,
+    position: StratumTopNavigationPosition.normal,
+    align: StratumTopNavigationAlign.center,
+  ),
 ];
 
 /// A placeholder called [name] at the exact [width] and [height] of the part
@@ -735,6 +809,14 @@ const _touchSlots = _SlotSizes(
   right: Size(77, 40),
 );
 
+/// The center placeholder of a centered base bar, which leaves both sides the
+/// width of the wider one.
+const _centeredSlots = _SlotSizes(
+  left: Size(69, 40),
+  center: Size(210, 40),
+  right: Size(77, 40),
+);
+
 /// The slot sizes Figma draws for [variant]; a desktop bar in the normal
 /// position has its own set for each type and width, and the left of a title
 /// bar, which has no left slot, is zero.
@@ -742,6 +824,7 @@ _SlotSizes _slotSizesOf(_Variant variant) {
   final isDesktopNormal =
       variant.windowSize == WindowSize.desktop &&
       variant.position == StratumTopNavigationPosition.normal;
+  if (variant.align == StratumTopNavigationAlign.center) return _centeredSlots;
   if (!isDesktopNormal) return _touchSlots;
   final isFull = variant.fullWidth;
   return switch (variant.type) {
@@ -810,6 +893,7 @@ StratumTopNavigation _variantBar(BuildContext context, _Variant variant) {
     platform: platform,
     type: variant.type,
     position: variant.position,
+    align: variant.align,
   );
   final isDesktop = platform == TopNavigationPlatform.desktop;
   final isRoomy =
@@ -821,6 +905,7 @@ StratumTopNavigation _variantBar(BuildContext context, _Variant variant) {
     type: variant.type,
     fullWidth: variant.fullWidth,
     position: variant.position,
+    align: variant.align,
     left: plan.left && !plan.brandSpot
         ? _sized(_leftGroup, context, sizes.left.width, sizes.left.height)
         : null,
@@ -837,13 +922,13 @@ StratumTopNavigation _variantBar(BuildContext context, _Variant variant) {
         : null,
     searchField: plan.searchField ? _variantSearchField(context) : null,
     breadcrumbs: plan.breadcrumbs ? _iconTrail(context) : null,
-    sortButton: plan.actions
+    sortButton: plan.sortAndFilter
         ? StratumSortButton(
             semanticLabel: _sortLabel.of(context),
             onPressed: () {},
           )
         : null,
-    filterButton: plan.actions
+    filterButton: plan.sortAndFilter
         ? StratumFilterButton(
             semanticLabel: _filterLabel.of(context),
             onPressed: () {},
@@ -894,7 +979,14 @@ final $Variants = _Story(
         _variantSection(
           context,
           'mobile',
-          (variant) => variant.windowSize == WindowSize.mobile,
+          (variant) =>
+              variant.windowSize == WindowSize.mobile &&
+              variant.align == StratumTopNavigationAlign.start,
+        ),
+        _variantSection(
+          context,
+          'mobile, centered',
+          (variant) => variant.align == StratumTopNavigationAlign.center,
         ),
         _variantSection(
           context,
@@ -952,7 +1044,7 @@ final $Accessibility = _Story(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(
       name: 'Marketplace: a centred desktop bar',
       scene: _centredScene,
@@ -994,10 +1086,14 @@ final $Example = _Story(
       scene: _mobileViewLinksScene,
     ),
     ExampleScenario(
+      name: 'Gallery: a phone screen with a centered title',
+      scene: _centeredTitleScene,
+    ),
+    ExampleScenario(
       name: 'Account: a modal page header',
       scene: _modalHeaderScene,
     ),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

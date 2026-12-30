@@ -354,7 +354,7 @@ void main() {
       final video = factory.videos.single;
       await moveOn(tester, video);
 
-      await tester.tap(iconButton('Next'));
+      await tapSide(tester, iconButton('Next'));
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pump(const Duration(milliseconds: 50));
       expect(video.commands.last, 'pause', reason: 'as the page leaves');

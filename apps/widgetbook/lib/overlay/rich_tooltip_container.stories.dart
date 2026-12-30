@@ -398,13 +398,13 @@ Widget _pictureScene(BuildContext context) {
 }
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _toolbarScenario, scene: _toolbarScene),
     ExampleScenario(name: _sidebarScenario, scene: _sidebarScene),
     ExampleScenario(name: _cardScenario, scene: _cardScene),
     ExampleScenario(name: _offScenario, scene: _offScene),
     ExampleScenario(name: _pictureScenario, scene: _pictureScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

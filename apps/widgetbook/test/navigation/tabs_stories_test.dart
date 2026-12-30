@@ -220,6 +220,23 @@ void main() {
     }
   });
 
+  testWidgets('the equal width Variants section draws one bar of equal tabs '
+      'for each style and for icons above the labels', (tester) async {
+    final sections = await _openVariants(tester);
+
+    final bars = [
+      for (final cell
+          in sections.singleWhere((s) => s.title == 'equal width').cells)
+        tester.widget<StratumTabs>(_barIn(cell)),
+    ];
+
+    expect(bars.map((bar) => (bar.style, bar.iconPosition, bar.equalWidth)), [
+      for (final style in StratumTabsStyle.values)
+        (style, StratumTabIconPosition.start, true),
+      (StratumTabsStyle.filled, StratumTabIconPosition.top, true),
+    ]);
+  });
+
   testWidgets('the Example story draws the horizontal examples, then the '
       'vertical ones', (tester) async {
     await _openGallery(tester);
@@ -248,6 +265,7 @@ void main() {
       'A preview and its code in a side column',
       'An inbox filter in a side column',
       'Code and issues in a side column',
+      'A photo or file picker with equal tabs',
     ]);
   });
 

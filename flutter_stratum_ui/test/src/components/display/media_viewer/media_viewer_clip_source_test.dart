@@ -284,7 +284,7 @@ void main() {
       if (how == 'as the viewer closes') {
         Navigator.of(tester.element(find.byType(MediaViewer))).pop();
       } else {
-        await tester.tap(iconButton('Next'));
+        await tapSide(tester, iconButton('Next'));
       }
       await tester.pump(const Duration(milliseconds: 30));
       await tester.pump(const Duration(milliseconds: 30));

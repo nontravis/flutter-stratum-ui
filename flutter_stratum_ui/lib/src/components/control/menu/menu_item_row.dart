@@ -314,7 +314,6 @@ class MenuItemRow extends StratumStatelessWidget {
     this.onPressed,
     this.onHover,
     @internal this.onContentPressed,
-    @internal this.onContentHover,
   }) : _step = size;
 
   /// The row to draw.
@@ -329,7 +328,8 @@ class MenuItemRow extends StratumStatelessWidget {
   /// that [takesFocus]. A split row gives it to its control side.
   final FocusNode? focusNode;
 
-  /// Called with true as the pointer enters the row and false as it leaves.
+  /// Called with true as the pointer enters the row, or the control side of a
+  /// split one, and false as it leaves.
   final ValueChanged<bool>? onHover;
 
   /// Runs after the item's own content callback, on every press of the text
@@ -339,10 +339,6 @@ class MenuItemRow extends StratumStatelessWidget {
   /// The focus node of the text side of a split row; null leaves the surface
   /// its own.
   final FocusNode? contentFocusNode;
-
-  /// Called with true as the pointer enters the text side of a split row and
-  /// false as it leaves; [onHover] then reports the control side alone.
-  final ValueChanged<bool>? onContentHover;
 
   /// Whether the text side of a split row draws its focus ring when the
   /// keyboard drives focus, as [drawsFocusRing] is for the control side.
@@ -940,7 +936,7 @@ class MenuItemRow extends StratumStatelessWidget {
         padding: _sidePaddingOf(theme, isAtStart: controlAtEnd),
         radius: _sideRadiusOf(theme, isAtStart: controlAtEnd),
         onTap: blocked ? null : () => _pressContent(onContentTap),
-        onHover: onContentHover,
+        onHover: null,
         focusNode: contentFocusNode,
         drawsRing: drawsContentFocusRing,
         child: RowLayout(
@@ -1457,40 +1453,32 @@ class MenuItemRow extends StratumStatelessWidget {
     final showsExtras = !row.loading;
     return ContainerLayout(
       style: WidgetStyle(minHeight: _slotSide),
-      child: RowLayout(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        gap: theme.space.xs2,
-        children: [
-          Expanded(
-            child: ExcludeSemantics(
-              child: MenuRowBadgeLine(
-                gap: theme.space.xs2,
-                capsBadge: badge is StratumMenuItemBadgeText,
-                // The control and the lead center on the label's line, so a
-                // count taller than it must not move that line.
-                badgeOverhangs: true,
-                label: _label(context, theme, row),
-                badge: showsExtras && badge != null
-                    ? _dimmed(
-                        row.disabled,
-                        _badge(
-                          badge,
-                          isHeading: false,
-                          isDestructive: row.isDestructive,
-                        ),
-                      )
-                    : null,
-              ),
-            ),
-          ),
-          if (showsExtras && caps != null)
-            ExcludeSemantics(
-              child: _dimmed(
-                row.disabled || hint.capsDimmed,
-                StratumShortcutGroup(keys: caps, size: WidgetSize.small),
-              ),
-            ),
-        ],
+      child: ExcludeSemantics(
+        child: MenuRowBadgeLine(
+          gap: theme.space.xs2,
+          capsBadge: badge is StratumMenuItemBadgeText,
+          // The control and the lead center on the label's line, so a count
+          // taller than it must not move that line.
+          badgeOverhangs: true,
+          hidesEnd: true,
+          label: _label(context, theme, row),
+          badge: showsExtras && badge != null
+              ? _dimmed(
+                  row.disabled,
+                  _badge(
+                    badge,
+                    isHeading: false,
+                    isDestructive: row.isDestructive,
+                  ),
+                )
+              : null,
+          end: showsExtras && caps != null
+              ? _dimmed(
+                  row.disabled || hint.capsDimmed,
+                  StratumShortcutGroup(keys: caps, size: WidgetSize.small),
+                )
+              : null,
+        ),
       ),
     );
   }

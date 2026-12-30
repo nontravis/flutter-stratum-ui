@@ -1,4 +1,4 @@
-import 'package:flutter_stratum_ui/src/components/common/model/card_layout/card_layout_type.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/card_layout/card_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 
 import '../kit/preset.dart';
@@ -11,13 +11,13 @@ class CardLayoutKnobs {
     this.top = SlotPreset.slot,
     this.tab = SlotPreset.none,
     this.body = SlotPreset.slot,
-    this.type = CardLayoutType.round,
+    this.style = CardLayoutStyle.round,
     required this.customStyle,
   });
 
   final SlotPreset top;
   final SlotPreset tab;
   final SlotPreset body;
-  final CardLayoutType type;
+  final CardLayoutStyle style;
   final Preset<WidgetStyle> customStyle;
 }

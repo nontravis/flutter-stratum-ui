@@ -242,6 +242,7 @@ Widget _fileList(
 }) => _card(
   context,
   child: ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     gap: context.theme.space.sm,
     children: [Text(title), ...rows],
@@ -308,11 +309,11 @@ Widget _uploadScene(BuildContext context) => _fileList(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _pickerScenario, scene: _pickerScene),
     ExampleScenario(name: _tableScenario, scene: _tableScene),
     ExampleScenario(name: _uploadScenario, scene: _uploadScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

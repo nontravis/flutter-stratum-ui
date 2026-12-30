@@ -223,11 +223,11 @@ Widget _stage(
 }
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _bookingScenario, scene: _bookingScene),
     ExampleScenario(name: _messageScenario, scene: _messageScene),
     ExampleScenario(name: _searchScenario, scene: _searchScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

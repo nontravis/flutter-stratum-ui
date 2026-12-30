@@ -76,10 +76,9 @@ final _docs = CatalogDocs(
   accessibility: [
     'The bar adds no screen-reader node of its own while enabled; each '
         'action reads as its own button, in the order it shows on screen.',
-    'Tab moves through the actions in that on-screen order; a horizontal '
-        'bar mirrors under right-to-left text and a vertical bar does not.',
-    'At large text sizes the actions wrap onto further rows, so no label is '
-        'cut off.',
+    'Tab moves through the actions in that on-screen order; a row mirrors '
+        'under right-to-left text and a column does not.',
+    'At large text sizes the actions wrap or stack, so no label is cut off.',
     'While disabled, the content fades, every action refuses input, and one '
         'disabled node reads above them.',
     'Each action keeps its own target size, contrast, and motion.',
@@ -283,14 +282,14 @@ Widget _fullBar(
     secondaryButton: _secondaryButton(context),
     tertiaryButton: _tertiaryButton(context),
     negativeButton: _negativeButton(context),
-    slot: const StratumSlot(name: 'Slot'),
     position: position,
     reverse: reverse,
     size: WidgetSize.large,
   ),
 );
 
-/// One section per position, each drawing the bar with `reverse` off then on.
+/// One section per position, each drawing the bar with `reverse` off then on,
+/// then the bar with a slot.
 Widget _variantsGrid(BuildContext context) => VariantsGrid(
   sections: [
     for (final position in StratumBottomActionsPosition.values)
@@ -304,6 +303,20 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
             ),
         ],
       ),
+    VariantSection(
+      title: 'slot',
+      cells: [
+        VariantCell(
+          caption: 'large',
+          child: _framed(
+            const StratumBottomActions(
+              slot: StratumSlot(name: 'Slot'),
+              size: WidgetSize.large,
+            ),
+          ),
+        ),
+      ],
+    ),
   ],
 );
 
@@ -330,7 +343,7 @@ final $Playground = _Story(
   ),
 );
 
-/// Every position with `reverse` off and on.
+/// Every position with `reverse` off and on, and the slot.
 final $Variants = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
@@ -378,6 +391,7 @@ Widget _scene(
   required SampleText note,
   required Widget bar,
 }) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.stretch,
   gap: context.theme.space.sm,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -430,11 +444,11 @@ Widget _settingsScene(BuildContext context) => _scene(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _bankScenario, scene: _bankScene),
     ExampleScenario(name: _shopScenario, scene: _shopScene),
     ExampleScenario(name: _settingsScenario, scene: _settingsScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

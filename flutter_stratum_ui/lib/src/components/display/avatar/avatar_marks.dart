@@ -156,8 +156,8 @@ class AvatarMarks extends StatelessWidget {
     WidgetSize.medium => _dot(theme, ColorEnum.red),
   };
 
-  /// Places [mark] in its white cut-out with its own edges [inset] in from the
-  /// box's [bottom] or top end corner, the cut-out outside.
+  /// Places [mark] in its page-colored cut-out, its own edges [inset] in from
+  /// the box's [bottom] or top end corner, the cut-out outside.
   Widget _corner(
     StratumTheme theme, {
     required bool bottom,
@@ -170,7 +170,7 @@ class AvatarMarks extends StatelessWidget {
         child: ContainerLayout(
           style: WidgetStyle(
             padding: SpaceDirectional.insetAll(cutOut),
-            backgroundColor: theme.color.border.color.white,
+            backgroundColor: theme.color.background.defaults.normal,
             borderRadius: BorderRadius.circular(theme.radius.full),
           ),
           child: mark,

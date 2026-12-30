@@ -1,16 +1,16 @@
-import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('ModalLayoutStyle', () {
+  group('ModalLayoutCustomStyle', () {
     test('merge replaces each part field by field', () {
-      const base = ModalLayoutStyle(
+      const base = ModalLayoutCustomStyle(
         surface: WidgetStyle(width: 1, height: 2),
         close: WidgetStyle(opacity: 0.5),
       );
       final merged = base.merge(
-        const ModalLayoutStyle(
+        const ModalLayoutCustomStyle(
           surface: WidgetStyle(height: 3),
           top: WidgetStyle(width: 4),
         ),
@@ -22,8 +22,8 @@ void main() {
       expect(base.merge(null), base);
     });
 
-    test('ModalLayoutStyle copyWith changes only the given part', () {
-      const base = ModalLayoutStyle(surface: WidgetStyle(width: 1));
+    test('ModalLayoutCustomStyle copyWith changes only the given part', () {
+      const base = ModalLayoutCustomStyle(surface: WidgetStyle(width: 1));
       final copy = base.copyWith(top: const WidgetStyle(width: 2));
       expect(copy.top, const WidgetStyle(width: 2));
       expect(copy.surface, base.surface);
@@ -33,19 +33,22 @@ void main() {
         'rebuilds no modal layout', () {
       // Built at run time, so no const canonicalization makes them one
       // instance and the check reads `==`, not identity.
-      ModalLayoutStyle make(double width) =>
-          ModalLayoutStyle(surface: WidgetStyle(width: width));
+      ModalLayoutCustomStyle make(double width) =>
+          ModalLayoutCustomStyle(surface: WidgetStyle(width: width));
       final a = make(1);
       final b = make(1);
       expect(identical(a, b), isFalse);
       expect(a == b, isTrue);
       expect(a.hashCode, b.hashCode);
       expect(a, isNot(make(2)));
-      expect(a, isNot(const ModalLayoutStyle(handle: WidgetStyle(width: 1))));
+      expect(
+        a,
+        isNot(const ModalLayoutCustomStyle(handle: WidgetStyle(width: 1))),
+      );
     });
 
     test('copyWith(surface: null) clears surface and keeps the rest', () {
-      const base = ModalLayoutStyle(
+      const base = ModalLayoutCustomStyle(
         surface: WidgetStyle(width: 1),
         top: WidgetStyle(width: 2),
       );

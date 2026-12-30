@@ -1,11 +1,9 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_actions.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions_run.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -15,13 +13,11 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// position, or the caller's one widget.
 ///
 /// Each button's look follows its slot and the section's accent, and its size
-/// the section's step. Buttons sit `space.md` apart and wrapped rows
-/// `space.sm` at the large step and above, and `space.sm` and `space.xs2`
-/// below it; the full-width stack keeps `space.sm`. The row draws and tabs
-/// tertiary, secondary, then primary at the end, center, and full width, and
-/// primary first at the start and in the full-width stack. A row for no
-/// actions is never built, so the section draws neither the row nor the gap
-/// above it.
+/// the section's step. The buttons lie as their position says for any row of
+/// actions at that step. The row draws and tabs tertiary, secondary, then
+/// primary, but primary first at the start and in the vertical column; a stack
+/// puts the primary on top. A row for no actions is never built, so the
+/// section draws neither the row nor the gap above it.
 class StateActionRow extends StatelessWidget {
   const new _({
     required this.actions,
@@ -89,87 +85,63 @@ class StateActionRow extends StatelessWidget {
   };
 
   Widget _buttons(StratumStateButtons actions) {
-    final buttons = [
-      if (actions.primary case final action?)
-        _button(
-          action,
-          isStrong
-              ? StratumButtonStyle.filledBrand
-              : StratumButtonStyle.outline,
-        ),
-      if (actions.secondary case final action?)
-        _button(
-          action,
-          isStrong ? StratumButtonStyle.outline : StratumButtonStyle.ghost,
-        ),
-      if (actions.tertiary case final action?)
-        _button(action, StratumButtonStyle.ghost),
-    ];
-    final (gap, runGap) = size >= WidgetSize.large
-        ? (theme.space.md, theme.space.sm)
-        : (theme.space.sm, theme.space.xs2);
     final position =
         actions.position ??
         (center
-            ? StratumStateActionsPosition.center
-            : StratumStateActionsPosition.start);
-    final ordered = switch (position) {
-      StratumStateActionsPosition.start ||
-      StratumStateActionsPosition.fullWidthStacked => buttons,
-      StratumStateActionsPosition.end ||
-      StratumStateActionsPosition.center ||
-      StratumStateActionsPosition.fullWidth => buttons.reversed.toList(),
-    };
-    return switch (position) {
-      StratumStateActionsPosition.start => _wrap(
-        ordered,
-        WrapAlignment.start,
-        gap: gap,
-        runGap: runGap,
-      ),
-      StratumStateActionsPosition.end => _wrap(
-        ordered,
-        WrapAlignment.end,
-        gap: gap,
-        runGap: runGap,
-      ),
-      StratumStateActionsPosition.center => _wrap(
-        ordered,
-        WrapAlignment.center,
-        gap: gap,
-        runGap: runGap,
-      ),
-      StratumStateActionsPosition.fullWidth => RowLayout(
-        gap: gap,
-        children: [for (final button in ordered) Expanded(child: button)],
-      ),
-      StratumStateActionsPosition.fullWidthStacked => ColumnLayout(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        gap: theme.space.sm,
-        children: ordered,
-      ),
-    };
+            ? StratumBottomActionsPosition.center
+            : StratumBottomActionsPosition.start);
+    final primaryFirst =
+        position == StratumBottomActionsPosition.start ||
+        position == StratumBottomActionsPosition.vertical;
+    // Each button with whether it shares a horizontal responsive row.
+    final buttons = [
+      if (actions.primary case final action?)
+        (
+          _button(
+            'primary',
+            action,
+            isStrong
+                ? StratumButtonStyle.filledBrand
+                : StratumButtonStyle.outline,
+          ),
+          true,
+        ),
+      if (actions.secondary case final action?)
+        (
+          _button(
+            'secondary',
+            action,
+            isStrong ? StratumButtonStyle.outline : StratumButtonStyle.ghost,
+          ),
+          true,
+        ),
+      if (actions.tertiary case final action?)
+        (_button('tertiary', action, StratumButtonStyle.ghost), false),
+    ];
+    final drawn = primaryFirst ? buttons : buttons.reversed.toList();
+    return BottomActionsRun.positioned(
+      position: position,
+      fills: [for (final (_, fills) in drawn) fills],
+      space: theme.space,
+      size: size,
+      lastOnTop: !primaryFirst,
+      children: [for (final (button, _) in drawn) button],
+    );
   }
 
-  Widget _wrap(
-    List<Widget> buttons,
-    WrapAlignment alignment, {
-    required double gap,
-    required double runGap,
-  }) => WrapLayout(
-    alignment: alignment,
-    gap: gap,
-    runGap: runGap,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    children: buttons,
+  /// The button of [role], keyed so it keeps its focus and press state when
+  /// the drawn order flips or a neighbor comes or goes.
+  Widget _button(
+    String role,
+    StratumFeedbackAction action,
+    StratumButtonStyle style,
+  ) => StratumButton(
+    key: ValueKey(role),
+    label: action.label,
+    onPressed: action.onPressed,
+    style: style,
+    // The section draws its small step at tiny too.
+    size: size <= WidgetSize.small ? WidgetSize.small : size,
+    themeMode: themeMode,
   );
-
-  Widget _button(StratumFeedbackAction action, StratumButtonStyle style) =>
-      StratumButton(
-        label: action.label,
-        onPressed: action.onPressed,
-        style: style,
-        size: size,
-        themeMode: themeMode,
-      );
 }
