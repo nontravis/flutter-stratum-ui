@@ -65,22 +65,20 @@ final _docs = CatalogDocs(
         'decimal count per column, aligned right.',
     'Turn `showSuffixSpace` on before a unit in letters, such as `BTC`, and '
         'leave it off before `%`.',
-    'Turn `isSelectable` on for an amount people copy, such as a balance; a '
-        'number in a `SelectionArea` needs no option.',
+    'Turn `isSelectable` off in a press handler of your own, whose mouse click '
+        'the number takes; a Stratum control needs no option.',
   ],
   donts: [
     'Show unread items on an icon or tab; use `StratumCounter` instead.',
-    'Turn `isSelectable` on inside a button or another control; the number '
-        'takes the press.',
     'Show a wallet address, an account number, or a code with it.',
   ],
   accessibility: [
     'A screen reader reads one node, such as `Up 1.25 percent`, with no role.',
     'A positive or negative color always comes with a sign or an arrow.',
     'A hidden amount reads `Amount hidden` and nothing else.',
-    'With `isSelectable` a mouse drag selects a part of it, and a double '
-        'click, a triple click, or a touch long press selects all of it; the '
-        'reading stays the same.',
+    'A mouse drag selects a part of it, and a double click, a triple click, '
+        'or a touch long press selects all of it; the reading stays the same. '
+        'On a compact number the long press opens the full number instead.',
     'It takes no Tab stop; a focused parent control opens the full-number '
         'tooltip of a compact number.',
     'With reduced motion the rolling digits jump to the new value.',

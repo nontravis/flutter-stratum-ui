@@ -28,6 +28,7 @@ import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart
 import 'package:flutter_stratum_ui/src/components/common/text_entry_guard.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/press_surface.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
@@ -1147,7 +1148,13 @@ class _StratumInkWellState extends State<StratumInkWell>
                     ? ringVisible && FocusVisibility.instance.value
                     : null,
                 // The Material around it sets a default text style anew.
-                child: MediaPlateInk.resume(context, child: content),
+                child: MediaPlateInk.resume(
+                  context,
+                  child: PressSurface(
+                    isPressable: _hasActivation || widget.disabled,
+                    child: content,
+                  ),
+                ),
               ),
             ),
           ),

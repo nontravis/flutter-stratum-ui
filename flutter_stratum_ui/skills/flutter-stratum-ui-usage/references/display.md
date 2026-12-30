@@ -1433,8 +1433,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   StratumNumberText(8, suffix: '%', decimals: 0), values: costs, trendColor: StratumTrendColor.negative, note: 'vs last
   month')`. `number` is a `StratumNumberText`, a value or a `.formatted` one with its `sign`; the trend reads its
   value, unit, words, `isCompact`, `isApproximate`, `isHidden`, and `loading`, and sets the size, color, mono font, sign,
-  and arrow itself. The number's `fontSize`, `textColor`, `isMono`, `signDisplay`, `showTrend`, `isRolling`, `themeMode`,
-  and `customStyle` are not read, so it never rolls. A range asserts. `mark` is a `StratumTrendMark`: `line` (the default) through `values`, and nothing
+  and arrow itself. The number's `fontSize`, `textColor`, `isMono`, `signDisplay`, `showTrend`, `isRolling`, `isSelectable`,
+  `themeMode`, and `customStyle` are not read, so it never rolls. A range asserts. `mark` is a `StratumTrendMark`: `line` (the default) through `values`, and nothing
   when there are none; `arrow`, which follows the number's sign; or `none`. `trendColor` colors the mark and the number
   together by whether the move is good; a number that shows as zero is neutral, with no sign and no arrow, and a
   `.formatted` number with no `sign` asserts in the positive and negative colors. `fontSize` is `FontSize.s14` (the
@@ -1986,11 +1986,12 @@ code.
   grows and down as it falls, over the theme's normal duration. Only the default constructor takes it. The first value
   never rolls, nor does a number that becomes hidden, shown, loading, or missing. With reduced motion the new value
   shows at once.
-- **`isSelectable`** — off by default, on all three constructors; a mouse drag selects a part of the number, and
-  a double click, a triple click, or a touch long press all of it. Copy takes the text shown: `1.2M` for a compact
-  number, the dots for a hidden one, and the new number while its digits roll. The trend arrow is not copied. Turn it on for a lone amount people copy. Leave it off
-  inside a button or another control, as the number takes the press. A number inside a page's `SelectionArea` joins that
-  selection without it. While a compact number can be selected, a long press selects it and opens no tooltip.
+- **`isSelectable`** — on by default, on all three constructors; a mouse drag selects a part of the number, and a double
+  click, a triple click, or a touch long press all of it. Copy takes the text shown: `1.2M` for a compact number, the
+  dots for a hidden one, and the new number while its digits roll. The trend arrow is not copied. A touch long press on
+  a compact number opens its tooltip and selects nothing. Set it to `false` in a press handler of your own, such as a
+  `GestureDetector`, whose mouse click the number takes. Inside a Stratum control the press goes to the control, and in a
+  page's `SelectionArea` the number joins that selection, so neither needs the option.
 - **`loading`** — a skeleton as high as the number's line and as wide as `฿10,000.00` at that size. It wins over
   `isHidden`, which wins over a missing value.
 - **`customStyle`** — a `WidgetStyle` for the box around the number.

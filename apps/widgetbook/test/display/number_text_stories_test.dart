@@ -125,18 +125,6 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the wallet balance alone can be selected', (tester) async {
-    await _openGallery(tester);
-
-    final selectable = tester.widgetList<StratumNumberText>(
-      find.byWidgetPredicate(
-        (widget) => widget is StratumNumberText && widget.isSelectable,
-      ),
-    );
-    expect(selectable.single.value, 1284500.75);
-    await tester.pumpWidget(const SizedBox());
-  });
-
   testWidgets('the hidden example shows no digit', (tester) async {
     await _openGallery(tester);
 

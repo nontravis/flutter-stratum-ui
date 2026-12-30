@@ -896,7 +896,6 @@ Widget _walletBalance(BuildContext context) => _inColumn(
       1284500.75,
       fontSize: FontSize.s48,
       prefix: '฿',
-      isSelectable: true,
       unitLabel: _baht.of(context),
     ),
   ),

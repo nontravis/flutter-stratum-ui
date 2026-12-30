@@ -53,10 +53,9 @@ of a new value, or shows it at once while motion is reduced.
   reads in full, and a hidden one reads "Amount hidden" alone
 - A positive or negative color needs a sign or an arrow beside it: a debug
   build stops without one
-- Takes no Tab stop, and no press unless [isSelectable]; the full-number
-  tooltip opens on a pointer rest, the focus of the control around the
-  number, or a long press, which selects instead while the text can be
-  selected''',
+- Takes no Tab stop; a mouse press selects unless [isSelectable] is false
+- The full-number tooltip opens on a pointer rest, a long press, or the
+  focus of the control around the number''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',
@@ -163,7 +162,7 @@ class NumberTextKnobsArgs extends StoryArgs<StratumNumberText> {
        this.isSelectableArg = $initArg(
          'isSelectable',
          isSelectable,
-         BoolArg(false),
+         BoolArg(true),
        )!,
        this.unitLabelArg = $initArg('unitLabel', unitLabel, null)!,
        this.semanticsLabelArg = $initArg(
@@ -217,7 +216,7 @@ class NumberTextKnobsArgs extends StoryArgs<StratumNumberText> {
     bool isMono = false,
     bool isHidden = false,
     bool isRolling = false,
-    bool isSelectable = false,
+    bool isSelectable = true,
     required Preset<String> unitLabel,
     required Preset<String> semanticsLabel,
     required Preset<String> hiddenLabel,

@@ -1,12 +1,19 @@
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_sign.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/popover_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/rolling_number.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -104,6 +111,27 @@ Future<void> _leave(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 5));
 }
 
+/// Reports once that it was opened.
+class _PressReport extends StatefulWidget {
+  const new(this.onPress);
+
+  final VoidCallback onPress;
+
+  @override
+  State<_PressReport> createState() => _PressReportState();
+}
+
+class _PressReportState extends State<_PressReport> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onPress();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.square(dimension: 8);
+}
+
 void main() {
   setUp(() {
     _clipboard = null;
@@ -136,7 +164,6 @@ void main() {
           suffix: 'USD',
           showSuffixSpace: true,
           isApproximate: true,
-          isSelectable: true,
         ),
         '~$_minus\$1,234.50 USD',
       ),
@@ -146,7 +173,6 @@ void main() {
           number: '10,000',
           decimal: '.25',
           sign: StratumNumberSign.plus,
-          isSelectable: true,
         ),
         '+10,000.25',
       ),
@@ -158,40 +184,25 @@ void main() {
           decimals: 0,
           suffix: 'USD',
           showSuffixSpace: true,
-          isSelectable: true,
         ),
         '10 USD - 20 USD',
       ),
       (
         'a compact number',
-        const StratumNumberText(1234567, isCompact: true, isSelectable: true),
+        const StratumNumberText(1234567, isCompact: true),
         '1.2M',
       ),
       (
         'a trend, whose arrow is no text',
-        const StratumNumberText(
-          -12.5,
-          showTrend: true,
-          suffix: '%',
-          isSelectable: true,
-        ),
+        const StratumNumberText(-12.5, showTrend: true, suffix: '%'),
         '${_minus}12.50%',
       ),
       (
         'a hidden number, as its dots',
-        const StratumNumberText(
-          1234.5,
-          isHidden: true,
-          prefix: r'$',
-          isSelectable: true,
-        ),
+        const StratumNumberText(1234.5, isHidden: true, prefix: r'$'),
         r'$••••',
       ),
-      (
-        'a missing value, as its dashes',
-        const StratumNumberText(null, isSelectable: true),
-        '--',
-      ),
+      ('a missing value, as its dashes', const StratumNumberText(null), '--'),
     ]) {
       testWidgets(
         name,
@@ -211,14 +222,14 @@ void main() {
     }
   });
 
-  testWidgets('by default a number selects nothing and leaves a press to what '
-      'holds it', (tester) async {
+  testWidgets('a number whose option is off selects nothing and leaves a press '
+      'to what holds it', (tester) async {
     var presses = 0;
     await tester.pumpWidget(
       _app(
         GestureDetector(
           onTap: () => presses++,
-          child: const StratumNumberText(1234.5),
+          child: const StratumNumberText(1234.5, isSelectable: false),
         ),
       ),
     );
@@ -231,25 +242,211 @@ void main() {
     await _leave(tester);
   });
 
-  testWidgets('a press on a selectable number does not press the control '
-      'around it', (tester) async {
-    var presses = 0;
-    await tester.pumpWidget(
-      _app(
-        GestureDetector(
-          onTap: () => presses++,
-          child: const StratumNumberText(1234.5, isSelectable: true),
+  testWidgets(
+    'in a press handler of the app a number takes the click and leaves '
+    'the touch',
+    (tester) async {
+      var presses = 0;
+      await tester.pumpWidget(
+        _app(
+          GestureDetector(
+            onTap: () => presses++,
+            child: const StratumNumberText(1234.5),
+          ),
         ),
-      ),
+      );
+
+      await tester.tap(_subject, kind: PointerDeviceKind.mouse);
+      await tester.pump(const Duration(seconds: 1));
+      expect(presses, 0);
+      await tester.tap(_subject);
+
+      expect(presses, 1);
+      await _leave(tester);
+    },
+  );
+
+  group('inside a Stratum control', () {
+    var presses = 0;
+    void press() => presses++;
+    setUp(() => presses = 0);
+    Widget row({required bool isDisabled}) => RowLayout(
+      mainAxisSize: MainAxisSize.min,
+      interaction: Interaction(onTap: press, disabled: isDisabled),
+      children: const [StratumNumberText(1234.5)],
     );
 
-    await tester.tap(_subject, kind: PointerDeviceKind.mouse);
-    await tester.pump(const Duration(seconds: 1));
-    await tester.tap(_subject);
+    for (final (name, control) in [
+      ('a pressable row', row(isDisabled: false)),
+      (
+        'a popover trigger',
+        PopoverTrigger(
+          triggerLabel: 'Rate',
+          side: StratumOverlaySide.bottom,
+          popoverBuilder: (_, _, _) => _PressReport(press),
+          child: const StratumNumberText(1234.5),
+        ),
+      ),
+    ]) {
+      for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
+        testWidgets('a ${kind.name} press on the number reaches $name', (
+          tester,
+        ) async {
+          await tester.pumpWidget(_app(control));
+          await tester.pumpAndSettle();
 
-    expect(presses, 0);
-    await _leave(tester);
+          await tester.tap(_subject, kind: kind);
+          await tester.pumpAndSettle();
+
+          expect(presses, 1);
+          expect(_area, findsNothing);
+          await _leave(tester);
+        });
+      }
+    }
+
+    testWidgets('the number selects nothing and shows the cursor of the '
+        'control', (tester) async {
+      await tester.pumpWidget(_app(row(isDisabled: false)));
+      final cursor = await cursorAt(tester, tester.getCenter(_subject));
+      expect(cursor, enabledTapCursor);
+
+      await _drag(tester, _subject);
+      expect(await _copy(tester), isNull);
+      await _leave(tester);
+    });
+
+    testWidgets('a disabled one keeps its cursor and the number selects '
+        'nothing', (tester) async {
+      await tester.pumpWidget(_app(row(isDisabled: true)));
+
+      expect(
+        await cursorAt(tester, tester.getCenter(_subject)),
+        SystemMouseCursors.forbidden,
+      );
+      await _drag(tester, _subject);
+      expect(await _copy(tester), isNull);
+      expect(presses, 0);
+      await _leave(tester);
+    });
+
+    testWidgets('a number in a box that only hears a hover still selects', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          RowLayout(
+            mainAxisSize: MainAxisSize.min,
+            interaction: Interaction(onHover: (_) {}),
+            children: const [StratumNumberText(1234.5)],
+          ),
+        ),
+      );
+
+      await _drag(tester, _subject);
+
+      expect(await _copy(tester), '1,234.50');
+      await _leave(tester);
+    });
+
+    testWidgets('a number in an overlay the control opened still selects', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          PopoverTrigger(
+            triggerLabel: 'Rate',
+            side: StratumOverlaySide.bottom,
+            popoverBuilder: (_, _, _) => const StratumNumberText(1234.5),
+            child: const SizedBox.square(dimension: 40),
+          ),
+        ),
+      );
+      await tester.tap(find.byType(PopoverTrigger));
+      await tester.pumpAndSettle();
+
+      await _drag(tester, _subject);
+
+      expect(await _copy(tester), '1,234.50');
+      await _leave(tester);
+    });
   });
+
+  group('a list of numbers', () {
+    Widget list(Axis axis) => _app(
+      ListView(
+        scrollDirection: axis,
+        children: [
+          for (var i = 0; i < 80; i++)
+            StratumNumberText(1000 + i, fontSize: FontSize.s36),
+        ],
+      ),
+    );
+    double offset(WidgetTester tester) =>
+        tester.state<ScrollableState>(find.byType(Scrollable)).position.pixels;
+
+    for (final axis in Axis.values) {
+      testWidgets('scrolls by a touch that starts on one: ${axis.name}', (
+        tester,
+      ) async {
+        await tester.pumpWidget(list(axis));
+
+        await tester.drag(
+          _subject.at(1),
+          axis == Axis.vertical ? const Offset(0, -120) : const Offset(-120, 0),
+        );
+        await tester.pump();
+
+        expect(offset(tester), greaterThan(60));
+        await _leave(tester);
+      }, variant: TargetPlatformVariant.mobile());
+    }
+
+    testWidgets('scrolls by the wheel over one and holds no Tab stop', (
+      tester,
+    ) async {
+      await tester.pumpWidget(list(Axis.vertical));
+      final wheel = TestPointer(1, PointerDeviceKind.mouse)
+        ..hover(tester.getCenter(_subject.at(1)));
+      await tester.sendEventToBinding(wheel.scroll(const Offset(0, 90)));
+      await tester.pump();
+      expect(offset(tester), 90);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final focused = FocusManager.instance.primaryFocus?.context;
+      expect(
+        focused?.findAncestorWidgetOfExactType<StratumNumberText>(),
+        isNull,
+      );
+      await _leave(tester);
+    });
+  });
+
+  for (final (name, host) in <(String, Widget Function(Widget))>[
+    ('no Material localizations', themedHost),
+    (
+      'no overlay',
+      (child) => MaterialApp(
+        builder: (_, _) => StratumThemeApplication(
+          themes: StratumThemeSet(light: fakeTheme),
+          themeMode: ThemeMode.light,
+          child: Center(child: child),
+        ),
+      ),
+    ),
+  ]) {
+    testWidgets('a number with $name above it draws and selects nothing', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(const StratumNumberText(1234.5)));
+
+      expect(tester.takeException(), isNull);
+      expect(_subject, findsOneWidget);
+      expect(_area, findsNothing);
+      await _leave(tester);
+    });
+  }
 
   for (final (name, number, shown) in [
     (
@@ -259,19 +456,12 @@ void main() {
         prefix: r'$',
         suffix: 'USD',
         showSuffixSpace: true,
-        isSelectable: true,
       ),
       '$_minus\$1,234.50 USD',
     ),
     (
       'a range',
-      const StratumNumberText.range(
-        10,
-        20,
-        decimals: 0,
-        prefix: r'$',
-        isSelectable: true,
-      ),
+      const StratumNumberText.range(10, 20, decimals: 0, prefix: r'$'),
       r'$10 - $20',
     ),
   ]) {
@@ -316,28 +506,30 @@ void main() {
     }
   }
 
-  testWidgets('a touch long press on a compact number selects it and opens no '
-      'full number, which a mouse rest still opens', (tester) async {
-    const number = StratumNumberText(
-      1234567,
-      isCompact: true,
-      isSelectable: true,
-    );
-    await tester.pumpWidget(_app(number));
+  testWidgets(
+    'a touch long press on a compact number opens the full number and '
+    'selects nothing, and a double click selects it',
+    (tester) async {
+      await tester.pumpWidget(
+        _app(const StratumNumberText(1234567, isCompact: true)),
+      );
+      await _pumpAsked(tester);
 
-    await _pumpAsked(tester);
-    await tester.longPress(_subject);
-    await tester.pumpAndSettle();
-    expect(find.text('Copy'), findsOneWidget);
-    expect(find.byType(StratumSimpleTooltip), findsNothing);
-    await _leave(tester);
+      final touch = await tester.startGesture(tester.getCenter(_subject));
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(StratumSimpleTooltip), findsOneWidget);
+      expect(find.text('Copy'), findsNothing);
+      await touch.up();
+      await tester.pump();
+      expect(await _copy(tester), isNull);
 
-    await tester.pumpWidget(_app(number));
-    final mouse = await _rest(tester);
-    expect(find.byType(StratumSimpleTooltip), findsOneWidget);
-    await mouse.removePointer();
-    await _leave(tester);
-  });
+      final mouse = await _click(tester, 2);
+      await mouse.up();
+      expect(await _copy(tester), '1.2M');
+      await _leave(tester);
+    },
+  );
 
   group("in a page's selection area a number", () {
     for (final isSelectable in [false, true]) {
@@ -364,9 +556,7 @@ void main() {
     }
 
     testWidgets('keeps the word rule of the texts around it', (tester) async {
-      await tester.pumpWidget(
-        _page(const StratumNumberText(-1234.5, isSelectable: true)),
-      );
+      await tester.pumpWidget(_page(const StratumNumberText(-1234.5)));
       await tester.pumpAndSettle();
 
       final mouse = await _click(tester, 2);
@@ -407,7 +597,7 @@ void main() {
     ]) {
       testWidgets(name, (tester) async {
         Widget number(num value) =>
-            host(StratumNumberText(value, isRolling: true, isSelectable: true));
+            host(StratumNumberText(value, isRolling: true));
         await tester.pumpWidget(number(1234.5));
         await tester.pumpWidget(number(1299.7));
         await tester.pump(_midRoll);
@@ -429,9 +619,8 @@ void main() {
           ("a shorter one in a page's selection area", 999.5, true, _page),
         ]) {
       testWidgets('selected before the change from $name', (tester) async {
-        Widget number(num value) => host(
-          StratumNumberText(value, isRolling: isRolling, isSelectable: true),
-        );
+        Widget number(num value) =>
+            host(StratumNumberText(value, isRolling: isRolling));
         await tester.pumpWidget(number(before));
         await _drag(tester, _subject);
         await tester.pumpWidget(number(1299.7));
@@ -448,11 +637,7 @@ void main() {
 
   testWidgets('a loading number has nothing to select', (tester) async {
     await tester.pumpWidget(
-      _app(
-        withCursorSentinel(
-          const StratumNumberText(1234.5, loading: true, isSelectable: true),
-        ),
-      ),
+      _app(withCursorSentinel(const StratumNumberText(1234.5, loading: true))),
     );
 
     expect(await cursorAt(tester, tester.getCenter(_subject)), sentinelCursor);
@@ -465,11 +650,11 @@ void main() {
       'cursor, any other the arrow', (tester) async {
     const plain = StratumNumberText(1234.5);
     for (final (host, cursor) in [
-      (_app(plain), SystemMouseCursors.basic),
       (
-        _app(const StratumNumberText(1234.5, isSelectable: true)),
-        SystemMouseCursors.text,
+        _app(const StratumNumberText(1234.5, isSelectable: false)),
+        SystemMouseCursors.basic,
       ),
+      (_app(plain), SystemMouseCursors.text),
       (_page(plain), SystemMouseCursors.text),
     ]) {
       await tester.pumpWidget(host);
@@ -507,7 +692,7 @@ void main() {
               focusNode: before,
               child: const SizedBox.square(dimension: 8),
             ),
-            const StratumNumberText(1234.5, isSelectable: true),
+            const StratumNumberText(1234.5),
             Focus(focusNode: after, child: const SizedBox.square(dimension: 8)),
           ],
         ),
@@ -557,12 +742,8 @@ void main() {
 
   group('right-to-left: a copy holds the parts in the order they show and no '
       'mark that is not seen', () {
-    Widget number([num value = -1234.5]) => StratumNumberText(
-      value,
-      suffix: 'د.إ',
-      showSuffixSpace: true,
-      isSelectable: true,
-    );
+    Widget number([num value = -1234.5]) =>
+        StratumNumberText(value, suffix: 'د.إ', showSuffixSpace: true);
 
     testWidgets('alone, whole, also once its value changes', (tester) async {
       Widget host(num value) =>
@@ -625,7 +806,7 @@ void main() {
 
     Widget colored(Widget child) =>
         DefaultSelectionStyle(selectionColor: appColor, child: child);
-    const number = StratumNumberText(1234.5, isSelectable: true);
+    const number = StratumNumberText(1234.5);
 
     testWidgets("is a text input's when the number is alone", (tester) async {
       await tester.pumpWidget(

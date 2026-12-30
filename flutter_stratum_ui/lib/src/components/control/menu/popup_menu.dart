@@ -17,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_focus.d
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/popover_tap_group.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/press_surface.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_presentation.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/point_menu_controller.dart';
@@ -616,7 +617,7 @@ class _StratumPopupMenuState extends State<StratumPopupMenu> {
         child: ListenableBuilder(
           listenable: _controller,
           builder: _buildTrigger,
-          child: widget.child,
+          child: PressSurface(child: widget.child),
         ),
       ),
     ),

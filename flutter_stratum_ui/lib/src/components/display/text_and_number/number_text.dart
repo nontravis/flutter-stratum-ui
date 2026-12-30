@@ -55,10 +55,9 @@ const String _emptyTextMessage =
 ///   reads in full, and a hidden one reads "Amount hidden" alone
 /// - A positive or negative color needs a sign or an arrow beside it: a debug
 ///   build stops without one
-/// - Takes no Tab stop, and no press unless [isSelectable]; the full-number
-///   tooltip opens on a pointer rest, the focus of the control around the
-///   number, or a long press, which selects instead while the text can be
-///   selected
+/// - Takes no Tab stop; a mouse press selects unless [isSelectable] is false
+/// - The full-number tooltip opens on a pointer rest, a long press, or the
+///   focus of the control around the number
 class StratumNumberText extends StratumStatelessWidget {
   /// Writes [value] for the locale; null, NaN, and infinity show no data.
   const new(
@@ -77,7 +76,7 @@ class StratumNumberText extends StratumStatelessWidget {
     this.isMono = false,
     this.isHidden = false,
     this.isRolling = false,
-    this.isSelectable = false,
+    this.isSelectable = true,
     this.unitLabel,
     this.semanticsLabel,
     this.hiddenLabel,
@@ -128,7 +127,7 @@ class StratumNumberText extends StratumStatelessWidget {
     this.isApproximate = false,
     this.isMono = false,
     this.isHidden = false,
-    this.isSelectable = false,
+    this.isSelectable = true,
     this.unitLabel,
     this.semanticsLabel,
     this.hiddenLabel,
@@ -185,7 +184,7 @@ class StratumNumberText extends StratumStatelessWidget {
     this.isApproximate = false,
     this.isMono = false,
     this.isHidden = false,
-    this.isSelectable = false,
+    this.isSelectable = true,
     this.unitLabel,
     this.semanticsLabel,
     this.hiddenLabel,
@@ -284,9 +283,9 @@ class StratumNumberText extends StratumStatelessWidget {
   /// Lets a person select the number and copy the text shown: a mouse drag
   /// selects a part, and a double or triple click or a touch long press all.
   ///
-  /// Leave it off inside a button or another control, as the number takes the
-  /// press. A number in a page's [SelectionArea] joins that selection
-  /// whatever this says.
+  /// Set it to false in a press handler of your own, whose click the number
+  /// takes; inside a Stratum control, and in a page's [SelectionArea], which
+  /// the number joins, it changes nothing.
   final bool isSelectable;
 
   /// The unit a screen reader says, such as "baht"; null reads "percent" for
@@ -505,6 +504,7 @@ class StratumNumberText extends StratumStatelessWidget {
     );
     return NumberTextSelection(
       isSelectable: isSelectable,
+      selectsOnLongPress: !isCompact,
       text: text.toPlainText(),
       child: line,
     );

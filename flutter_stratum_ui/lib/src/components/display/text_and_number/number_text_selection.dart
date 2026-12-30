@@ -1,5 +1,11 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart' show PointerDeviceKind, PointerDownEvent;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:flutter_stratum_ui/src/components/common/utility/press_gate.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/press_surface.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/text_selection_color.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text_format.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/select_tooltip_builders.dart';
@@ -7,20 +13,33 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
 
+/// Every device but a mouse, which selects by a drag and by clicks.
+const Set<PointerDeviceKind> _longPressDevices = {
+  PointerDeviceKind.touch,
+  PointerDeviceKind.stylus,
+  PointerDeviceKind.invertedStylus,
+};
+
 /// Lets a person select the line of a number, [child], and copy it.
 ///
 /// The line joins the selection area around it, or gets one of its own while
-/// [isSelectable]. A line selected whole stays so as its text changes.
+/// [isSelectable], but never inside a surface a person presses, nor where the
+/// app lays no overlay or no Material localizations for its toolbar. A line
+/// selected whole stays so as its text changes.
 @internal
 class NumberTextSelection extends StatefulWidget {
   const new({
     super.key,
     this.isSelectable = false,
+    this.selectsOnLongPress = true,
     required this.text,
     required this.child,
   });
 
   final bool isSelectable;
+
+  /// Whether a touch long press selects the line in an area of its own.
+  final bool selectsOnLongPress;
 
   /// What [child] draws, its [numberTextMarks] included.
   final String text;
@@ -36,6 +55,34 @@ class _NumberTextSelectionState extends State<NumberTextSelection> {
   /// adding a Tab stop.
   final _focusNode = FocusNode(skipTraversal: true);
 
+  final _area = GlobalKey<SelectionAreaState>();
+
+  /// Whether the last change of the selection left some text selected.
+  bool _hasSelection = false;
+
+  bool _canSelectAlone(BuildContext context) =>
+      widget.isSelectable &&
+      !PressSurface.isAround(context) &&
+      Overlay.maybeOf(context) != null &&
+      Localizations.of<MaterialLocalizations>(context, MaterialLocalizations) !=
+          null;
+
+  /// Leaves a touch to what lies around the line until there is a selection
+  /// for it to change: the area would take a tap, and on Android a sideways
+  /// drag, from a scroll view or a page.
+  bool _isShut(PointerDownEvent press) =>
+      press.kind != PointerDeviceKind.mouse &&
+      !(widget.selectsOnLongPress && _hasSelection && _focusNode.hasFocus);
+
+  void _selectByLongPress() {
+    unawaited(HapticFeedback.selectionClick());
+    _focusNode.requestFocus();
+    // The cause that also shows the handles and the toolbar.
+    _area.currentState?.selectableRegion.selectAll(
+      SelectionChangedCause.toolbar,
+    );
+  }
+
   @override
   void dispose() {
     _focusNode.dispose();
@@ -45,14 +92,17 @@ class _NumberTextSelectionState extends State<NumberTextSelection> {
   @override
   Widget build(BuildContext context) {
     final hasArea = SelectionContainer.maybeOf(context) != null;
-    if (!hasArea && !widget.isSelectable) return widget.child;
+    if (!hasArea && !_canSelectAlone(context)) return widget.child;
     final markCount = numberTextMarks.allMatches(widget.text).length;
     if (hasArea) {
       return _SelectableLine(markCount: markCount, child: widget.child);
     }
-    return SelectionArea(
+    final area = SelectionArea(
+      key: _area,
       focusNode: _focusNode,
       contextMenuBuilder: selectTooltipForSelectableRegion,
+      onSelectionChanged: (selected) =>
+          _hasSelection = selected?.plainText.isNotEmpty ?? false,
       child: DefaultSelectionStyle.merge(
         selectionColor: textSelectionColorOf(StratumTheme.of(context).color),
         child: _SelectableLine(
@@ -61,6 +111,12 @@ class _NumberTextSelectionState extends State<NumberTextSelection> {
           child: widget.child,
         ),
       ),
+    );
+    return GestureDetector(
+      excludeFromSemantics: true,
+      supportedDevices: _longPressDevices,
+      onLongPress: widget.selectsOnLongPress ? _selectByLongPress : null,
+      child: PressGate(isShut: _isShut, child: area),
     );
   }
 }
