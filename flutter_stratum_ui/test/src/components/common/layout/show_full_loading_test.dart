@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/loading_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_full_loading.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
@@ -16,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../fakes/fake_stratum_theme.dart';
+import '../fakes/toast_surface.dart';
 
 const _delay = Duration(milliseconds: 300);
 const _minimum = Duration(milliseconds: 500);
@@ -804,6 +807,66 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
   });
+
+  for (final nested in [false, true]) {
+    testWidgets('a call that draws nothing moves no showing toast, over a '
+        'page on ${nested ? 'a nested' : 'its own'} navigator', (tester) async {
+      Widget page(BuildContext context) => PageLayout(
+        body: Builder(
+          builder: (context) {
+            _context = context;
+            return const SizedBox.expand();
+          },
+        ),
+        footer: const SizedBox(height: 60, child: Text('footer')),
+      );
+      await _pumpApp(
+        tester,
+        home: (_) => nested
+            ? Navigator(
+                onGenerateRoute: (_) => MaterialPageRoute<void>(builder: page),
+              )
+            : Builder(builder: page),
+      );
+      _context.showToast(
+        message: 'Saved',
+        placement: const StratumToastPlacement.float(
+          StratumToastCorner.bottomStart,
+        ),
+      );
+      for (var frame = 0; frame < 10; frame++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      final before = tester.getRect(toastSurface('Saved'));
+      final task = Completer<void>();
+      final next = Completer<void>();
+      final context = _context;
+      unawaited(
+        showFullLoading(context, task: task.future).then((_) {
+          if (context.mounted) {
+            return showFullLoading(context, task: next.future);
+          }
+        }),
+      );
+
+      for (var frame = 0; frame < 2; frame++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(tester.getRect(toastSurface('Saved')), before);
+      }
+      task.complete();
+      for (var frame = 0; frame < 6; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(tester.getRect(toastSurface('Saved')), before);
+      }
+      next.complete();
+      for (var frame = 0; frame < 30; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(tester.getRect(toastSurface('Saved')), before);
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 10));
+    });
+  }
 
   testWidgets('the layer reads the theme of the caller', (tester) async {
     final theme = fakeStratumTheme(hover: const Color(0x33123456));

@@ -233,6 +233,35 @@ class PageAreasController extends ChangeNotifier {
 
   bool _disposed = false;
 
+  /// The handles [keepStage] found on stage; null while none are kept.
+  Set<PageAreasHandle>? _kept;
+  bool _releasing = false;
+
+  /// Keeps the pages now on stage read as on stage until [releaseStage], for
+  /// a route pushed over them that draws nothing yet.
+  void keepStage() {
+    _releasing = false;
+    _kept ??= {..._handles.where((handle) => handle.isCurrent)};
+  }
+
+  /// Reads each page as it stands again after the next frame, by when a page
+  /// the route uncovered reads as current.
+  void releaseStage() {
+    if (_kept == null || _releasing) return;
+    _releasing = true;
+    SchedulerBinding.instance
+      ..addPostFrameCallback((_) {
+        if (_disposed || !_releasing) return;
+        _releasing = false;
+        _kept = null;
+        version.value++;
+      })
+      ..ensureVisualUpdate();
+  }
+
+  bool _isOnStage(PageAreasHandle handle) =>
+      handle.isCurrent || (_kept?.contains(handle) ?? false);
+
   /// The open modal layout routes in push order, each with the ticker
   /// notifier of its subtree once it has built.
   final _modals = <ModalRoute<Object?>>[];
@@ -313,7 +342,7 @@ class PageAreasController extends ChangeNotifier {
   PageAreasHandle? current() {
     PageAreasHandle? best;
     for (final handle in _handles.reversed) {
-      if (!handle.isCurrent) continue;
+      if (!_isOnStage(handle)) continue;
       if (best == null || _nestedIn(handle, best)) best = handle;
     }
     return best;
@@ -327,7 +356,7 @@ class PageAreasController extends ChangeNotifier {
     if (inner == null) return const [];
     return [
       for (final handle in _handles)
-        if (handle.isCurrent &&
+        if (_isOnStage(handle) &&
             (identical(handle, inner) || _nestedIn(inner, handle)))
           ?handle.value,
     ];

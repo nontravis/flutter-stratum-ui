@@ -139,6 +139,8 @@ class _FullLoadingRoute extends PopupRoute<void> with PageAreasWake<void> {
 
   @override
   TickerFuture didPush() {
+    // Until the layer draws, this route covers nothing a notice must avoid.
+    pageAreas?.keepStage();
     _open.add(this);
     _delay = Timer(_lookDelay, _comeDue);
     return super.didPush();
@@ -205,8 +207,12 @@ class _FullLoadingRoute extends PopupRoute<void> with PageAreasWake<void> {
     _minimum?.cancel();
     _removal?.cancel();
     if (!_held.isCompleted) _held.complete();
+    if (!_open.remove(this)) return;
+    if (!_open.any((route) => route.pageAreas == pageAreas)) {
+      pageAreas?.releaseStage();
+    }
     // Later, since this may run while the navigator builds.
-    if (_open.remove(this)) scheduleMicrotask(_refresh);
+    scheduleMicrotask(_refresh);
   }
 
   /// Draws on each navigator the newest route whose wait is over, and no
@@ -217,6 +223,7 @@ class _FullLoadingRoute extends PopupRoute<void> with PageAreasWake<void> {
           route == route._siblings.where((other) => other._isDue).lastOrNull;
       route._draws.value = draws;
       if (draws) {
+        route.pageAreas?.releaseStage();
         route._minimum ??= Timer(_minimumLook, route._held.complete);
       }
     }
