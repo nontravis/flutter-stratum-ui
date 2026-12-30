@@ -604,6 +604,60 @@ void main() {
       expect(_nodeOf(tester, 'target').hasPrimaryFocus, isTrue);
       expect(focusRingAlpha(tester, _button('target')), 0);
     }, variant: _macOS);
+
+    testWidgets('shows the ring of the trigger after a run from a menu a click '
+        'opened', (tester) async {
+      final menu = StratumOverlayController();
+      addTearDown(menu.dispose);
+      var runs = 0;
+      await _pumpButtons(
+        tester,
+        onInvoked: () => runs++,
+        beside: StratumPopupMenu(
+          controller: menu,
+          triggerLabel: 'More',
+          items: [StratumMenuItem.action(label: 'Copy', onPressed: () {})],
+          child: _focusHost(StratumButton(label: 'trigger', onPressed: () {})),
+        ),
+      );
+      await _click(tester, 'trigger');
+      expect(menu.isOpen, isTrue);
+
+      await pressCommandK(tester);
+      await tester.pumpAndSettle();
+
+      expect(runs, 1);
+      expect(menu.isOpen, isFalse);
+      expect(_nodeOf(tester, 'trigger').hasPrimaryFocus, isTrue);
+      expect(focusRingAlpha(tester, _button('trigger')), 1);
+    }, variant: _macOS);
+
+    testWidgets('shows the ring of the button that gets the focus when the '
+        'action removes the focused one', (tester) async {
+      final isGone = ValueNotifier(false);
+      addTearDown(isGone.dispose);
+      await _pumpButtons(
+        tester,
+        onInvoked: () => isGone.value = true,
+        beside: ValueListenableBuilder(
+          valueListenable: isGone,
+          builder: (_, gone, _) => gone
+              ? const SizedBox()
+              : _focusHost(StratumButton(label: 'mine', onPressed: () {})),
+        ),
+      );
+      _nodeOf(tester, 'target').requestFocus();
+      await tester.pumpAndSettle();
+      await _click(tester, 'mine');
+      _nodeOf(tester, 'mine').requestFocus();
+      await tester.pumpAndSettle();
+
+      await pressCommandK(tester);
+      await tester.pumpAndSettle();
+
+      expect(_nodeOf(tester, 'target').hasPrimaryFocus, isTrue);
+      expect(focusRingAlpha(tester, _button('target')), 1);
+    }, variant: _macOS);
   });
 
   testWidgets('a chord no scope declares shows no ring where its handler moves '
