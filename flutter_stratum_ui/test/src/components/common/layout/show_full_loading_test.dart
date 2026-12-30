@@ -9,6 +9,8 @@ import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layou
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/modal/alert_modal.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/modal/show_alert_modal.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -70,6 +72,10 @@ Future<_Probe> _pumpApp(
       builder: (context, child) => CallbackShortcuts(
         bindings: {
           const SingleActivator(LogicalKeyboardKey.keyK): () => probe.keys++,
+          const SingleActivator(LogicalKeyboardKey.enter, control: true): () =>
+              probe.keys++,
+          const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+              probe.keys++,
         },
         child: MediaQuery(
           data: MediaQuery.of(context)
@@ -89,16 +95,14 @@ Future<_Probe> _pumpApp(
 
 /// Replaces every page, so each open layer is removed and never popped. The
 /// new page takes over as the caller of later calls.
-void _removeAllPages() => unawaited(
-  Navigator.of(_context).pushAndRemoveUntil(
-    MaterialPageRoute<void>(
-      builder: (context) {
-        _context = context;
-        return const Scaffold(body: Text('Signed out'));
-      },
-    ),
-    (_) => false,
+void _removeAllPages() => Navigator.of(_context).pushAndRemoveUntil(
+  MaterialPageRoute<void>(
+    builder: (context) {
+      _context = context;
+      return const Scaffold(body: Text('Signed out'));
+    },
   ),
+  (_) => false,
 );
 
 /// What the future of one call has done.
@@ -867,6 +871,94 @@ void main() {
       await tester.pump(const Duration(seconds: 10));
     });
   }
+
+  for (final alert in [false, true]) {
+    testWidgets('the notice shortcut reaches a toast above a loading '
+        '${alert ? 'alert' : 'layer'}, and no key reaches the app', (
+      tester,
+    ) async {
+      final probe = await _pumpApp(tester);
+      var undone = 0;
+      final task = Completer<void>();
+      if (alert) {
+        unawaited(
+          showAlertModal<void>(
+            _context,
+            builder: (_) => StratumAlertModal(
+              title: 'Delete this file?',
+              description: 'You cannot undo this.',
+              loading: true,
+              primaryButton: StratumButton(label: 'Delete', onPressed: () {}),
+            ),
+          ),
+        );
+      } else {
+        _show(task);
+      }
+      await _appear(tester);
+      _context.showToast(
+        message: 'Saved',
+        primaryButton: StratumButton(label: 'Undo', onPressed: () => undone++),
+      );
+      for (var frame = 0; frame < 10; frame++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.f8);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+
+      expect(undone, 1);
+      expect(probe.keys, 0);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 10));
+    });
+  }
+
+  testWidgets('tabbing out of a toast reached over the layer presses nothing '
+      'under it', (tester) async {
+    final probe = await _pumpApp(tester);
+    final task = Completer<void>();
+    _show(task);
+    await _appear(tester);
+    _context.showToast(
+      message: 'Saved',
+      primaryButton: StratumButton(label: 'Undo', onPressed: () {}),
+    );
+    for (var frame = 0; frame < 10; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    for (final backward in [false, true]) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.f8);
+      await tester.pump();
+      if (backward) {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      }
+      for (var press = 0; press < 5; press++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      if (backward) {
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      }
+    }
+
+    expect(probe.keys, 0);
+    expect(probe.taps, 0);
+    task.complete();
+    await _leave(tester);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
+  });
 
   testWidgets('the layer reads the theme of the caller', (tester) async {
     final theme = fakeStratumTheme(hover: const Color(0x33123456));

@@ -184,7 +184,11 @@ class _FullLoadingRoute extends PopupRoute<void> with PageAreasWake<void> {
   ) => carry(
     FocusScope(
       autofocus: true,
-      onKeyEvent: (_, event) => handleKeyWhileLoading(event),
+      onKeyEvent: (_, event) => handleKeyWhileLoading(
+        context,
+        event,
+        isLoading: () => _siblings.isNotEmpty,
+      ),
       child: ValueListenableBuilder(
         valueListenable: _draws,
         builder: (context, draws, _) => LoadingLayer(

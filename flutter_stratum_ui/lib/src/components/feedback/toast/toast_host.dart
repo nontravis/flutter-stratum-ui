@@ -7,6 +7,7 @@ import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/primary_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/loading_keys.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/responsive/responsive.dart';
@@ -922,6 +923,31 @@ class StratumToastHostState extends State<StratumToastHost> {
     );
   }
 
+  List<SingleActivator> get _focusShortcuts =>
+      widget.focusShortcuts ?? _defaultFocusShortcuts();
+
+  /// Whether the layer a notice was last reached from still loads.
+  ValueGetter<bool>? _isLoadingUnder;
+
+  bool _isShortcut(KeyEvent event) => _focusShortcuts.any(
+    (shortcut) => shortcut.accepts(event, HardwareKeyboard.instance),
+  );
+
+  /// Focuses the newest notice when [event] is the host shortcut, for a layer
+  /// that keeps the key from bubbling here.
+  void _reachByShortcut(KeyEvent event, ValueGetter<bool> isLoading) {
+    if (_isShortcut(event) &&
+        _focusNewestNoticeAction.invoke(const _FocusNewestNoticeIntent())) {
+      _isLoadingUnder = isLoading;
+    }
+  }
+
+  /// Whether a notice keeps [event] from the app under a loading layer.
+  bool _keepsFromApp(KeyEvent event) =>
+      (_isLoadingUnder?.call() ?? false) &&
+      !passesFromNoticeWhileLoading(event) &&
+      !_isShortcut(event);
+
   /// Whether [_announce] speaks the shortcut hint: desktop or the web
   /// only.
   bool get _hearsShortcutHint =>
@@ -934,7 +960,7 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// desktop-and-web set, or with `focusShortcuts` empty.
   String? _shortcutHint(BuildContext context) {
     if (!_hearsShortcutHint) return null;
-    final shortcuts = widget.focusShortcuts ?? _defaultFocusShortcuts();
+    final shortcuts = _focusShortcuts;
     if (shortcuts.isEmpty) return null;
     final override = widget.focusShortcutHint;
     if (override != null) return override;
@@ -1175,32 +1201,34 @@ class StratumToastHostState extends State<StratumToastHost> {
     // included, bubbles to it.
     return Shortcuts(
       shortcuts: {
-        for (final activator
-            in widget.focusShortcuts ?? _defaultFocusShortcuts())
+        for (final activator in _focusShortcuts)
           activator: const _FocusNewestNoticeIntent(),
       },
       child: Actions(
         actions: <Type, Action<Intent>>{
           _FocusNewestNoticeIntent: _focusNewestNoticeAction,
         },
-        child: PageAreasRegistry(
-          child: _OverlayPlaceScope(
-            notifier: _overlayPlace,
-            child: ToastificationConfigProvider(
-              config: _floatConfig,
-              child: Builder(
-                key: _floatKey,
-                builder: (floatContext) => _StratumToastHostScope(
-                  host: this,
-                  child: ToastificationConfigProvider(
-                    config: _solidConfig,
-                    child: Builder(
-                      key: _solidKey,
-                      builder: (solidContext) => ToastLiveRegion(
-                        key: _liveRegionKey,
-                        child: _wrapWhenNoWrapperAbove(
-                          solidContext,
-                          widget.child,
+        child: NoticeShortcutScope(
+          reach: _reachByShortcut,
+          child: PageAreasRegistry(
+            child: _OverlayPlaceScope(
+              notifier: _overlayPlace,
+              child: ToastificationConfigProvider(
+                config: _floatConfig,
+                child: Builder(
+                  key: _floatKey,
+                  builder: (floatContext) => _StratumToastHostScope(
+                    host: this,
+                    child: ToastificationConfigProvider(
+                      config: _solidConfig,
+                      child: Builder(
+                        key: _solidKey,
+                        builder: (solidContext) => ToastLiveRegion(
+                          key: _liveRegionKey,
+                          child: _wrapWhenNoWrapperAbove(
+                            solidContext,
+                            widget.child,
+                          ),
                         ),
                       ),
                     ),
@@ -2166,7 +2194,9 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
           _close();
           return KeyEventResult.handled;
         }
-        return KeyEventResult.ignored;
+        return widget.host._keepsFromApp(event)
+            ? KeyEventResult.handled
+            : KeyEventResult.ignored;
       },
       child: MouseRegion(
         onEnter: _mouseEntered,

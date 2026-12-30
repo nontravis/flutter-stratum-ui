@@ -1032,10 +1032,12 @@ class _RouteScope extends StatelessWidget {
 
   /// Takes every key while loading, so none reaches a control or a shortcut
   /// outside the focus path.
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) =>
-      content.spec?.loading ?? false
-      ? handleKeyWhileLoading(event)
-      : KeyEventResult.ignored;
+  KeyEventResult _onKey(BuildContext context, KeyEvent event) {
+    bool isLoading() => context.mounted && (content.spec?.loading ?? false);
+    return isLoading()
+        ? handleKeyWhileLoading(context, event, isLoading: isLoading)
+        : KeyEventResult.ignored;
+  }
 
   @override
   Widget build(BuildContext context) => ScrollKeyLayer(
@@ -1065,7 +1067,7 @@ class _RouteScope extends StatelessWidget {
           },
           child: FocusScope(
             autofocus: true,
-            onKeyEvent: _onKey,
+            onKeyEvent: (_, event) => _onKey(context, event),
             onFocusChange: (hasFocus) {
               if (hasFocus) content.reopen();
             },
