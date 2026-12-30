@@ -1986,6 +1986,11 @@ code.
   grows and down as it falls, over the theme's normal duration. Only the default constructor takes it. The first value
   never rolls, nor does a number that becomes hidden, shown, loading, or missing. With reduced motion the new value
   shows at once.
+- **`isSelectable`** — off by default, on all three constructors; a mouse drag, a double click, or a touch long press
+  selects the number, and Copy takes the text shown: `1.2M` for a compact number, the dots for a hidden one, and the new
+  number while its digits roll. The trend arrow is not copied. Turn it on for a lone amount people copy. Leave it off
+  inside a button or another control, as the number takes the press. A number inside a page's `SelectionArea` joins that
+  selection without it. While a compact number can be selected, a long press selects it and opens no tooltip.
 - **`loading`** — a skeleton as high as the number's line and as wide as `฿10,000.00` at that size. It wins over
   `isHidden`, which wins over a missing value.
 - **`customStyle`** — a `WidgetStyle` for the box around the number.

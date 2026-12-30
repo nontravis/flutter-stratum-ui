@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `StratumNumberText`, with all three constructors, takes `isSelectable`, off by default: a mouse drag or a touch long
+  press then selects the number, and the copy shortcut or Copy takes the text shown. It adds no Tab stop. Leave it off
+  inside a button or another control, as the number takes the press. A number in a page's `SelectionArea` joins that
+  selection without it.
 - A copy of a `StratumNumberText` now holds the text on screen: a space where `showSuffixSpace` draws a gap, and the new
   number whole while its digits roll. It read `1,234.50USD`, and digits out of order. The full number in the tooltip of
   a compact one no longer joins the selection of the page.

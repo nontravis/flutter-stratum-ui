@@ -1,15 +1,21 @@
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_sign.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/rolling_number.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _minus = '\u2212';
+
+/// The mark that keeps right-to-left parts in place; it draws nothing.
+const _leftToRightMark = '\u200E';
 
 /// Well inside a roll, which takes the normal duration.
 const _midRoll = Duration(milliseconds: 60);
@@ -18,6 +24,7 @@ const _midRoll = Duration(milliseconds: 60);
 String? _clipboard;
 
 Finder get _subject => find.byType(StratumNumberText);
+Finder get _area => find.byType(SelectionArea);
 Finder get _rollingDigits => find.byType(RollingDigit);
 
 /// [child] in an app, which owns the copy shortcut of the platform.
@@ -34,14 +41,15 @@ Widget _page(Widget child) => _app(
   ),
 );
 
-Future<void> _drag(WidgetTester tester, Finder over) async {
+/// Drags a mouse over [over], from its left edge to [past] its right one.
+Future<void> _drag(WidgetTester tester, Finder over, {double past = -1}) async {
   final rect = tester.getRect(over);
   final mouse = await tester.startGesture(
     rect.centerLeft + const Offset(1, 0),
     kind: PointerDeviceKind.mouse,
   );
   await tester.pump();
-  await mouse.moveTo(rect.centerRight - const Offset(1, 0));
+  await mouse.moveTo(rect.centerRight + Offset(past, 0));
   await tester.pump();
   await mouse.up();
   await tester.pump();
@@ -68,6 +76,13 @@ Future<TestGesture> _rest(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(seconds: 2));
   return mouse;
+}
+
+/// Pumps the frames the app itself asks for, and no more.
+Future<void> _pumpAsked(WidgetTester tester) async {
+  while (tester.binding.hasScheduledFrame) {
+    await tester.pump(const Duration(milliseconds: 16));
+  }
 }
 
 /// Lets the timers of a press and of a tooltip end.
@@ -98,23 +113,196 @@ void main() {
         .setMockMethodCallHandler(SystemChannels.platform, null),
   );
 
-  group("in a page's selection area a number", () {
-    testWidgets('joins the selection', (tester) async {
-      await tester.pumpWidget(
-        _page(
-          const StratumNumberText(
-            -1234.5,
-            prefix: r'$',
-            suffix: 'USD',
-            showSuffixSpace: true,
-          ),
+  group('a mouse drag and the copy shortcut take the text shown:', () {
+    for (final (name, number, copied) in [
+      (
+        'a value with every part',
+        const StratumNumberText(
+          -1234.5,
+          prefix: r'$',
+          suffix: 'USD',
+          showSuffixSpace: true,
+          isApproximate: true,
+          isSelectable: true,
         ),
-      );
-      await _drag(tester, find.byType(Row));
+        '~$_minus\$1,234.50 USD',
+      ),
+      (
+        'a written number',
+        const StratumNumberText.formatted(
+          number: '10,000',
+          decimal: '.25',
+          sign: StratumNumberSign.plus,
+          isSelectable: true,
+        ),
+        '+10,000.25',
+      ),
+      (
+        'a range',
+        const StratumNumberText.range(
+          10,
+          20,
+          decimals: 0,
+          suffix: 'USD',
+          showSuffixSpace: true,
+          isSelectable: true,
+        ),
+        '10 USD - 20 USD',
+      ),
+      (
+        'a compact number',
+        const StratumNumberText(1234567, isCompact: true, isSelectable: true),
+        '1.2M',
+      ),
+      (
+        'a trend, whose arrow is no text',
+        const StratumNumberText(
+          -12.5,
+          showTrend: true,
+          suffix: '%',
+          isSelectable: true,
+        ),
+        '${_minus}12.50%',
+      ),
+      (
+        'a hidden number, as its dots',
+        const StratumNumberText(
+          1234.5,
+          isHidden: true,
+          prefix: r'$',
+          isSelectable: true,
+        ),
+        r'$••••',
+      ),
+      (
+        'a missing value, as its dashes',
+        const StratumNumberText(null, isSelectable: true),
+        '--',
+      ),
+    ]) {
+      testWidgets(
+        name,
+        (tester) async {
+          await tester.pumpWidget(_app(number));
 
-      expect(await _copy(tester), 'To:$_minus\$1,234.50 USD');
-      await _leave(tester);
-    });
+          await _drag(tester, _subject);
+
+          expect(await _copy(tester), copied);
+          await _leave(tester);
+        },
+        variant: const TargetPlatformVariant({
+          TargetPlatform.macOS,
+          TargetPlatform.windows,
+        }),
+      );
+    }
+  });
+
+  testWidgets('by default a number selects nothing and leaves a press to what '
+      'holds it', (tester) async {
+    var presses = 0;
+    await tester.pumpWidget(
+      _app(
+        GestureDetector(
+          onTap: () => presses++,
+          child: const StratumNumberText(1234.5),
+        ),
+      ),
+    );
+
+    await tester.tap(_subject, kind: PointerDeviceKind.mouse);
+    expect(presses, 1);
+
+    await _drag(tester, _subject);
+    expect(await _copy(tester), isNull);
+    await _leave(tester);
+  });
+
+  testWidgets('a press on a selectable number does not press the control '
+      'around it', (tester) async {
+    var presses = 0;
+    await tester.pumpWidget(
+      _app(
+        GestureDetector(
+          onTap: () => presses++,
+          child: const StratumNumberText(1234.5, isSelectable: true),
+        ),
+      ),
+    );
+
+    await tester.tap(_subject, kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(_subject);
+
+    expect(presses, 0);
+    await _leave(tester);
+  });
+
+  testWidgets('pointer and drag: a touch long press selects a number, and the '
+      'select tooltip copies it, once it shows in an idle app', (tester) async {
+    await tester.pumpWidget(_app(const SizedBox()));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      _app(const StratumNumberText(1234.5, isSelectable: true)),
+    );
+
+    await _pumpAsked(tester);
+    await tester.longPress(_subject);
+    await tester.pumpAndSettle();
+    expect(find.byType(AdaptiveTextSelectionToolbar), findsNothing);
+    await tester.tap(find.text('Copy'));
+    await tester.pumpAndSettle();
+
+    expect(_clipboard, '1,234.50');
+    await _leave(tester);
+  });
+
+  testWidgets('a touch long press on a compact number selects it and opens no '
+      'full number, which a mouse rest still opens', (tester) async {
+    const number = StratumNumberText(
+      1234567,
+      isCompact: true,
+      isSelectable: true,
+    );
+    await tester.pumpWidget(_app(number));
+
+    await _pumpAsked(tester);
+    await tester.longPress(_subject);
+    await tester.pumpAndSettle();
+    expect(find.text('Copy'), findsOneWidget);
+    expect(find.byType(StratumSimpleTooltip), findsNothing);
+    await _leave(tester);
+
+    await tester.pumpWidget(_app(number));
+    final mouse = await _rest(tester);
+    expect(find.byType(StratumSimpleTooltip), findsOneWidget);
+    await mouse.removePointer();
+    await _leave(tester);
+  });
+
+  group("in a page's selection area a number", () {
+    for (final isSelectable in [false, true]) {
+      testWidgets('joins the selection and makes no area of its own: '
+          'selectable $isSelectable', (tester) async {
+        await tester.pumpWidget(
+          _page(
+            StratumNumberText(
+              -1234.5,
+              prefix: r'$',
+              suffix: 'USD',
+              showSuffixSpace: true,
+              isSelectable: isSelectable,
+            ),
+          ),
+        );
+        expect(_area, findsOneWidget);
+
+        await _drag(tester, find.byType(Row));
+
+        expect(await _copy(tester), 'To:$_minus\$1,234.50 USD');
+        await _leave(tester);
+      });
+    }
 
     testWidgets('gives its short form alone while its full form shows', (
       tester,
@@ -140,19 +328,256 @@ void main() {
     });
   });
 
-  testWidgets('a copy while the digits move takes the new number whole', (
+  group('a copy while the digits move takes the new number whole:', () {
+    for (final (name, host) in <(String, Widget Function(Widget))>[
+      ('alone', _app),
+      ("in a page's selection area", _page),
+    ]) {
+      testWidgets(name, (tester) async {
+        Widget number(num value) =>
+            host(StratumNumberText(value, isRolling: true, isSelectable: true));
+        await tester.pumpWidget(number(1234.5));
+        await tester.pumpWidget(number(1299.7));
+        await tester.pump(_midRoll);
+        expect(_rollingDigits, findsNWidgets(3));
+
+        await _drag(tester, _subject);
+
+        expect(_rollingDigits, findsNWidgets(3));
+        expect(await _copy(tester), '1,299.70');
+        await _leave(tester);
+      });
+    }
+
+    for (final (name, before, isRolling, host)
+        in <(String, num, bool, Widget Function(Widget))>[
+          ('a shorter one', 999.5, true, _app),
+          ('a shorter one, with no roll', 999.5, false, _app),
+          ('a longer one', 1234567.8, true, _app),
+          ("a shorter one in a page's selection area", 999.5, true, _page),
+        ]) {
+      testWidgets('selected before the change from $name', (tester) async {
+        Widget number(num value) => host(
+          StratumNumberText(value, isRolling: isRolling, isSelectable: true),
+        );
+        await tester.pumpWidget(number(before));
+        await _drag(tester, _subject);
+        await tester.pumpWidget(number(1299.7));
+        await tester.pump();
+        await tester.pump(_midRoll);
+        expect(await _copy(tester), '1,299.70', reason: 'during');
+
+        await tester.pumpAndSettle();
+        expect(await _copy(tester), '1,299.70', reason: 'after');
+        await _leave(tester);
+      });
+    }
+  });
+
+  testWidgets('a loading number has nothing to select', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        withCursorSentinel(
+          const StratumNumberText(1234.5, loading: true, isSelectable: true),
+        ),
+      ),
+    );
+
+    expect(await cursorAt(tester, tester.getCenter(_subject)), sentinelCursor);
+    await _drag(tester, _subject);
+    expect(await _copy(tester), isNull);
+    await _leave(tester);
+  });
+
+  testWidgets('mouse cursor: a number that can be selected shows the text '
+      'cursor, any other the arrow', (tester) async {
+    const plain = StratumNumberText(1234.5);
+    for (final (host, cursor) in [
+      (_app(plain), SystemMouseCursors.basic),
+      (
+        _app(const StratumNumberText(1234.5, isSelectable: true)),
+        SystemMouseCursors.text,
+      ),
+      (_page(plain), SystemMouseCursors.text),
+    ]) {
+      await tester.pumpWidget(host);
+      expect(await cursorAt(tester, tester.getCenter(_subject)), cursor);
+      await _leave(tester);
+    }
+  });
+
+  testWidgets('mouse cursor: a moving digit that can be selected shows the '
+      'text cursor', (tester) async {
+    await tester.pumpWidget(_page(const StratumNumberText(1, isRolling: true)));
+    await tester.pumpWidget(_page(const StratumNumberText(2, isRolling: true)));
+    await tester.pump(_midRoll);
+
+    expect(
+      await cursorAt(tester, tester.getCenter(_rollingDigits)),
+      SystemMouseCursors.text,
+    );
+    await _leave(tester);
+  });
+
+  testWidgets('keyboard and focus: a selectable number adds no Tab stop', (
     tester,
   ) async {
-    Widget number(num value) =>
-        _page(StratumNumberText(value, isRolling: true));
-    await tester.pumpWidget(number(1234.5));
-    await tester.pumpWidget(number(1299.7));
-    await tester.pump(_midRoll);
-    expect(_rollingDigits, findsNWidgets(3));
+    final before = FocusNode();
+    final after = FocusNode();
+    addTearDown(before.dispose);
+    addTearDown(after.dispose);
+    await tester.pumpWidget(
+      _app(
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Focus(
+              focusNode: before,
+              child: const SizedBox.square(dimension: 8),
+            ),
+            const StratumNumberText(1234.5, isSelectable: true),
+            Focus(focusNode: after, child: const SizedBox.square(dimension: 8)),
+          ],
+        ),
+      ),
+    );
+    before.requestFocus();
+    await tester.pump();
 
-    await _drag(tester, _subject);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
 
-    expect(await _copy(tester), '1,299.70');
+    expect(after.hasPrimaryFocus, isTrue);
     await _leave(tester);
+  });
+
+  testWidgets('screen reader: a selectable number is the same one node', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final heard = <String>[];
+    for (final isSelectable in [false, true]) {
+      await tester.pumpWidget(
+        _app(
+          StratumNumberText(
+            1234567,
+            isCompact: true,
+            suffix: 'BTC',
+            showSuffixSpace: true,
+            isSelectable: isSelectable,
+          ),
+        ),
+      );
+      final node = find.semantics
+          .byPredicate((node) => node.label.contains('1,234'))
+          .evaluate()
+          .single;
+      expect(node.childrenCount, 0);
+      final data = node.getSemanticsData();
+      heard.add('${data.label} ${data.flagsCollection} ${data.actions}');
+    }
+
+    expect(heard.first, startsWith('1,234,567'));
+    expect(heard.last, heard.first);
+    handle.dispose();
+    await _leave(tester);
+  });
+
+  testWidgets('right-to-left: a drag takes the parts in the order they show', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        const StratumNumberText(
+          -1234.5,
+          suffix: 'د.إ',
+          showSuffixSpace: true,
+          isSelectable: true,
+        ),
+        textDirection: TextDirection.rtl,
+      ),
+    );
+
+    // The right edge of a right-to-left unit is where it starts.
+    await _drag(tester, _subject, past: 4);
+
+    expect(
+      (await _copy(tester))?.replaceAll(_leftToRightMark, ''),
+      '${_minus}1,234.50 د.إ',
+    );
+    await _leave(tester);
+  });
+
+  testWidgets('a selectable number takes the room of a plain one, and its '
+      'highlight takes the selection color around it', (tester) async {
+    const color = Color(0xFF123456);
+    Widget number({required bool isSelectable}) => _app(
+      DefaultSelectionStyle(
+        selectionColor: color,
+        child: StratumNumberText(
+          1234.5,
+          suffix: 'BTC',
+          showSuffixSpace: true,
+          isSelectable: isSelectable,
+        ),
+      ),
+    );
+    await tester.pumpWidget(number(isSelectable: false));
+    final room = tester.getRect(_subject);
+
+    await tester.pumpWidget(number(isSelectable: true));
+
+    expect(tester.getRect(_subject), room);
+    final line = find.descendant(of: _subject, matching: find.byType(RichText));
+    expect(tester.widget<RichText>(line.first).selectionColor, color);
+    await _leave(tester);
+  });
+
+  group('a change of who selects a number', () {
+    for (final (name, before, after) in [
+      ('the option on', (_app, false), (_app, true)),
+      ('the option off', (_app, true), (_app, false)),
+      ("into a page's area", (_app, true), (_page, true)),
+    ]) {
+      testWidgets('keeps its roll going: $name', (tester) async {
+        final key = GlobalKey();
+        Widget host((Widget Function(Widget), bool) look, num value) => look.$1(
+          StratumNumberText(
+            value,
+            key: key,
+            isRolling: true,
+            isSelectable: look.$2,
+          ),
+        );
+        double progress() =>
+            tester.widget<RollingDigit>(_rollingDigits).roll.progress.value;
+        await tester.pumpWidget(host(before, 1));
+        await tester.pumpWidget(host(before, 2));
+        await tester.pump(_midRoll);
+        final reached = progress();
+        expect(reached, greaterThan(0));
+
+        await tester.pumpWidget(host(after, 2));
+
+        expect(progress(), reached);
+        await tester.pump(_midRoll);
+        expect(progress(), greaterThan(reached));
+        await _leave(tester);
+      });
+
+      testWidgets('keeps its skeleton: $name', (tester) async {
+        final key = GlobalKey();
+        Widget host((Widget Function(Widget), bool) look) => look.$1(
+          StratumNumberText(1, key: key, loading: true, isSelectable: look.$2),
+        );
+        await tester.pumpWidget(host(before));
+        final skeleton = tester.element(find.byType(StratumTextSkeleton));
+
+        await tester.pumpWidget(host(after));
+
+        expect(tester.element(find.byType(StratumTextSkeleton)), skeleton);
+        await _leave(tester);
+      });
+    }
   });
 }

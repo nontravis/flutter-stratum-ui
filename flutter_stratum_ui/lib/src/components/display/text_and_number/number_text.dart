@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/str
 import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text_format.dart';
+import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text_selection.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text_spans.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/rolling_number.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/shrink_to_width.dart';
@@ -54,8 +55,10 @@ const String _emptyTextMessage =
 ///   reads in full, and a hidden one reads "Amount hidden" alone
 /// - A positive or negative color needs a sign or an arrow beside it: a debug
 ///   build stops without one
-/// - Takes no focus and no tap; the full-number tooltip opens on a pointer
-///   rest, a long press, or the focus of the control around the number
+/// - Takes no Tab stop, and no press unless [isSelectable]; the full-number
+///   tooltip opens on a pointer rest, the focus of the control around the
+///   number, or a long press, which selects instead while the text can be
+///   selected
 class StratumNumberText extends StratumStatelessWidget {
   /// Writes [value] for the locale; null, NaN, and infinity show no data.
   const new(
@@ -74,6 +77,7 @@ class StratumNumberText extends StratumStatelessWidget {
     this.isMono = false,
     this.isHidden = false,
     this.isRolling = false,
+    this.isSelectable = false,
     this.unitLabel,
     this.semanticsLabel,
     this.hiddenLabel,
@@ -124,6 +128,7 @@ class StratumNumberText extends StratumStatelessWidget {
     this.isApproximate = false,
     this.isMono = false,
     this.isHidden = false,
+    this.isSelectable = false,
     this.unitLabel,
     this.semanticsLabel,
     this.hiddenLabel,
@@ -180,6 +185,7 @@ class StratumNumberText extends StratumStatelessWidget {
     this.isApproximate = false,
     this.isMono = false,
     this.isHidden = false,
+    this.isSelectable = false,
     this.unitLabel,
     this.semanticsLabel,
     this.hiddenLabel,
@@ -274,6 +280,14 @@ class StratumNumberText extends StratumStatelessWidget {
   /// The first value never rolls, nor does a number that becomes hidden,
   /// shown, loading, or missing.
   final bool isRolling;
+
+  /// Lets a mouse drag or a touch long press select the number, and Copy take
+  /// the text shown.
+  ///
+  /// Leave it off inside a button or another control, as the number takes the
+  /// press. A number in a page's [SelectionArea] joins that selection
+  /// whatever this says.
+  final bool isSelectable;
 
   /// The unit a screen reader says, such as "baht"; null reads "percent" for
   /// "%", else [suffix], else [prefix].
@@ -460,7 +474,7 @@ class StratumNumberText extends StratumStatelessWidget {
     NumberRoll? roll,
   }) {
     final isRightToLeft = Directionality.of(context) == TextDirection.rtl;
-    return ShrinkToWidth(
+    final line = ShrinkToWidth(
       child: Text.rich(
         numberTextSpan(
           context,
@@ -488,6 +502,7 @@ class StratumNumberText extends StratumStatelessWidget {
         maxLines: 1,
       ),
     );
+    return NumberTextSelection(isSelectable: isSelectable, child: line);
   }
 
   NumberTextParts? _startParts(Locale locale) => number == null

@@ -65,15 +65,21 @@ final _docs = CatalogDocs(
         'decimal count per column, aligned right.',
     'Turn `showSuffixSpace` on before a unit in letters, such as `BTC`, and '
         'leave it off before `%`.',
+    'Turn `isSelectable` on for an amount people copy, such as a balance; a '
+        'number in a `SelectionArea` needs no option.',
   ],
   donts: [
     'Show unread items on an icon or tab; use `StratumCounter` instead.',
+    'Turn `isSelectable` on inside a button or another control; the number '
+        'takes the press.',
     'Show a wallet address, an account number, or a code with it.',
   ],
   accessibility: [
     'A screen reader reads one node, such as `Up 1.25 percent`, with no role.',
     'A positive or negative color always comes with a sign or an arrow.',
     'A hidden amount reads `Amount hidden` and nothing else.',
+    'With `isSelectable` a mouse drag or a touch long press selects it, and '
+        'the reading stays the same.',
     'It takes no Tab stop; a focused parent control opens the full-number '
         'tooltip of a compact number.',
     'With reduced motion the rolling digits jump to the new value.',
@@ -262,6 +268,7 @@ StratumNumberText _playground(BuildContext context, NumberTextKnobsArgs args) {
       isMono: args.isMono,
       isHidden: args.isHidden,
       isRolling: args.isRolling,
+      isSelectable: args.isSelectable,
       unitLabel: args.unitLabel.build(context),
       semanticsLabel: args.semanticsLabel.build(context),
       hiddenLabel: args.hiddenLabel.build(context),
@@ -290,6 +297,7 @@ StratumNumberText _playground(BuildContext context, NumberTextKnobsArgs args) {
       isApproximate: args.isApproximate,
       isMono: args.isMono,
       isHidden: args.isHidden,
+      isSelectable: args.isSelectable,
       unitLabel: args.unitLabel.build(context),
       semanticsLabel: args.semanticsLabel.build(context),
       hiddenLabel: args.hiddenLabel.build(context),
@@ -318,6 +326,7 @@ StratumNumberText _playground(BuildContext context, NumberTextKnobsArgs args) {
       isApproximate: args.isApproximate,
       isMono: args.isMono,
       isHidden: args.isHidden,
+      isSelectable: args.isSelectable,
       unitLabel: args.unitLabel.build(context),
       semanticsLabel: args.semanticsLabel.build(context),
       hiddenLabel: args.hiddenLabel.build(context),
