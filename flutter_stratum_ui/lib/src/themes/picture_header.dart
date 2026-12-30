@@ -36,7 +36,8 @@ final class PictureUnreadable extends PictureHeader {
 /// and HEIF; any other format, AVIF among them, gives
 /// [PictureUnknown]. Every read is bounds-checked: bytes that run out,
 /// or a length field that does not fit, give [PictureUnreadable], as
-/// does a HEIF file of any but the plain still layout. Never throws.
+/// do a HEIF file of any but the plain still layout and an animated PNG with a
+/// frame outside its canvas. Never throws.
 PictureHeader readPictureHeader(Uint8List bytes) {
   final view = ByteData.sublistView(bytes);
   if (_startsWith(bytes, _isoFileType, 4)) return _readHeif(view);
