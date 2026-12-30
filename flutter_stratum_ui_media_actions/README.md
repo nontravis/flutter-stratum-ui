@@ -139,8 +139,8 @@ macOS it is quarantined, so the system warns before it runs one; a copy that tak
 
 On Windows the action empties the clipboard first, since the plugin would leave what was copied before beside the file,
 and an editor would paste that. On Windows and Linux it then reads the clipboard back, and shows the error Toast when the
-file is not there; the clipboard is empty by then on Windows. On iOS the plugin reports no failure to write and cannot be
-asked, so "Copied" shows there once the plugin was called. A copy that cannot be made, such as a path file that is gone,
+file is not there; the clipboard is empty by then on Windows. On iOS the plugin fails for a
+file it cannot open, but nothing checks that the pasteboard then took it. A copy that cannot be made, such as a path file that is gone,
 leaves the clipboard as it was.
 
 On Windows the copy's name is cut further, keeping its extension, so that its whole path stays one that other programs

@@ -216,8 +216,9 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
   }
 
   /// The plugin answers true on Windows and Linux whether or not the system
-  /// took the file, so it is read back there. macOS answers for itself, and
-  /// Android and iOS do not give the written path back.
+  /// took the file, so it is read back there. macOS answers for itself, Android
+  /// reads back another address than the path, and what iOS reads back is
+  /// untried on a device.
   Future<bool> _isOnClipboard(String path) async {
     if (platform.targetPlatform != TargetPlatform.windows &&
         platform.targetPlatform != TargetPlatform.linux) {
