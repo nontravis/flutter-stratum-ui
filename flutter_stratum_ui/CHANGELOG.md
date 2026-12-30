@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Look change: a menu row hides its shortcut keys when they would cut its label to less than half the row's width, as in
+  a narrow menu or at a large text size. They come back when the row grows, the shortcut still runs, and the row's
+  spoken name keeps the key names.
 - Look change: a key cap draws ⌘, ⇧, ⌥, ⌃, the four arrows, ↵, and ⌫ as the package's own icons, the same on every
   platform, instead of a fallback font's characters. Cap sizes and spoken names stay; a test that found a cap by its
   symbol text no longer finds it.

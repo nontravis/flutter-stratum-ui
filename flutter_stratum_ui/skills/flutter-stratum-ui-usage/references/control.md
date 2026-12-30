@@ -2975,7 +2975,9 @@ acts on the shown bar.
   `leadStyle`,
   `badge` (a `StratumMenuItemBadge`), and `shortcut` (a `StratumKeyboardShortcut` that a `StratumShortcutScope`
   above the menu declares and runs; the row shows its resolved keys while the hint visibility shows them, ends its
-  screen reader name with the key names, and binds no key), where each null part is hidden. An action row with a
+  screen reader name with the key names, and binds no key), where each null part is hidden. Where the keys would cut the
+  label to less than half the row's width, the row hides them, keeps the key names in its name, and shows them again
+  once it grows; the shortcut still runs. An action row with a
   `shortcut` and no `onPressed` or `submenu` runs the shortcut on a press and closes the menu; one whose shortcut is off
   or disabled is dimmed, takes no focus, and runs nothing, unless it has a `morePopover` or is `loading`, which keep it
   from going inert. A checkbox, radio, or toggle row only shows
@@ -3057,7 +3059,7 @@ focus. A heading with a `submenu` takes focus as a row and reads as a menu item,
 A heading with a more button reads first, then the button, named by `moreButtonLabel`.
 A row or heading reads its badge once, as the value, and a loading row reads none. The lead is not read, so the label
 carries the meaning.
-A slot with `onPressed` and a text field are named by `semanticLabel`. A row whose shortcut caps show ends its name with
+A slot with `onPressed` and a text field are named by `semanticLabel`. A row that shows shortcut caps, or hides them for lack of room, ends its name with
 a comma and the key names, and the caps are not read again. A destructive row carries a verb label, so its red is not
 the only cue.
 

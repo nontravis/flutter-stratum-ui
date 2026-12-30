@@ -444,6 +444,44 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('text scale: at twice the text size a row in the sheet hides '
+        'its caps and lays its label over their room', (tester) async {
+      _view(tester, const Size(240, 640));
+      const label = 'Copy the whole selection';
+      final shortcut = StratumKeyboardShortcut(
+        id: 'copy',
+        keys: const [
+          StratumKey.control(),
+          StratumKey.shift(),
+          StratumKey.character('C'),
+        ],
+        onInvoked: () {},
+      );
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _app(
+          controller,
+          textScale: 2,
+          declared: [shortcut],
+          liveItems: ValueNotifier([
+            StratumMenuItem.action(label: label, shortcut: shortcut),
+          ]),
+        ),
+      );
+
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(StratumShortcutGroup).hitTestable(), findsNothing);
+      final text = find.descendant(
+        of: _rowsInSheet,
+        matching: find.text(label),
+      );
+      expect(tester.getSize(text).width, greaterThan(240 / 2));
+    });
+
     testWidgets('the rows inside the sheet are fully opaque on its first '
         'frames, with no menu fade or scale', (tester) async {
       _phone(tester);

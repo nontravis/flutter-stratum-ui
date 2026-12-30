@@ -1453,40 +1453,32 @@ class MenuItemRow extends StratumStatelessWidget {
     final showsExtras = !row.loading;
     return ContainerLayout(
       style: WidgetStyle(minHeight: _slotSide),
-      child: RowLayout(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        gap: theme.space.xs2,
-        children: [
-          Expanded(
-            child: ExcludeSemantics(
-              child: MenuRowBadgeLine(
-                gap: theme.space.xs2,
-                capsBadge: badge is StratumMenuItemBadgeText,
-                // The control and the lead center on the label's line, so a
-                // count taller than it must not move that line.
-                badgeOverhangs: true,
-                label: _label(context, theme, row),
-                badge: showsExtras && badge != null
-                    ? _dimmed(
-                        row.disabled,
-                        _badge(
-                          badge,
-                          isHeading: false,
-                          isDestructive: row.isDestructive,
-                        ),
-                      )
-                    : null,
-              ),
-            ),
-          ),
-          if (showsExtras && caps != null)
-            ExcludeSemantics(
-              child: _dimmed(
-                row.disabled || hint.capsDimmed,
-                StratumShortcutGroup(keys: caps, size: WidgetSize.small),
-              ),
-            ),
-        ],
+      child: ExcludeSemantics(
+        child: MenuRowBadgeLine(
+          gap: theme.space.xs2,
+          capsBadge: badge is StratumMenuItemBadgeText,
+          // The control and the lead center on the label's line, so a count
+          // taller than it must not move that line.
+          badgeOverhangs: true,
+          hidesEnd: true,
+          label: _label(context, theme, row),
+          badge: showsExtras && badge != null
+              ? _dimmed(
+                  row.disabled,
+                  _badge(
+                    badge,
+                    isHeading: false,
+                    isDestructive: row.isDestructive,
+                  ),
+                )
+              : null,
+          end: showsExtras && caps != null
+              ? _dimmed(
+                  row.disabled || hint.capsDimmed,
+                  StratumShortcutGroup(keys: caps, size: WidgetSize.small),
+                )
+              : null,
+        ),
       ),
     );
   }
