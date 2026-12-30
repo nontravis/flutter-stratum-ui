@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:stratum_ui_widgetbook/kit/docs/usage_box.dart';
+import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/overlay/rich_tooltip.stories.dart';
 import 'package:stratum_ui_widgetbook/overlay/simple_tooltip.stories.dart';
@@ -47,4 +50,64 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  for (final (locale, restored) in [
+    ('en', 'Restored "Budget plan"'),
+    ('th', 'กู้คืน "แผนงบประมาณ" แล้ว'),
+  ]) {
+    testWidgets('the undo Example says what its keys brought back: $locale', (
+      tester,
+    ) async {
+      await openCatalogPath(
+        tester,
+        '${StratumSimpleTooltipComponent.fullPath}/${StoryNames.example}/'
+        '$figmaExamplesScenarioName',
+        toolbar: {
+          'locale': {'name': locale},
+        },
+        catalog: [StratumSimpleTooltipComponent],
+      );
+      expect(find.text(restored), findsNothing);
+
+      await pressShortcut(tester, LogicalKeyboardKey.keyZ);
+
+      expect(find.text(restored), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('the quick search Example opens a search field, ready to type '
+      'in, each time its keys are pressed', (tester) async {
+    await openCatalogPath(
+      tester,
+      '${StratumRichTooltipComponent.fullPath}/${StoryNames.example}/'
+      '$figmaExamplesScenarioName',
+      catalog: [StratumRichTooltipComponent],
+    );
+    final field = find.byType(StratumTextInput);
+    expect(field, findsNothing);
+
+    await pressShortcut(tester, LogicalKeyboardKey.keyS);
+    expect(field, findsOneWidget);
+    expect(tester.testTextInput.hasAnyClients, isTrue);
+
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    expect(tester.testTextInput.hasAnyClients, isFalse);
+    await pressShortcut(tester, LogicalKeyboardKey.keyS);
+    expect(tester.testTextInput.hasAnyClients, isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the usage code names what the shortcut does', (tester) async {
+    await openCatalogPath(
+      tester,
+      '${StratumSimpleTooltipComponent.fullPath}/Docs',
+      catalog: [StratumSimpleTooltipComponent],
+    );
+
+    final usage = tester.widget<UsageBox>(find.byType(UsageBox)).usage;
+    expect(usage.code, contains('onInvoked: deleteSelection'));
+    await tester.pumpWidget(const SizedBox());
+  });
 }

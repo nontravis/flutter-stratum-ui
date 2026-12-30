@@ -116,6 +116,13 @@ Widget reportShortcuts(
   ),
 );
 
+/// [reportShortcuts] with a report of its own, for a story whose setup adds
+/// none.
+Widget shortcutReport(
+  List<StratumKeyboardShortcut> shortcuts, {
+  required Widget child,
+}) => CallbackReport(child: reportShortcuts(shortcuts, child: child));
+
 /// A `ValueChanged<T>` that reports `'$name called'`.
 ValueChanged<T> reportValue<T>(BuildContext context, String name) {
   final report = CallbackReport.reporter(context, name);

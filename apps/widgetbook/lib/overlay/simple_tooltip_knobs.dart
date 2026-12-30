@@ -1,4 +1,3 @@
-import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
@@ -65,10 +64,6 @@ final simpleTooltipShortcuts = [
   simpleTooltipBoldShortcut,
   simpleTooltipPaletteShortcut,
 ];
-
-/// [child] under a scope that declares [simpleTooltipShortcuts], which run nothing.
-Widget inSimpleTooltipShortcutScope(Widget child) =>
-    StratumShortcutScope(shortcuts: simpleTooltipShortcuts, child: child);
 
 void _noop() {}
 

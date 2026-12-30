@@ -6,7 +6,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/text_dropdown.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -22,6 +21,7 @@ import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
+import '../kit/find_shortcut_scope.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
@@ -202,18 +202,6 @@ class _PickerState extends State<_Picker> {
       widget.builder(context, _value, (next) => setState(() => _value = next));
 }
 
-/// The shortcut the scenes and the variants show on a trigger.
-final _findShortcut = StratumKeyboardShortcut(
-  id: 'find',
-  keys: const [StratumKey.primary(), StratumKey.character('K')],
-  onInvoked: () {},
-);
-
-/// [child] under a scope that declares [_findShortcut] when [declared].
-Widget _inFindScope(Widget child, {required bool declared}) => declared
-    ? StratumShortcutScope(shortcuts: [_findShortcut], child: child)
-    : child;
-
 const _glyphLead = StratumIconContent.icon(PhosphorIconsRegular.sortAscending);
 
 /// A text dropdown that starts at [value].
@@ -228,9 +216,9 @@ Widget _trigger({
   StratumTextDropdownStyle style = StratumTextDropdownStyle.ghost,
   bool disabled = false,
   SampleText? placeholder,
-}) => _inFindScope(
-  declared: keys,
-  _Picker(
+}) => FindShortcutScope(
+  isDeclared: keys,
+  builder: (focusNode, shortcut) => _Picker(
     initial: value,
     builder: (context, current, onChanged) => StratumTextDropdown<String>(
       useRootNavigator: false,
@@ -242,7 +230,8 @@ Widget _trigger({
       lead: lead,
       leadStyle: leadStyle,
       badgeCount: badgeCount,
-      shortcut: keys ? _findShortcut : null,
+      focusNode: focusNode,
+      shortcut: shortcut,
       size: size,
       style: style,
       disabled: disabled,

@@ -1,4 +1,5 @@
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
@@ -24,22 +25,25 @@ import 'simple_tooltip_knobs.dart';
 part 'simple_tooltip.stories.g.dart';
 part 'simple_tooltip.stories.usage.g.dart';
 
-/// The shortcut the shown usage code passes; a scope above declares it.
-final _deleteShortcut = StratumKeyboardShortcut(
-  id: 'delete',
-  keys: const [StratumKey.primary(), StratumKey.character('D')],
-  onInvoked: () {},
-);
+/// The action the shown usage code names; an app deletes the selection here.
+void deleteSelection() {}
 
 @UsageExample.show()
-Widget _example(BuildContext context) => StratumShortcutScope(
-  shortcuts: [_deleteShortcut],
-  child: StratumSimpleTooltip(
-    text: 'Delete',
-    shortcut: _deleteShortcut,
-    tailSide: StratumOverlaySide.bottom,
-  ),
-);
+Widget _example(BuildContext context) {
+  final deleteShortcut = StratumKeyboardShortcut(
+    id: 'delete',
+    keys: const [StratumKey.primary(), StratumKey.character('D')],
+    onInvoked: deleteSelection,
+  );
+  return StratumShortcutScope(
+    shortcuts: [deleteShortcut],
+    child: StratumSimpleTooltip(
+      text: 'Delete',
+      shortcut: deleteShortcut,
+      tailSide: StratumOverlaySide.bottom,
+    ),
+  );
+}
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
@@ -123,8 +127,9 @@ const _tailOffsets = [(0.15, 'start'), (0.5, 'middle'), (0.85, 'end')];
 /// The bubble with no tail, with a shortcut, then each side's three tail
 /// positions.
 Widget _variantsGrid() => Builder(
-  builder: (context) => inSimpleTooltipShortcutScope(
-    VariantsGrid(
+  builder: (context) => shortcutReport(
+    [simpleTooltipBoldShortcut],
+    child: VariantsGrid(
       sections: [
         VariantSection(
           title: 'No tail',
@@ -187,17 +192,17 @@ final $Variants = _Story(
 
 final $Accessibility = _Story(
   scenarios: accessibilityScenarios(
-    build: (context) => inSimpleTooltipShortcutScope(
-      _bubble(
-        context,
-        shortcut: simpleTooltipBoldShortcut,
-        tailSide: StratumOverlaySide.bottom,
-      ),
+    build: (context) => _bubble(
+      context,
+      shortcut: simpleTooltipBoldShortcut,
+      tailSide: StratumOverlaySide.bottom,
     ),
   ),
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: accessibilitySetup,
+  setup: (context, child, args) => shortcutReport([
+    simpleTooltipBoldShortcut,
+  ], child: accessibilitySetup(context, child, args)),
 );
 
 const _undoText = SampleText(th: 'เลิกทำ', en: 'Undo');
@@ -210,28 +215,54 @@ const _notificationText = SampleText(
   en: '1 new notification',
 );
 
-/// The shortcut the `Undo shortcut` example shows; its scope declares it.
-final _undoShortcut = StratumKeyboardShortcut(
-  id: 'undo',
-  keys: const [StratumKey.primary(), StratumKey.character('Z')],
-  onInvoked: () {},
+const _restored = SampleText(
+  th: 'กู้คืน "แผนงบประมาณ" แล้ว',
+  en: 'Restored "Budget plan"',
 );
+
+/// The undo hint, with a line under it that names what the keys brought back.
+class _UndoScene extends StatefulWidget {
+  const _UndoScene();
+
+  @override
+  State<_UndoScene> createState() => _UndoSceneState();
+}
+
+class _UndoSceneState extends State<_UndoScene> {
+  bool _isRestored = false;
+
+  late final _undoShortcut = StratumKeyboardShortcut(
+    id: 'undo',
+    keys: const [StratumKey.primary(), StratumKey.character('Z')],
+    onInvoked: () => setState(() => _isRestored = true),
+  );
+
+  @override
+  Widget build(BuildContext context) => StratumShortcutScope(
+    shortcuts: [_undoShortcut],
+    child: ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _bubble(
+          context,
+          text: _undoText,
+          shortcut: _undoShortcut,
+          tailSide: StratumOverlaySide.top,
+          tailOffset: 0.85,
+        ),
+        Semantics(
+          liveRegion: true,
+          child: Text(_isRestored ? _restored.of(context) : ''),
+        ),
+      ],
+    ),
+  );
+}
 
 /// The three Figma examples, in Figma order.
 final List<GalleryExample> _figmaExamples = [
-  (
-    caption: 'Undo shortcut',
-    build: (context) => StratumShortcutScope(
-      shortcuts: [_undoShortcut],
-      child: _bubble(
-        context,
-        text: _undoText,
-        shortcut: _undoShortcut,
-        tailSide: StratumOverlaySide.top,
-        tailOffset: 0.85,
-      ),
-    ),
-  ),
+  (caption: 'Undo shortcut', build: (_) => const _UndoScene()),
   (
     caption: 'Export hint',
     build: (context) => _bubble(

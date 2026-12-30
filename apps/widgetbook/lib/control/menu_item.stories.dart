@@ -303,15 +303,7 @@ final _sampleShortcut = StratumKeyboardShortcut(
 );
 
 /// Draws [child] on the popover surface color in a column [_menuWidth] wide,
-/// the stand-in for a menu surface, under a scope that declares the shortcuts
-/// its rows show.
-Widget _frame(BuildContext context, Widget child) => StratumShortcutScope(
-  shortcuts: [_copyShortcut, _sampleShortcut],
-  child: _surface(context, child),
-);
-
-/// [_frame] with no scope, for rows that show no shortcut or stand under a
-/// scope of their own.
+/// the stand-in for a menu surface.
 Widget _surface(BuildContext context, Widget child) => ContainerLayout(
   style: WidgetStyle(
     width: _menuWidth,
@@ -693,7 +685,7 @@ VariantSection _figmaSection(
     for (final size in _menuSizes)
       VariantCell(
         caption: _figmaCaption(kind, size, state),
-        child: _frame(
+        child: _surface(
           context,
           MenuItemRow(
             item: _sampleItem(
@@ -730,7 +722,7 @@ VariantSection _headingPartSection(
     for (final size in _menuSizes)
       VariantCell(
         caption: noFigmaVariantCaption(size.name),
-        child: _frame(
+        child: _surface(
           context,
           _menuRow(
             _sampleItem(
@@ -754,7 +746,7 @@ VariantSection _headingMoreButtonSection(BuildContext context) =>
         for (final size in _menuSizes)
           VariantCell(
             caption: noFigmaVariantCaption(size.name),
-            child: _frame(
+            child: _surface(
               context,
               MenuItemRow(
                 item: _sampleItem(context, MenuRowKind.groupHeading),
@@ -780,7 +772,7 @@ VariantSection _headingSubmenuSection(BuildContext context) => VariantSection(
           caption: noFigmaVariantCaption(
             hasMoreButton ? '${size.name}, more button' : size.name,
           ),
-          child: _frame(
+          child: _surface(
             context,
             MenuItemRow(
               item: StratumMenuItem.groupHeading(
@@ -812,7 +804,7 @@ VariantSection _actionBothPartsSection(BuildContext context) => VariantSection(
     for (final size in _menuSizes)
       VariantCell(
         caption: noFigmaVariantCaption(size.name),
-        child: _frame(
+        child: _surface(
           context,
           MenuItemRow(
             item: StratumMenuItem.action(
@@ -844,7 +836,7 @@ VariantSection _countBadgeSection(BuildContext context) => VariantSection(
     ])
       VariantCell(
         caption: noFigmaVariantCaption(kind.title),
-        child: _frame(
+        child: _surface(
           context,
           _menuRow(
             _itemOf(
@@ -875,7 +867,7 @@ VariantSection _checkedSection(BuildContext context) => VariantSection(
           caption: noFigmaVariantCaption(
             disabled ? '${kind.title}, disabled' : kind.title,
           ),
-          child: _frame(
+          child: _surface(
             context,
             _menuRow(
               _sampleItem(context, kind, value: true, disabled: disabled),
@@ -898,7 +890,7 @@ VariantSection _splitSection(BuildContext context) {
     bool loading = false,
   }) => VariantCell(
     caption: noFigmaVariantCaption('${kind.title}, $caption'),
-    child: _frame(
+    child: _surface(
       context,
       _menuRow(
         _sampleItem(
@@ -937,7 +929,7 @@ VariantSection _leadContentSection(BuildContext context) => VariantSection(
       if (preset.build(context) case final lead?)
         VariantCell(
           caption: noFigmaVariantCaption(preset.name),
-          child: _frame(
+          child: _surface(
             context,
             _menuRow(
               StratumMenuItem.action(
@@ -958,7 +950,7 @@ VariantSection _leadStyleSection(BuildContext context) => VariantSection(
     for (final style in StratumIconStyle.values)
       VariantCell(
         caption: noFigmaVariantCaption(style.name),
-        child: _frame(
+        child: _surface(
           context,
           _menuRow(
             StratumMenuItem.action(
@@ -1040,11 +1032,12 @@ final $Playground = _Story(
 final $Variants = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (context, _, _) => _variantsGrid(context),
+  setup: (context, _, _) =>
+      shortcutReport([_sampleShortcut], child: _variantsGrid(context)),
 );
 
 /// The row at its defaults, the Accessibility scenarios' component.
-Widget _row(BuildContext context) => _frame(
+Widget _row(BuildContext context) => _surface(
   context,
   _menuRow(
     StratumMenuItem.action(
@@ -1067,7 +1060,7 @@ final _contrastStates = [
       th: 'ป้ายที่เป็นคำกริยา และวางหลังเส้นคั่น',
       en: 'A verb label, after a divider',
     ),
-    build: (context) => _frame(
+    build: (context) => _surface(
       context,
       ColumnLayout(
         children: [
@@ -1089,7 +1082,7 @@ final _contrastStates = [
       th: 'ความโปร่งใสครึ่งหนึ่ง และไม่มีวงโฟกัส',
       en: 'Half opacity and no focus ring',
     ),
-    build: (context) => _frame(
+    build: (context) => _surface(
       context,
       _menuRow(
         StratumMenuItem.action(
@@ -1106,7 +1099,7 @@ final _contrastStates = [
       th: 'เครื่องหมายถูกในกล่อง',
       en: 'The checkmark in the box',
     ),
-    build: (context) => _frame(
+    build: (context) => _surface(
       context,
       _menuRow(
         StratumMenuItem.checkbox(
@@ -1123,7 +1116,9 @@ final $Accessibility = _Story(
   scenarios: accessibilityScenarios(build: _row, states: _contrastStates),
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: accessibilitySetup,
+  setup: (context, child, args) => shortcutReport([
+    _copyShortcut,
+  ], child: accessibilitySetup(context, child, args)),
 );
 
 const _editorScenario = 'Editor - editing commands with their shortcuts';

@@ -349,7 +349,7 @@ final $Playground = _Story(
 final $Variants = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (context, _, _) => inPopupMenuShortcutScope(_variantsGrid(context)),
+  setup: (context, _, _) => _variantsGrid(context),
 );
 
 /// States the High contrast scenario names, with the cue beside the color.
@@ -398,8 +398,7 @@ final $Accessibility = _Story(
   ),
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (context, child, args) =>
-      inPopupMenuShortcutScope(accessibilitySetup(context, child, args)),
+  setup: accessibilitySetup,
 );
 
 const _accountScenario = 'Account - a menu opened from a name';

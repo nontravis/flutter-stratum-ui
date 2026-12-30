@@ -1,4 +1,3 @@
-import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -131,10 +130,6 @@ final richTooltipShortcuts = [
   richTooltipShareShortcut,
   richTooltipPaletteShortcut,
 ];
-
-/// [child] under a scope that declares [richTooltipShortcuts], which run nothing.
-Widget inRichTooltipShortcutScope(Widget child) =>
-    StratumShortcutScope(shortcuts: richTooltipShortcuts, child: child);
 
 void _noop() {}
 

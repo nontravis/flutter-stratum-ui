@@ -126,16 +126,12 @@ final _customStyles = <Preset<StratumButtonCustomStyle>>[
   ),
 ];
 
-/// The shortcut the scenes and the variants show on a button.
+/// The shortcut the variants show on a button.
 final _saveShortcut = StratumKeyboardShortcut(
   id: 'save',
   keys: const [StratumKey.primary(), StratumKey.character('S')],
   onInvoked: () {},
 );
-
-/// [button] under a scope that declares [_saveShortcut].
-Widget _inSaveScope(Widget button) =>
-    StratumShortcutScope(shortcuts: [_saveShortcut], child: button);
 
 /// [playgroundSetup] with every shortcut preset declared in a scope around the
 /// button, so the one a knob picks can run and draw its caps; the presets
@@ -405,14 +401,12 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
           ),
           VariantCell(
             caption: 'shortcut',
-            child: _inSaveScope(
-              StratumButton(
-                label: _saveLabel.of(context),
-                style: style,
-                size: WidgetSize.large,
-                shortcut: _saveShortcut,
-                onPressed: () {},
-              ),
+            child: StratumButton(
+              label: _saveLabel.of(context),
+              style: style,
+              size: WidgetSize.large,
+              shortcut: _saveShortcut,
+              onPressed: () {},
             ),
           ),
         ],
@@ -452,7 +446,8 @@ final $Playground = _Story(
 final $Variants = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (context, _, _) => _variantsGrid(context),
+  setup: (context, _, _) =>
+      shortcutReport([_saveShortcut], child: _variantsGrid(context)),
 );
 
 final $Accessibility = _Story(

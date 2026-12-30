@@ -1,11 +1,15 @@
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/rich_tooltip.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -121,8 +125,7 @@ void _noop() {}
 
 /// The bubble with the parts the arguments name; `null` leaves a part out.
 ///
-/// [onPress] runs each action; the Variants and Accessibility stories pass
-/// none, since they have no callback report.
+/// [onPress] runs each action.
 Widget _bubble(
   BuildContext context, {
   SampleText? title = RichTooltipTexts.title,
@@ -135,25 +138,23 @@ Widget _bubble(
   double tailOffset = 0.5,
   double? width,
   VoidCallback onPress = _noop,
-}) => inRichTooltipShortcutScope(
-  StratumRichTooltip(
-    title: title?.of(context),
-    description: description?.of(context),
-    image: image
-        ? sampleRichTooltipImage(
-            context,
-            onPressed: openInStage(context, sampleRichTooltipItem),
-          )
-        : null,
-    shortcut: shortcut,
-    primaryActionLabel: primary?.of(context),
-    secondaryActionLabel: secondary?.of(context),
-    tailSide: tailSide,
-    tailOffset: tailOffset,
-    customWidth: width,
-    onPrimaryPressed: onPress,
-    onSecondaryPressed: onPress,
-  ),
+}) => StratumRichTooltip(
+  title: title?.of(context),
+  description: description?.of(context),
+  image: image
+      ? sampleRichTooltipImage(
+          context,
+          onPressed: openInStage(context, sampleRichTooltipItem),
+        )
+      : null,
+  shortcut: shortcut,
+  primaryActionLabel: primary?.of(context),
+  secondaryActionLabel: secondary?.of(context),
+  tailSide: tailSide,
+  tailOffset: tailOffset,
+  customWidth: width,
+  onPrimaryPressed: onPress,
+  onSecondaryPressed: onPress,
 );
 
 /// The tail positions the Figma set draws: each side at its start, middle,
@@ -240,7 +241,8 @@ final $Playground = _Story(
 final $Variants = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (_, _, _) => _variantsGrid(),
+  setup: (_, _, _) =>
+      shortcutReport([richTooltipShareShortcut], child: _variantsGrid()),
 );
 
 /// Wide enough that the text-scale scene's doubled text fits the stage's
@@ -294,12 +296,76 @@ const _searchDescription = SampleText(
 const _tryItLabel = SampleText(th: 'ลองเลย', en: 'Try it');
 const _dismissLabel = SampleText(th: 'ปิด', en: 'Dismiss');
 
-/// The shortcut the `Quick search` example shows; its scope declares it.
-final _searchShortcut = StratumKeyboardShortcut(
-  id: 'search',
-  keys: const [StratumKey.primary(), StratumKey.character('S')],
-  onInvoked: _noop,
-);
+/// As wide as the hint above it.
+const _searchWidth = 180.0;
+
+const _searchLabel = SampleText(th: 'ค้นหา', en: 'Search');
+const _searchHint = SampleText(th: 'ค้นหาโปรเจกต์', en: 'Search projects');
+
+/// The quick search hint, whose keys open a search field under it, ready to
+/// type in.
+class _QuickSearchScene extends StatefulWidget {
+  const _QuickSearchScene();
+
+  @override
+  State<_QuickSearchScene> createState() => _QuickSearchSceneState();
+}
+
+class _QuickSearchSceneState extends State<_QuickSearchScene> {
+  bool _isOpen = false;
+  final _controller = TextEditingController();
+  final _focusNode = FocusNode();
+
+  late final _searchShortcut = StratumKeyboardShortcut(
+    id: 'search',
+    keys: const [StratumKey.primary(), StratumKey.character('S')],
+    onInvoked: _openSearch,
+  );
+
+  void _openSearch() {
+    setState(() => _isOpen = true);
+    _focusNode.requestFocus();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => StratumShortcutScope(
+    shortcuts: [_searchShortcut],
+    child: ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        StratumRichTooltip(
+          title: _searchTitle.of(context),
+          description: _searchDescription.of(context),
+          shortcut: _searchShortcut,
+          primaryActionLabel: _tryItLabel.of(context),
+          secondaryActionLabel: _dismissLabel.of(context),
+          tailSide: StratumOverlaySide.bottom,
+          onPrimaryPressed: reportCallback(context, 'onPrimaryPressed'),
+          onSecondaryPressed: reportCallback(context, 'onSecondaryPressed'),
+        ),
+        if (_isOpen)
+          StratumTextInput(
+            controller: _controller,
+            focusNode: _focusNode,
+            label: _searchLabel.of(context),
+            placeholder: _searchHint.of(context),
+            leftItem: const StratumTextInputLeftItem.icon(
+              icon: PhosphorIconsRegular.magnifyingGlass,
+            ),
+            customWidth: _searchWidth,
+          ),
+      ],
+    ),
+  );
+}
 
 /// The two Figma examples, in Figma order.
 final List<GalleryExample> _figmaExamples = [
@@ -321,22 +387,7 @@ final List<GalleryExample> _figmaExamples = [
       onSecondaryPressed: reportCallback(context, 'onSecondaryPressed'),
     ),
   ),
-  (
-    caption: 'Quick search',
-    build: (context) => StratumShortcutScope(
-      shortcuts: [_searchShortcut],
-      child: StratumRichTooltip(
-        title: _searchTitle.of(context),
-        description: _searchDescription.of(context),
-        shortcut: _searchShortcut,
-        primaryActionLabel: _tryItLabel.of(context),
-        secondaryActionLabel: _dismissLabel.of(context),
-        tailSide: StratumOverlaySide.bottom,
-        onPrimaryPressed: reportCallback(context, 'onPrimaryPressed'),
-        onSecondaryPressed: reportCallback(context, 'onSecondaryPressed'),
-      ),
-    ),
-  ),
+  (caption: 'Quick search', build: (_) => const _QuickSearchScene()),
 ];
 
 final $Example = _Story(

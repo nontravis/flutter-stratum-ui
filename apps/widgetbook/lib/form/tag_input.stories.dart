@@ -4,7 +4,6 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_item.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -22,6 +21,7 @@ import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
+import '../kit/find_shortcut_scope.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
@@ -199,13 +199,6 @@ final _values = <Preset<List<String>>>[
   Preset('Long email', (_) => _long),
 ];
 
-/// The shortcut the Variants and the toolbar scene show.
-final _findShortcut = StratumKeyboardShortcut(
-  id: 'find',
-  keys: const [StratumKey.primary(), StratumKey.character('K')],
-  onInvoked: () {},
-);
-
 /// Keeps the list a tag input shows, as an app does, and hands it to
 /// [builder]; a changed [initial] replaces the list.
 class _Tags extends StatefulWidget {
@@ -249,7 +242,7 @@ Widget _field({
   bool disabled = false,
   bool readOnly = false,
   bool helper = false,
-  bool shortcut = false,
+  bool hasShortcut = false,
   SampleText? error,
   SampleText? warning,
   SampleText? success,
@@ -258,10 +251,12 @@ Widget _field({
   bool items = false,
   bool leftIcon = false,
   double? customWidth,
-}) => _Tags(
-  initial: value,
-  builder: (context, current, onChanged) {
-    final field = StratumTagInput(
+}) => FindShortcutScope(
+  isDeclared: hasShortcut,
+  builder: (focusNode, shortcut) => _Tags(
+    initial: value,
+    builder: (context, current, onChanged) => StratumTagInput(
+      focusNode: focusNode,
       value: current,
       onChanged: onChanged,
       loading: loading,
@@ -287,16 +282,13 @@ Widget _field({
               onPressed: () {},
             )
           : null,
-      shortcut: shortcut ? _findShortcut : null,
+      shortcut: shortcut,
       style: style,
       disabled: disabled,
       readOnly: readOnly,
       customWidth: customWidth,
-    );
-    return shortcut
-        ? StratumShortcutScope(shortcuts: [_findShortcut], child: field)
-        : field;
-  },
+    ),
+  ),
 );
 
 /// A fresh set of knobs: one per constructor param but the focus node and the
@@ -454,7 +446,7 @@ Widget _variantsGrid() => VariantsGrid(
           ),
           VariantCell(
             caption: 'shortcut: shows while the field is empty and unfocused',
-            child: _field(style: style, shortcut: true),
+            child: _field(style: style, hasShortcut: true),
           ),
           VariantCell(
             caption: 'error',
@@ -697,7 +689,7 @@ final $Example = _Story(
           semanticLabel: _filterLabel,
           size: WidgetSize.small,
           style: StratumFieldStyle.shaded,
-          shortcut: true,
+          hasShortcut: true,
         ),
       ),
     ),

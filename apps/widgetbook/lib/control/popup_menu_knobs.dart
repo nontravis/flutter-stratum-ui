@@ -1,7 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -93,10 +92,6 @@ final popupMenuPasteShortcut = StratumKeyboardShortcut(
 
 /// The shortcuts the menu rows show.
 final popupMenuShortcuts = [popupMenuCopyShortcut, popupMenuPasteShortcut];
-
-/// [child] under a scope that declares [popupMenuShortcuts], which run nothing.
-Widget inPopupMenuShortcutScope(Widget child) =>
-    StratumShortcutScope(shortcuts: popupMenuShortcuts, child: child);
 
 /// The edit commands: two actions with shortcuts, a divider, then a
 /// destructive action.
