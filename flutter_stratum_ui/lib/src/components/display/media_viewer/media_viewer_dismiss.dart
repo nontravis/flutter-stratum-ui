@@ -7,8 +7,10 @@ import 'package:flutter_stratum_ui/src/animations/shared_element/drag_to_close.d
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bar_fill.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -97,34 +99,39 @@ class MediaViewerDismissState extends State<MediaViewerDismiss> {
             final drag = _pose.ground;
             final ground = drag * fade.value;
             final chrome = drag * _chromeFade.transform(fade.value);
-            return ContainerLayout(
-              style: WidgetStyle(
-                backgroundColor: _groundColor.withValues(alpha: ground),
-              ),
-              // The drag covers the controls too, so a drag that starts on
-              // them closes as well; they sit still against it.
-              child: DragToCloseScope(
-                pose: _pose,
-                onMouseTaken: widget.onMouseTaken,
-                child: DragToClose(
-                  direction: DragToCloseDirection.both,
-                  isEnabled: widget.isEnabled,
-                  child: wrap(
-                    StackLayout(
-                      fit: StackFit.expand,
-                      children: [
-                        widget.child,
-                        // The boundary keeps the controls' raster, so a drag
-                        // frame changes only its alpha.
-                        if (widget.overlay case final overlay?)
-                          Transform.translate(
-                            offset: Offset(0, -_pose.offset),
-                            child: Opacity(
-                              opacity: chrome,
-                              child: RepaintBoundary(child: overlay),
+            final groundColor = _groundColor.withValues(alpha: ground);
+            return SystemBarFill(
+              color: groundColor,
+              child: ContainerLayout(
+                style: WidgetStyle(backgroundColor: groundColor),
+                // The drag covers the controls too, so a drag that starts on
+                // them closes as well; they sit still against it.
+                child: DragToCloseScope(
+                  pose: _pose,
+                  onMouseTaken: widget.onMouseTaken,
+                  child: DragToClose(
+                    direction: DragToCloseDirection.both,
+                    isEnabled: widget.isEnabled,
+                    child: wrap(
+                      StackLayout(
+                        fit: StackFit.expand,
+                        children: [
+                          widget.child,
+                          // The boundary keeps the controls' raster, so a drag
+                          // frame changes only its alpha.
+                          if (widget.overlay case final overlay?)
+                            Transform.translate(
+                              offset: Offset(0, -_pose.offset),
+                              child: MediaViewerBandOpacity(
+                                opacity: chrome,
+                                child: Opacity(
+                                  opacity: chrome,
+                                  child: RepaintBoundary(child: overlay),
+                                ),
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -200,8 +207,8 @@ class _ViewerPose extends DragToClosePose implements ValueListenable<double> {
   }) => super.hold(offset: offset, scale: 1, ground: ground);
 }
 
-// The overlay's bands are 75% black: fading with the ground they would stack
-// on a half-faded ground and read darker than it, so the overlay trails.
+// The overlay's bands are translucent black: fading with the ground they would
+// stack on a half-faded ground and read darker than it, so the overlay trails.
 const double _chromeFadeStart = 0.5;
 
 const Interval _chromeFade = Interval(

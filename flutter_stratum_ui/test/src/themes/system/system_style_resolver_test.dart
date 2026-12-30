@@ -441,6 +441,46 @@ void main() {
     });
   });
 
+  group('the Android navigation buttons', () {
+    testWidgets('the picked navigation icons reach the plugin again only '
+        'when they change, and again from a new root', (tester) async {
+      systemBarsView(tester);
+      final sent = navigationIconsSent(tester);
+      await tester.pumpWidget(systemStyleApp(home: const SizedBox()));
+      await tester.pump();
+      expect(sent, [false]);
+
+      await tester.pumpWidget(
+        systemStyleApp(themeMode: ThemeMode.dark, home: const SizedBox()),
+      );
+      await tester.pumpAndSettle();
+      expect(sent, [false, true]);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        systemStyleApp(themeMode: ThemeMode.dark, home: const SizedBox()),
+      );
+      expect(sent, [false, true, true]);
+    });
+
+    for (final (name, platform, isWeb) in [
+      ('iOS', TargetPlatform.iOS, false),
+      ('macOS', TargetPlatform.macOS, false),
+      ('the web', TargetPlatform.android, true),
+    ]) {
+      testWidgets('nothing reaches the plugin on $name', (tester) async {
+        systemBarsView(tester);
+        final sent = navigationIconsSent(tester);
+        debugDefaultTargetPlatformOverride = platform;
+        debugSystemStyleIsWebOverride = isWeb;
+        await tester.pumpWidget(systemStyleApp(home: const SizedBox()));
+        debugDefaultTargetPlatformOverride = null;
+
+        expect(sent, isEmpty);
+      });
+    }
+  });
+
   group('the app-wide label', () {
     testWidgets('the color is the merged appSwitcherColor, made '
         'opaque', (tester) async {

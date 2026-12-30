@@ -14,7 +14,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../kit/custom_size_presets.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
-import 'image_knobs.dart' show samplePicturePath;
+import 'image_knobs.dart' show samplePicturePath, tooLargePreset;
 import 'sample_load.dart';
 
 /// One field per constructor param the two avatars share, the `argsType` of
@@ -110,6 +110,7 @@ final avatarInitials = <Preset<String>>[
 final avatarImages = <Preset<ImageProvider>>[
   Preset('Picture', (context) => const AssetImage(samplePicturePath)),
   Preset('Fails', (context) => avatarFailingPicture),
+  tooLargePreset,
   const Preset.none(),
 ];
 

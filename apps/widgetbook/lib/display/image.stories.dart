@@ -78,7 +78,7 @@ const _beachLabel = SampleText(th: 'ชายหาดยามเย็น', en
 /// A fresh set of knobs: one per constructor param the page shows, in
 /// constructor order.
 ImageKnobsArgs _knobs() => ImageKnobsArgs(
-  image: presetKnob('image', imagePresets),
+  image: presetKnob('image', imagePagePresets),
   thumbHash: presetKnob('thumbHash', thumbHashPresets),
   ratio: EnumArg<StratumMediaRatio>(
     StratumMediaRatio.square,
@@ -99,7 +99,7 @@ ImageKnobsArgs _knobs() => ImageKnobsArgs(
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 ImageKnobsArgs _fixedKnobs() => ImageKnobsArgs.fixed(
-  image: imagePresets.first,
+  image: imagePagePresets.first,
   thumbHash: thumbHashPresets.first,
   label: labelPresets.first,
   placeholder: SlotPreset.none,
