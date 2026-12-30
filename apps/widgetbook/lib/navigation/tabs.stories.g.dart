@@ -31,6 +31,9 @@ text, padding, and corners take the largest size step that fits it.
 [metrics] replaces the lengths of the step for this bar, below a custom
 height.
 
+With [equalWidth], every tab of a horizontal bar is as wide as its widest
+tab, and the tabs share a [customWidth] with room to spare.
+
 A vertical bar is one column wide, and its tabs fill the column; a tab's
 label wraps inside it. With the icons above the labels the column is
 narrower, and each icon and label sit centered on the tab.
@@ -86,6 +89,7 @@ class TabsKnobsArgs extends StoryArgs<StratumTabs> {
     Arg<StratumTabIconPosition>? iconPosition,
     Arg<String?>? closeButtonLabel,
     required Arg<Preset<String Function(int, int)>> positionLabel,
+    Arg<bool>? equalWidth,
     Arg<StratumTabsStyle>? style,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
@@ -124,6 +128,7 @@ class TabsKnobsArgs extends StoryArgs<StratumTabs> {
          NullableStringArg(null),
        )!,
        this.positionLabelArg = $initArg('positionLabel', positionLabel, null)!,
+       this.equalWidthArg = $initArg('equalWidth', equalWidth, BoolArg(false))!,
        this.styleArg = $initArg(
          'style',
          style,
@@ -161,6 +166,7 @@ class TabsKnobsArgs extends StoryArgs<StratumTabs> {
     StratumTabIconPosition iconPosition = StratumTabIconPosition.start,
     String? closeButtonLabel = null,
     required Preset<String Function(int, int)> positionLabel,
+    bool equalWidth = false,
     StratumTabsStyle style = StratumTabsStyle.filled,
     WidgetSize? size = null,
     required Preset<double> customWidth,
@@ -191,6 +197,11 @@ class TabsKnobsArgs extends StoryArgs<StratumTabs> {
        this.positionLabelArg = $initArg(
          'positionLabel',
          Arg.fixed(positionLabel),
+         null,
+       )!,
+       this.equalWidthArg = $initArg(
+         'equalWidth',
+         Arg.fixed(equalWidth),
          null,
        )!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
@@ -236,6 +247,8 @@ class TabsKnobsArgs extends StoryArgs<StratumTabs> {
 
   final Arg<Preset<String Function(int, int)>> positionLabelArg;
 
+  final Arg<bool> equalWidthArg;
+
   final Arg<StratumTabsStyle> styleArg;
 
   final Arg<WidgetSize?>? sizeArg;
@@ -268,6 +281,8 @@ class TabsKnobsArgs extends StoryArgs<StratumTabs> {
 
   Preset<String Function(int, int)> get positionLabel => positionLabelArg.value;
 
+  bool get equalWidth => equalWidthArg.value;
+
   StratumTabsStyle get style => styleArg.value;
 
   WidgetSize? get size => sizeArg?.value;
@@ -296,6 +311,7 @@ class TabsKnobsArgs extends StoryArgs<StratumTabs> {
     iconPositionArg,
     closeButtonLabelArg,
     positionLabelArg,
+    equalWidthArg,
     styleArg,
     sizeArg,
     customWidthArg,
