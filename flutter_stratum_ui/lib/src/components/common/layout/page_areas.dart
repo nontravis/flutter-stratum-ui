@@ -246,9 +246,9 @@ class PageAreasController extends ChangeNotifier {
 
   /// Whether an open modal layout route covers the page at [page]: one
   /// opened after the innermost modal the page sits inside, if any, that
-  /// the page does not sit inside, whose navigator holds the page, and no
-  /// full page buries; a modal in a nested navigator covers that navigator
-  /// only.
+  /// the page does not sit inside, whose navigator holds the page, that lies
+  /// above the page's own route there, and no full page buries; a modal in a
+  /// nested navigator covers that navigator only.
   bool covers(BuildContext page) {
     final inner = _modals.lastIndexWhere(
       (route) => _sitsInside(page, route.subtreeContext),
@@ -257,8 +257,36 @@ class PageAreasController extends ChangeNotifier {
         .skip(inner + 1)
         .any(
           (route) =>
-              _sitsInside(page, route.navigator?.context) && !_buried(route),
+              _sitsInside(page, route.navigator?.context) &&
+              _liesAbove(route, page) &&
+              !_buried(route),
         );
+  }
+
+  /// Whether [route] lies above the route that holds [page] on [route]'s
+  /// navigator, by their order in its overlay, whose children run from the
+  /// bottom up; true until [route] has built.
+  static bool _liesAbove(ModalRoute<Object?> route, BuildContext page) {
+    final subtree = route.subtreeContext;
+    if (subtree == null) return true;
+    final aroundPage = <Element>{};
+    page.visitAncestorElements(aroundPage.add);
+    var routeEntry = subtree as Element;
+    Element? overlay;
+    subtree.visitAncestorElements((element) {
+      if (aroundPage.contains(element)) {
+        overlay = element;
+        return false;
+      }
+      routeEntry = element;
+      return true;
+    });
+    var isAbove = true;
+    overlay?.visitChildren((entry) {
+      if (entry == routeEntry) isAbove = true;
+      if (aroundPage.contains(entry)) isAbove = false;
+    });
+    return isAbove;
   }
 
   /// A full page above [route] stops the tickers of its subtree, which a

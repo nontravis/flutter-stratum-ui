@@ -349,6 +349,97 @@ void main() {
     expect(tester.getRect(_fill('Edge')).bottom, closeTo(_phone.height, 1));
   });
 
+  Future<void> pumpHostInPage(WidgetTester tester, Widget child) async {
+    _view(tester, _phone);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (_, child) => StratumThemeApplication(
+          themes: StratumThemeSet(light: fakeTheme),
+          themeMode: ThemeMode.light,
+          child: child!,
+        ),
+        home: StratumToastHost(child: child),
+      ),
+    );
+    await tester.pump();
+  }
+
+  Navigator navigatorOf(String body) => Navigator(
+    onDidRemovePage: (_) {},
+    pages: [
+      MaterialPage<void>(
+        child: PageLayout(
+          body: Text(body),
+          footer: const SizedBox(height: 100, child: Text('footer')),
+        ),
+      ),
+    ],
+  );
+
+  Future<void> showSaved(
+    WidgetTester tester,
+    String body, {
+    StratumToastCorner corner = StratumToastCorner.bottomCenter,
+    String message = 'Saved',
+  }) async {
+    tester
+        .element(find.text(body))
+        .showToast(
+          message: message,
+          placement: StratumToastPlacement.float(corner),
+        );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a host inside a page rests a notice above the footer of the '
+      'page it wraps', (tester) async {
+    await pumpHostInPage(tester, navigatorOf('body'));
+
+    await showSaved(tester, 'body');
+
+    expect(
+      tester.getRect(_fill('Saved')).bottom,
+      lessThan(_phone.height - 100),
+    );
+  });
+
+  testWidgets(
+    'a host inside a page rests a later notice above the footer too, once '
+    'the spoken text of the first stands beside the page',
+    (tester) async {
+      await pumpHostInPage(tester, navigatorOf('body'));
+      await showSaved(
+        tester,
+        'body',
+        corner: StratumToastCorner.topCenter,
+        message: 'First',
+      );
+
+      await showSaved(tester, 'body');
+
+      expect(
+        tester.getRect(_fill('Saved')).bottom,
+        lessThan(_phone.height - 100),
+      );
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets('a host inside a page shows a notice while the first of its '
+      'tabs is hidden', (tester) async {
+    await pumpHostInPage(
+      tester,
+      IndexedStack(
+        index: 1,
+        children: [navigatorOf('tab one'), navigatorOf('tab two')],
+      ),
+    );
+
+    await showSaved(tester, 'tab two');
+
+    expect(find.text('Saved').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('a modal layout route in a nested navigator leaves the page '
       'around that navigator uncovered, so a notice sits above its footer', (
     tester,

@@ -39,6 +39,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_leaving_focus.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_menu_keys.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page_gap.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
@@ -232,6 +233,7 @@ class MediaViewerState extends State<MediaViewer>
   );
   final _chrome = MediaViewerChromeVisibility();
   final _extents = MediaViewerChromeExtents();
+  final _areasKey = GlobalKey<MediaViewerPageAreasState>();
   final _itemFocus = FocusNode(skipTraversal: true);
 
   /// Holds the focus of the whole viewer.
@@ -964,7 +966,7 @@ class MediaViewerState extends State<MediaViewer>
     // holds focus itself, and it asks the route to pop through the
     // navigator, so a `PopScope` stays in charge. The arrow keys page here
     // too: a zoomed item's pan action sits below and takes them first.
-    return ScrollKeyLayer(
+    final stage = ScrollKeyLayer(
       child: Semantics(
         scopesRoute: true,
         namesRoute: true,
@@ -1044,6 +1046,8 @@ class MediaViewerState extends State<MediaViewer>
                                   ),
                                   child: MediaViewerChromeFade(
                                     visibility: _chrome,
+                                    onEnd: () =>
+                                        _areasKey.currentState?.onFadeEnd(),
                                     child: ListenableBuilder(
                                       listenable: _chrome,
                                       builder: (context, child) => MediaQuery(
@@ -1100,6 +1104,12 @@ class MediaViewerState extends State<MediaViewer>
           ),
         ),
       ),
+    );
+    return MediaViewerPageAreas(
+      key: _areasKey,
+      visibility: _chrome,
+      extents: _extents,
+      child: stage,
     );
   }
 

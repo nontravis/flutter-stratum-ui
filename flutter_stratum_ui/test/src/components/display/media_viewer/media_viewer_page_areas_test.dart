@@ -1,0 +1,449 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/toast_surface.dart';
+import '../media/fake_picture.dart';
+
+const Size _phone = Size(390, 844);
+const Size _landscapePhone = Size(844, 390);
+const double _pageFooterHeight = 100;
+const Duration _frame = Duration(milliseconds: 16);
+final Duration _normal = fakeTheme.animation.normal.duration!;
+
+/// The bottom group's band, the last one the viewer draws.
+final Finder _bottomBand = find.byType(MediaViewerBand).last;
+
+void main() {
+  late ReadyPicture picture;
+
+  MediaViewerItem image({String? caption}) =>
+      MediaViewerItem.image(picture, caption: caption);
+
+  /// Puts up a page with a footer under the Toast host.
+  Future<void> pumpPage(
+    WidgetTester tester, {
+    Size window = _phone,
+    bool reducesMotion = false,
+  }) async {
+    tester.view.physicalSize = window;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() async {
+      picture = ReadyPicture(await createTestImage(width: 64, height: 48));
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(disableAnimations: reducesMotion),
+          child: StratumThemeApplication(
+            themes: StratumThemeSet(light: fakeTheme),
+            themeMode: ThemeMode.light,
+            child: StratumToastHost(child: child!),
+          ),
+        ),
+        home: const PageLayout(
+          body: Text('opener'),
+          footer: SizedBox(height: _pageFooterHeight, child: Text('footer')),
+        ),
+      ),
+    );
+    await tester.pump();
+  }
+
+  /// Asks for the viewer and draws no frame of it yet.
+  void openViewer(WidgetTester tester, List<MediaViewerItem> items) =>
+      unawaited(
+        showMediaViewer(tester.element(find.text('opener')), items: items),
+      );
+
+  /// Runs [duration] out in frames, short of a notice's own close.
+  Future<void> run(WidgetTester tester, Duration duration) async {
+    for (var past = Duration.zero; past < duration; past += _frame) {
+      await tester.pump(_frame);
+    }
+  }
+
+  void notify(
+    BuildContext context, {
+    StratumToastPlacement placement = const StratumToastPlacement.float(
+      StratumToastCorner.bottomCenter,
+    ),
+  }) => context.showToast(message: 'Saved', placement: placement);
+
+  Future<void> showNotice(WidgetTester tester) async {
+    notify(tester.element(find.text('opener', skipOffstage: false)));
+    await run(tester, _normal * 2);
+  }
+
+  Rect notice(WidgetTester tester) => tester.getRect(toastSurface('Saved'));
+
+  /// The gap the host keeps under a notice.
+  double gap(WidgetTester tester) =>
+      tester.element(toastSurface('Saved')).theme.space.lg;
+
+  Future<void> tapItem(WidgetTester tester) async {
+    await tester.tapAt(const Offset(195, 350));
+    await tester.pump(kDoubleTapTimeout);
+    await tester.pump(_frame);
+  }
+
+  Future<void> openAndNotify(
+    WidgetTester tester,
+    List<MediaViewerItem> Function() items, {
+    Size window = _phone,
+    bool reducesMotion = false,
+  }) async {
+    await pumpPage(tester, window: window, reducesMotion: reducesMotion);
+    openViewer(tester, items());
+    await run(tester, _normal * 3);
+    await showNotice(tester);
+  }
+
+  for (final (name, items) in <(String, List<MediaViewerItem> Function())>[
+    ('strip', () => [image(), image()]),
+    ('caption alone', () => [image(caption: 'A caption')]),
+    ('caption over the strip', () => [image(caption: 'A caption'), image()]),
+  ]) {
+    testWidgets('a notice rests the page gap above the $name', (tester) async {
+      await openAndNotify(tester, items);
+
+      final area = tester.getRect(_bottomBand);
+      expect(area.bottom, _phone.height);
+      expect(notice(tester).bottom, closeTo(area.top - gap(tester), 1));
+    });
+  }
+
+  testWidgets('a notice over an item with nothing at the bottom rests at the '
+      'screen edge', (tester) async {
+    await openAndNotify(tester, () => [image()]);
+
+    expect(notice(tester).bottom, closeTo(_phone.height - gap(tester), 1));
+  });
+
+  testWidgets('a notice follows the caption of the item that comes into view', (
+    tester,
+  ) async {
+    await openAndNotify(tester, () => [image(), image(caption: 'A caption')]);
+    final before = notice(tester).bottom;
+
+    tester.state<MediaViewerState>(find.byType(MediaViewer)).showItem(1);
+    await run(tester, _normal);
+
+    final area = tester.getRect(_bottomBand);
+    expect(notice(tester).bottom, lessThan(before));
+    expect(notice(tester).bottom, closeTo(area.top - gap(tester), 1));
+  });
+
+  testWidgets('a notice drops once the controls have faded out, and clears '
+      'them as they come back', (tester) async {
+    await openAndNotify(tester, () => [image(), image()]);
+    final clear = notice(tester).bottom;
+    final edge = _phone.height - gap(tester);
+    expect(clear, lessThan(edge));
+
+    await tapItem(tester);
+    expect(notice(tester).bottom, closeTo(clear, 1));
+    await run(tester, _normal * 2);
+    expect(notice(tester).bottom, closeTo(edge, 1));
+
+    await tapItem(tester);
+    await tester.pump(_frame);
+    expect(notice(tester).bottom, closeTo(clear, 1));
+    await run(tester, _normal * 2);
+    expect(notice(tester).bottom, closeTo(clear, 1));
+  });
+
+  testWidgets('reduced motion: a notice drops and clears with the controls '
+      'at once', (tester) async {
+    await openAndNotify(tester, () => [image(), image()], reducesMotion: true);
+    final clear = notice(tester).bottom;
+    final edge = _phone.height - gap(tester);
+    expect(clear, lessThan(edge));
+
+    await tapItem(tester);
+    await tester.pump(_frame);
+    expect(notice(tester).bottom, closeTo(edge, 1));
+
+    await tapItem(tester);
+    await tester.pump(_frame);
+    expect(notice(tester).bottom, closeTo(clear, 1));
+  });
+
+  testWidgets('a notice up while the viewer opens moves once, to its place '
+      'above the strip', (tester) async {
+    await pumpPage(tester);
+    await showNotice(tester);
+    openViewer(tester, [image(), image()]);
+
+    final places = <double>{};
+    for (var past = Duration.zero; past < _normal * 3; past += _frame) {
+      await tester.pump(_frame);
+      places.add(notice(tester).bottom.roundToDouble());
+    }
+
+    final area = tester.getRect(_bottomBand);
+    final onPage = _phone.height - _pageFooterHeight - gap(tester);
+    expect(places, {onPage, (area.top - gap(tester)).roundToDouble()});
+  });
+
+  testWidgets('a notice holds still while a drag pulls the item away', (
+    tester,
+  ) async {
+    await openAndNotify(tester, () => [image(), image()]);
+    final rest = notice(tester);
+
+    final drag = await tester.startGesture(const Offset(195, 350));
+    for (var step = 0; step < 6; step++) {
+      await drag.moveBy(const Offset(0, 15));
+      await tester.pump(_frame);
+      expect(notice(tester), rest);
+    }
+
+    await drag.cancel();
+    await run(tester, _normal * 2);
+    expect(notice(tester), rest);
+  });
+
+  testWidgets('a notice up while the viewer closes moves once, to its place '
+      'above the footer of the page under it', (tester) async {
+    await openAndNotify(tester, () => [image(), image()]);
+    final clear = notice(tester).bottom.roundToDouble();
+
+    Navigator.of(tester.element(find.byType(MediaViewer))).pop();
+    final places = <double>{};
+    for (var past = Duration.zero; past < _normal * 3; past += _frame) {
+      await tester.pump(_frame);
+      places.add(notice(tester).bottom.roundToDouble());
+    }
+
+    expect(find.byType(MediaViewer), findsNothing);
+    final onPage = _phone.height - _pageFooterHeight - gap(tester);
+    expect(places.difference({clear}), {onPage});
+    expect(notice(tester).bottom, closeTo(onPage, 1));
+  });
+
+  testWidgets('a dialog over the viewer leaves a notice at the screen edge, '
+      'and its close brings the notice back above the strip', (tester) async {
+    await openAndNotify(tester, () => [image(), image()]);
+    final clear = notice(tester).bottom;
+    expect(clear, lessThan(_phone.height - gap(tester)));
+    final viewer = tester.element(find.byType(MediaViewer));
+
+    showDialog<void>(context: viewer, builder: (_) => const Text('dialog'));
+    await run(tester, _normal * 2);
+    expect(notice(tester).bottom, closeTo(_phone.height - gap(tester), 1));
+
+    Navigator.of(viewer).pop();
+    await run(tester, _normal * 2);
+    expect(notice(tester).bottom, closeTo(clear, 1));
+  });
+
+  testWidgets('a notice rests above the strip of a viewer opened from a modal, '
+      'and at the screen edge under a modal the viewer opens', (tester) async {
+    await pumpPage(tester);
+    unawaited(
+      showCenterModal<void>(
+        tester.element(find.text('opener')),
+        builder: (_) => const ModalLayout(body: Text('under')),
+      ),
+    );
+    await run(tester, _normal * 2);
+    unawaited(
+      showMediaViewer(
+        tester.element(find.text('under')),
+        items: [image(), image()],
+      ),
+    );
+    await run(tester, _normal * 3);
+    await showNotice(tester);
+    final clear = tester.getRect(_bottomBand).top - gap(tester);
+    expect(notice(tester).bottom, closeTo(clear, 1));
+
+    unawaited(
+      showCenterModal<void>(
+        tester.element(find.byType(MediaViewer)),
+        builder: (_) => const ModalLayout(body: Text('over')),
+      ),
+    );
+    await run(tester, _normal * 2);
+    expect(notice(tester).bottom, closeTo(_phone.height - gap(tester), 1));
+  });
+
+  testWidgets('a notice up while a drag closes the viewer moves once, to its '
+      'place above the footer of the page under it', (tester) async {
+    await openAndNotify(tester, () => [image(), image()]);
+    final clear = notice(tester).bottom.roundToDouble();
+    final places = <double>[];
+    Future<void> frame() async {
+      await tester.pump(_frame);
+      final place = notice(tester).bottom.roundToDouble();
+      if (places.isEmpty || places.last != place) places.add(place);
+    }
+
+    final drag = await tester.startGesture(const Offset(195, 350));
+    for (var step = 0; step < 12; step++) {
+      await drag.moveBy(const Offset(0, 25));
+      await frame();
+    }
+    await drag.up();
+    for (var past = Duration.zero; past < _normal * 3; past += _frame) {
+      await frame();
+    }
+
+    expect(find.byType(MediaViewer), findsNothing);
+    final onPage = _phone.height - _pageFooterHeight - gap(tester);
+    expect(places, [clear, onPage]);
+  });
+
+  testWidgets('a notice first shown while the viewer opens comes in as it does '
+      'over the open viewer', (tester) async {
+    Future<List<double>> entry() async {
+      notify(tester.element(find.text('opener')));
+      await tester.pump(_frame);
+      final places = <double>[];
+      for (var past = Duration.zero; past < _normal; past += _frame) {
+        await tester.pump(_frame);
+        places.add(notice(tester).bottom);
+      }
+      return places;
+    }
+
+    await pumpPage(tester);
+    openViewer(tester, [image(), image()]);
+    await run(tester, _normal ~/ 4);
+    final whileOpening = await entry();
+    await tester.pumpWidget(const SizedBox());
+
+    await pumpPage(tester);
+    openViewer(tester, [image(), image()]);
+    await run(tester, _normal * 3);
+    expect(whileOpening, await entry());
+  });
+
+  testWidgets('a notice drops as the app takes a viewer out of its page with '
+      'no route change', (tester) async {
+    await pumpPage(tester);
+    final isShown = ValueNotifier(true);
+    addTearDown(isShown.dispose);
+    final viewer = MediaViewer(items: [image(), image()]);
+    Navigator.of(tester.element(find.text('opener'))).push(
+      PageRouteBuilder<void>(
+        pageBuilder: (_, _, _) => ValueListenableBuilder(
+          valueListenable: isShown,
+          builder: (_, isShown, _) => isShown ? viewer : const SizedBox(),
+        ),
+      ),
+    );
+    await run(tester, _normal * 3);
+    await showNotice(tester);
+    final edge = _phone.height - gap(tester);
+    expect(notice(tester).bottom, lessThan(edge - 1));
+
+    isShown.value = false;
+    await tester.pump();
+    await tester.pump();
+    expect(notice(tester).bottom, closeTo(edge, 1));
+  });
+
+  testWidgets('on a landscape phone a notice stays clear of the top bar and '
+      'the strip', (tester) async {
+    await openAndNotify(
+      tester,
+      () => [image(), image()],
+      window: _landscapePhone,
+    );
+
+    final bar = tester.getRect(find.byType(MediaViewerTopBar));
+    expect(notice(tester).top, greaterThanOrEqualTo(bar.bottom));
+    expect(
+      notice(tester).bottom,
+      lessThanOrEqualTo(tester.getRect(_bottomBand).top),
+    );
+  });
+
+  testWidgets('the viewer beside a side pane keeps a desktop notice within '
+      'itself', (tester) async {
+    const pane = 300.0;
+    await pumpPage(tester, window: const Size(1400, 900));
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => StratumThemeApplication(
+          themes: StratumThemeSet(light: fakeTheme),
+          themeMode: ThemeMode.light,
+          child: StratumToastHost(child: child!),
+        ),
+        home: Row(
+          children: [
+            const SizedBox(width: pane),
+            Expanded(child: MediaViewer(items: [image(), image()])),
+          ],
+        ),
+      ),
+    );
+    await run(tester, _normal);
+
+    notify(
+      tester.element(find.byType(MediaViewer)),
+      placement: const StratumToastPlacement.float(
+        StratumToastCorner.bottomStart,
+      ),
+    );
+    await run(tester, _normal * 2);
+
+    expect(notice(tester).left, closeTo(pane + gap(tester), 1));
+  });
+
+  testWidgets('a swipe of a finger builds no page and writes no area', (
+    tester,
+  ) async {
+    await openAndNotify(tester, () => [image(), image(), image()]);
+    final areas = PageAreasRegistry.controllerOf(
+      tester.element(find.byType(MediaViewer)),
+    )!;
+    final drag = await tester.startGesture(const Offset(300, 350));
+    await drag.moveBy(const Offset(-30, 0));
+    await tester.pump(_frame);
+    await drag.moveBy(const Offset(-10, 0));
+    await tester.pump(_frame);
+
+    var builds = 0;
+    debugOnRebuildDirtyWidget = (element, _) {
+      if (element.widget is MediaViewer || element.widget is MediaViewerPage) {
+        builds++;
+      }
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    final version = areas.version.value;
+    for (var step = 0; step < 5; step++) {
+      await drag.moveBy(const Offset(-10, 0));
+      await tester.pump(_frame);
+    }
+    debugOnRebuildDirtyWidget = null;
+
+    expect(builds, 0);
+    expect(areas.version.value, version);
+    await drag.up();
+    await run(tester, _normal * 2);
+  });
+}

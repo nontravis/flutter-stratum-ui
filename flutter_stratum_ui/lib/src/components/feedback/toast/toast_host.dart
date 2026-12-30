@@ -258,6 +258,9 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// The show context below the solid config; solid notices read it.
   final GlobalKey _solidKey = GlobalKey(debugLabel: 'StratumToastHost.solid');
 
+  /// The app's own subtree, with none of the host's parts around it.
+  final GlobalKey _childKey = GlobalKey(debugLabel: 'StratumToastHost.child');
+
   /// What reads a notice aloud on Android, over the host's child.
   final GlobalKey<ToastLiveRegionState> _liveRegionKey = GlobalKey(
     debugLabel: 'StratumToastHost.liveRegion',
@@ -787,6 +790,7 @@ class StratumToastHostState extends State<StratumToastHost> {
     late final _OpenNotice notice;
     final item = toastification.showCustom(
       context: context,
+      overlayState: _ownOverlay(),
       alignment: alignment,
       autoCloseDuration: _closeTimeOf(context, request),
       // A float notice's own item draws nothing, so its list motion moves
@@ -839,6 +843,31 @@ class StratumToastHostState extends State<StratumToastHost> {
     );
   }
 
+  /// The overlay of the navigator this host wraps, so a notice sits under the
+  /// host and reads the page areas and the theme the host provides.
+  ///
+  /// Null leaves the choice to `toastification`, which takes the nearest
+  /// overlay above the host when there is one: under another host, which gives
+  /// its areas there, and where the path to a navigator branches, since the
+  /// first of several, as of tabs, may be a hidden one. A navigator beside
+  /// other widgets is such a branch too, so there a notice may lie over its
+  /// footer.
+  OverlayState? _ownOverlay() {
+    if (context.findAncestorStateOfType<StratumToastHostState>() != null) {
+      return null;
+    }
+    var element = _childKey.currentContext as Element?;
+    while (element != null) {
+      if (element case StatefulElement(:final NavigatorState state)) {
+        return state.overlay;
+      }
+      final children = <Element>[];
+      element.visitChildElements(children.add);
+      element = children.length == 1 ? children.single : null;
+    }
+    return null;
+  }
+
   /// Adds no motion and no layer: the corner runs every float motion.
   static Widget _asIs(
     BuildContext _,
@@ -857,6 +886,7 @@ class StratumToastHostState extends State<StratumToastHost> {
     final stack = _stackAt(alignment);
     _corners[alignment] = toastification.showCustom(
       context: context,
+      overlayState: _ownOverlay(),
       alignment: alignment,
       // Lands whole at once: the corner runs every enter itself.
       animationDuration: Duration.zero,
@@ -1214,11 +1244,12 @@ class StratumToastHostState extends State<StratumToastHost> {
   // throws on the duplicate key; remove when the wrapper supports more
   // than one per tree or drops the global key.
   Widget _wrapWhenNoWrapperAbove(BuildContext context, Widget child) {
+    final app = KeyedSubtree(key: _childKey, child: child);
     if (context.findAncestorWidgetOfExactType<ToastificationWrapper>() !=
         null) {
-      return child;
+      return app;
     }
-    return ToastificationWrapper(child: child);
+    return ToastificationWrapper(child: app);
   }
 
   /// The float config: no width of its own, since [_floatMargin] sizes and
