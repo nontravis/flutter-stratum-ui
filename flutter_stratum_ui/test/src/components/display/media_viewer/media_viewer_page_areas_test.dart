@@ -7,8 +7,10 @@ import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart'
 import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_failure.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/inline_audio_player.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_controls.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
@@ -33,6 +35,7 @@ const Size _landscapePhone = Size(844, 390);
 const double _pageFooterHeight = 100;
 const Duration _frame = Duration(milliseconds: 16);
 final Duration _normal = fakeTheme.animation.normal.duration!;
+const _sound = MediaViewerFile.path('/files/a.mp3', name: 'a.mp3');
 
 /// The bottom group's band, the last one the viewer draws.
 final Finder _bottomBand = find.byType(MediaViewerBand).last;
@@ -675,8 +678,91 @@ void main() {
 
           expectRest(tester, find.byType(VideoPlayerControls));
         });
+
+        testWidgets('a notice over a sound $item $look stays off the top bar', (
+          tester,
+        ) async {
+          final poster = await readyPicture(tester);
+          await openClips(
+            tester,
+            [
+              MediaViewerItem.file(_sound, caption: caption),
+              if (hasStrip) MediaViewerItem.image(poster),
+            ],
+            factory: factory,
+            window: window,
+            textScale: scale,
+            insets: EdgeInsets.only(bottom: inset),
+          );
+          tester
+              .element(find.byType(MediaViewer))
+              .showToast(
+                message: 'Saved',
+                isBusy: true,
+                placement: const StratumToastPlacement.float(
+                  StratumToastCorner.bottomCenter,
+                ),
+              );
+          await settleClips(tester);
+
+          expectRest(tester, find.byType(StratumInlineAudioPlayer));
+        });
       }
     }
+  });
+
+  group('over a sound', () {
+    late FakePlaybackFactory factory;
+    setUp(() => factory = FakePlaybackFactory());
+    final player = find.byType(StratumInlineAudioPlayer);
+
+    /// A sound, then a picture, with a notice up over the sound.
+    Future<void> openSound(WidgetTester tester) async {
+      final poster = await readyPicture(tester);
+      await openClips(
+        tester,
+        [const MediaViewerItem.file(_sound), MediaViewerItem.image(poster)],
+        factory: factory,
+        window: _phone,
+      );
+      tester
+          .element(find.byType(MediaViewer))
+          .showToast(
+            message: 'Saved',
+            isBusy: true,
+            placement: const StratumToastPlacement.float(
+              StratumToastCorner.bottomCenter,
+            ),
+          );
+      await settleClips(tester);
+    }
+
+    double above(WidgetTester tester, Finder part) =>
+        tester.getRect(part).top - gap(tester);
+
+    testWidgets('a notice rests above the player, with the controls shown and '
+        'hidden', (tester) async {
+      await openSound(tester);
+      expect(notice(tester).bottom, closeTo(above(tester, player), 1));
+
+      await tester.tapAt(const Offset(30, 250));
+      await settleClips(tester);
+      expect(isChromeShown(tester), isFalse);
+      expect(notice(tester).bottom, closeTo(above(tester, player), 1));
+    });
+
+    testWidgets('a swipe to a picture gives the room of the player back', (
+      tester,
+    ) async {
+      await openSound(tester);
+
+      await tester.fling(find.byType(MediaViewer), const Offset(-300, 0), 2000);
+      await settleClips(tester);
+      await settleClips(tester);
+
+      expect(player, findsNothing);
+      expect(notice(tester).bottom, closeTo(above(tester, _bottomBand), 1));
+    });
   });
 
   testWidgets('a swipe of a finger builds no page and writes no area', (
