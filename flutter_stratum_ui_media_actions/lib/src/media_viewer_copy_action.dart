@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_browser_clipboard_stub.dart'
     if (dart.library.js_interop) 'package:flutter_stratum_ui_media_actions/src/media_viewer_browser_clipboard_web.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_clipboard_file.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_file_name.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_local_files_stub.dart'
@@ -194,46 +195,15 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
       isWindows: platform.targetPlatform == TargetPlatform.windows,
       put: (copyPath) async {
         await _mark(copyPath);
-        await _putOnClipboard(copyPath);
+        await putFileOnClipboard(
+          copyPath,
+          platform: platform.targetPlatform,
+          write: _writeFiles ?? Pasteboard.writeFiles,
+          read: _readFiles ?? Pasteboard.files,
+        );
       },
     );
   }
-
-  /// Puts the file at [path] on the clipboard, and throws when it is not there
-  /// after.
-  Future<void> _putOnClipboard(String path) async {
-    if (platform.targetPlatform == TargetPlatform.windows) {
-      // WORKAROUND: pasteboard's Windows writeFiles never calls EmptyClipboard,
-      // so what was copied before stays beside the file; remove when it empties
-      // the clipboard itself.
-      await Clipboard.setData(const ClipboardData(text: ''));
-    }
-    final write = _writeFiles ?? Pasteboard.writeFiles;
-    // The plugin answers false for every error, and names none.
-    final isTaken =
-        await write([_addressOf(path)]) && await _isOnClipboard(path);
-    if (!isTaken) throw StateError('The clipboard did not take the file.');
-  }
-
-  /// The plugin answers true on Windows and Linux whether or not the system
-  /// took the file, so it is read back there. macOS answers for itself, Android
-  /// reads back another address than the path, and what iOS reads back is
-  /// untried on a device.
-  Future<bool> _isOnClipboard(String path) async {
-    if (platform.targetPlatform != TargetPlatform.windows &&
-        platform.targetPlatform != TargetPlatform.linux) {
-      return true;
-    }
-    final files = await (_readFiles ?? Pasteboard.files)();
-    return files.contains(path);
-  }
-
-  /// The plugin puts `file://` before a Linux path as it is, so the path goes
-  /// encoded there.
-  String _addressOf(String path) =>
-      platform.targetPlatform == TargetPlatform.linux
-      ? Uri.file(path).path
-      : path;
 
   /// Nothing runs the copy here, so one that takes no mark is still copied.
   Future<void> _mark(String path) async {

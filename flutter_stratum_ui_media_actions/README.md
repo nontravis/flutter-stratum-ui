@@ -138,8 +138,10 @@ only. Programs copy too, as Download saves them. On Windows the copy is marked a
 macOS it is quarantined, so the system warns before it runs one; a copy that takes no mark is still copied.
 
 On Windows the action empties the clipboard first, since the plugin would leave what was copied before beside the file,
-and an editor would paste that. On Windows and Linux it then reads the clipboard back, and shows the error Toast when the
-file is not there; the clipboard is empty by then on Windows. On iOS the plugin fails for a
+and an editor would paste that. On Windows and Linux it then reads the clipboard back, and
+tries again for about half a second, since another app may hold the clipboard for a moment. It shows the error Toast when
+the clipboard answers without the file; the clipboard may be empty by then on Windows. A clipboard that took the write
+and can never be asked counts as copied, and is reported silently. On iOS the plugin fails for a
 file it cannot open, but nothing checks that the pasteboard then took it. A copy that cannot be made, such as a path file that is gone,
 leaves the clipboard as it was.
 

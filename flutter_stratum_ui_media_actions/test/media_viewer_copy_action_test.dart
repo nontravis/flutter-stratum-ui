@@ -786,6 +786,24 @@ void main() {
       }
     });
 
+    test('stays, and reads as copied, when the clipboard can never be asked '
+        'for it', () async {
+      final reported = collectReports();
+      onReadFiles = (_) => throw PlatformException(code: '0');
+
+      expect(
+        await run(
+          copy(platform: TargetPlatform.windows),
+          _item('a.zip', _gif),
+          _gif,
+        ),
+        done,
+      );
+
+      expect(File(files.single).existsSync(), isTrue);
+      expect(reported.single.silent, isTrue);
+    });
+
     test('is not read back where the plugin names its own failure, or cannot '
         'be asked', () async {
       onReadFiles = (_) => [];
