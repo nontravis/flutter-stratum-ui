@@ -94,6 +94,7 @@ class TopNavigationKnobsArgs extends StoryArgs<StratumTopNavigation> {
     Arg<String?>? backLabel,
     Arg<String?>? forwardLabel,
     Arg<StratumTopNavigationPosition>? position,
+    Arg<StratumTopNavigationAlign>? align,
     Arg<bool>? fullWidth,
     Arg<WindowSize?>? windowSize,
     Arg<StratumTopNavigationType>? type,
@@ -176,6 +177,14 @@ class TopNavigationKnobsArgs extends StoryArgs<StratumTopNavigation> {
            values: StratumTopNavigationPosition.values,
          ),
        )!,
+       this.alignArg = $initArg(
+         'align',
+         align,
+         EnumArg<StratumTopNavigationAlign>(
+           StratumTopNavigationAlign.start,
+           values: StratumTopNavigationAlign.values,
+         ),
+       )!,
        this.fullWidthArg = $initArg('fullWidth', fullWidth, BoolArg(false))!,
        this.windowSizeArg = $initArg(
          'windowSize',
@@ -220,6 +229,7 @@ class TopNavigationKnobsArgs extends StoryArgs<StratumTopNavigation> {
     String? backLabel = null,
     String? forwardLabel = null,
     StratumTopNavigationPosition position = StratumTopNavigationPosition.normal,
+    StratumTopNavigationAlign align = StratumTopNavigationAlign.start,
     bool fullWidth = false,
     WindowSize? windowSize = null,
     StratumTopNavigationType type = StratumTopNavigationType.base,
@@ -295,6 +305,7 @@ class TopNavigationKnobsArgs extends StoryArgs<StratumTopNavigation> {
          null,
        ),
        this.positionArg = $initArg('position', Arg.fixed(position), null)!,
+       this.alignArg = $initArg('align', Arg.fixed(align), null)!,
        this.fullWidthArg = $initArg('fullWidth', Arg.fixed(fullWidth), null)!,
        this.windowSizeArg = $initArg(
          'windowSize',
@@ -352,6 +363,8 @@ class TopNavigationKnobsArgs extends StoryArgs<StratumTopNavigation> {
 
   final Arg<StratumTopNavigationPosition> positionArg;
 
+  final Arg<StratumTopNavigationAlign> alignArg;
+
   final Arg<bool> fullWidthArg;
 
   final Arg<WindowSize?>? windowSizeArg;
@@ -406,6 +419,8 @@ class TopNavigationKnobsArgs extends StoryArgs<StratumTopNavigation> {
 
   StratumTopNavigationPosition get position => positionArg.value;
 
+  StratumTopNavigationAlign get align => alignArg.value;
+
   bool get fullWidth => fullWidthArg.value;
 
   WindowSize? get windowSize => windowSizeArg?.value;
@@ -441,6 +456,7 @@ class TopNavigationKnobsArgs extends StoryArgs<StratumTopNavigation> {
     backLabelArg,
     forwardLabelArg,
     positionArg,
+    alignArg,
     fullWidthArg,
     windowSizeArg,
     typeArg,
