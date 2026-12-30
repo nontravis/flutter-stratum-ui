@@ -3,10 +3,12 @@ import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_factory.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../control/media_player_presets.dart';
 import '../kit/custom_size_presets.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
@@ -21,6 +23,7 @@ class MediaPreviewKnobs {
     required this.semanticLabel,
     required this.fileName,
     this.opensViewer = true,
+    required this.playbackFactory,
     required this.openLabel,
     required this.removeLabel,
     required this.loadingLabel,
@@ -39,6 +42,7 @@ class MediaPreviewKnobs {
   final Preset<String> semanticLabel;
   final Preset<String> fileName;
   final bool opensViewer;
+  final Preset<MediaPlaybackFactory> playbackFactory;
   final Preset<String> openLabel;
   final Preset<String> removeLabel;
   final Preset<String> loadingLabel;
@@ -69,8 +73,24 @@ final _audioFile = MediaViewerFile.bytes(
   name: 'voice-memo.m4a',
 );
 
-/// The item of an audio file with no cover.
-final mediaAudioItem = MediaViewerItem.file(_audioFile);
+/// The item of an audio file with no cover, which plays the sample sound.
+final mediaAudioItem = MediaViewerItem.file(
+  _audioFile,
+  source: sampleAudioSource,
+);
+
+/// A video item that plays the sample clip, under [poster].
+MediaViewerItem mediaClipItem(
+  BuildContext context, {
+  ImageProvider? poster,
+  String? semanticLabel,
+  Object? tag,
+}) => MediaViewerItem.video(
+  poster ?? mediaVideoSample.picture!,
+  source: sampleVideoSource,
+  semanticLabel: semanticLabel ?? mediaVideoSample.name.of(context),
+  tag: tag,
+);
 
 const _notes = SampleText(
   th: 'บันทึกการเดินทาง\n\n08:00 พบกันที่ท่าเรือ\n09:30 เรือออกจากท่า',
@@ -92,13 +112,7 @@ MediaViewerItem mediaNotesItem(BuildContext context, Object? tag) =>
 /// The items the `item` knob picks from, one per look.
 final mediaPreviewItemPresets = <RequiredPreset<MediaViewerItem>>[
   RequiredPreset('Image', (context) => mediaImageSample.toItem(context, null)),
-  RequiredPreset(
-    'Video',
-    (context) => MediaViewerItem.video(
-      mediaVideoSample.picture!,
-      semanticLabel: mediaVideoSample.name.of(context),
-    ),
-  ),
+  RequiredPreset('Video', mediaClipItem),
   RequiredPreset('Audio', (context) => mediaAudioItem),
   RequiredPreset('Text file', (context) => mediaNotesItem(context, null)),
   RequiredPreset(

@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
@@ -6,12 +8,14 @@ import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart'
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_factory.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/marketing_modal/marketing_modal.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart'
@@ -58,6 +62,7 @@ final _docs = CatalogDocs(
         'marketing modal.',
     'Show the file name and the remove button in an upload row only.',
     'Name a picture by what it shows.',
+    'Pass playbackFactory so a press on a video or audio preview plays it.',
   ],
   donts: [
     'Use it for an attachment in a sent message; use the chat attachments '
@@ -69,6 +74,8 @@ final _docs = CatalogDocs(
   accessibility: [
     'A preview that opens reads as one button, such as "Open picture, Product '
         'tour"; the word follows the item: picture, video, audio, or file.',
+    'A preview that plays on a press reads "Play video" or "Play audio" and '
+        'its name, so sound never comes unasked.',
     'A preview that does not open reads as an image with its label and takes '
         'no Tab stop.',
     'The file name is read whole when it shows cut.',
@@ -115,6 +122,7 @@ MediaPreviewKnobsArgs _knobs() => MediaPreviewKnobsArgs(
   semanticLabel: presetKnob('semanticLabel', mediaPreviewSemanticLabelPresets),
   fileName: presetKnob('fileName', mediaPreviewFileNamePresets),
   opensViewer: BoolArg(true, name: 'opensViewer'),
+  playbackFactory: presetKnob('playbackFactory', mediaPlaybackFactoryPresets),
   openLabel: presetKnob('openLabel', mediaPreviewOpenLabelPresets),
   removeLabel: presetKnob('removeLabel', mediaPreviewRemoveLabelPresets),
   loadingLabel: presetKnob('loadingLabel', mediaPreviewLoadingLabelPresets),
@@ -152,6 +160,7 @@ MediaPreviewKnobsArgs _fixedKnobs() => MediaPreviewKnobsArgs.fixed(
   progress: mediaPreviewProgressPresets.first,
   customWidth: mediaPreviewCustomWidthPresets.first,
   customHeight: mediaPreviewCustomHeightPresets.first,
+  playbackFactory: mediaPlaybackFactoryPresets.first,
 );
 
 /// The page widget Widgetbook's builder must return; the frame stories show
@@ -175,6 +184,7 @@ StratumMediaPreview _playground(
   semanticLabel: args.semanticLabel.build(context),
   fileName: args.fileName.build(context),
   opensViewer: args.opensViewer,
+  playbackFactory: args.playbackFactory.build(context),
   openLabel: args.openLabel.build(context),
   removeLabel: args.removeLabel.build(context),
   loadingLabel: args.loadingLabel.build(context),
@@ -198,7 +208,23 @@ final $Playground = _Story(
   builder: _playground,
 );
 
-/// One preview of a [side] square that opens its viewer inside the story.
+/// [openInStage] with the clip of [item] started, on the sample controller.
+///
+/// A preview's own `playbackFactory` opens on the root navigator, outside the
+/// toolbar settings, so a scene plays through its press handler.
+VoidCallback _playInStage(BuildContext context, MediaViewerItem item) =>
+    () => unawaited(
+      showMediaViewer(
+        context,
+        items: [item],
+        playbackFactory: mediaSampleFactory,
+        startFirstClip: true,
+        useRootNavigator: false,
+      ),
+    );
+
+/// One preview of a [side] square that opens its viewer inside the story, and
+/// with [plays] starts its clip there.
 Widget _box(
   BuildContext context,
   MediaViewerItem item, {
@@ -209,6 +235,7 @@ Widget _box(
   bool loading = false,
   double? progress,
   VoidCallback? onRemove,
+  bool plays = false,
 }) => fixedBox(
   width: side,
   height: side,
@@ -219,7 +246,7 @@ Widget _box(
     state: state,
     loading: loading,
     progress: progress,
-    onPressed: openInStage(context, item),
+    onPressed: plays ? _playInStage(context, item) : openInStage(context, item),
     onRemove: onRemove,
   ),
 );
@@ -232,6 +259,7 @@ class _Kind {
     this.item, {
     required this.nodes,
     this.failingItem,
+    this.plays = false,
   });
 
   /// The Figma `type` value.
@@ -241,6 +269,9 @@ class _Kind {
 
   /// The item whose picture fails; null for a kind with no picture.
   final MediaViewerItem Function(BuildContext context, Object tag)? failingItem;
+
+  /// Whether a press plays the kind's clip.
+  final bool plays;
 
   /// The Figma node of each `state` value the kind can reach.
   final Map<String, String> nodes;
@@ -275,16 +306,10 @@ final _kinds = [
   _Kind(
     'VIDEO',
     'clip.mp4',
-    (context, tag) => MediaViewerItem.video(
-      mediaVideoSample.picture!,
-      semanticLabel: mediaVideoSample.name.of(context),
-      tag: tag,
-    ),
-    failingItem: (context, tag) => MediaViewerItem.video(
-      mediaFailedSample.thumbnail,
-      semanticLabel: mediaVideoSample.name.of(context),
-      tag: tag,
-    ),
+    (context, tag) => mediaClipItem(context, tag: tag),
+    failingItem: (context, tag) =>
+        mediaClipItem(context, poster: mediaFailedSample.thumbnail, tag: tag),
+    plays: true,
     nodes: const {
       'NORMAL': '40002652:91941',
       'HOVERED': '40002652:92130',
@@ -297,6 +322,7 @@ final _kinds = [
     'AUDIO',
     'voice-memo.m4a',
     (context, tag) => mediaAudioItem.copyWith(tag: tag),
+    plays: true,
     nodes: const {
       'NORMAL': '40002652:92886',
       'HOVERED': '40002652:92888',
@@ -339,6 +365,7 @@ List<VariantCell> _cells(BuildContext context, _Kind kind) {
       loading: loading,
       progress: progress,
       onRemove: removable ? () {} : null,
+      plays: kind.plays,
     ),
   );
   String drawn(String state) =>
@@ -426,12 +453,9 @@ final _contrastStates = [
     cue: const SampleText(th: 'รูปสามเหลี่ยมเล่น', en: 'The play glyph'),
     build: (context) => _box(
       context,
-      MediaViewerItem.video(
-        mediaVideoSample.picture!,
-        semanticLabel: mediaVideoSample.name.of(context),
-        tag: 'contrast video',
-      ),
+      mediaClipItem(context, tag: 'contrast video'),
       side: _sceneSide,
+      plays: true,
     ),
   ),
   AccessibilityState(
@@ -441,6 +465,7 @@ final _contrastStates = [
       context,
       mediaAudioItem.copyWith(tag: 'contrast audio'),
       side: _sceneSide,
+      plays: true,
     ),
   ),
   AccessibilityState(
@@ -554,8 +579,8 @@ const _launchLabel = SampleText(th: 'ตัวแก้ไขใหม่', en: 
 const _cardWidth = 420.0;
 
 Widget _launchScene(BuildContext context) {
-  final item = MediaViewerItem.video(
-    mediaVideoSample.picture!,
+  final item = mediaClipItem(
+    context,
     semanticLabel: _launchLabel.of(context),
     tag: 'launch clip',
   );
@@ -576,7 +601,7 @@ Widget _launchScene(BuildContext context) {
           media: StratumMediaPreview(
             item: item,
             ratio: StratumMediaRatio.r16x10,
-            onPressed: openInStage(context, item),
+            onPressed: _playInStage(context, item),
           ),
         ),
       ),
@@ -650,25 +675,34 @@ final _listed = [
   (
     name: const SampleText(th: 'รูปภาพ', en: 'Picture'),
     item: mediaImageSample.toItem,
+    plays: false,
   ),
   (
     name: const SampleText(th: 'วิดีโอ', en: 'Video'),
-    item: (BuildContext context, Object tag) => MediaViewerItem.video(
-      mediaVideoSample.picture!,
-      semanticLabel: mediaVideoSample.name.of(context),
-      tag: tag,
-    ),
+    item: (BuildContext context, Object tag) =>
+        mediaClipItem(context, tag: tag),
+    plays: true,
   ),
   (
     name: const SampleText(th: 'เสียง', en: 'Audio'),
     item: (BuildContext context, Object tag) =>
         mediaAudioItem.copyWith(tag: tag),
+    plays: true,
   ),
-  (name: const SampleText(th: 'ข้อความ', en: 'Text'), item: mediaNotesItem),
-  (name: const SampleText(th: 'PDF', en: 'PDF'), item: mediaPdfSample.toItem),
+  (
+    name: const SampleText(th: 'ข้อความ', en: 'Text'),
+    item: mediaNotesItem,
+    plays: false,
+  ),
+  (
+    name: const SampleText(th: 'PDF', en: 'PDF'),
+    item: mediaPdfSample.toItem,
+    plays: false,
+  ),
   (
     name: const SampleText(th: 'ไฟล์อื่น', en: 'Other file'),
     item: mediaCardSample.toItem,
+    plays: false,
   ),
 ];
 
@@ -687,6 +721,7 @@ Widget _filesScene(BuildContext context) => ColumnLayout(
             context,
             file.item(context, 'list ${file.name.en}'),
             side: _listSide,
+            plays: file.plays,
           ),
           Flexible(child: Text(file.name.of(context))),
         ],
