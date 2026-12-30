@@ -527,6 +527,45 @@ void main() {
     }
   });
 
+  testWidgets('a picture that fails to decode ends in no refusal', (
+    tester,
+  ) async {
+    final outcome = await tester.runAsync(
+      () => loadOutcome(
+        GuardedImage(BytesImage(Uint8List.fromList('not one'.codeUnits))),
+        _engineDecode,
+      ),
+    );
+
+    expect(outcome, isNot(isA<PictureRefusedError>()));
+    expect(outcome, isNotNull);
+  });
+
+  testWidgets('every refusal of the guard is told apart from a picture that '
+      'fails to decode', (tester) async {
+    final huge = hostilePng(16000, 16000);
+    for (final guard in [
+      GuardedImage(MemoryImage(huge)),
+      GuardedImage(BytesImage(huge)),
+      GuardedImage(
+        MemoryImage(animatedGif(2000, 2000)),
+        maxAnimatedSize: const Size(100, 100),
+      ),
+    ]) {
+      if (kIsWeb && guard.inner is BytesImage) continue;
+
+      final outcome = await tester.runAsync(
+        () => loadOutcome(guard, _engineDecode),
+      );
+
+      expect(
+        outcome,
+        isA<PictureRefusedError>(),
+        reason: '${guard.inner.runtimeType}',
+      );
+    }
+  });
+
   test('two guards over one picture are one cache entry', () async {
     final inner = MemoryImage(Uint8List(8));
     final one = GuardedImage(inner);

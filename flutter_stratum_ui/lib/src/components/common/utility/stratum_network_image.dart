@@ -6,6 +6,7 @@ import 'package:cached_network_image_platform_interface/cached_network_image_pla
     show ImageRenderMethodForWeb;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
 
 /// Loads a picture from a web address and keeps it on device platforms; on the
 /// web the browser's cache serves it.
@@ -63,11 +64,12 @@ class StratumNetworkImage extends ImageProvider<StratumNetworkImage> {
     // a failed refresh never evicts a picture that already showed, nor
     // removes the stored copy that showed. A load that ends with no picture
     // may have stored a body that is no picture, which would fail every later
-    // load until it expires, so the stored copy goes too.
+    // load until it expires, so the stored copy goes too. A picture a guard
+    // refuses is one, so its copy stays and the next load downloads nothing.
     return _inner.loadImage(_inner, decode)..addEphemeralErrorListener(
-      (_, _) => scheduleMicrotask(() {
+      (error, _) => scheduleMicrotask(() {
         PaintingBinding.instance.imageCache.evict(key);
-        unawaited(_dropStoredCopy());
+        if (error is! PictureRefusedError) unawaited(_dropStoredCopy());
       }),
     );
   }

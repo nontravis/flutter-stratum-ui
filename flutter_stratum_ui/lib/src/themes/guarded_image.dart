@@ -35,6 +35,13 @@ bool isRefusedHeader(PictureHeader header) => switch (header) {
   PictureUnknown() => false,
 };
 
+/// The error a [GuardedImage] ends a load with when it refuses the picture,
+/// apart from one that fails to decode: the bytes are what their source sent.
+class PictureRefusedError extends StateError {
+  /// Creates a refusal that [message] explains.
+  new(super.message);
+}
+
 /// Refuses to decode a picture whose header declares more than
 /// [kMaxDecodedPictureBytes] decoded bytes, and one whose header it
 /// cannot read.
@@ -46,7 +53,7 @@ bool isRefusedHeader(PictureHeader header) => switch (header) {
 /// since some platforms decode a HEIF picture in full to read its header. Held
 /// bytes of a format the Dart reader does not know, such as AVIF, are refused;
 /// a [MemoryImage] of one goes on to the engine. A refusal ends the load with a
-/// [StateError], the error path a picture that fails to decode takes.
+/// [PictureRefusedError], the error path a picture that fails to decode takes.
 ///
 /// With a [maxAnimatedSize], a picture of more than one frame whose header
 /// is wider or taller than it is refused too, since a shrunk decode of it
@@ -201,12 +208,12 @@ class GuardedImage extends ImageProvider<Object> {
     _ => picture,
   };
 
-  static StateError _overAnimatedBox() => StateError(
+  static PictureRefusedError _overAnimatedBox() => PictureRefusedError(
     'The picture has more than one frame and its header is bigger than the '
     'box it is given.',
   );
 
-  static StateError _overBudget() => StateError(
+  static PictureRefusedError _overBudget() => PictureRefusedError(
     'The picture declares more than $_pixelBudget pixels, over the '
     '$kMaxDecodedPictureBytes byte decode budget, or its header cannot '
     'be read.',
