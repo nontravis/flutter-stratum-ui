@@ -518,6 +518,7 @@ class _StratumTagInputState extends State<StratumTagInput>
           errorText: widget.errorText,
           warningText: widget.warningText,
           successText: widget.successText,
+          showsFocusLook: hint.isPressed && !widget.loading,
           style: widget.style,
           size: fit.step,
           builder: (context, state) => _buildBox(
@@ -1016,7 +1017,8 @@ class _StratumTagInputState extends State<StratumTagInput>
       StratumFieldStatus.error => TagInputLookState.negative,
       StratumFieldStatus.warning => TagInputLookState.warning,
       StratumFieldStatus.success => TagInputLookState.positive,
-      null when state.isFocused => TagInputLookState.focused,
+      null when state.ringState == FullWidgetState.focused =>
+        TagInputLookState.focused,
       null when state.isHovered => TagInputLookState.hovered,
       null => TagInputLookState.normal,
     };

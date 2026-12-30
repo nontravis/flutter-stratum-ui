@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- When the keys of a shortcut move the focus, the component that gets it now shows its focus ring, as after Tab, also
+  when the last input was a mouse click or a touch. This covers a dialog or a menu the shortcut opens. The ring stayed
+  hidden before. The next pointer press hides it, and a shortcut that leaves the focus where it was changes no ring.
 - Breaking: a raised key cap now sinks while its key is down, with nothing set: `StratumShortcut`, `StratumShortcutGroup`,
   `StratumLargeShortcut`, `StratumLargeShortcutGroup`, and the caps of menu rows and tooltips. `pressesOnKey` now
   defaults to `true`; set it to `false` to keep a cap still. In a group with a modifier, such as Command and C, the

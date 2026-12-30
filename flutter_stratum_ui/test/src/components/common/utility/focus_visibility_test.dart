@@ -2,9 +2,22 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../fakes/fake_stratum_theme.dart';
+import '../fakes/focus_ring_probe.dart';
+import '../fakes/shortcut_keys.dart';
 
 final _macOS = TargetPlatformVariant.only(TargetPlatform.macOS);
 const _blank = Offset(5, 5);
@@ -44,6 +57,65 @@ void _useStrategy(FocusHighlightStrategy strategy) {
     () => FocusManager.instance.highlightStrategy =
         FocusHighlightStrategy.automatic,
   );
+}
+
+/// Two buttons, `clicked` and `target`, on a page whose Command K runs
+/// [onInvoked].
+Future<void> _pumpButtons(
+  WidgetTester tester, {
+  required VoidCallback onInvoked,
+  bool isDeclared = true,
+  Widget? beside,
+}) async {
+  final buttons = Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final label in ['clicked', 'target'])
+        _focusHost(StratumButton(label: label, onPressed: () {})),
+      ?beside,
+    ],
+  );
+  await tester.pumpWidget(
+    themedHost(
+      Navigator(
+        onGenerateRoute: (_) => PageRouteBuilder<void>(
+          pageBuilder: (_, _, _) => Center(
+            child: StratumShortcutScope(
+              shortcuts: [
+                if (isDeclared)
+                  StratumKeyboardShortcut(
+                    id: 'find',
+                    keys: const [
+                      StratumKey.primary(),
+                      StratumKey.character('K'),
+                    ],
+                    onInvoked: onInvoked,
+                  ),
+              ],
+              child: buttons,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// [button] below a node that takes no focus, from which [_nodeOf] reads the
+/// button's own.
+Widget _focusHost(Widget button) =>
+    Focus(canRequestFocus: false, skipTraversal: true, child: button);
+
+FocusNode _nodeOf(WidgetTester tester, String label) =>
+    Focus.of(tester.element(_button(label))).traversalDescendants.first;
+
+Finder _button(String label) => find.widgetWithText(StratumButton, label);
+
+/// Clicks the button [label] with a mouse.
+Future<void> _click(WidgetTester tester, String label) async {
+  await tester.tap(_button(label), kind: PointerDeviceKind.mouse);
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -375,5 +447,187 @@ void main() {
     await _press(tester, PointerDeviceKind.mouse);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     expect(FocusVisibility.instance.value, isTrue);
+  }, variant: _macOS);
+
+  group('a shortcut its keys ran', () {
+    testWidgets('shows the ring of the button it focuses after a click, until '
+        'the next press', (tester) async {
+      await _pumpButtons(
+        tester,
+        onInvoked: () => _nodeOf(tester, 'target').requestFocus(),
+      );
+      await _click(tester, 'clicked');
+      expect(focusRingAlpha(tester, _button('clicked')), 0);
+
+      await pressCommandK(tester);
+      await tester.pumpAndSettle();
+      expect(_nodeOf(tester, 'target').hasPrimaryFocus, isTrue);
+      expect(focusRingAlpha(tester, _button('target')), greaterThan(0));
+
+      await _press(tester, PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(_nodeOf(tester, 'target').hasPrimaryFocus, isTrue);
+      expect(focusRingAlpha(tester, _button('target')), 0);
+    }, variant: _macOS);
+
+    testWidgets('changes no ring when the focus stays on the clicked button', (
+      tester,
+    ) async {
+      var runs = 0;
+      await _pumpButtons(tester, onInvoked: () => runs++);
+      await _click(tester, 'target');
+      // A click moves no focus to a button, so the test gives it.
+      _nodeOf(tester, 'target').requestFocus();
+      await tester.pumpAndSettle();
+
+      await pressCommandK(tester);
+      await tester.pumpAndSettle();
+
+      expect(runs, 1);
+      expect(_nodeOf(tester, 'target').hasPrimaryFocus, isTrue);
+      expect(focusRingAlpha(tester, _button('target')), 0);
+
+      // The run is over, so a later move by code follows the click.
+      FocusManager.instance.primaryFocus!.nextFocus();
+      await tester.pumpAndSettle();
+      expect(_nodeOf(tester, 'target').hasPrimaryFocus, isFalse);
+      expect(FocusVisibility.instance.value, isFalse);
+    }, variant: _macOS);
+
+    testWidgets('changes no ring when the clicked button gets the focus back', (
+      tester,
+    ) async {
+      await _pumpButtons(
+        tester,
+        onInvoked: () {
+          final target = _nodeOf(tester, 'target')..unfocus();
+          tester.binding.addPostFrameCallback((_) => target.requestFocus());
+        },
+      );
+      await _click(tester, 'clicked');
+      _nodeOf(tester, 'target').requestFocus();
+      await tester.pumpAndSettle();
+
+      await pressCommandK(tester);
+      await tester.pumpAndSettle();
+
+      expect(_nodeOf(tester, 'target').hasPrimaryFocus, isTrue);
+      expect(focusRingAlpha(tester, _button('target')), 0);
+    }, variant: _macOS);
+
+    testWidgets('counts no focus a press moves before the next frame', (
+      tester,
+    ) async {
+      await _pumpButtons(tester, onInvoked: () {});
+      await _click(tester, 'clicked');
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+      await tester.tap(_button('target'), kind: PointerDeviceKind.mouse);
+      _nodeOf(tester, 'target').requestFocus();
+      await tester.pumpAndSettle();
+
+      expect(_nodeOf(tester, 'target').hasPrimaryFocus, isTrue);
+      expect(focusRingAlpha(tester, _button('target')), 0);
+    }, variant: _macOS);
+
+    testWidgets('shows the ring in a dialog it opens', (tester) async {
+      final inDialog = FocusNode();
+      addTearDown(inDialog.dispose);
+      await _pumpButtons(
+        tester,
+        onInvoked: () => showGeneralDialog<void>(
+          context: tester.element(_button('clicked')),
+          pageBuilder: (_, _, _) => Center(
+            child: StratumInkWell(
+              autofocus: true,
+              focusNode: inDialog,
+              onTap: () {},
+              child: const SizedBox(width: 20, height: 20),
+            ),
+          ),
+        ),
+      );
+      await _click(tester, 'clicked');
+
+      await pressCommandK(tester);
+      await tester.pumpAndSettle();
+
+      expect(inDialog.hasPrimaryFocus, isTrue);
+      expect(
+        focusRingAlpha(
+          tester,
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is StratumInkWell && widget.focusNode == inDialog,
+          ),
+        ),
+        greaterThan(0),
+      );
+    }, variant: _macOS);
+
+    testWidgets('shows the ring in a menu it opens', (tester) async {
+      final menu = StratumOverlayController();
+      addTearDown(menu.dispose);
+      await _pumpButtons(
+        tester,
+        onInvoked: menu.open,
+        beside: StratumPopupMenu(
+          controller: menu,
+          triggerLabel: 'More',
+          items: [StratumMenuItem.action(label: 'Copy', onPressed: () {})],
+          child: const SizedBox(width: 20, height: 20),
+        ),
+      );
+      await _click(tester, 'clicked');
+
+      await pressCommandK(tester);
+      await tester.pumpAndSettle();
+
+      expect(
+        focusRingAlpha(tester, find.widgetWithText(MenuItemRow, 'Copy')),
+        greaterThan(0),
+      );
+    }, variant: _macOS);
+
+    testWidgets('shows no ring where always-touch rules', (tester) async {
+      _useStrategy(FocusHighlightStrategy.alwaysTouch);
+      await _pumpButtons(
+        tester,
+        onInvoked: () => _nodeOf(tester, 'target').requestFocus(),
+      );
+
+      await pressCommandK(tester);
+      await tester.pumpAndSettle();
+
+      expect(_nodeOf(tester, 'target').hasPrimaryFocus, isTrue);
+      expect(focusRingAlpha(tester, _button('target')), 0);
+    }, variant: _macOS);
+  });
+
+  testWidgets('a chord no scope declares shows no ring where its handler moves '
+      'the focus', (tester) async {
+    await _pumpButtons(
+      tester,
+      isDeclared: false,
+      onInvoked: () {},
+      beside: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
+              _nodeOf(tester, 'target').requestFocus(),
+        },
+        child: _focusHost(StratumButton(label: 'handler', onPressed: () {})),
+      ),
+    );
+    await _click(tester, 'handler');
+    _nodeOf(tester, 'handler').requestFocus();
+    await tester.pumpAndSettle();
+
+    await pressCommandK(tester);
+    await tester.pumpAndSettle();
+
+    expect(_nodeOf(tester, 'target').hasPrimaryFocus, isTrue);
+    expect(focusRingAlpha(tester, _button('target')), 0);
   }, variant: _macOS);
 }

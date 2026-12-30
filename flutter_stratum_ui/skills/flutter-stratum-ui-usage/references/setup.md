@@ -239,9 +239,14 @@
   one scope assert too.
 - **Press answer** — when the keys run a shortcut, a `StratumButton` that shows it draws its pressed look for 100 ms,
   and so does a menu row whose caps are hidden; raised caps sink instead, so a row that shows them keeps its fill, and
-  a split row answers on its control side. The app sets nothing. No look shows for a tap, for a disabled or turned-off
-  shortcut, for a disabled or loading component, or when a focused text field or a nearer scope's shortcut takes the
-  keys.
+  a split row answers on its control side. A `StratumDropdown`, `StratumTagDropdown`, `StratumIconDropdown`,
+  `StratumTextDropdown`, `StratumTextInput`, or `StratumTagInput` shows its focused border for the same 100 ms and takes
+  no focus by itself; call `focusNode.requestFocus` in `onInvoked` to move the focus there. The app sets nothing. No look
+  shows for a tap, for a disabled or turned-off shortcut, for a disabled or loading component, or when a focused text
+  field or a nearer scope's shortcut takes the keys.
+- **Focus ring after a shortcut** — when the keys run a shortcut whose `onInvoked` moves the focus, or opens a dialog or
+  a menu that takes it, the component that gets the focus shows its focus ring as after Tab, also after a mouse click.
+  The next pointer press hides it. A shortcut that leaves the focus where it was changes no ring.
 - **Override by id** — `StratumApplication(shortcutOverrides: {'save': StratumShortcutOverride.keys([...])})`
   replaces the keys of every shortcut with that id, in every scope and cap, without editing the declarations.
   `StratumShortcutOverride.platforms({TargetPlatform.windows: [...]})` replaces them only on the platforms it names;

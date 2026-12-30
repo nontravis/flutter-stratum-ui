@@ -1,3 +1,4 @@
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
@@ -269,6 +270,7 @@ class _StratumDropdownState<T extends Object>
           errorText: widget.errorText,
           warningText: widget.warningText,
           successText: widget.successText,
+          showsFocusLook: hint.isPressed && !widget.loading,
           style: widget.style,
           size: fit.step,
           labelSize: WidgetSize.medium,
@@ -481,7 +483,8 @@ class _StratumDropdownState<T extends Object>
       StratumFieldStatus.error => DropdownLookState.negative,
       StratumFieldStatus.warning => DropdownLookState.warning,
       StratumFieldStatus.success => DropdownLookState.positive,
-      null when state.isFocused => DropdownLookState.focused,
+      null when state.ringState == FullWidgetState.focused =>
+        DropdownLookState.focused,
       null when state.isHovered => DropdownLookState.hovered,
       null => DropdownLookState.normal,
     };

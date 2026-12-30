@@ -23,6 +23,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/text_dropdown_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/held_focus_ring.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
@@ -326,7 +327,7 @@ class _StratumTextDropdownState<T extends Object>
     return ShownShortcutReporter(
       id: hint.shownId,
       keyPhrase: hint.keyPhrase,
-      child: trigger,
+      child: HeldFocusRing(isHeld: hint.isPressed, child: trigger),
     );
   }
 

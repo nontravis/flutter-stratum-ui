@@ -11,6 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcut
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
 import 'package:flutter_stratum_ui/src/components/common/text_entry_guard.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 
 /// What a scope and a component read for one shortcut.
 @internal
@@ -291,6 +292,7 @@ final class ShortcutLink with ChangeNotifier {
     if (runner.shortcut.disabled) return KeyEventResult.skipRemainingHandlers;
     if (event is KeyDownEvent) {
       ShortcutPresses.instance.start(runner.press);
+      FocusVisibility.instance.watchShortcutRun();
       runner.run();
     }
     return KeyEventResult.handled;

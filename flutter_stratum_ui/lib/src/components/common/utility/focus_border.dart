@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.da
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/held_focus_ring.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/inner_shadow.dart';
@@ -252,7 +253,7 @@ class _StratumFocusBorderState extends State<StratumFocusBorder> {
   /// The looks of `state` in the resolved style. A state whose look is
   /// nothing draws the look it fades to at alpha 0, so no style shows
   /// it and a fade in or out keeps the hue steady. Under reduced motion the
-  /// look applies at once.
+  /// look applies at once. A [HeldFocusRing] above holds the focused look.
   _Looks _looks(BuildContext context) {
     final widget = this.widget;
     final theme = widget.resolveTheme(context);
@@ -283,7 +284,8 @@ class _StratumFocusBorderState extends State<StratumFocusBorder> {
       _themeLevel(theme, placement, widget.borderRadius ?? BorderRadius.zero),
       upper,
     )!;
-    final focused = widget.state == FullWidgetState.focused;
+    final focused =
+        widget.state == FullWidgetState.focused || HeldFocusRing.of(context);
     final shows =
         focused || (widget.state == FullWidgetState.hovered && !outside);
     final states = {

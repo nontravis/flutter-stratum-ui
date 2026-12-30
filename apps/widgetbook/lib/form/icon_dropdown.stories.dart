@@ -77,6 +77,9 @@ final _docs = CatalogDocs(
     'A 32 px trigger takes a tap area of 24, 44, or 48 px by platform '
         'around its drawn size.',
     'An empty list shows one disabled "No options" row.',
+    'When the keys run its shortcut, the trigger shows its focused '
+        'border for 100 ms and takes no focus by itself, with nothing '
+        'announced; a disabled trigger shows none.',
   ],
 );
 

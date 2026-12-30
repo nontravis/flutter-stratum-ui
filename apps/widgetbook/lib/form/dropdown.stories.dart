@@ -79,6 +79,9 @@ final _docs = CatalogDocs(
         'shows three loading rows read as one busy node.',
     'The clear button takes no Tab stop and has a hit box of at least 24 x 24 '
         'px around its drawn size.',
+    'When the keys run its shortcut, the field shows its focused '
+        'border for 100 ms and takes no focus by itself, with nothing '
+        'announced; a disabled or loading field shows none.',
   ],
 );
 

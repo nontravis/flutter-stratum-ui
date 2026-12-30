@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/icon_dropdown.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/text_dropdown.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/tag_input.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/control/button.stories.dart';
@@ -13,6 +14,7 @@ import 'package:stratum_ui_widgetbook/form/dropdown.stories.dart';
 import 'package:stratum_ui_widgetbook/form/icon_dropdown.stories.dart';
 import 'package:stratum_ui_widgetbook/form/tag_input.stories.dart';
 import 'package:stratum_ui_widgetbook/form/text_dropdown.stories.dart';
+import 'package:stratum_ui_widgetbook/form/text_input.stories.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/overlay/rich_tooltip.stories.dart';
 import 'package:stratum_ui_widgetbook/overlay/simple_tooltip.stories.dart';
@@ -101,6 +103,7 @@ void main() {
       StoryNames.variants,
       StratumIconDropdown<String>,
     ),
+    (StratumTextInputComponent, StoryNames.variants, StratumTextInput),
     (StratumTagInputComponent, StoryNames.variants, StratumTagInput),
     (
       StratumTagInputComponent,
