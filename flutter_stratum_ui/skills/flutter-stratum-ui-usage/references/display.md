@@ -1110,7 +1110,8 @@ not an image the user should see (use `StratumImage`). `StratumFileIcon` is the 
   of `kind`, or the plain file glyph when `kind` is null. A long name shortens in the middle on one line and keeps its
   extension, and the shortened name shows in full, extension included, in a tooltip on a pointer rest, on a pressable
   item's keyboard focus, or on a long press, which never presses the item. The tooltip needs an `Overlay` above the
-  file, as an app's `MaterialApp` or `WidgetsApp` gives.
+  file, as an app's `MaterialApp` or `WidgetsApp` gives. Hidden and text-direction characters are never shown or read,
+  and a name with nothing visible left shows the kind word, so pass a stranger's file name as it is.
 - **`kind`** — a `StratumFileKind`: `bitmap`, `vector`, `video`, `docs`, `spreadsheet`, `music`, `code`, or `other`; the
   glyph and tint of a name with no format mark.
 - **`style`** — a `StratumFileStyle`: `outline` (default, a tile that is white in every theme, with a hairline),

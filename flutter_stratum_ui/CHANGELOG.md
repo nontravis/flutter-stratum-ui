@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `StratumFile` shows and reads its `name` without hidden and text-direction characters, so a file name cannot pass for
+  another type; a name with nothing visible left shows the kind word.
 - `StratumMediaPreview` takes `playbackFactory`: a press on a video or audio preview opens the viewer with the clip
   started, and a screen reader reads "Play video" or "Play audio" with its name.
 - On iOS 16 and later, an iPhone that lies flat, or is held upside down, now turns back to the way the app stood before

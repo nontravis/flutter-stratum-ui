@@ -11,6 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart'
 import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_length.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/file_name.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_page_shape.dart';
@@ -34,8 +35,14 @@ const double _smallBarsWidth = 50;
 ///
 /// Also called: File Chip, Attachment.
 ///
-/// The mark follows the extension of [name], read after its last dot and
-/// compared without case: a known extension, such as `pdf`, shows that
+/// A file name can hold characters nobody sees and marks that turn the text
+/// around, which make a program look like a picture. The row shows, reads, and
+/// marks [name] without them, with a line break or a run of spaces as one
+/// space, and a very long name loses its middle. When nothing visible is left,
+/// the row shows the kind word in the name's place.
+///
+/// The mark follows the extension of that cleaned name, read after its last dot
+/// and compared without case: a known extension, such as `pdf`, shows that
 /// format's label in the format's color. Any other name, including one with
 /// no extension or a trailing dot, shows the glyph of [kind], or the plain
 /// file glyph when [kind] is null.
@@ -67,9 +74,10 @@ const double _smallBarsWidth = 50;
 ///
 /// ## Accessibility
 ///
-/// - Reads as one node, "name, kind word, details", with the whole [name]
-///   even when a narrow row shortens it in the middle; the kind word is built
-///   in, in English and Thai, and the mark is hidden from the screen reader
+/// - Reads as one node, "name, kind word, details", with the whole cleaned
+///   name even when a narrow row shortens it in the middle; with no name left,
+///   "kind word, details". The kind word is built in, in English and Thai, and
+///   the mark is hidden from the screen reader
 /// - Reads [loadingLabel], else the built-in loading label, while [loading]
 /// - With [onPressed], reads as one button, takes focus, and activates on tap,
 ///   Enter, and Space; the platform's tap-target size sets the target, so the
@@ -93,7 +101,8 @@ class StratumFile extends StratumStatefulWidget {
     this.metrics,
   });
 
-  /// The file name shown beside the mark, such as `budget.xlsx`.
+  /// The file name shown beside the mark, such as `budget.xlsx`, shown and read
+  /// without its hidden and text-direction characters.
   final String name;
 
   /// What a screen reader reads while [loading]; null or blank reads the
@@ -104,8 +113,9 @@ class StratumFile extends StratumStatefulWidget {
   /// null shows the plain file glyph.
   final StratumFileKind? kind;
 
-  /// The kind word a screen reader reads after the name, such as `contract`;
-  /// null reads the built-in word of the file's format or [kind].
+  /// The kind word a screen reader reads after the name, such as `contract`,
+  /// and the row shows when the name has nothing visible; null reads the
+  /// built-in word of the file's format or [kind].
   final String? kindLabel;
 
   /// What a screen reader reads for the whole row; null or blank reads the
@@ -275,11 +285,15 @@ class _StratumFileState extends State<StratumFile> {
   static bool _isBlank(String? text) => text == null || text.trim().isEmpty;
 
   /// The whole-row label: [StratumFile.semanticsLabel] when it holds text,
-  /// else the name, the kind word, and the details when they hold text.
-  String _rowLabel(String kindWord, String? details) {
+  /// else the name, the kind word, and the details, each when it holds text.
+  String _rowLabel(String name, String kindWord, String? details) {
     final given = widget.semanticsLabel;
     if (!_isBlank(given)) return given!;
-    return [widget.name, kindWord, if (!_isBlank(details)) details!].join(', ');
+    return [
+      if (name.isNotEmpty) name,
+      kindWord,
+      if (!_isBlank(details)) details!,
+    ].join(', ');
   }
 
   Widget _content(BuildContext context) {
@@ -290,7 +304,8 @@ class _StratumFileState extends State<StratumFile> {
         ? StratumTextStyle.body.s12.colorPrimary
         : StratumTextStyle.body.s14.colorPrimary;
     final details = widget.details;
-    final format = fileFormatOf(widget.name);
+    final name = shownFileName(widget.name);
+    final format = fileFormatOf(name);
     final kindLabel = widget.kindLabel;
     final kindWord = kindLabel == null || kindLabel.trim().isEmpty
         ? fileKindWord(format, widget.kind, builtInLabelsOf(context))
@@ -309,7 +324,7 @@ class _StratumFileState extends State<StratumFile> {
               autofocus: _restoreFocus,
               onFocusChange: (hasFocus) => _rowHasFocus = hasFocus,
             ),
-      semantics: SemanticsProperties(label: _rowLabel(kindWord, details)),
+      semantics: SemanticsProperties(label: _rowLabel(name, kindWord, details)),
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       gap: isSmall ? theme.space.xs3 : theme.space.sm,
@@ -330,7 +345,10 @@ class _StratumFileState extends State<StratumFile> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                MiddleEllipsisText(widget.name, style: text.build(context)),
+                MiddleEllipsisText(
+                  name.isEmpty ? kindWord : name,
+                  style: text.build(context),
+                ),
                 if (!_isBlank(details))
                   Text(
                     details!,

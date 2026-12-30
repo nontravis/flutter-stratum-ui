@@ -156,6 +156,7 @@ void main() {
   });
 
   _semanticsTests();
+  _cleanNameTests();
   _detailsTests();
   _sizeTests();
   _styleTests();
@@ -1595,6 +1596,83 @@ void _pressTests() {
         find.bySemanticsLabel('a.pdf, document'),
         findsOneWidget,
         reason: '"$blank"',
+      );
+    }
+    handle.dispose();
+  });
+}
+
+void _cleanNameTests() {
+  testWidgets('a name with a direction mark shows, reads, and takes the mark '
+      'of its real ending', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _pump(tester, const StratumFile(name: 'report.p\u202Edf'));
+
+    expect(find.text('report.pdf'), findsOneWidget);
+    expect(find.text('PDF'), findsOneWidget);
+    expect(find.bySemanticsLabel('report.pdf, document'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('a run of spaces does not push the ending away', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _pump(tester, StratumFile(name: 'photo.jpg${' ' * 300}.zip'));
+
+    expect(find.text('photo.jpg .zip'), findsOneWidget);
+    expect(find.text('ZIP'), findsOneWidget);
+    expect(find.bySemanticsLabel('photo.jpg .zip, archive'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('a name of hidden characters alone shows and reads the kind '
+      'word once', (tester) async {
+    final handle = tester.ensureSemantics();
+    for (final (kindLabel, word) in [(null, 'document'), ('Deed', 'Deed')]) {
+      await _pump(
+        tester,
+        StratumFile(
+          name: '\u202E\u200B ',
+          kind: StratumFileKind.docs,
+          kindLabel: kindLabel,
+          details: _details,
+        ),
+      );
+
+      expect(find.text(word), findsOneWidget, reason: word);
+      expect(
+        find.bySemanticsLabel('$word, $_details'),
+        findsOneWidget,
+        reason: word,
+      );
+    }
+    handle.dispose();
+  });
+
+  testWidgets('a name over 255 characters loses its middle and keeps its '
+      'ending', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _pump(tester, StratumFile(name: '${'a' * 300}.pdf'));
+
+    final shown = '${'a' * 190}…${'a' * 60}.pdf';
+    expect(find.bySemanticsLabel('$shown, document'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('an Arabic name with a joiner and a family emoji stay whole', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    for (final name in [
+      '\u0645\u06CC\u200C\u0631\u0648\u0645.pdf',
+      '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}.pdf',
+    ]) {
+      await _pump(tester, StratumFile(name: name));
+
+      expect(find.text(name), findsOneWidget, reason: name);
+      expect(
+        find.bySemanticsLabel('$name, document'),
+        findsOneWidget,
+        reason: name,
       );
     }
     handle.dispose();
