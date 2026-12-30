@@ -191,6 +191,7 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
       path: path,
       bytes: path == null ? await read() : null,
       isAndroid: _isAndroidApp,
+      isWindows: platform.targetPlatform == TargetPlatform.windows,
       put: (copyPath) async {
         await _mark(copyPath);
         await _putOnClipboard(copyPath);

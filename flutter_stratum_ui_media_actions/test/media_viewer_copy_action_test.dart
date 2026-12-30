@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_copy_action.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_file_name.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_local_files.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -868,6 +869,29 @@ void main() {
         now: DateTime.now().add(const Duration(minutes: 10)),
       );
       expect(other.existsSync(), isFalse);
+    });
+
+    test("has its name cut on Windows to what its folder's path leaves, mark "
+        'and all, with the extension kept', () async {
+      final long = '${'a' * 240}.pdf';
+
+      await run(
+        copy(platform: TargetPlatform.windows),
+        _item(long, _gif),
+        _gif,
+      );
+      await run(copy(), _item(long, _gif), _gif);
+
+      expect('${files.first}:Zone.Identifier'.length, 259);
+      expect(_nameOf(files.first), matches(RegExp(r'^a+\.pdf$')));
+      expect(_nameOf(files.last), long);
+      // 259 less the folder, the separator, the mark, and the extension leaves
+      // 9 units, which hold four faces of two units each.
+      expect(
+        fitWindowsPath('${'😀' * 40}.pdf', folderPath: 'c' * 229),
+        '${'😀' * 4}.pdf',
+      );
+      expect(fitWindowsPath('a.pdf', folderPath: 'c' * 229), 'a.pdf');
     });
 
     test('goes when the app asks for its copies to be removed', () async {

@@ -2,12 +2,13 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_file_name.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Marks the file at [path] as come from the internet, so Windows warns before
 /// it runs it, as it does for a browser's download.
 Future<void> markAsDownloaded(String path) =>
-    File('$path:Zone.Identifier')
+    File('$path$windowsMarkStream')
         .writeAsString('[ZoneTransfer]\r\nZoneId=3\r\n');
 
 const String _xattrTool = '/usr/bin/xattr';
@@ -267,6 +268,7 @@ Future<void> clipPrivateCopy({
   required Uint8List? bytes,
   required Future<void> Function(String copyPath) put,
   bool? isAndroid,
+  bool? isWindows,
   DateTime? now,
 }) async {
   final onAndroid = isAndroid ?? Platform.isAndroid;
@@ -288,6 +290,7 @@ Future<void> clipPrivateCopy({
     name: name,
     path: path,
     bytes: bytes,
+    isWindows: isWindows,
     use: (copyPath) async {
       await put(copyPath);
       // Another process of this app may have removed it, and the clipboard
@@ -312,6 +315,7 @@ Future<T> _lendPrivateCopy<T>({
   required Uint8List? bytes,
   required Future<T> Function(String copyPath) use,
   required bool Function(T answer) isKept,
+  bool? isWindows,
 }) async {
   // Made and noted in one step, so no other run sees it in between.
   final folder = root.createTempSync(folderPrefix);
@@ -319,7 +323,10 @@ Future<T> _lendPrivateCopy<T>({
   _madeFolders.add(_nameOf(folder));
   var isStaying = false;
   try {
-    final copy = File('${folder.path}${Platform.pathSeparator}$name');
+    final fitted = (isWindows ?? Platform.isWindows)
+        ? fitWindowsPath(name, folderPath: folder.path)
+        : name;
+    final copy = File('${folder.path}${Platform.pathSeparator}$fitted');
     if (path == null) {
       await copy.writeAsBytes(bytes!);
     } else {

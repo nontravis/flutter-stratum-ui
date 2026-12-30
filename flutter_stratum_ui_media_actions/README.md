@@ -143,6 +143,9 @@ file is not there; the clipboard is empty by then on Windows. On iOS the plugin 
 asked, so "Copied" shows there once the plugin was called. A copy that cannot be made, such as a path file that is gone,
 leaves the clipboard as it was.
 
+On Windows the copy's name is cut further, keeping its extension, so that its whole path stays one that other programs
+open; Open with and Share cut theirs the same way.
+
 The copy sits in a private temporary folder, on Android in your app's cache folder. The next Copy of a file removes it,
 and so do `MediaViewerActions.removeOpenedCopies()` and, a day or more on, a later Share or save. A paste after that
 finds no file. So call `removeOpenedCopies()` at app start, at sign-out, and after a delete, but not right after a Copy.

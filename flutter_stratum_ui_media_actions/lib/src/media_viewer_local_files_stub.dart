@@ -32,6 +32,7 @@ Future<void> clipPrivateCopy({
   required Uint8List? bytes,
   required Future<void> Function(String copyPath) put,
   bool? isAndroid,
+  bool? isWindows,
   DateTime? now,
 }) => throw UnsupportedError('There are no local files on the web.');
 

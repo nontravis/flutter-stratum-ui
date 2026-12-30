@@ -9,6 +9,13 @@ const String _replacement = '_';
 /// The longest name most file systems hold, in UTF-8 bytes.
 const int _maxNameBytes = 255;
 
+/// The longest path most Windows programs open, in UTF-16 units.
+const int _maxWindowsPathLength = 259;
+
+/// What Windows names the stream that marks a file as downloaded, after the
+/// file's own path.
+const String windowsMarkStream = ':Zone.Identifier';
+
 final RegExp _windowsInvalidCharacters = RegExp('[<>:"|?*%]');
 
 /// The device names Windows refuses, with or without an extension.
@@ -237,6 +244,25 @@ bool _mayKeep(
   );
 }
 
+/// [name] cut so that the path of its file in the folder at [folderPath], with
+/// [windowsMarkStream] after it, is one Windows programs open. The extension
+/// stays.
+String fitWindowsPath(String name, {required String folderPath}) {
+  // One unit goes to the separator.
+  final room =
+      _maxWindowsPathLength - folderPath.length - 1 - windowsMarkStream.length;
+  if (name.length <= room) return name;
+  final dot = name.lastIndexOf('.');
+  final extension = dot > 0 ? name.substring(dot) : '';
+  final stem = name.substring(0, name.length - extension.length);
+  final kept = _cut(
+    stem,
+    room - extension.length,
+    (character) => character.length,
+  );
+  return '$kept$extension';
+}
+
 /// The one name a copy of [file] gets, made safe as [safeFileName] does.
 String safeFullName(MediaViewerFile file) {
   final declared = file.mimeType?.split(';').first.trim().toLowerCase() ?? '';
@@ -259,13 +285,18 @@ String safeMimeType(MediaViewerFile file) => mimeTypeOfExtension(
 );
 
 /// The longest start of [name] within [maxBytes] that splits no character.
-String _cutToBytes(String name, int maxBytes) {
-  if (utf8.encode(name).length <= maxBytes) return name;
+String _cutToBytes(String name, int maxBytes) =>
+    _cut(name, maxBytes, (text) => utf8.encode(text).length);
+
+/// The longest start of [name] whose characters, each of the size [sizeOf]
+/// gives, sum to no more than [max].
+String _cut(String name, int max, int Function(String text) sizeOf) {
+  if (sizeOf(name) <= max) return name;
   final kept = StringBuffer();
-  var bytes = 0;
+  var size = 0;
   for (final character in name.characters) {
-    bytes += utf8.encode(character).length;
-    if (bytes > maxBytes) break;
+    size += sizeOf(character);
+    if (size > max) break;
     kept.write(character);
   }
   final cut = _withoutTrailingDots(kept.toString());
