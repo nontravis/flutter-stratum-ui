@@ -1120,6 +1120,10 @@
   "@mediaViewerOpenWith": {
     "description": "Open with label: the name of the media viewer's open with action and of its file card's button."
   },
+  "mediaViewerOpenInNewTab": "Open in new tab",
+  "@mediaViewerOpenInNewTab": {
+    "description": "Open in new tab label: the name of the media viewer's open with action on the web, where the file opens in a browser tab."
+  },
   "mediaViewerSaved": "Saved",
   "@mediaViewerSaved": {
     "description": "Saved text: the media viewer's notice after a file is downloaded."

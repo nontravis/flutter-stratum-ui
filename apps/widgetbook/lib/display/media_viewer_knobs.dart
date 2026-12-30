@@ -904,6 +904,10 @@ List<MediaViewerItem> mediaFileItems(BuildContext context) {
       const SampleText(th: 'ไฟล์ที่ไม่รู้จักชนิด', en: 'An unknown kind'),
     ),
     item(
+      MediaViewerFile.bytes(Uint8List(2048), name: 'lease.docx'),
+      const SampleText(th: 'ไฟล์เอกสาร', en: 'A document'),
+    ),
+    item(
       _failingFile,
       const SampleText(
         th: 'โหลดไม่สำเร็จ มีปุ่มลองใหม่',

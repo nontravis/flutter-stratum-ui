@@ -892,6 +892,9 @@ class StratumLabelsTh extends StratumLabels {
   String get mediaViewerOpenWith => 'เปิดด้วย';
 
   @override
+  String get mediaViewerOpenInNewTab => 'เปิดในแท็บใหม่';
+
+  @override
   String get mediaViewerSaved => 'บันทึกแล้ว';
 
   @override
