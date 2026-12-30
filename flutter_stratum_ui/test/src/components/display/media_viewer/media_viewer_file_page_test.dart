@@ -35,6 +35,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
 import 'package:flutter_stratum_ui/src/themes/held_image.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -1286,8 +1287,8 @@ void main() {
     matching: find.byType(MediaViewerZoom),
   );
 
-  /// Every picture of the file page decoded from the loaded bytes.
-  List<ResizeImage> decodesOf(WidgetTester tester) => tester
+  /// Every guard of the file page over a resize of the loaded bytes, as drawn.
+  List<GuardedImage> drawnDecodesOf(WidgetTester tester) => tester
       .widgetList<Image>(
         find.descendant(
           of: find.byType(MediaViewerFilePage),
@@ -1295,19 +1296,27 @@ void main() {
         ),
       )
       .map((image) => image.image)
-      .where((image) => sourceOf(image) is HeldImage)
-      .whereType<ResizeImage>()
+      .whereType<GuardedImage>()
+      .where(
+        (guard) => guard.inner is ResizeImage && sourceOf(guard) is HeldImage,
+      )
       .toList();
+
+  /// The resize under each of [drawnDecodesOf].
+  List<ResizeImage> decodesOf(WidgetTester tester) => [
+    for (final guard in drawnDecodesOf(tester)) guard.inner as ResizeImage,
+  ];
 
   /// The bytes holder a file page's decode draws from.
   HeldBytes heldOf(ImageProvider decode) =>
       (sourceOf(decode) as HeldImage).held;
 
   ResizeImage detailOf(WidgetTester tester, ImageProvider decode) =>
-      mediaViewerDetailImage(
-        tester.element(find.byType(MediaViewerFilePage)),
-        sourceOf(decode),
-      ) as ResizeImage;
+      (mediaViewerDetailImage(
+            tester.element(find.byType(MediaViewerFilePage)),
+            sourceOf(decode),
+          ) as GuardedImage).inner
+          as ResizeImage;
 
   MediaViewerZoomController zoomOf(WidgetTester tester) =>
       tester.state<MediaViewerState>(find.byType(MediaViewer)).zoom;
@@ -1485,7 +1494,7 @@ void main() {
         zoomOf(tester).zoomIn();
         await tester.pump();
         await settleLoad(tester);
-        decodes.addAll(decodesOf(tester));
+        decodes.addAll(drawnDecodesOf(tester));
       }
       Future<List<bool>> cached() async => [
         for (final decode in decodes)

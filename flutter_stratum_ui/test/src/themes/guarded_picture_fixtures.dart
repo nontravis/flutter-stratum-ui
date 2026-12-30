@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data' show ByteData, Uint8List;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
 import 'package:flutter_test/flutter_test.dart'
@@ -257,6 +258,27 @@ List<int> isoItemInfos(List<List<int>> infos) => isoFullBox('iinf', [
 List<int> isoItemInfo(int item, String type) => isoFullBox('infe', version: 2, [
   ..._be16(item), ..._be16(0), ...type.codeUnits, 0, //
 ]);
+
+/// A picture that decodes [bytes] through the callback it is given, and is no
+/// [MemoryImage], so no Dart header read sees it.
+class BytesImage extends ImageProvider<BytesImage> {
+  /// Creates a picture of [bytes].
+  const new(this.bytes);
+
+  /// The encoded picture.
+  final Uint8List bytes;
+
+  @override
+  Future<BytesImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture<BytesImage>(this);
+
+  @override
+  ImageStreamCompleter loadImage(BytesImage key, ImageDecoderCallback decode) =>
+      MultiFrameImageStreamCompleter(
+        codec: ui.ImmutableBuffer.fromUint8List(bytes).then(decode),
+        scale: 1,
+      );
+}
 
 /// [provider] without the guards and resizes wrapped around it.
 ImageProvider sourceOf(ImageProvider provider) => switch (provider) {

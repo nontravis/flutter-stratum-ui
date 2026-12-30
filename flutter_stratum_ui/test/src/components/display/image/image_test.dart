@@ -115,9 +115,10 @@ void main() {
       ),
     );
 
-    final handed = tester.widget<OctoImage>(find.byType(OctoImage)).image;
+    final guard = tester.widget<OctoImage>(find.byType(OctoImage)).image;
+    final handed = (guard as GuardedImage).inner;
     expect(handed, isA<CoverResizeImage>());
-    expect((handed as CoverResizeImage).inner, GuardedImage(picture));
+    expect((handed as CoverResizeImage).inner, picture);
     expect(handed.box, const Size(320, 180));
   });
 

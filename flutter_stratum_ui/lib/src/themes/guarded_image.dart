@@ -17,7 +17,7 @@ const int _pixelBudget = kMaxDecodedPictureBytes ~/ _bytesPerPixel;
 /// image descriptor holds only the bytes.
 ///
 /// On the web a picture is guarded only when [GuardedImage.inner], under any
-/// [ResizeImage], is a [MemoryImage] or a [HeldImage] whose header
+/// resize, is a [MemoryImage] or a [HeldImage] whose header
 /// [readPictureHeader] reads; any other picture decodes as it would
 /// unguarded.
 bool engineReadsHeader({required bool isWeb}) => !isWeb;
@@ -40,29 +40,42 @@ bool isRefusedHeader(PictureHeader header) => switch (header) {
 /// cannot read.
 ///
 /// The header is read before any pixel is allocated: in Dart from the bytes
-/// of a [MemoryImage] or a [HeldImage], then, off the web, by the
-/// engine, which stays the authority. The Dart read comes first since some
-/// platforms decode a HEIF picture in full to read its header. Held bytes of a
-/// format the Dart reader does not know, such as AVIF, are refused; a
-/// [MemoryImage] of one goes on to the engine. A refusal ends the load with a
+/// of a [MemoryImage] or a [HeldImage], then, off the web, where the decode
+/// itself reads the size, through its `getTargetSize` callback, so the engine
+/// stays the authority and reads each picture once. The Dart read comes first
+/// since some platforms decode a HEIF picture in full to read its header. Held
+/// bytes of a format the Dart reader does not know, such as AVIF, are refused;
+/// a [MemoryImage] of one goes on to the engine. A refusal ends the load with a
 /// [StateError], the error path a picture that fails to decode takes.
 ///
 /// With a [maxAnimatedSize], a picture of more than one frame whose header
 /// is wider or taller than it is refused too, since a shrunk decode of it
 /// still holds every frame. The header size is the one the Dart reader gave,
 /// else the engine's; with neither, as for a picture of another provider on
-/// the web, the animated rule is skipped. A guard works over or under a
-/// [ResizeImage]. A provider that builds its codec without the `decode`
-/// callback it is given is not guarded.
+/// the web, the animated rule is skipped. The guard goes outermost, over any
+/// resize: see [around]. A provider that builds its codec without the
+/// `decode` callback it is given is not guarded.
 @immutable
 class GuardedImage extends ImageProvider<GuardedImageKey> {
   /// Guards the decode of [inner].
   const new(this.inner, {this.maxAnimatedSize});
 
-  /// [picture] guarded with no animated limit, or [picture] itself when a
-  /// guard is already under it, so it keeps its one cache entry.
-  static ImageProvider around(ImageProvider picture) =>
-      _sourceOf(picture) is GuardedImage ? picture : GuardedImage(picture);
+  /// [picture] under one guard, so guarding twice is guarding once, with its
+  /// [resize] put under that guard.
+  ///
+  /// A [ResizeImage] fails over a guard, which hands the decode its own size
+  /// callback.
+  static GuardedImage around(
+    ImageProvider picture, {
+    ImageProvider Function(ImageProvider)? resize,
+  }) {
+    final guarded = picture is GuardedImage ? picture : GuardedImage(picture);
+    if (resize == null) return guarded;
+    return GuardedImage(
+      resize(guarded.inner),
+      maxAnimatedSize: guarded.maxAnimatedSize,
+    );
+  }
 
   /// The provider that fetches and decodes the picture.
   final ImageProvider inner;
@@ -118,23 +131,28 @@ class GuardedImage extends ImageProvider<GuardedImageKey> {
       PictureSize? size;
       try {
         size = _refuseOverBudget();
-        if (engineReadsHeader(isWeb: kIsWeb)) {
-          final descriptor = await ui.ImageDescriptor.encoded(buffer);
-          final pixels = descriptor.width * descriptor.height;
-          size ??= PictureSize(descriptor.width, descriptor.height);
-          descriptor.dispose();
-          if (pixels > _pixelBudget) throw _overBudget();
-        }
       } on Object {
         buffer.dispose();
         rethrow;
       }
-      final codec = await decode(buffer, getTargetSize: getTargetSize);
+      final codec = await decode(
+        buffer,
+        getTargetSize: engineReadsHeader(isWeb: kIsWeb)
+            ? (width, height) {
+                final read = PictureSize(width, height);
+                if (isRefusedHeader(read)) throw _overBudget();
+                size ??= read;
+                return getTargetSize?.call(width, height) ??
+                    const ui.TargetImageSize();
+              }
+            : getTargetSize,
+      );
       final box = maxAnimatedSize;
+      final own = size;
       if (box != null &&
-          size != null &&
+          own != null &&
           codec.frameCount > 1 &&
-          (size.width > box.width || size.height > box.height)) {
+          (own.width > box.width || own.height > box.height)) {
         codec.dispose();
         throw _overAnimatedBox();
       }
@@ -169,9 +187,10 @@ class GuardedImage extends ImageProvider<GuardedImageKey> {
     return header is PictureSize ? header : null;
   }
 
-  /// The provider under every [ResizeImage] of [picture].
+  /// The provider under every resize of [picture].
   static ImageProvider _sourceOf(ImageProvider picture) => switch (picture) {
     ResizeImage(:final imageProvider) => _sourceOf(imageProvider),
+    DecodeSizeImage(:final inner) => _sourceOf(inner),
     _ => picture,
   };
 

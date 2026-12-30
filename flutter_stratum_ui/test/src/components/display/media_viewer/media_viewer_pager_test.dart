@@ -4181,7 +4181,8 @@ void main() {
             matching: find.byType(OctoImage),
           ),
         );
-        final decode = picture.image as CoverResizeImage;
+        final decode =
+            (picture.image as GuardedImage).inner as CoverResizeImage;
         expect(decode.box, const Size(2 * 42, 56));
         expect(decode.widthPx, CoverResizeImage.stepAtLeast(2 * 42));
         expect(decode.heightPx, CoverResizeImage.stepAtLeast(56));
@@ -4855,17 +4856,22 @@ void main() {
         ],
       );
       final item = viewer.widget.items[0].picture!;
-      final detail = ResizeImage(
+      final width = (_window.width * 4).ceil();
+      final detail = GuardedImage.around(
         _guardedForViewer(item),
-        width: (_window.width * 4).ceil(),
-        height: (_window.height * 4).ceil(),
-        policy: ResizeImagePolicy.fit,
+        resize: (inner) => ResizeImage(
+          inner,
+          width: width,
+          height: (_window.height * 4).ceil(),
+          policy: ResizeImagePolicy.fit,
+        ),
       );
       Finder detailShown() => find.byWidgetPredicate(
-        (widget) =>
-            widget is Image &&
-            widget.image is ResizeImage &&
-            (widget.image as ResizeImage).width == detail.width,
+        (widget) => switch (widget) {
+          Image(image: GuardedImage(inner: final ResizeImage resized)) =>
+            resized.width == width,
+          _ => false,
+        },
       );
       final key = await detail.obtainKey(ImageConfiguration.empty);
       final loadsAt1x = loaded.length;
@@ -5063,11 +5069,14 @@ ImageProvider _guardedForViewer(ImageProvider picture) =>
 Future<bool> _isFullyDecoded(ImageProvider picture) async {
   final guarded = _guardedForViewer(picture);
   final covering = CoverResizeImage(guarded, box: _window, devicePixelRatio: 1);
-  final key = await ResizeImage(
+  final key = await GuardedImage.around(
     guarded,
-    width: covering.widthPx,
-    height: covering.heightPx,
-    policy: ResizeImagePolicy.fit,
+    resize: (inner) => ResizeImage(
+      inner,
+      width: covering.widthPx,
+      height: covering.heightPx,
+      policy: ResizeImagePolicy.fit,
+    ),
   ).obtainKey(ImageConfiguration.empty);
   final status = imageCache.statusForKey(key);
   return status.pending || status.live || status.keepAlive;
@@ -5075,10 +5084,13 @@ Future<bool> _isFullyDecoded(ImageProvider picture) async {
 
 /// Whether [picture] was asked for at a strip thumbnail's box.
 Future<bool> _isThumbnailDecoded(ImageProvider picture) async {
-  final key = await CoverResizeImage(
+  final key = await GuardedImage.around(
     _guardedForViewer(picture),
-    box: const Size(2 * 42, 56),
-    devicePixelRatio: 1,
+    resize: (inner) => CoverResizeImage(
+      inner,
+      box: const Size(2 * 42, 56),
+      devicePixelRatio: 1,
+    ),
   ).obtainKey(ImageConfiguration.empty);
   final status = imageCache.statusForKey(key);
   return status.pending || status.live || status.keepAlive;

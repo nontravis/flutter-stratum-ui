@@ -2,35 +2,15 @@ import 'dart:async';
 import 'dart:typed_data' show Uint8List;
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show SynchronousFuture, kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/painting.dart';
+import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
 import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
 import 'package:flutter_stratum_ui/src/themes/held_image.dart';
 import 'package:flutter_stratum_ui/src/themes/picture_header.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'guarded_picture_fixtures.dart';
-
-/// A picture that decodes [bytes] through the callback it is given, and is no
-/// [MemoryImage].
-class _BytesImage extends ImageProvider<_BytesImage> {
-  const new(this.bytes);
-
-  final Uint8List bytes;
-
-  @override
-  Future<_BytesImage> obtainKey(ImageConfiguration configuration) =>
-      SynchronousFuture<_BytesImage>(this);
-
-  @override
-  ImageStreamCompleter loadImage(
-    _BytesImage key,
-    ImageDecoderCallback decode,
-  ) => MultiFrameImageStreamCompleter(
-    codec: ui.ImmutableBuffer.fromUint8List(bytes).then(decode),
-    scale: 1,
-  );
-}
 
 /// A codec that holds no pictures and counts its disposals.
 class _CountingCodec implements ui.Codec {
@@ -51,6 +31,30 @@ class _CountingCodec implements ui.Codec {
   @override
   void dispose() => disposals++;
 }
+
+/// The decode a real load runs.
+Future<ui.Codec> _engineDecode(
+  ui.ImmutableBuffer buffer, {
+  ui.TargetImageSizeCallback? getTargetSize,
+}) => PaintingBinding.instance.instantiateImageCodecWithSize(
+  buffer,
+  getTargetSize: getTargetSize,
+);
+
+/// The width and height of the first frame of [provider].
+Future<(int, int)?> _frameSize(WidgetTester tester, ImageProvider provider) =>
+    tester.runAsync(() {
+      final size = Completer<(int, int)>();
+      final stream = provider.resolve(ImageConfiguration.empty);
+      late final ImageStreamListener listener;
+      listener = ImageStreamListener((info, _) {
+        size.complete((info.image.width, info.image.height));
+        info.image.dispose();
+        stream.removeListener(listener);
+      }, onError: size.completeError);
+      stream.addListener(listener);
+      return size.future;
+    });
 
 /// What a load of [bytes] ended in: its error, or null once a frame arrived;
 /// a load that does neither in time ends in a [TimeoutException].
@@ -143,33 +147,75 @@ void main() {
   testWidgets(
     'bytes of no known format fail the load when the engine reads them',
     (tester) async {
-      final (decode, calls) = countingDecode();
       final bytes = Uint8List.fromList('not a picture'.codeUnits);
 
       final outcome = await tester.runAsync(
-        () => loadOutcome(GuardedImage(MemoryImage(bytes)), decode),
+        () => loadOutcome(GuardedImage(MemoryImage(bytes)), _engineDecode),
       );
 
-      expect(calls(), 0);
       expect(outcome, isNotNull);
-      expect(outcome, isNot(isA<Decoded>()));
     },
     skip: kIsWeb,
   );
 
-  testWidgets('a picture that is not a memory picture is read by the engine, '
-      'which the web has not', (tester) async {
-    final (decode, calls) = countingDecode();
+  testWidgets('the one decode is told to refuse a size over the budget, and '
+      "to keep the picture's own size when nothing asks for another", (
+    tester,
+  ) async {
+    ui.TargetImageSizeCallback? asked;
+    Future<ui.Codec> decode(
+      ui.ImmutableBuffer buffer, {
+      ui.TargetImageSizeCallback? getTargetSize,
+    }) async {
+      asked = getTargetSize;
+      buffer.dispose();
+      throw const Decoded();
+    }
 
+    // Bytes no engine reads: the guard hands them on with no read of its own.
     final outcome = await tester.runAsync(
       () => loadOutcome(
-        GuardedImage(_BytesImage(hostilePng(16000, 16000))),
+        GuardedImage(BytesImage(Uint8List.fromList('unread'.codeUnits))),
         decode,
       ),
     );
 
-    expect(calls(), kIsWeb ? 1 : 0);
-    expect(outcome, kIsWeb ? isA<Decoded>() : isA<StateError>());
+    expect(outcome, isA<Decoded>());
+    if (kIsWeb) {
+      expect(asked, isNull);
+    } else {
+      expect(() => asked!(16000, 16000), throwsStateError);
+      final target = asked!(16384, 4096);
+      expect((target.width, target.height), (null, null));
+    }
+  });
+
+  testWidgets('a picture the header read cannot see is refused over the budget '
+      'by the decode, resized or not', (tester) async {
+    final picture = BytesImage(hostilePng(16000, 16000));
+    for (final inner in <ImageProvider>[
+      picture,
+      ResizeImage(picture, width: 64),
+      CoverResizeImage(picture, box: const Size(64, 64), devicePixelRatio: 1),
+    ]) {
+      final outcome = await tester.runAsync(
+        () => loadOutcome(GuardedImage(inner), _engineDecode),
+      );
+
+      expect(outcome, isA<StateError>(), reason: '${inner.runtimeType}');
+    }
+  }, skip: kIsWeb);
+
+  testWidgets('a picture decodes at the size it did before, its own or the one '
+      'asked for', (tester) async {
+    final png = (await tester.runAsync(() => realPng(40, 30)))!;
+
+    for (final (inner, size) in <(ImageProvider, (int, int))>[
+      (BytesImage(png), (40, 30)),
+      (ResizeImage(BytesImage(png), width: 20), (20, 15)),
+    ]) {
+      expect(await _frameSize(tester, GuardedImage(inner)), size);
+    }
   });
 
   test(
@@ -211,11 +257,6 @@ void main() {
   group('with a box for an animated picture', () {
     const box = Size(1200, 900);
 
-    Future<ui.Codec> realDecode(
-      ui.ImmutableBuffer buffer, {
-      ui.TargetImageSizeCallback? getTargetSize,
-    }) => ui.instantiateImageCodecFromBuffer(buffer);
-
     testWidgets('a multi-frame picture bigger than the box decodes nothing', (
       tester,
     ) async {
@@ -225,12 +266,27 @@ void main() {
             MemoryImage(animatedGif(5000, 5000)),
             maxAnimatedSize: box,
           ),
-          realDecode,
+          _engineDecode,
         ),
       );
 
       expect(outcome, isA<StateError>());
     });
+
+    testWidgets('an animated picture is measured by its own size, not by the '
+        'size it is resized to', (tester) async {
+      final outcome = await tester.runAsync(
+        () => loadOutcome(
+          GuardedImage(
+            ResizeImage(BytesImage(animatedGif(2000, 2000)), width: 64),
+            maxAnimatedSize: box,
+          ),
+          _engineDecode,
+        ),
+      );
+
+      expect(outcome, isA<StateError>());
+    }, skip: kIsWeb);
 
     testWidgets('a multi-frame picture one pixel over the box is refused and '
         'one at the box decodes, inside one ladder step', (tester) async {
@@ -259,7 +315,7 @@ void main() {
       final outcome = await tester.runAsync(
         () => loadOutcome(
           GuardedImage(MemoryImage(png), maxAnimatedSize: box),
-          realDecode,
+          _engineDecode,
         ),
       );
 
@@ -358,34 +414,38 @@ void main() {
         loadOutcome(GuardedImage(inner), countingDecode().$1);
 
     expect(await outcomeOf(HeldImage(HeldBytes(avif))), isA<StateError>());
-    // Off the web the engine rejects a picture with no data of its own accord.
-    expect(await outcomeOf(MemoryImage(avif)), isNot(isA<StateError>()));
+    expect(await outcomeOf(MemoryImage(avif)), isA<Decoded>());
   });
 
-  test('guarding a guarded picture, resized or not, gives it back', () {
+  test('guarding a guarded picture gives it back, and a resize goes under its '
+      'guard', () {
     final inner = MemoryImage(Uint8List(8));
     final guarded = GuardedImage(inner, maxAnimatedSize: const Size(640, 480));
-    final resized = ResizeImage(guarded, width: 64);
 
     expect(GuardedImage.around(inner), GuardedImage(inner));
     expect(GuardedImage.around(guarded), same(guarded));
-    expect(GuardedImage.around(resized), same(resized));
+    final resized = GuardedImage.around(
+      guarded,
+      resize: (picture) => ResizeImage(picture, width: 64),
+    );
+    expect(resized.maxAnimatedSize, const Size(640, 480));
+    expect((resized.inner as ResizeImage).imageProvider, same(inner));
   });
 
   test('a resize under the guard does not hide held bytes from the header '
       'read', () async {
     final held = HeldImage(HeldBytes(plainAvif(64, 32)));
+    for (final inner in <ImageProvider>[
+      ResizeImage(held, width: 64),
+      CoverResizeImage(held, box: const Size(64, 64), devicePixelRatio: 1),
+    ]) {
+      final (decode, calls) = countingDecode();
 
-    final outcome = await loadOutcome(
-      GuardedImage(ResizeImage(held, width: 64)),
-      countingDecode().$1,
-    );
+      final outcome = await loadOutcome(GuardedImage(inner), decode);
 
-    expect(
-      outcome,
-      isA<StateError>(),
-      reason: 'the engine rejects these bytes with another error',
-    );
+      expect(calls(), 0, reason: '${inner.runtimeType}');
+      expect(outcome, isA<StateError>(), reason: '${inner.runtimeType}');
+    }
   });
 
   test('two guards over one picture are one cache entry', () async {

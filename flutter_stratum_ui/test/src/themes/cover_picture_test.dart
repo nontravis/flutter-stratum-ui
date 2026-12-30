@@ -16,6 +16,10 @@ import 'guarded_picture_fixtures.dart';
 ImageProvider _handed(WidgetTester tester) =>
     tester.widget<OctoImage>(find.byType(OctoImage)).image;
 
+/// What the guard over the handed provider draws.
+ImageProvider _resized(WidgetTester tester) =>
+    (_handed(tester) as GuardedImage).inner;
+
 /// The opacity [layer] paints at: the product of the fades above it inside
 /// the picture.
 double _opacityOf(WidgetTester tester, Finder layer) {
@@ -164,6 +168,26 @@ void main() {
       expect(find.byKey(const Key('failed')), findsOneWidget);
     });
   }
+
+  testWidgets('a picture the header read cannot see, over the decode budget, '
+      'shows the failed look', (tester) async {
+    Object? failure;
+
+    await tester.pumpWidget(
+      boxed(
+        CoverPicture(
+          image: BytesImage(hostilePng(16000, 16000)),
+          errorBuilder: (_, error, _) {
+            failure = error;
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    await letPicturesLoad(tester);
+
+    expect(failure, isA<StateError>());
+  });
 
   testWidgets('a moving picture far larger than its box, within the decode '
       'budget, still shows', (tester) async {
@@ -403,7 +427,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(_handed(tester), isA<CoverResizeImage>());
+    expect(_resized(tester), isA<CoverResizeImage>());
   });
 
   testWidgets('a decode box keeps the decode while the laid-out box grows', (
@@ -423,10 +447,10 @@ void main() {
 
     await tester.pumpWidget(host(48));
     await tester.pumpAndSettle();
-    final before = _handed(tester) as CoverResizeImage;
+    final before = _resized(tester) as CoverResizeImage;
     await tester.pumpWidget(host(96));
     await tester.pumpAndSettle();
-    final after = _handed(tester) as CoverResizeImage;
+    final after = _resized(tester) as CoverResizeImage;
 
     expect(before.box, const Size(96, 48));
     expect(after, before);
@@ -469,8 +493,8 @@ void main() {
         final picture = ReadyPicture(await pictureOf(tester));
         await tester.pumpWidget(widthOnly(fit, picture));
 
-        final handed = _handed(tester) as ResizeImage;
-        expect(handed.imageProvider, GuardedImage(picture));
+        final handed = _resized(tester) as ResizeImage;
+        expect(handed.imageProvider, same(picture));
         expect(handed.policy, ResizeImagePolicy.fit);
         expect(handed.width, inInclusiveRange(300, 300 * 1.125));
         expect(handed.height, isNull);
@@ -480,8 +504,8 @@ void main() {
         final picture = ReadyPicture(await pictureOf(tester));
         await tester.pumpWidget(heightOnly(fit, picture));
 
-        final handed = _handed(tester) as ResizeImage;
-        expect(handed.imageProvider, GuardedImage(picture));
+        final handed = _resized(tester) as ResizeImage;
+        expect(handed.imageProvider, same(picture));
         expect(handed.policy, ResizeImagePolicy.fit);
         expect(handed.height, inInclusiveRange(270, 270 * 1.125));
         expect(handed.width, isNull);
@@ -557,9 +581,9 @@ void main() {
       final picture = ReadyPicture(await pictureOf(tester));
       await tester.pumpWidget(host(100, 100, picture));
 
-      final handed = _handed(tester) as ResizeImage;
+      final handed = _resized(tester) as ResizeImage;
       expect(handed.policy, ResizeImagePolicy.fit);
-      expect(handed.imageProvider, GuardedImage(picture));
+      expect(handed.imageProvider, same(picture));
       expect(handed.width, greaterThanOrEqualTo(100 * 3));
       expect(handed.width, lessThanOrEqualTo(100 * 3 * 1.125));
     });
@@ -658,7 +682,7 @@ void main() {
         final picture = ReadyPicture(await pictureOf(tester));
         await tester.pumpWidget(host(fit, picture));
 
-        final handed = _handed(tester);
+        final handed = _resized(tester);
         switch (kind) {
           case 'covers':
             expect(handed, isA<CoverResizeImage>());
@@ -669,7 +693,7 @@ void main() {
             expect((handed as ResizeImage).height, isNotNull);
             expect(handed.width, isNull);
           case 'intrinsic':
-            expect(handed, GuardedImage(picture));
+            expect(handed, same(picture));
           default:
             expect((handed as ResizeImage).width, isNotNull);
             expect(handed.height, isNotNull);

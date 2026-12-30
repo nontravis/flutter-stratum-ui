@@ -8,8 +8,8 @@ import 'package:octo_image/octo_image.dart' show OctoImage;
 /// Draws [image] in the box it is laid out in by [fit], decoded at that box's
 /// size.
 ///
-/// The decode goes through a [GuardedImage], so a picture that declares more
-/// than [kMaxDecodedPictureBytes] shows [errorBuilder]'s look.
+/// The decode goes through a [GuardedImage] over the resize, so a picture that
+/// declares more than [kMaxDecodedPictureBytes] shows [errorBuilder]'s look.
 ///
 /// Under [BoxFit.cover] the decode covers the box on both sides, through
 /// [CoverResizeImage]; under any other fit the picture draws inside the box,
@@ -109,42 +109,35 @@ class _CoverPictureState extends State<CoverPicture> {
   /// draws the picture inside it decodes inside it.
   ImageProvider _decoded(double? width, double? height, double ratio) {
     final fit = widget.fit;
-    final image = GuardedImage.around(widget.image);
-    if (fit == BoxFit.none) return image;
+    ImageProvider guarded([ImageProvider Function(ImageProvider)? resize]) =>
+        GuardedImage.around(widget.image, resize: resize);
+    if (fit == BoxFit.none) return guarded();
     int? step(double? logical) =>
         logical == null ? null : CoverResizeImage.stepAtLeast(logical * ratio);
+    ImageProvider fitted(int? width, int? height) => guarded(
+      (image) => ResizeImage(
+        image,
+        width: width,
+        height: height,
+        policy: ResizeImagePolicy.fit,
+      ),
+    );
     if (width == null || height == null) {
-      if (width == null && height == null) return image;
-      return ResizeImage(
-        image,
-        width: step(width),
-        height: step(height),
-        policy: ResizeImagePolicy.fit,
-      );
+      if (width == null && height == null) return guarded();
+      return fitted(step(width), step(height));
     }
-    if (fit == BoxFit.fitWidth || fit == BoxFit.fitHeight) {
-      final isWidth = fit == BoxFit.fitWidth;
-      return ResizeImage(
-        image,
-        width: isWidth ? step(width) : null,
-        height: isWidth ? null : step(height),
-        policy: ResizeImagePolicy.fit,
-      );
-    }
+    if (fit == BoxFit.fitWidth) return fitted(step(width), null);
+    if (fit == BoxFit.fitHeight) return fitted(null, step(height));
     // Fill keeps the cover decode: an exact decode at the box's aspect would
     // change the picture's own aspect, and a loose box sizes itself from it.
-    final covering = CoverResizeImage(
+    CoverResizeImage covering(ImageProvider image) => CoverResizeImage(
       image,
       box: Size(width, height),
       devicePixelRatio: ratio,
     );
-    if (fit == BoxFit.cover || fit == BoxFit.fill) return covering;
-    return ResizeImage(
-      image,
-      width: covering.widthPx,
-      height: covering.heightPx,
-      policy: ResizeImagePolicy.fit,
-    );
+    if (fit == BoxFit.cover || fit == BoxFit.fill) return guarded(covering);
+    final covered = covering(widget.image);
+    return fitted(covered.widthPx, covered.heightPx);
   }
 
   @override

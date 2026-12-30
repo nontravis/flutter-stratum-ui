@@ -353,13 +353,16 @@ ImageProvider mediaViewerDetailImage(
   ImageProvider picture,
 ) {
   final box = _detailBox(context);
-  return ResizeImage(
+  return GuardedImage.around(
     picture is GuardedImage
         ? picture
         : mediaViewerGuardedImage(context, picture),
-    width: box.width.toInt(),
-    height: box.height.toInt(),
-    policy: ResizeImagePolicy.fit,
+    resize: (inner) => ResizeImage(
+      inner,
+      width: box.width.toInt(),
+      height: box.height.toInt(),
+      policy: ResizeImagePolicy.fit,
+    ),
   );
 }
 
