@@ -1,5 +1,6 @@
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_bar_width.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -21,12 +22,6 @@ const List<Offset> _linePoints = [
 /// The placeholder rod heights as a share of the plot's height, first rod
 /// first.
 const List<double> _barHeights = [0.4, 0.65, 0.5, 0.8, 0.55, 0.7, 0.45];
-
-/// The widest a placeholder rod draws, in logical px.
-const double _maxRodWidth = 12;
-
-/// The share of a rod's slot that the rod fills.
-const double _rodShare = 0.6;
 
 /// The share of the sweep that a shimmer band takes at its darkest point,
 /// from the band's start: the ramp the skeleton shimmer draws.
@@ -169,16 +164,24 @@ class GradientTranslation extends GradientTransform {
 
 /// The loading plot of a bar chart: placeholder rods standing on the
 /// bottom of the plot in the skeleton look, rounded at the top only like the
-/// bar, all on one shimmer.
+/// bar and as wide as a drawn bar in the same place, all on one shimmer.
 ///
 /// The shimmer holds still while `context.reducesMotion` is true.
 ///
 /// Internal: no barrel exports this file.
 class ChartLoadingBars extends StatelessWidget {
-  const new({super.key, required this.radius, this.themeMode});
+  const new({
+    super.key,
+    required this.radius,
+    required this.maxBarWidth,
+    this.themeMode,
+  });
 
   /// The corner radius of a rod.
   final double radius;
+
+  /// The widest a rod draws, in logical px.
+  final double maxBarWidth;
 
   final ThemeMode? themeMode;
 
@@ -188,7 +191,7 @@ class ChartLoadingBars extends StatelessWidget {
     child: LayoutBuilder(
       builder: (context, constraints) {
         final slot = constraints.maxWidth / _barHeights.length;
-        final rod = (slot * _rodShare).clamp(0, _maxRodWidth).toDouble();
+        final rod = chartBarWidth(slot, maxWidth: maxBarWidth);
         return ExcludeSemantics(
           child: SizedBox.expand(
             child: RowLayout(

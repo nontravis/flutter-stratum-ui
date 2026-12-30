@@ -128,7 +128,7 @@ def digest_for(app: Path, package: Path, platform: str, runner: Runner | None = 
         ("android", False, ["flutter", "build", "apk", "--debug"]),
         ("ios", False, ["flutter", "build", "ios", "--simulator", "--debug"]),
         ("macos", False, ["flutter", "build", "macos", "--debug"]),
-        ("web", False, ["flutter", "build", "web", "-o", "build/web_js"]),
+        ("web", False, ["flutter", "build", "web", "--no-wasm-dry-run", "-o", "build/web_js"]),
         ("web", True, ["flutter", "build", "web", "--wasm", "-o", "build/web_wasm"]),
     ],
 )

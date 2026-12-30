@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 final _physicalKeys = <LogicalKeyboardKey, PhysicalKeyboardKey>{
   LogicalKeyboardKey.tab: PhysicalKeyboardKey.tab,
   LogicalKeyboardKey.arrowRight: PhysicalKeyboardKey.arrowRight,
+  LogicalKeyboardKey.arrowDown: PhysicalKeyboardKey.arrowDown,
   LogicalKeyboardKey.arrowLeft: PhysicalKeyboardKey.arrowLeft,
   LogicalKeyboardKey.delete: PhysicalKeyboardKey.delete,
   LogicalKeyboardKey.enter: PhysicalKeyboardKey.enter,

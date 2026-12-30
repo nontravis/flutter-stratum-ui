@@ -8,8 +8,9 @@ part 'generated/stratum_line_series.freezed.dart';
 /// One line of a line chart: its [points] drawn in [color], with the area
 /// under it filled when [showArea] is true.
 ///
-/// The [label] names the line to a screen reader when the chart has two or
-/// more; null reads "Series 1", "Series 2", and so on by place.
+/// The [label] names the line in the card of a date, and to a screen reader
+/// when the chart has two or more; null shows the value alone and reads
+/// "Series 1", "Series 2", and so on by place.
 @valueModel
 class StratumLineSeries with _$StratumLineSeries {
   const new({

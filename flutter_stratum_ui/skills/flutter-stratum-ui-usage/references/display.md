@@ -1036,6 +1036,66 @@ one text node, and a slot child keeps its own semantics.
 
 **Catalog path:** Display / Divider
 
+## AddressText
+
+**When to use and not:** Show a long code that people check by its ends or compare, such as a wallet address, a bank
+account number, a parcel number, or a transaction code. Not for an amount, nor for source code or a command. Do not
+shorten a code on the screen that confirms a transfer, since two addresses can share both ends.
+
+**Short example:** `const StratumAddressText('0x6885f05b7DD75c45812Bb8828c0F3E5592a74123', prefix: '0x', name: 'Wallet
+address')` shows `0x6885…4123`; `const StratumAddressText('123-4-56789-0', startLength: 0, endLength: 6, layout:
+StratumAddressTextLayout.full)` shows the whole number. A press copies the whole code, never the short form.
+
+**Key props:**
+
+- **`code`** — the whole code, the first argument. An empty one stops a debug build and draws nothing in release.
+- **`layout`** — a `StratumAddressTextLayout`: `short` (default) shows the prefix, the start, `…`, and the end; `full`
+  shows the whole code on one line and, with too little room, puts `…` just before the end. A code with nothing left to
+  cut shows whole. With less room than the short form, the start is cut next, then the prefix; the end is never cut.
+- **`fontSize`** — `FontSize.s10`, `s12`, `s14`, or `s16` (default). Any other size stops a debug build; release takes
+  the nearest.
+- **`prefix`** — the part drawn light in front, such as `0x`; not drawn apart when the code does not start with it.
+- **`startLength`**, **`endLength`** — how many characters are strong at each end, 4 by default. A start of 0 draws no
+  strong start; the end is at least 1.
+- **`showCopyButton`** — false by default; true puts a tiny copy button after the code. While a mouse is connected the
+  button keeps its place and shows on hover, on keyboard focus, and after a copy, so nothing moves. With no mouse, as on
+  a phone, it takes no place, since a tap on the code copies; it always shows there when `copiesOnPress` is false.
+- **`copiesOnPress`** — true by default: a press on the code copies it. In a row that opens something, pass false: with
+  the button, the button alone copies and the row takes every other press; with no button, the code is plain text that
+  takes no press and no focus.
+- **`name`** — what the code is, read before it and named by the copy action, such as "Copy Wallet address".
+- **`onCopied`**, **`onCopyFailed`** — run once the clipboard took or refused the code; the second gets the error. A web
+  page without HTTPS has no clipboard, so every copy fails there. Neither runs when the code changed or left the
+  screen before the clipboard answered. Show no message of your own, as the widget already does.
+- **`copyLabel`**, **`copiedLabel`**, **`copyFailedLabel`** — replace the built-in "Copy" (with the name), "Copied", and
+  "Copy failed", in English or Thai.
+- **`customStyle`** — a `WidgetStyle` laid over the box around the code and its button.
+- An empty `prefix`, `name`, or label text stops a debug build; pass null to leave it out.
+
+**Variants:** `layout` short and full; `fontSize` the four sizes.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**After a copy:** "Copied" shows for 1.5 s in a tooltip at the code, with a check on the button, or "Copy failed" with no
+check. It outlasts the pointer and the focus; Escape, another tooltip, or the code leaving the screen closes it. Another
+press starts the time again.
+
+**Accessibility:** The screen reader reads the name, then the whole code character by character, however little shows, as
+a button whose action is the copy; it hears "Copied" or "Copy failed", and focus does not move. The code and its button
+are one Tab stop, and Enter or Space copies. With `copiesOnPress` false the code reads as plain text and the button is a
+control of its own. The press target takes the platform's least size in the layout, 44 px on iOS, 48 on Android, and 24
+on desktop and web, so leave no gap for it yourself. A cut code shows whole in a tooltip on a pointer rest, a long press,
+or keyboard focus, its own or that of a row around a plain code; the tooltip needs an `Overlay` above. A cut code joins
+no text selection, so a selection never copies the short form; a whole one does, unless it holds right-to-left letters
+or digits. In right-to-left text the code still runs left to right, stands at the start edge, and has its button on the
+end side. The platform's bold text setting draws every part bold.
+
+**Related:** `StratumFile` shortens a file name and keeps its extension.
+
+**Catalog path:** Display / Text and Number / Address text
+
 ## File
 
 **When to use and not:** Show an attachment or a download as a mark beside its name, such as a row in an upload list;
@@ -1157,8 +1217,10 @@ the description states the problem.
 ## Chart and graph
 
 **When to use and not:** Plot values over a period as lines (`StratumLineChart`), as bars (`StratumBarChart`), or as the
-parts of one whole (`StratumPieChart`); `StratumChartBarItem` is a single share from 0 to 100 percent,
-`StratumChartLegend` names a series, and `StratumChartArrowDiff` shows a change. Not a table of exact figures.
+parts of one whole (`StratumPieChart`, or `StratumShareBar` where a pie has no room); `StratumChartBarItem` is a single share from 0 to 100 percent,
+`StratumChartLegend` names a series, `StratumChartArrowDiff` shows a change, `StratumSparkline` shows which way a
+number has moved, beside the number or in a table row, and `StratumTrendText` says how far it moved and since when, under
+a main number. Not a table of exact figures.
 
 **Short example:**
 `StratumLineChart(series: [StratumLineSeries(points: [StratumLinePoint(date: DateTime(2026, 3, 1), value: 4),
@@ -1170,23 +1232,84 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
 
 - **`StratumLineChart.series`** — the `StratumLineSeries` to draw: its `points` (each a `StratumLinePoint` with a `date`
   inside the period and a `value`), `color`, `showArea` (a fading fill under the line), and `label`, which names the
-  line to a screen reader when the chart has two or more (null reads "Series 1", "Series 2"; an empty label asserts).
+  line in the card of a date, and to a screen reader when the chart has two or more (null shows the value alone and
+  reads "Series 1", "Series 2"; an empty label asserts).
   **`from`** and **`to`** — the first and last day of the period, which runs from the start of `from` to the end of `to`: a
   point at any hour of the `to` day is inside and sits by its time of day; a point outside the period fails a debug
   assert and is left out in release. Series
   share one value range that spans every value and zero.
-- **`StratumBarChart.bars`** — `StratumBar`s in order: `label` (not drawn; it leads the reading), `value`, and an
+- **`StratumLineChart.curve`** — a `StratumLineCurve` for every line of the chart: `linear` (the default), or `step` for
+  a value that holds until it changes, such as a balance or a price. In steps the line and its fill stay level until
+  the next point, then jump; the last value runs on to the end of the period, or of today's day when `today` marks it,
+  and the `showDiff` marker stands at that end. One point draws a level line.
+- **`StratumLineChart.showDots`** (default `false`) — a dot in the line's color at each change: in steps each point
+  whose value differs from the one before, else each point but the first. None draw while loading.
+- **`StratumLinePoint.pinnedLabel`** — words that stay by one point with no pointer, for the one or two points that need
+  a reason: `StratumLinePoint(date: DateTime(2026, 3, 21), value: 1220, pinnedLabel: StratumChartPointLabel(text:
+  r'+$1,000 auto top-up', color: StratumTrendColor.positive))`. Write the signed amount, then the event, in about four
+  words; an empty `text` asserts. `color` is a `StratumTrendColor`: `positive`, `negative`, or `neutral` (the default),
+  by what the event means to the reader. The words stand above a dot of their own, or below it with no room above, on
+  one line that ends in an ellipsis when wider than the plot. When they would meet the words of an earlier point, the
+  `showDiff` marker, or the today card on both sides, they hide and the dot stays; a screen reader reads them all the
+  same. Words that would lie on the dot of another label move to the other side of their own when it is clear. None
+  draw while loading.
+- **`StratumBarChart.bars`** — `StratumBar`s in order: `label` (it heads the bar's card and leads the reading), `value`, and an
   optional `color` over the chart's **`color`** (default `brand`). **`from`** and **`to`** name the period the bars
   cover. A negative bar hangs down; a value that is not finite draws as zero. **`showBackground`** (default `false`)
-  draws a gray track as tall as the plot behind each bar.
+  draws a gray track as tall as the plot behind each bar. Each bar takes 70% of its place, 12 px at least and
+  **`maxBarWidth`** (default `40`, a finite number above 0) at most; bars too many for 12 px narrow down instead.
+  The loading bars take the same widths.
+- **`StratumBar.downValue`** — a second amount that hangs down from the zero line in the same place, such as an
+  expense under an income: `StratumBar(label: 'May 2026', value: 7000, downValue: 4000)`. Give both amounts at or
+  above zero (below zero asserts, and draws as zero in release); the axis counts the lower half below zero, and one
+  track stands behind both. Its color is the bar's **`downColor`**, else the chart's **`downColor`** (default
+  `red`). **`seriesLabel`** and **`downSeriesLabel`** name the two amounts in the card and to a screen reader, as "May 2026, Income
+  7,000, Expense 4,000"; with null it reads the amounts alone, the up one first, and an empty text asserts.
 - **`StratumPieChart.slices`** — `StratumPieSlice`s (`label`, `value`, `color`) drawn as a donut, clockwise from three
-  o'clock; a slice of zero, negative, or non-finite value draws nothing. **`customSize`** sets the side of the round
-  ring.
+  o'clock; a slice of zero, negative, or non-finite value draws nothing. It reads and selects as a line or bar chart
+  does, with the same `showHover`, `tooltip`, `controller`, `onHighlightChanged`, `onSelectionChanged`, `readerLabel`,
+  and `formatValue`. The slice at the pointer's angle is read, and the hole reads nothing. It stays full while the others
+  fade to 40%; the selected one does too, and is thicker toward the center. The place of
+  a slice is `StratumChartPlace.slice(index)`, with the index in `slices`, also for its `StratumChartLegend` entry. **`customSize`** sets the side of the round
+  chart.
+  - **`StratumPieSlice.parts`** — what a slice is made of, `StratumChartPart`s (`label`, `value`, and `parts` once
+    more): `StratumPieSlice(label: 'Food', value: 12000, color: ColorEnum.blue, parts: [StratumChartPart(label:
+    'Groceries', value: 7000), StratumChartPart(label: 'Eating out', value: 5000)])`. The parts stand in a second ring
+    inside the slice's angles, in shades of its color, and their own parts in a third ring; a slice with none leaves its
+    place there empty, and pointing there reads that slice. The values of the parts add up to their item's, else a debug
+    build stops, as it does on a fourth level.
+  - The place of a part is `.slice(index, part: 1)`, and of a part of that one `.slice(index, part: 1, subpart: 0)`. The
+    part read stays full, with the slice it belongs to and the parts it holds, while the others fade; a selected part
+    alone is thicker. The center or the card names the part alone, with the slice's `icon` in the part's shade. Legend
+    entries name the slices: one looks read while a part of its slice is read or selected, and a tap on it selects the
+    slice.
+- **`StratumPieChart.detail`** — a `StratumPieDetail`, where the chart names the slice read, or with none read the
+  selected one: `center` (the default) in the hole of the ring, or `tooltip` in a card above the ring, never both. The
+  center shows the slice's `icon` (`StratumPieSlice(label: 'Food', value: 12000, color: ColorEnum.blue, icon:
+  Icon(PhosphorIconsRegular.forkKnife))`, drawn in the slice's color), its label, its value, and its share. The card
+  shows **`periodLabel`** (`periodLabel: 'March 2026'`; an empty text asserts), the label, and the value.
+- **`StratumPieChart.center`** — a `StratumPieCenter` for the hole of the ring: `center: StratumPieCenter(label:
+  'Total', value: 24000)`. It shows nothing with `StratumPieDetail.tooltip`, while `loading`, and with no data.
+  - **`label`** and **`value`** — what shows while no slice is read or selected; `formatValue` words the value, and an
+    empty label asserts. Without them the hole is empty at rest. A screen reader skips them, so put a total into
+    `semanticsLabel` too.
+  - **`size`** — `WidgetSize.small`, `medium`, or `large`, meant for a hole of about 112, 200, and 280 px (the hole is
+    80% of the side with one ring, 63% with two, and 43% with three). Leave it out: the chart takes the largest one in which its widest value clears the ring,
+    one for all slices, and steps down for larger text. When none fits, the card names the slice instead, so keep
+    `tooltip` and an `Overlay`, or shorten the values with `formatValue`. A size you set stays, even where a value is
+    cut.
+  - **`showPercent`** (default `true`) — shows the share; the small size never does.
+  - Stack no words of your own in the hole: the chart draws there too. Move them to `center`, or set
+    `detail: StratumPieDetail.tooltip`.
+  - **`slotBuilder`** — a widget of your own in place of the lines, for each slice and, with a null hit, at rest;
+    return null to keep the lines, or the card where they have no room: `slotBuilder: (context, hit) => hit == null ?
+    null : SliceDetail(place: hit.place)`. It is to look at only: no pointer, no focus, and a screen reader skips it. It
+    is cut at the ring.
 - **Line and bar grid** — **`layout`** a `StratumChartLayout` (`full`, or `compact` with fewer rows and no numbers);
   **`showNumbers`**, **`showGridRows`**, **`showBaseRow`**, **`showTopDates`** and **`showBottomDates`** (the first and
   last date, one row above and one below the plot); **`formatValue`** words the numbers and the reading, such as with a
   unit; **`customHeight`** replaces the frame's default height (`StratumChartMetrics` `fullHeight` 268, `fullMirroredHeight` 474,
-  `compactHeight` 150, `compactMirroredHeight` 300; a value below zero picks the mirrored height, so the data's sign
+  `compactHeight` 150, `compactMirroredHeight` 300; a value below zero, or a `downValue` above it, picks the mirrored height, so the data's sign
   sets the direction and a data change across zero changes the height at once). The frame
   keeps that height and never grows: a date label shows two lines at most and ends in an ellipsis; the change marker
   gives way in a frame shorter than its percent, whether `customHeight` or the parent's tight height sets it, and the
@@ -1197,10 +1320,10 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   with no room below. On a zero line at the plot's bottom the card stays centered on the line,
   moving up only as far as needed to stay clear of the bottom dates. A bar chart with one bar a day ends the line at the
   middle of today's bar.
-- **`showDiff`** (line, default `false`) — marks the change of the first series from its start value to its last point:
+- **`showDiff`** (line, default `false`) — marks the change of the first series from its start value to its last value:
   a dashed arrow from the level of the one to the level of the other, so its length is the difference on the axis, and
   the signed percent at the tip end, its box starting at the tip. The start is the first point in the period, or **`compareValue`** when given (such as
-  last month's value); `compareValue` alone shows nothing. The value range takes in the start and keeps room for the
+  last month's value); without `showDiff` only the change in the card counts from `compareValue`. The value range takes in the start and keeps room for the
   percent so it crosses no line, which may add ticks, below zero too; the frame height does not change, and a chart
   with values below zero keeps its axis symmetric. When a
   line leaves the percent no room beside the tip, it sits at the foot end, so it stays at the arrow; with lines across
@@ -1210,39 +1333,195 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   percent may then meet the line. The percent keeps clear of the series lines, not of the today line or its card. A
   change too short for the arrow's head shows the percent alone. No point, one point with no `compareValue`, and a start of 0 or
   one that is not finite draw none.
+- **`threshold`** (line and bar) — a `StratumChartThreshold` that draws a dashed line across the plot at a value that
+  matters: `StratumChartThreshold(value: 250, label: r'Auto top-up at $250')`. The `label` stands on one line above the
+  line's start, or below it with no room above, and ends in an ellipsis when cut; null draws the line alone. `color` is
+  a `StratumChartThresholdColor`: `warning` (the default) for a point that needs care, `negative` for a limit nobody
+  should cross, `positive` for a goal, `brand` for a line in the app's own color, `neutral` for a plain comparison.
+  The color says nothing by itself, so let the label name the line. The value range grows by whole ticks to take the
+  value in, and a value below zero mirrors the axis. A value that is not finite, no data, and `loading` draw none. The
+  summary ends with the label, or "Threshold 250" without one, where **`thresholdLabel`** replaces the word; an empty
+  text asserts. The percent of `showDiff` takes the other end of its arrow when it would lie on this label and is clear
+  there; it does not keep clear of the line itself.
 - **`loading`**, **`loadingLabel`**, **`noDataLabel`** — a shimmer plot held still under reduced motion, and the words
   read while loading and with no data; the grid still draws, empty.
 - **`chartTypeLabel`**, **`semanticsLabel`** (and **`upLabel`**, **`downLabel`** on the line chart) — replace the type
   word, the whole summary, and the change phrases; an empty text asserts.
-- **`StratumChartLegend`** — `label`, an optional `value` text you format, `color`, `loading`: a dot in the series
-  color, the label, and the value; one per series beside the chart.
+- **`readerLabel`** (line and bar) — the name of the node a screen reader steps through the items with, in place of
+  "Read values": `readerLabel: 'Daily sales'`; an empty text asserts.
+- **`showHover`** (line and bar, default `true`) — a pointer reads the chart with no setup. A mouse reads the item it rests
+  on: on a line chart the nearest date (in steps, the last date before it), on a bar chart the bar whose place it is
+  over. A finger or a pen reads by a tap or a sideways drag, with a light haptic tick at each new item, and what it read
+  stays until a press elsewhere, a scroll of the page, or data without it. A date gets a dashed line and a dot on each
+  line with a value there; a bar gets a gray band behind it; `tooltip` adds a small card. A tap still reaches a parent's own `onTap` and a vertical
+  drag scrolls the page, while a sideways drag stays with the chart, not with a swipe page around it. The keys read too,
+  as under Accessibility, and a mouse on a tied `StratumChartLegend` entry reads its item. `false` turns all of this
+  off, the legend entry too. A chart that only reads shows the arrow cursor, also inside a card that shows the hand. While `loading` and with no data nothing is read.
+- **`tooltip`** (line and bar, default `StratumChartTooltip()`) — the small card by the item read, which the chart fills
+  and places. A line chart shows the date as its axis does (with the time when two points share a day), a row for each
+  line with a value there, and with one line the change from `compareValue`, else from the first point; a bar chart shows
+  the bar's label and its value, or both amounts. Name the one line or the bars too (`StratumLineSeries.label`,
+  `seriesLabel`), or the row shows its dot and value alone. The words of a `pinnedLabel` come last when the chart hides
+  them or the card covers them. The card stands beside the item for a mouse, a key, a screen reader, and an item the app sets, and above the
+  plot for a finger and on a `compact` chart; it lies over the page in the nearest `Overlay`, so no scroll view cuts it,
+  and with no `Overlay` none shows. Null shows no card, while the marks and `onHighlightChanged` work as before.
+  - **`showDate`**, **`showChange`** (default `true`) — leave out the first line or the change.
+  - **`formatDate`**, **`formatChange`** — word the date and the change in percent; the chart's `formatValue` words the
+    values.
+  - **`slotBuilder`** — a widget of your own under the values of each item, null for none:
+    `tooltip: StratumChartTooltip(slotBuilder: (context, hit) => DayDetail(day: hit.date))`. It is to look at only: no
+    pointer, no focus, and a screen reader skips it, so keep an action or a fact found nowhere else out of it. It gets
+    the card's width; wrap one that sizes itself by a `LayoutBuilder` in a `SizedBox` with a width.
+- **`onHighlightChanged`** (line and bar) — called with the `StratumChartHit` a pointer, a key, or a screen reader reads and with null when it clears:
+  `onHighlightChanged: (hit) => setState(() => _read = hit)`. New values of the same item call nothing. Of two charts on
+  one `controller`, the one that read hears null when the other one reads instead or Escape clears the item. Escape
+  on an item the app set calls with null too. A chart that leaves the page calls nothing.
+- **`onSelectionChanged`** (line and bar) — lets the user pick an item, and is called with its `StratumChartHit`, or with
+  null when the pick clears: `onSelectionChanged: (hit) => setState(() => _picked = hit)`, then show your own detail of
+  `_picked`. A click, a tap, Enter, Space, or a screen reader's double tap picks; the same again, Escape, or data without
+  the item clears. A picked date has a solid line and a ring around each dot; a picked bar has a stronger band and the
+  other bars fade to 40%. The card names the picked item while no other one is read. With the callback the chart takes
+  the tap, so a parent's own `onTap` does not run; leave it null inside a card that opens on a tap. With
+  `showHover: false` a tap still picks and the keys still move the mark, with no card, and `onHighlightChanged`
+  hears only null, when an item the app set ends by Escape or by data without it. A
+  chart that leaves the page, as behind a "Chart / Table" switch, calls nothing and forgets its pick: give it a
+  `controller` to keep `_picked` and the chart the same.
+- **`controller`** (line and bar) — a `StratumChartController`, for an app that sets the item itself
+  (`controller.highlighted = StratumChartPlace.date(point.date)`, the exact moment of a point: with points at 14:30 the
+  day alone shows nothing) or gives one to two charts, which then mark the same item,
+  or to a chart and its `StratumChartLegend` entries. An item that new data takes from one of two charts stays while the other has it. A
+  place the app sets shows with `showHover: false` too and calls no `onHighlightChanged` until a pointer, a key, or a screen reader takes it over, or it ends;
+  a place the data lacks shows nothing. Each of the two charts shows its own card. `controller.selected` picks an item the
+  same way: its look shows with no `onSelectionChanged` too, and setting it calls none. A pick on one of two charts shows
+  on both and calls back on that one alone, with null too when the other one clears it or picks another item.
+- **`StratumChartController`** — holds the `highlighted` and the `selected` item of a chart, each a `StratumChartPlace`
+  or null, and tells its listeners when one changes; make it in a `State` and dispose of it there. A `selected` item
+  shows its mark, and its card while none is read and `showHover` is on. A place is `StratumChartPlace.date(date)` on a line chart, `.bar(index)`,
+  `.slice(index, part: 1, subpart: 0)` (a `subpart` with no `part` asserts), or `.series(index)` for a whole line, with
+  each index as the app gave the data; places with equal fields are equal. `StratumChartHit` is a place with its
+  `date`, `label`, and `values`, each a `StratumChartHitValue` (`seriesIndex`, `seriesLabel`, `index`, `value`,
+  `color`, `change` in percent, `share` from 0 to 1). For a part of a slice or a share `index` is its index among the
+  parts it stands with, and `color` its category's, not the shade it draws in.
+- **`StratumChartLegend`** — `label`, an optional `value` text you format, `color`, `size`, `loading`: a dot in the
+  series color, the label, and the value; one per series beside the chart. `size` is `WidgetSize.small` (the default,
+  12 px text) or `WidgetSize.medium` (14 px text and a 12 px dot), for a large chart or reading from farther away.
+  `customWidth` sets the width and `customHeight` the least height, which the entry grows past with its text; a height of
+  24 px or more draws the medium step.
+  - **`controller`** and **`place`** — tie the entry to a line, bar, or pie chart or a share bar: give both the chart's
+    `controller`, and the entry the item it stands for, `.bar(index)`, `.slice(index)` for a slice or a share, or
+    `.series(index)` for a whole line. One without the other asserts.
+    `StratumChartLegend(label: 'Income', color: ColorEnum.blue, controller: _chart, place: const
+    StratumChartPlace.series(0))`. A mouse on the entry or on the item lights both, and the other tied entries fade to
+    40%; an entry of a line fades the other lines too. A read date fades no entry, as it holds every line. The entry of
+    the selected item has a border. Both callbacks of the chart hear a line as a `StratumChartHit` with its `label` and
+    all of its points.
+  - When a chart on the controller has an `onSelectionChanged`, a tap on the entry selects the item and the same again
+    clears it; the first such chart with the item hears it, so write no `onTap` of your own around the entry. The entry then takes
+    44 px on iOS, 48 px on Android, and 24 px elsewhere at the least, so leave the row that room.
 - **`StratumChartArrowDiff`** — `percent` (finite, such as 1.54): a dashed arrow, rising in the positive color or
   falling in the negative one, with the signed text; a change that rounds to zero draws no arrow. `upLabel`,
   `downLabel`, `noChangeLabel` replace the reading. On its own the arrow is `StratumChartArrowDiff.arrowHeight` (54)
   tall, since it has no axis; a line chart's `showDiff` marker draws its own length.
-- **`StratumChartBarItem`** — `percent` (0 to 100), `color`, `showBackground` (the gray track), `selected`, `loading`.
-- **`customStyle`** — a `WidgetStyle` laid over each widget's theme look.
+- **`StratumChartBarItem`** — `percent` (0 to 100), `color`, `showBackground` (the gray track), `selected`, `loading`,
+  and `customWidth` (12 to 40 px; unset, 12 px or the width the parent gives).
+- **`StratumSparkline`** — `values` (the real values, first to last: the lowest sits at the bottom, equal values or one
+  value draw a flat line in the middle, a value that is not finite is left out, and no value draws nothing in the same
+  box), `trendColor` (`StratumTrendColor.positive`, `negative`, or `neutral`, the default: whether the move is good, not
+  which way it goes), `size` (`WidgetSize.medium`, 32 by 12 px, or `small`, 24 by 9 px, both sides in `StratumSparklineMetrics.of(size)`), `customWidth` (the length; the
+  stroke stays 1.5 px), and `semanticsLabel` (without it a screen reader skips the line). Right-to-left text runs it
+  from the right. It has no axis, label, card, or motion.
+- **`StratumTrendText`** — a mark, a signed number, and a note on one line: `StratumTrendText(number:
+  StratumNumberText(8, suffix: '%', decimals: 0), values: costs, trendColor: StratumTrendColor.negative, note: 'vs last
+  month')`. `number` is a `StratumNumberText`, a value or a `.formatted` one with its `sign`; the trend reads its
+  value, unit, words, `isCompact`, `isApproximate`, `isHidden`, and `loading`, and sets the size, color, mono font, sign,
+  and arrow itself. The number's `fontSize`, `textColor`, `isMono`, `signDisplay`, `showTrend`, `isRolling`, `themeMode`,
+  and `customStyle` are not read, so it never rolls. A range asserts. `mark` is a `StratumTrendMark`: `line` (the default) through `values`, and nothing
+  when there are none; `arrow`, which follows the number's sign; or `none`. `trendColor` colors the mark and the number
+  together by whether the move is good; a number that shows as zero is neutral, with no sign and no arrow, and a
+  `.formatted` number with no `sign` asserts in the positive and negative colors. `fontSize` is `FontSize.s14` (the
+  default), `s12`, or `s10`; any other asserts. `style` is a `StratumTrendTextStyle`: `ghost` (the default) is text for
+  lists and tables, `subtle` a tinted badge for a card, and `filled` a solid badge for the one change that must stand
+  out; an arrow sits in the badge and a line stays outside. The `note` goes to the next line when there is no room, and an
+  empty one asserts. For a missing earlier period give a null value, never 0: it shows `--` and the note. `loading`
+  shows one skeleton bar. A compact number opens no tooltip here.
+- **`StratumShareBar.shares`** — 2 to 6 `StratumShare`s (`label`, `value`, `color`), drawn as one low bar from the
+  start side in the order given: `StratumShareBar(shares: [StratumShare(label: 'Food', value: 4800, color:
+  ColorEnum.blue), StratumShare(label: 'Rent', value: 12000, color: ColorEnum.violet)])`. Give amounts; the bar works
+  out the shares. More than six assert, so group the smallest into one named "Other". A part stays at least 8 px
+  wide while there is room, and a value that is zero, negative, or not finite draws nothing. `size` is the height:
+  `WidgetSize.small` 8 px, `medium` 16 px (the default), or `large` 32 px, as in `StratumShareBarMetrics.of(size)`. The
+  bar fills its parent's width, which must be bounded, unless `customWidth` sets the length; `customHeight` sets the height. `formatValue` words the
+  values in the card and for a screen reader, and `loading`, `loadingLabel`, `noDataLabel`, `chartTypeLabel`, and `semanticsLabel`
+  work as on the charts. It draws no legend, so put a `StratumChartLegend` for each share beside it. For progress use
+  `StratumProgressBar`, or `StratumSegmentedBar` for stages.
+  - **`StratumShare.parts`** — what a share is made of, 1 to 6 `StratumChartPart`s (`label`, `value`, and `parts` once
+    more): `StratumShare(label: 'Food', value: 12000, color: ColorEnum.blue, parts: [StratumChartPart(label:
+    'Groceries', value: 7000), StratumChartPart(label: 'Eating out', value: 5000)])`. The parts stand in a second row
+    inside the share's width, in shades of its color, and their own parts in a third row; a share with none leaves its
+    place there empty. Each row is as high as `size` says, 4 px from the next, so the bar is 20, 36, or 68 px high with
+    two rows and 32, 56, or 104 px with three, while `customHeight` is the height of the whole bar. The values of the
+    parts add up to their parent's, else a debug build stops, as it does on a seventh part in one parent and on a
+    fourth level.
+  - It reads and selects as a line or bar chart does, with the same `showHover`, `tooltip`, `controller`,
+    `onHighlightChanged`, `onSelectionChanged`, and `readerLabel`. The part read stays full, with the share it belongs to
+    and the parts it holds, while the others fade to 40%; the selected part does too, and is 2 px taller above and
+    below, over whatever is there. The card stands above the top row, or below the last one with no room above, and
+    shows **`periodLabel`** (`periodLabel: 'March 2026'`; an empty text asserts), the part's label, and its value.
+  - A share's place is `StratumChartPlace.slice(index)`, with the index in `shares`; a part of it is
+    `.slice(index, part: 1)`, and a part of that one `.slice(index, part: 1, subpart: 0)`. Give the bar and
+    its legend entries one `controller`: `StratumChartLegend(label: 'Food', color: ColorEnum.blue, controller: _chart, place: const
+    StratumChartPlace.slice(0))`. The entries name the shares: one looks read while a part of its share is read or
+    selected, and a tap on it selects the share.
+  - Under `StratumApplication` a finger or a mouse finds a low bar in a strip 44 px high on iOS, 48 on Android, and 24
+    elsewhere. The strip takes no room, and a button inside it keeps its own taps. Elsewhere wrap the page in a
+    `HitOnlyRegion`, or only the bar itself takes a touch.
+- **`themeMode`** (line, bar, and pie chart, share bar, legend, sparkline, trend text) — a `ThemeMode` the widget, its
+  card, and its center follow in place of the ambient one, such as `ThemeMode.dark` on a dark card in a light app. Give
+  a chart and its legend entries the same one.
+- **`customStyle`** — a `WidgetStyle` laid over each widget's theme look; on a sparkline `foregroundColor` colors the
+  line.
 
-**Variants:** `color` any `ColorEnum` hue; line, area, and several lines; bars with a negative value; full and compact
-layout; loading and no data.
+**Variants:** `color` any `ColorEnum` hue; line, area, steps, dots, pinned labels in three colors, and several lines;
+bars with a negative value or a `downValue`; a threshold in five colors; full and compact layout; loading and no data.
 
 **Slots:** —
 
 **Responsive props:** —
 
 **Accessibility:** A line or bar chart reads as one image: the type word, the period, the today word with its weekday
-and day when it marks today, the latest value, and the change, over one node per bar or point (with more than 32,
-neighboring points share a node read as first and last date, low, high, and last value); points on one day read their
-time of day, and each series of two or more reads its own summary node. With no data it reads the no-data word, then
-today when marked. A pie reads its type word over one node per drawn slice, such as "Direct, 28%", and a slice under 1%
-reads "<1%"; with more than 32 drawn slices, neighboring slices share a node that reads each one in order.
-Color never carries the meaning alone: pair each series with a `StratumChartLegend` or a label beside the chart. The
-charts take no touch, hover, or focus, and hold still under reduced motion.
+and day when it marks today, the latest value, the change, and the threshold, over one node per bar or point (with more than 32,
+neighboring points share a node read as first and last date, low, high, and last value); the words pinned to a point come
+after its value, and a shared node reads all of its points' words; points on one day read their time of day, and each
+series of two or more reads its own summary node. With no data it reads the no-data word, then today when marked. A pie reads its type word over one node per drawn slice, such as "Food, 12,000, 50%", its value and its share, and a slice under 1%
+reads "<1%"; a part of a slice reads right after it with both names, "Food, Eating out, 4,080, 17%"; with more than 32
+drawn slices and parts, neighbors share a node that reads each one in order. A share
+bar reads "Share bar" over one node per part with its name, value, and share, such as "Food, 4,800, 20%"; a part of a
+share reads right after it with both names, "Food, Eating out, 4,080, 17%". It takes the keys, the adjustable node, and the
+picks described below as a bar chart does, and with more than one row Down reads the first part of the item read and Up
+the item it belongs to. A trend text
+reads one phrase, such as "Up 10 percent, vs last month", with its mark silent; its `semanticsLabel` replaces the phrase,
+but not for a hidden or loading number.
+Color never carries the meaning alone: pair each series with a `StratumChartLegend` or a label beside the chart. A line
+or bar chart with something to read is one Tab stop with the focus ring. Left and Right read the item on that side of the
+screen (with none read, Right takes the first item and Left the last; right-to-left text turns both around), Home and End
+the first and the last, and Escape clears the item read, then the selected one. With `onSelectionChanged`, Enter and
+Space pick the item read or clear the picked one. Every other key, and Escape after that, goes on to the page, but with a screen reader on Up reads the next item and Down
+the one before. What the keys read clears when the focus leaves or the reader presses elsewhere. A pie
+chart takes the same keys, where Right is the next slice and Left the one before, the adjustable node, and the picks;
+with more than one ring Up and Down move between them as between the rows of a share bar. All charts hold still under reduced motion. What a pointer, a key, or a screen reader reads
+is marked and named in a card, or in a pie's center, and handed to the app; Escape clears it. A screen reader skips the card
+and a pie's center and reads the values from the nodes above. Right after the summary it finds one adjustable node, "Read values", which is the same
+stop: a swipe up reads the next item and a swipe down the one before, all of them even with 365 dates, each with its
+mark and card, as "Mar 21, 2026, 4.4, up 33.33 percent". What it read clears when the reader leaves the node. `showHover: false`
+takes the node away, unless the chart takes a pick. With `onSelectionChanged` a double tap on that node picks the item it
+reads, and the node of one bar or point is a button that picks it; both say "selected". A node that neighboring points
+share does neither. A `StratumChartLegend` tied to a chart that takes a pick is a Tab stop and a button that says
+"selected"; Enter and Space pick its item or clear it. At a large text size the names in the card wrap and it grows.
 
 **Related:** `StratumBarChart` for values side by side, `StratumLineChart` for change over time, `StratumPieChart` for
-parts of one whole, `StratumChartBarItem` for one share.
+parts of one whole, `StratumShareBar` for the same in a low bar, `StratumChartBarItem` for one share.
 
-**Catalog path:** Display / Chart & Graphs / Line chart, Bar chart, Pie chart, Chart legend, Chart arrow diff, Chart bar item
+**Catalog path:** Display / Chart & Graphs / Line chart, Bar chart, Pie chart, Share bar, Chart legend, Chart arrow diff, Chart bar item, Sparkline, Trend text
 
 ## Avatar group
 
@@ -1632,6 +1911,69 @@ reader and reads "Remove <name>"; with no name it reads "Remove photo", "Remove 
 **Related:** `showMediaViewer` shows the same item full screen; `StratumImage` and `StratumVideo` draw page content.
 
 **Catalog path:** Display / Media viewer / Media preview
+
+## NumberText
+
+**When to use and not:** Show an amount, a percent, or a quantity the reader compares or acts on, such as a balance or a
+daily change. Not a count of unread items (use `StratumCounter`), and not a wallet address, an account number, or a
+code.
+
+**Short example:** `StratumNumberText(12500, prefix: '฿', unitLabel: 'baht')`;
+`StratumNumberText(1.25, suffix: '%', textColor: StratumNumberTextColor.positive, showTrend: true)`;
+`StratumNumberText.range(10000, 20000, prefix: '฿', decimals: 0)`.
+
+**Key props:**
+
+- **`value`** — written in the locale's digits and marks. Null, NaN, and infinity show `--`, as does a range with a
+  missing end.
+- **`StratumNumberText.formatted`** — takes `number`, `decimal` (mark included, such as `.00`), and `sign` as the app
+  wrote them, for an exact amount a double cannot hold. `StratumNumberSign` is `plus` or `minus`.
+- **`StratumNumberText.range`** — takes two values and shows both with `prefix` and `suffix`. It has no trend.
+- **`decimals`** — 2 by default; keep one count for a whole column. **`isCompact`** shows the locale's short form with
+  at most one decimal, such as `1.2K`, drawn as large as the digits and in their color, and a screen reader still hears
+  the full number.
+  When the short form has a unit, `1K` for 1000 included, or drops a digit other than 0, a mouse rest, a long press, or
+  the keyboard focus of the control around the number shows the full form in a tooltip, such as `฿1,234.00`. The number
+  takes no Tab stop of its own.
+- **`signDisplay`** — a `StratumNumberSignDisplay`: `negativeOnly` (default) shows a minus below zero, `always` adds a
+  plus above zero, and `never` shows neither. A number that rounds to zero shows no sign.
+- **`fontSize`** — a `FontSize`, `s16` by default. The sign, `prefix`, decimals, and `suffix` take a smaller size on the
+  same baseline.
+- **`textColor`** — a `StratumNumberTextColor`: `primary` (default, with the small parts in the secondary color),
+  `secondary`, `tertiary`, `positive`, or `negative`. The last two need a sign or an arrow beside them; a debug build
+  asserts without one. A zero always takes the primary look.
+- **`showTrend`** — an arrow before the number, up above zero and down below, whatever the color. A zero has none, nor
+  has a `formatted` number with no `sign`.
+- **`showSuffixSpace`** — a gap before a unit in letters, such as `BTC`; leave it off for `%`. **`isApproximate`** puts
+  `~` first. **`isMono`** draws every part in the number type's mono font; digits line up with or without it.
+- **`isHidden`** — four dots in place of the digits, as many for every value. `prefix` and `suffix` stay; the sign,
+  decimals, compact unit, `~`, and arrow go, and the color is primary.
+- **`isRolling`** — off by default; when `value` changes, each changed digit rolls to its new one, up as the number
+  grows and down as it falls, over the theme's normal duration. Only the default constructor takes it. The first value
+  never rolls, nor does a number that becomes hidden, shown, loading, or missing. With reduced motion the new value
+  shows at once.
+- **`loading`** — a skeleton as high as the number's line and as wide as `฿10,000.00` at that size. It wins over
+  `isHidden`, which wins over a missing value.
+- **`customStyle`** — a `WidgetStyle` for the box around the number.
+- An empty text in any prop stops a debug build; pass null to leave it out.
+
+**Variants:** a value, a written number, or a range; ten sizes; five colors.
+
+**Slots:** —
+
+**Responsive props:** None; it hugs its content on one line and never wraps. A number wider than its place shrinks
+whole, and its baseline stays on the line of the text beside it.
+
+**Accessibility:** One node with no role, read as about, direction, number, then unit, such as "Up 1.25 percent".
+`unitLabel` names the unit ("baht"); without it `%` reads "percent" and any other `suffix`, else `prefix`, reads as
+written. The words are built in, in English and Thai; `minusLabel`, `plusLabel`, `upLabel`, `downLabel`, `aboutLabel`,
+`percentLabel`, `rangeLabel`, and `noDataLabel` replace one each, and `semanticsLabel` the whole phrase. A hidden
+number reads "Amount hidden" and a loading one "Loading", and neither reads `semanticsLabel`; `hiddenLabel` and
+`loadingLabel` replace those words. It takes no focus. In right-to-left text the parts keep their order and the number sits at the start edge.
+
+**Related:** `StratumChartArrowDiff` marks a change inside a chart; `StratumCounter` counts items on an icon.
+
+**Catalog path:** Display / Text and Number / Number text
 
 ## Planned
 

@@ -8,3 +8,13 @@ baseline, in a macOS profile build.
 - Freeze a baseline: `dart run tools/perf_freeze.dart <commit> <path>...`.
 
 Keep the app window visible until a run ends.
+
+## Trace one budget scene
+
+A budget scene is held against the 8.3 ms frame budget alone, with no baseline. From this folder, with the scene's
+name in `PERF_SCENES`:
+
+1. `flutter build macos --profile --target=integration_test/layout_perf_test.dart --dart-define=PERF_SCENES=S15-chart-read --dart-define=PERF_RUNS=10`
+2. `flutter drive --profile --endless-trace-buffer -d macos --driver=test_driver/perf_driver.dart --target=integration_test/layout_perf_test.dart --use-application-binary=build/macos/Build/Products/Profile/stratum_ui_test_perf.app`
+
+Each trace prints a `PERF_SUMMARY` line with its `p99Build` and `p99Raster` in ms.

@@ -40,7 +40,8 @@ _BUILD_ARGV: Final[dict[tuple[str, bool], tuple[str, ...]]] = {
     ("android", False): ("flutter", "build", "apk", "--debug"),
     ("ios", False): ("flutter", "build", "ios", "--simulator", "--debug"),
     ("macos", False): ("flutter", "build", "macos", "--debug"),
-    ("web", False): ("flutter", "build", "web", "-o", "build/web_js"),
+    # The dry run compiles to wasm too, which takes about 3 GB more.
+    ("web", False): ("flutter", "build", "web", "--no-wasm-dry-run", "-o", "build/web_js"),
     ("web", True): ("flutter", "build", "web", "--wasm", "-o", "build/web_wasm"),
 }
 

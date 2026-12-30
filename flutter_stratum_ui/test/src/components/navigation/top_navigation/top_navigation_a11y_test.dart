@@ -635,10 +635,9 @@ Rect _roomOf(WidgetTester tester, Finder part) {
 bool _isInRow(FocusNode node, RenderBox row) =>
     node.rect.intersect(_boxRect(row)).width > _tol;
 
-/// The rect [finder]'s box paints in: its layout rect cut by every clip of an
+/// The rect [box] paints in: its layout rect cut by every clip of an
 /// end cell above it, since `getRect` knows no clip.
-Rect _paintedRect(WidgetTester tester, Finder finder) {
-  final box = tester.renderObject<RenderBox>(finder);
+Rect _paintedRect(RenderBox box) {
   var rect = _boxRect(box);
   RenderObject child = box;
   for (var node = box.parent; node != null; node = node.parent) {
@@ -724,15 +723,13 @@ Future<_Snapshot> _snapshot(
     isNull,
     reason: '${row.name} ${direction.name} x$scale at $width',
   );
+  // Each search walks the whole tree, so a part is looked up once.
+  final boxes = row.parts.map(
+    (name, part) => MapEntry(name, tester.renderObject<RenderBox>(part)),
+  );
   return _Snapshot(
-    painted: {
-      for (final entry in row.parts.entries)
-        entry.key: _paintedRect(tester, entry.value),
-    },
-    laidOut: {
-      for (final entry in row.parts.entries)
-        entry.key: _boxRect(tester.renderObject<RenderBox>(entry.value)),
-    },
+    painted: boxes.map((name, box) => MapEntry(name, _paintedRect(box))),
+    laidOut: boxes.map((name, box) => MapEntry(name, _boxRect(box))),
   );
 }
 
@@ -1975,10 +1972,8 @@ void main() {
                   in nodes.entries) {
                 expect(partNodes, isNotEmpty, reason: '${look.name} $name');
                 final part = look.parts[name]!;
-                final shows = _paintedRect(
-                  tester,
-                  part,
-                ).intersect(_roomOf(tester, part));
+                final shows = _paintedRect(tester.renderObject(part))
+                    .intersect(_roomOf(tester, part));
                 final isShown = partNodes.any(
                   (node) => node.rect.intersect(shows).width > _tol,
                 );

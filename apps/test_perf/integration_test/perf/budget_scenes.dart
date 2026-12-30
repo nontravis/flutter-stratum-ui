@@ -1,8 +1,11 @@
 // ignore_for_file: implementation_imports
 
+import 'dart:math' as math;
+
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../widgets/chart_reading.dart';
 import '../widgets/media_ground_cards.dart';
 import '../widgets/shared_flight.dart';
 import '../widgets/shared_transitions.dart';
@@ -27,6 +30,10 @@ const _dragFrame = Duration(milliseconds: 16);
 const _scrollStep = 600.0;
 const _scrollTime = Duration(milliseconds: 150);
 const _readRest = Duration(milliseconds: 700);
+
+/// A wait shorter than any frame, so a pump ends at the next one and a drive
+/// that pumps by it moves once a frame.
+const _nextFrame = Duration(milliseconds: 4);
 
 /// The longest an open or a close may take before its page state is asserted:
 /// a slow frame stretches a motion, so the wait is bounded, not exact.
@@ -114,6 +121,28 @@ Future<void> _scrollAndRest(WidgetTester tester) async {
   await position.animateTo(0, duration: _scrollTime * 2, curve: Curves.linear);
 }
 
+/// Drags a finger across the chart and back over [traceWindow]. Where it is
+/// follows the clock, so every run takes the same path at any refresh rate.
+///
+/// It comes down at the middle, inside the plot; a drag then reads wherever it
+/// goes, and past an end of the plot it reads the end date.
+Future<void> _dragAcrossAndBack(WidgetTester tester) async {
+  final chart = tester.getRect(find.byType(StratumLineChart));
+  final start = chart.centerLeft;
+  final finger = await tester.startGesture(chart.center);
+  await finger.moveTo(start);
+  final began = tester.binding.clock.now();
+  var progress = 0.0;
+  while (progress < 1) {
+    await tester.pump(_nextFrame);
+    final elapsed = tester.binding.clock.now().difference(began);
+    progress = math.min(1, elapsed.inMicroseconds / traceWindow.inMicroseconds);
+    final reach = 1 - (2 * progress - 1).abs();
+    await finger.moveTo(start.translate(chart.width * reach, 0));
+  }
+  await finger.up();
+}
+
 Future<void> _openAndCloseTransition(WidgetTester tester) => _openAndClose(
   tester,
   navigator: SharedTransitions.navigatorKey,
@@ -122,8 +151,8 @@ Future<void> _openAndCloseTransition(WidgetTester tester) => _openAndClose(
 );
 
 /// Scenes traced once against the frame budget alone. No ABBA run holds
-/// them: the frozen baseline has no flight and no media ground to compare
-/// with.
+/// them: the frozen baseline has no flight, media ground, or chart that reads
+/// to compare with.
 final budgetScenes = <PerfScene>[
   PerfScene(
     'S10-flight',
@@ -161,6 +190,12 @@ final budgetScenes = <PerfScene>[
     'S14-media-ground',
     build: (kit) => MediaGroundCards(kit: kit),
     drive: _scrollAndRest,
+    currentOnly: true,
+  ),
+  PerfScene(
+    'S15-chart-read',
+    build: (kit) => ChartReading(kit: kit),
+    drive: _dragAcrossAndBack,
     currentOnly: true,
   ),
 ];

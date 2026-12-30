@@ -1,5 +1,3 @@
-import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
-
 /// The span a line chart draws: from the midnight that opens the first day of
 /// its period to the midnight after its last day, the end excluded.
 ///
@@ -28,23 +26,6 @@ class LineChartSpan {
   /// Returns where the midnight that opens [day]'s day sits from 0 at [start]
   /// to 1 at [end].
   double dayPosition(DateTime day) => xOf(_midnight(start, day, 0), start, end);
-}
-
-/// Returns the [points] inside [span]; fails a debug assert when it had to
-/// drop one.
-List<StratumLinePoint> placePointsInSpan(
-  List<StratumLinePoint> points,
-  LineChartSpan span,
-) {
-  final inSpan = [
-    for (final point in points)
-      if (span.contains(point.date)) point,
-  ];
-  assert(
-    inSpan.length == points.length,
-    'A line point lies outside the chart period.',
-  );
-  return inSpan;
 }
 
 /// Returns where [date] sits from 0 at [from] to 1 at [to].

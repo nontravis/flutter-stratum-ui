@@ -558,10 +558,9 @@ Widget _inRow(Widget bar, double width) => Align(
   child: SizedBox(width: width, child: bar),
 );
 
-/// The rect [finder]'s box paints in: its layout rect cut by the row's clip and
+/// The rect [box] paints in: its layout rect cut by the row's clip and
 /// every clip of an end cell above it, since `getRect` knows no clip.
-Rect _paintedRect(WidgetTester tester, Finder finder) {
-  final box = tester.renderObject<RenderBox>(finder);
+Rect _paintedRect(RenderBox box) {
   var rect = _rectOf(box);
   RenderObject child = box;
   for (var node = box.parent; node != null; node = node.parent) {
@@ -608,15 +607,13 @@ Future<_BareShot> _bareShot(
     isNull,
     reason: '${row.name} ${direction.name} x$scale at $width',
   );
+  // Each search walks the whole tree, so a part is looked up once.
+  final boxes = row.parts.map(
+    (name, part) => MapEntry(name, tester.renderObject<RenderBox>(part)),
+  );
   return _BareShot(
-    painted: {
-      for (final entry in row.parts.entries)
-        entry.key: _paintedRect(tester, entry.value),
-    },
-    laidOut: {
-      for (final entry in row.parts.entries)
-        entry.key: _rectOf(tester.renderObject<RenderBox>(entry.value)),
-    },
+    painted: boxes.map((name, box) => MapEntry(name, _paintedRect(box))),
+    laidOut: boxes.map((name, box) => MapEntry(name, _rectOf(box))),
   );
 }
 
@@ -3067,8 +3064,14 @@ void main() {
           view: const Size(1200, 800),
         );
         expect(tester.takeException(), isNull);
-        expect(_paintedRect(tester, _byKey('center')).width, lessThan(0.5));
-        expect(_paintedRect(tester, _byKey('right')).width, lessThan(0.5));
+        expect(
+          _paintedRect(tester.renderObject(_byKey('center'))).width,
+          lessThan(0.5),
+        );
+        expect(
+          _paintedRect(tester.renderObject(_byKey('right'))).width,
+          lessThan(0.5),
+        );
         expect(tester.getRect(_byKey('left')).right, lessThanOrEqualTo(900));
       },
     );
