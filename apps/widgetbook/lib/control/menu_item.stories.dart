@@ -134,6 +134,9 @@ final _docs = CatalogDocs(
     'A disabled row fades, announces disabled, and is skipped by the arrows.',
     'On iOS and Android the rows are large at least, so each is 48 px high '
         'or more; at 200% text the rows grow taller and nothing clips.',
+    'When the keys run its shortcut, a row with hidden caps shows its pressed '
+        'fill for 100 ms, with nothing announced, and raised caps sink in its '
+        'place; a disabled or loading row shows none.',
   ],
 );
 

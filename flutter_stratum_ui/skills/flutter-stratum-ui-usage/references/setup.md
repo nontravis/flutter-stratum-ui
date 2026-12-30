@@ -237,6 +237,11 @@
   Enter, or Tab; a key it leaves unhandled runs the shortcut. Two shortcuts with equal keys in one scope, Shift ignored
   beside a symbol, assert in debug builds; a release build runs the one declared last. Two shortcuts with one `id` in
   one scope assert too.
+- **Press answer** — when the keys run a shortcut, a `StratumButton` that shows it draws its pressed look for 100 ms,
+  and so does a menu row whose caps are hidden; raised caps sink instead, so a row that shows them keeps its fill, and
+  a split row answers on its control side. The app sets nothing. No look shows for a tap, for a disabled or turned-off
+  shortcut, for a disabled or loading component, or when a focused text field or a nearer scope's shortcut takes the
+  keys.
 - **Override by id** — `StratumApplication(shortcutOverrides: {'save': StratumShortcutOverride.keys([...])})`
   replaces the keys of every shortcut with that id, in every scope and cap, without editing the declarations.
   `StratumShortcutOverride.platforms({TargetPlatform.windows: [...]})` replaces them only on the platforms it names;

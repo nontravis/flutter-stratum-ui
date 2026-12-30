@@ -278,7 +278,10 @@ class _StratumButtonState extends State<StratumButton>
     );
     final active = !widget.disabled && !loading && hint.tap != null;
     final dimsInert = hint.isInert && !loading && !widget.disabled;
+    final keyPressed = active && hint.isPressed;
+    syncKeyPress(isPressed: keyPressed);
     final pressed =
+        keyPressed ||
         active && (this.pressed || widget.state == FullWidgetState.pressed);
     final hovered =
         active &&

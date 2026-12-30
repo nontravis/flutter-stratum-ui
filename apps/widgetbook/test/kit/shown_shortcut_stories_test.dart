@@ -1,4 +1,6 @@
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/icon_dropdown.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/text_dropdown.dart';
@@ -127,4 +129,38 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets('the Button Variants page answers the keys it shows', (
+    tester,
+  ) async {
+    await openCatalogPath(
+      tester,
+      '${StratumButtonComponent.fullPath}/${StoryNames.variants}',
+      catalog: [StratumButtonComponent],
+    );
+    // The page also draws buttons forced to the pressed state, so only the
+    // buttons with a shortcut are probed.
+    final surfaces = find.descendant(
+      of: find.byWidgetPredicate(
+        (widget) => widget is StratumButton && widget.shortcut != null,
+      ),
+      matching: find.byType(StratumInkWell),
+    );
+    List<bool> pressed() => [
+      for (final surface in tester.widgetList<StratumInkWell>(surfaces))
+        surface.statesController!.value.contains(WidgetState.pressed),
+    ];
+    expect(pressed(), isNotEmpty);
+    expect(pressed(), everyElement(isFalse));
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+    expect(pressed(), everyElement(isTrue));
+
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(pressed(), everyElement(isFalse));
+    await tester.pumpWidget(const SizedBox());
+  });
 }
