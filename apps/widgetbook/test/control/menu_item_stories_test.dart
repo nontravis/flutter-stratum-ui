@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
@@ -9,9 +10,12 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/control/menu_item.stories.dart';
 import 'package:stratum_ui_widgetbook/control/menu_item_knobs.dart';
 import 'package:stratum_ui_widgetbook/kit/callback_report.dart';
+import 'package:stratum_ui_widgetbook/kit/docs/usage_box.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 
+import '../support/open_catalog_path.dart';
 import '../support/open_story.dart';
+import '../support/press_shortcut.dart';
 
 final _page = MenuItemRowComponent;
 final _catalog = [_page];
@@ -376,6 +380,68 @@ void main() {
     await pickKnob(tester, 'value', 'false');
 
     expect(isChecked(), isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'the Playground reports the keys of the row, and a press of it by '
+    'its own name',
+    (tester) async {
+      await openStory<MenuItemRow>(
+        tester,
+        '${_page.fullPath}/${StoryNames.playground}',
+        catalog: _catalog,
+      );
+
+      await pressShortcut(tester, LogicalKeyboardKey.keyC);
+      expect(find.text('copy shortcut called'), findsOneWidget);
+      expect(find.text('onPressed called'), findsNothing);
+
+      await tester.tap(find.byType(MenuItemRow));
+      await tester.pump();
+      expect(find.text('onPressed called'), findsOneWidget);
+      expect(find.text('copy shortcut called'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  for (final (language, copied, pasted, paste) in const [
+    ('en', 'Copied "Budget plan"', 'Pasted "Budget plan"', 'Paste'),
+    ('th', 'คัดลอก "แผนงบประมาณ" แล้ว', 'วาง "แผนงบประมาณ" แล้ว', 'วาง'),
+  ]) {
+    testWidgets('the editor scene says what the keys and a press of a row did: '
+        '$language', (tester) async {
+      await openScenario<MenuItemRow>(
+        tester,
+        '${_page.fullPath}/${StoryNames.example}',
+        'Editor - editing commands with their shortcuts',
+        toolbar: {
+          'locale': {'name': language},
+        },
+        catalog: _catalog,
+      );
+      final row = find.text(paste);
+
+      await pressShortcut(tester, LogicalKeyboardKey.keyC);
+      expect(find.text(copied), findsOneWidget);
+
+      await tester.tap(row);
+      await tester.pump();
+      expect(find.text(pasted), findsOneWidget);
+      expect(find.text(copied), findsNothing);
+
+      await pressShortcut(tester, LogicalKeyboardKey.keyC);
+      expect(find.text(copied), findsOneWidget, reason: 'after a press');
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('the usage code names what the shortcut does', (tester) async {
+    await openCatalogPath(tester, '${_page.fullPath}/Docs', catalog: _catalog);
+
+    final usage = tester.widget<UsageBox>(find.byType(UsageBox)).usage;
+    expect(usage.code, contains('onInvoked: copySelection'));
+    expect(usage.code, isNot(contains('_copyShortcut')));
     await tester.pumpWidget(const SizedBox());
   });
 }

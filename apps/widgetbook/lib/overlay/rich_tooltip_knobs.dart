@@ -126,12 +126,15 @@ final richTooltipShortcutPresets = <Preset<StratumKeyboardShortcut>>[
   Preset('Primary Shift P', (_) => richTooltipPaletteShortcut),
 ];
 
-/// [child] under a scope that declares every shortcut the bubble's presets
-/// name.
-Widget inRichTooltipShortcutScope(Widget child) => StratumShortcutScope(
-  shortcuts: [richTooltipShareShortcut, richTooltipPaletteShortcut],
-  child: child,
-);
+/// Every shortcut the bubble's presets name.
+final richTooltipShortcuts = [
+  richTooltipShareShortcut,
+  richTooltipPaletteShortcut,
+];
+
+/// [child] under a scope that declares [richTooltipShortcuts], which run nothing.
+Widget inRichTooltipShortcutScope(Widget child) =>
+    StratumShortcutScope(shortcuts: richTooltipShortcuts, child: child);
 
 void _noop() {}
 

@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
+import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -27,7 +28,8 @@ import 'simple_tooltip_knobs.dart'
     show
         inSimpleTooltipShortcutScope,
         simpleTooltipBoldShortcut,
-        simpleTooltipShortcutPresets;
+        simpleTooltipShortcutPresets,
+        simpleTooltipShortcuts;
 
 part 'simple_tooltip_container.stories.g.dart';
 part 'simple_tooltip_container.stories.usage.g.dart';
@@ -180,7 +182,11 @@ Widget _playgroundSetup(
   BuildContext context,
   Widget child,
   StoryArgs<Widget> args,
-) => playgroundSetup(context, inSimpleTooltipShortcutScope(child), args);
+) => playgroundSetup(
+  context,
+  reportShortcuts(simpleTooltipShortcuts, child: child),
+  args,
+);
 
 final $Playground = _Story(
   args: _knobs(),

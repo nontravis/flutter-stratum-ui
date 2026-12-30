@@ -36,33 +36,44 @@ import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
+import 'menu_editor_scene.dart';
 import 'menu_item_knobs.dart';
 
 part 'menu_item.stories.g.dart';
 part 'menu_item.stories.usage.g.dart';
 
+/// The action the shown usage code names; an app copies the selection here.
+void copySelection() {}
+
 @UsageExample.show()
-Widget _example(BuildContext context) => StratumShortcutScope(
-  shortcuts: [_copyShortcut],
-  child: StratumPopupMenu(
-    useRootNavigator: false,
-    triggerLabel: 'Edit',
-    items: [
-      StratumMenuItem.action(label: 'Copy', shortcut: _copyShortcut),
-      const StratumMenuItem.divider(),
-      StratumMenuItem.action(
-        label: 'Delete',
-        isDestructive: true,
+Widget _example(BuildContext context) {
+  final copyShortcut = StratumKeyboardShortcut(
+    id: 'copy',
+    keys: const [StratumKey.primary(), StratumKey.character('C')],
+    onInvoked: copySelection,
+  );
+  return StratumShortcutScope(
+    shortcuts: [copyShortcut],
+    child: StratumPopupMenu(
+      useRootNavigator: false,
+      triggerLabel: 'Edit',
+      items: [
+        StratumMenuItem.action(label: 'Copy', shortcut: copyShortcut),
+        const StratumMenuItem.divider(),
+        StratumMenuItem.action(
+          label: 'Delete',
+          isDestructive: true,
+          onPressed: () {},
+        ),
+      ],
+      child: StratumButton(
+        label: 'Edit',
+        style: StratumButtonStyle.outline,
         onPressed: () {},
       ),
-    ],
-    child: StratumButton(
-      label: 'Edit',
-      style: StratumButtonStyle.outline,
-      onPressed: () {},
     ),
-  ),
-);
+  );
+}
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
@@ -280,12 +291,6 @@ final _copyShortcut = StratumKeyboardShortcut(
   onInvoked: () {},
 );
 
-final _pasteShortcut = StratumKeyboardShortcut(
-  id: 'paste',
-  keys: const [StratumKey.primary(), StratumKey.character('V')],
-  onInvoked: () {},
-);
-
 /// The shortcut whose caps the Figma variants draw.
 final _sampleShortcut = StratumKeyboardShortcut(
   id: 'sample',
@@ -301,14 +306,18 @@ final _sampleShortcut = StratumKeyboardShortcut(
 /// the stand-in for a menu surface, under a scope that declares the shortcuts
 /// its rows show.
 Widget _frame(BuildContext context, Widget child) => StratumShortcutScope(
-  shortcuts: [_copyShortcut, _pasteShortcut, _sampleShortcut],
-  child: ContainerLayout(
-    style: WidgetStyle(
-      width: _menuWidth,
-      backgroundColor: context.theme.color.background.control.popover,
-    ),
-    child: child,
+  shortcuts: [_copyShortcut, _sampleShortcut],
+  child: _surface(context, child),
+);
+
+/// [_frame] with no scope, for rows that show no shortcut or stand under a
+/// scope of their own.
+Widget _surface(BuildContext context, Widget child) => ContainerLayout(
+  style: WidgetStyle(
+    width: _menuWidth,
+    backgroundColor: context.theme.color.background.control.popover,
   ),
+  child: child,
 );
 
 MenuItemRow _menuRow(
@@ -557,18 +566,21 @@ Widget _playgroundSetup(
         onTextChanged: reportValue<String>(context, 'onChanged'),
         onHover: reportValue<bool>(context, 'onHover'),
       );
-      return _frame(
-        context,
-        // A row that reads by a menu role needs the menu around it.
-        args.isInMenu
-            ? Semantics(
-                container: true,
-                explicitChildNodes: true,
-                role: SemanticsRole.menu,
-                label: args.label,
-                child: row,
-              )
-            : row,
+      return reportShortcuts(
+        [_copyShortcut],
+        child: _surface(
+          context,
+          // A row that reads by a menu role needs the menu around it.
+          args.isInMenu
+              ? Semantics(
+                  container: true,
+                  explicitChildNodes: true,
+                  role: SemanticsRole.menu,
+                  label: args.label,
+                  child: row,
+                )
+              : row,
+        ),
       );
     },
   ),
@@ -1128,38 +1140,17 @@ const _storageScenario =
 Widget _menuScene(BuildContext context, List<Widget> rows) => Center(
   child: Padding(
     padding: EdgeInsets.all(context.theme.space.md),
-    child: _frame(context, ColumnLayout(children: rows)),
+    child: _surface(context, ColumnLayout(children: rows)),
   ),
 );
 
 String _text(BuildContext context, String th, String en) =>
     SampleText(th: th, en: en).of(context);
 
-Widget _editorScene(BuildContext context) => _menuScene(context, [
-  _menuRow(
-    StratumMenuItem.action(
-      label: _text(context, 'คัดลอก', 'Copy'),
-      shortcut: _copyShortcut,
-      onPressed: () {},
-    ),
-  ),
-  _menuRow(
-    StratumMenuItem.action(
-      label: _text(context, 'วาง', 'Paste'),
-      shortcut: _pasteShortcut,
-      onPressed: () {},
-    ),
-  ),
-  _menuRow(const StratumMenuItem.divider()),
-  _menuRow(
-    StratumMenuItem.action(
-      label: _text(context, 'ลบตัวกรอง', 'Delete filters'),
-      lead: const StratumIconContent.icon(PhosphorIconsRegular.trash),
-      isDestructive: true,
-      onPressed: () {},
-    ),
-  ),
-]);
+Widget _editorScene(BuildContext _) => MenuEditorScene(
+  menuBuilder: (context, items) =>
+      _menuScene(context, [for (final item in items) _menuRow(item)]),
+);
 
 /// The Documents menu: one sort order out of three, then two filters.
 class _DocumentsMenu extends StatefulWidget {

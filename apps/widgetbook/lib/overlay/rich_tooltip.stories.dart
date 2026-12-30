@@ -212,7 +212,11 @@ Widget _playgroundSetup(
   BuildContext context,
   Widget child,
   StoryArgs<Widget> args,
-) => playgroundSetup(context, inRichTooltipShortcutScope(child), args);
+) => playgroundSetup(
+  context,
+  reportShortcuts(richTooltipShortcuts, child: child),
+  args,
+);
 
 final $Playground = _Story(
   args: _knobs(),

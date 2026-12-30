@@ -15,6 +15,7 @@ import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
+import '../support/press_shortcut.dart';
 
 final _catalog = <Component>[StratumPopupMenuComponent];
 
@@ -229,6 +230,87 @@ void main() {
     expect(_hasFocusIn(rows.at(0)), isFalse);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('the Playground reports the keys of the copy and the paste row, '
+      'and a press of the row by its own name', (tester) async {
+    await openStory<StratumPopupMenu>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      toolbar: const {
+        'locale': {'name': 'en'},
+      },
+      catalog: _catalog,
+    );
+    final copied = find.text('copy shortcut called');
+    final pasted = find.text('paste shortcut called');
+
+    await pressShortcut(tester, LogicalKeyboardKey.keyC);
+    expect(copied, findsOneWidget, reason: 'closed');
+    await pressShortcut(tester, LogicalKeyboardKey.keyV);
+    expect(pasted, findsOneWidget);
+    expect(copied, findsNothing);
+
+    await tester.tap(find.byType(StratumPopupMenu));
+    await _settle(tester);
+    await pressShortcut(tester, LogicalKeyboardKey.keyC);
+    expect(find.byType(MenuItemRow), findsNothing);
+    expect(copied, findsOneWidget, reason: 'open');
+
+    await pressShortcut(tester, LogicalKeyboardKey.keyV);
+    await pressShortcut(tester, LogicalKeyboardKey.keyC);
+    expect(copied, findsOneWidget, reason: 'after it closed');
+    expect(pasted, findsNothing);
+
+    await tester.tap(find.byType(StratumPopupMenu));
+    await _settle(tester);
+    await tester.tap(find.text('Copy'));
+    await _settle(tester);
+    expect(find.text('onPressed called'), findsOneWidget);
+    expect(copied, findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  for (final (language, copied, pasted, copy) in const [
+    ('en', 'Copied "Budget plan"', 'Pasted "Budget plan"', 'Copy'),
+    ('th', 'คัดลอก "แผนงบประมาณ" แล้ว', 'วาง "แผนงบประมาณ" แล้ว', 'คัดลอก'),
+  ]) {
+    testWidgets('the editor scene says what the keys and a press of a row did: '
+        '$language', (tester) async {
+      await openScenario<StratumPopupMenu>(
+        tester,
+        '${_page.fullPath}/${StoryNames.example}',
+        'Editor - edit commands with their shortcuts',
+        toolbar: {
+          'locale': {'name': language},
+        },
+        catalog: _catalog,
+      );
+      final trigger = find.byType(StratumPopupMenu);
+
+      await pressShortcut(tester, LogicalKeyboardKey.keyC);
+      expect(find.text(copied), findsOneWidget, reason: 'closed');
+      await pressShortcut(tester, LogicalKeyboardKey.keyV);
+      expect(find.text(pasted), findsOneWidget);
+      expect(find.text(copied), findsNothing);
+
+      await tester.tap(trigger);
+      await _settle(tester);
+      await pressShortcut(tester, LogicalKeyboardKey.keyC);
+      expect(find.text(copied), findsOneWidget, reason: 'open');
+
+      await pressShortcut(tester, LogicalKeyboardKey.keyV);
+      await pressShortcut(tester, LogicalKeyboardKey.keyC);
+      expect(find.text(copied), findsOneWidget, reason: 'after it closed');
+      await pressShortcut(tester, LogicalKeyboardKey.keyV);
+
+      await tester.tap(trigger);
+      await _settle(tester);
+      await tester.tap(find.text(copy));
+      await _settle(tester);
+      expect(find.text(copied), findsOneWidget, reason: 'a press');
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 }
 
 /// Whether primary focus sits on or inside the one widget [target] finds.

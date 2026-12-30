@@ -91,11 +91,12 @@ final popupMenuPasteShortcut = StratumKeyboardShortcut(
   onInvoked: () {},
 );
 
-/// [child] under a scope that declares the shortcuts the menu rows show.
-Widget inPopupMenuShortcutScope(Widget child) => StratumShortcutScope(
-  shortcuts: [popupMenuCopyShortcut, popupMenuPasteShortcut],
-  child: child,
-);
+/// The shortcuts the menu rows show.
+final popupMenuShortcuts = [popupMenuCopyShortcut, popupMenuPasteShortcut];
+
+/// [child] under a scope that declares [popupMenuShortcuts], which run nothing.
+Widget inPopupMenuShortcutScope(Widget child) =>
+    StratumShortcutScope(shortcuts: popupMenuShortcuts, child: child);
 
 /// The edit commands: two actions with shortcuts, a divider, then a
 /// destructive action.
