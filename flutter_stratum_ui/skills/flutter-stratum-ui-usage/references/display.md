@@ -210,6 +210,8 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
 - **`image`** — any `ImageProvider`: an asset, `StratumNetworkImage(url)` for a web address, or bytes in memory;
   null draws the box with no picture. The picture decodes at the box's size in device pixels, never at the file's full
   size, and is never stretched.
+- **Picture size limit** — as in [Media viewer](#media-viewer), every component that draws a picture, avatar, chat, and
+  theme assets included, shows its failed look for a header over 256 MiB decoded; a moving picture under it still plays.
 - **`semanticLabel`** — the alt text a screen reader reads once, as an image, whether the picture loads, shows, is
   missing, or fails; the node carries no value and no state. While the empty or failed look shows, the same node reads
   the look's visible label after the alt text, such as "Beach at dusk" then "Image unavailable", whole at any text scale.
@@ -321,7 +323,8 @@ reads; not for product numbers in bars, and not for a picture (use `StratumImage
 - **`logo`** — any `ImageProvider`, drawn at the center of the code. It takes at most 20% of the matrix width, the quiet
   zone left out, so a larger image shrinks to that and a smaller one keeps its size. The code draws no module within one
   module of that square, and a logo raises the error correction from level M to H so the code still scans. Null draws
-  no logo. The image's loading and errors stay Flutter's.
+  no logo. A logo that fails, or whose header declares over 256 MiB decoded, draws nothing and the code still
+  scans.
 - **`customSize`** — one value that sets both sides of the white card, modules and their quiet zone together; null is
   200 px, and a value below 120 draws at 120 px. A parent that gives less room shrinks the card, still
   square, while the state text and Refresh button keep their size. A value that is not finite stops a debug build.

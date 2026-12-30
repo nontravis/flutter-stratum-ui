@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/display/qr_code_and_barcode/code_engine.dart';
 import 'package:flutter_stratum_ui/src/components/display/qr_code_and_barcode/code_state_frame.dart';
 import 'package:flutter_stratum_ui/src/components/display/qr_code_and_barcode/qr_code_painter.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -158,7 +159,13 @@ class StratumQrCode extends StratumStatelessWidget {
       child: FractionallySizedBox(
         widthFactor: cap,
         heightFactor: cap,
-        child: Center(child: Image(image: logo, excludeFromSemantics: true)),
+        child: Center(
+          child: Image(
+            image: GuardedImage.around(logo),
+            excludeFromSemantics: true,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          ),
+        ),
       ),
     );
   }

@@ -16,8 +16,8 @@ const int _pixelBudget = kMaxDecodedPictureBytes ~/ _bytesPerPixel;
 /// Whether the engine's header read gives a size: not on the web, where an
 /// image descriptor holds only the bytes.
 ///
-/// On the web a picture is guarded only when [GuardedImage.inner]
-/// is a [MemoryImage] or a [HeldImage] whose header
+/// On the web a picture is guarded only when [GuardedImage.inner], under any
+/// [ResizeImage], is a [MemoryImage] or a [HeldImage] whose header
 /// [readPictureHeader] reads; any other picture decodes as it would
 /// unguarded.
 bool engineReadsHeader({required bool isWeb}) => !isWeb;
@@ -51,14 +51,18 @@ bool isRefusedHeader(PictureHeader header) => switch (header) {
 /// is wider or taller than it is refused too, since a shrunk decode of it
 /// still holds every frame. The header size is the one the Dart reader gave,
 /// else the engine's; with neither, as for a picture of another provider on
-/// the web, the animated rule is skipped. Wrap the picture innermost,
-/// inside any [ResizeImage], so every decode of it is guarded. A provider
-/// that builds its codec without the `decode` callback it is given is not
-/// guarded.
+/// the web, the animated rule is skipped. A guard works over or under a
+/// [ResizeImage]. A provider that builds its codec without the `decode`
+/// callback it is given is not guarded.
 @immutable
 class GuardedImage extends ImageProvider<GuardedImageKey> {
   /// Guards the decode of [inner].
   const new(this.inner, {this.maxAnimatedSize});
+
+  /// [picture] guarded with no animated limit, or [picture] itself when a
+  /// guard is already under it, so it keeps its one cache entry.
+  static ImageProvider around(ImageProvider picture) =>
+      _sourceOf(picture) is GuardedImage ? picture : GuardedImage(picture);
 
   /// The provider that fetches and decodes the picture.
   final ImageProvider inner;
@@ -150,7 +154,8 @@ class GuardedImage extends ImageProvider<GuardedImageKey> {
   /// Throws when the bytes of [inner] show a header the guard refuses, else
   /// returns the size they declare, if any.
   PictureSize? _refuseOverBudget() {
-    final header = switch (inner) {
+    final source = _sourceOf(inner);
+    final header = switch (source) {
       MemoryImage(:final bytes) => readPictureHeader(bytes),
       // Bytes let go since the load began must not reach the decode unread.
       HeldImage(:final held) =>
@@ -159,10 +164,16 @@ class GuardedImage extends ImageProvider<GuardedImageKey> {
       _ => null,
     };
     if (header == null) return null;
-    final isUnknownFile = inner is HeldImage && header is PictureUnknown;
+    final isUnknownFile = source is HeldImage && header is PictureUnknown;
     if (isUnknownFile || isRefusedHeader(header)) throw _overBudget();
     return header is PictureSize ? header : null;
   }
+
+  /// The provider under every [ResizeImage] of [picture].
+  static ImageProvider _sourceOf(ImageProvider picture) => switch (picture) {
+    ResizeImage(:final imageProvider) => _sourceOf(imageProvider),
+    _ => picture,
+  };
 
   static StateError _overAnimatedBox() => StateError(
     'The picture has more than one frame and its header is bigger than the '

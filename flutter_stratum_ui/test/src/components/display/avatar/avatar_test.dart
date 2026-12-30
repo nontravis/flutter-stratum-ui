@@ -33,6 +33,7 @@ import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skeletonizer/skeletonizer.dart' show Skeletonizer;
 
+import '../../../themes/guarded_picture_fixtures.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
@@ -1121,6 +1122,24 @@ void main() {
         expect(find.byType(SkeletonShape), findsNothing, reason: reason);
         expect(_failedIcon, findsNothing, reason: reason);
       }
+    });
+
+    testWidgets('a picture over the decode budget is never decoded and the '
+        'avatar keeps its initials', (tester) async {
+      var grants = 0;
+
+      await tester.pumpWidget(
+        _host(
+          _circle(
+            image: overBudgetPicture(onGranted: () => grants++),
+            style: StratumAvatarStyle.image,
+          ),
+        ),
+      );
+      await letPicturesLoad(tester);
+
+      expect(grants, 0);
+      expect(find.text('JC'), findsOneWidget);
     });
 
     testWidgets('the initials take the tint of the color while the picture '

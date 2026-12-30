@@ -5,7 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
 import 'package:flutter_test/flutter_test.dart'
-    show Finder, createTestImage, find;
+    show Finder, WidgetTester, createTestImage, find;
 
 final List<int> _crcTable = List<int>.generate(256, (n) {
   var c = n;
@@ -283,6 +283,33 @@ class DecodeGrantedMemoryImage extends MemoryImage {
     onGranted();
     return codec;
   });
+}
+
+/// A picture that declares more pixels than the decode budget in a few bytes,
+/// and counts in [onGranted] each decode it is granted. It ends the load at
+/// the grant, so an unguarded draw fails too and decodes no pixel.
+MemoryImage overBudgetPicture({required VoidCallback onGranted}) =>
+    DecodeGrantedMemoryImage(
+      hostilePng(16000, 16000),
+      onGranted: () {
+        onGranted();
+        throw const Decoded();
+      },
+    );
+
+/// Lets the engine work between frames until no picture is still loading.
+Future<void> letPicturesLoad(WidgetTester tester) async {
+  final cache = PaintingBinding.instance.imageCache;
+  for (
+    var turn = 0;
+    turn < 10 || (turn < 500 && cache.pendingImageCount > 0);
+    turn++
+  ) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump(const Duration(milliseconds: 20));
+  }
 }
 
 /// Thrown by a stub decode, so a test can tell a decode that ran from the

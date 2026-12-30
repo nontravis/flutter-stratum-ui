@@ -1,14 +1,17 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:octo_image/octo_image.dart' show OctoImage;
 
 import '../components/common/fakes/fake_stratum_theme.dart';
 import '../components/display/media/fake_picture.dart';
+import 'guarded_picture_fixtures.dart';
 
 ImageProvider _handed(WidgetTester tester) =>
     tester.widget<OctoImage>(find.byType(OctoImage)).image;
@@ -83,6 +86,34 @@ class _CountedBrokenPicture extends ImageProvider<_CountedBrokenPicture> {
   }
 }
 
+/// A picture whose first load fails and which drops only its own cache key
+/// then, as a network picture does.
+class _SelfEvictingPicture extends ImageProvider<_SelfEvictingPicture> {
+  new(this.image);
+
+  final ui.Image image;
+  int loads = 0;
+
+  @override
+  Future<_SelfEvictingPicture> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture<_SelfEvictingPicture>(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    _SelfEvictingPicture key,
+    ImageDecoderCallback decode,
+  ) =>
+      OneFrameImageStreamCompleter(
+        loads++ == 0
+            ? Future<ImageInfo>.error(StateError('first load fails'))
+            : SynchronousFuture<ImageInfo>(ImageInfo(image: image.clone())),
+      )..addEphemeralErrorListener(
+        (_, _) => scheduleMicrotask(
+          () => PaintingBinding.instance.imageCache.evict(key),
+        ),
+      );
+}
+
 /// A placeholder that counts each time its state starts.
 class _CountedPlaceholder extends StatefulWidget {
   const new();
@@ -105,6 +136,71 @@ class _CountedPlaceholderState extends State<_CountedPlaceholder> {
 }
 
 void main() {
+  Widget boxed(Widget child) =>
+      themedHost(Center(child: SizedBox.square(dimension: 100, child: child)));
+
+  for (final fit in [BoxFit.cover, BoxFit.none]) {
+    testWidgets('a picture over the decode budget is never decoded and shows '
+        'the failed look under $fit', (tester) async {
+      var grants = 0;
+      Object? failure;
+
+      await tester.pumpWidget(
+        boxed(
+          CoverPicture(
+            image: overBudgetPicture(onGranted: () => grants++),
+            fit: fit,
+            errorBuilder: (_, error, _) {
+              failure = error;
+              return const SizedBox(key: Key('failed'));
+            },
+          ),
+        ),
+      );
+      await letPicturesLoad(tester);
+
+      expect(grants, 0);
+      expect(failure, isA<StateError>());
+      expect(find.byKey(const Key('failed')), findsOneWidget);
+    });
+  }
+
+  testWidgets('a moving picture far larger than its box, within the decode '
+      'budget, still shows', (tester) async {
+    Object? failure;
+
+    await tester.pumpWidget(
+      boxed(
+        CoverPicture(
+          image: MemoryImage(animatedGif(2000, 2000)),
+          errorBuilder: (_, error, _) {
+            failure = error;
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    await letPicturesLoad(tester);
+
+    expect(failure, isNull);
+    expect(tester.widget<RawImage>(find.byType(RawImage)).image, isNotNull);
+  });
+
+  testWidgets('a failed picture drawn at its own size loads again on its next '
+      'mount', (tester) async {
+    final picture = _SelfEvictingPicture(await pictureOf(tester));
+    Widget host(Key key) =>
+        boxed(CoverPicture(key: key, image: picture, fit: BoxFit.none));
+    await tester.pumpWidget(host(const Key('first')));
+    await tester.pump();
+
+    await tester.pumpWidget(host(const Key('second')));
+    await tester.pump();
+
+    expect(picture.loads, 2);
+    expect(tester.widget<RawImage>(find.byType(RawImage)).image, isNotNull);
+  });
+
   testWidgets('a failed picture whose box grows fetches nothing again and '
       'keeps its failed look on every frame', (tester) async {
     final broken = _CountedBrokenPicture();
@@ -374,7 +470,7 @@ void main() {
         await tester.pumpWidget(widthOnly(fit, picture));
 
         final handed = _handed(tester) as ResizeImage;
-        expect(handed.imageProvider, same(picture));
+        expect(handed.imageProvider, GuardedImage(picture));
         expect(handed.policy, ResizeImagePolicy.fit);
         expect(handed.width, inInclusiveRange(300, 300 * 1.125));
         expect(handed.height, isNull);
@@ -385,7 +481,7 @@ void main() {
         await tester.pumpWidget(heightOnly(fit, picture));
 
         final handed = _handed(tester) as ResizeImage;
-        expect(handed.imageProvider, same(picture));
+        expect(handed.imageProvider, GuardedImage(picture));
         expect(handed.policy, ResizeImagePolicy.fit);
         expect(handed.height, inInclusiveRange(270, 270 * 1.125));
         expect(handed.width, isNull);
@@ -396,10 +492,10 @@ void main() {
         'provider as it is on either side', (tester) async {
       final picture = ReadyPicture(await pictureOf(tester));
       await tester.pumpWidget(widthOnly(BoxFit.none, picture));
-      expect(_handed(tester), same(picture));
+      expect(_handed(tester), GuardedImage(picture));
 
       await tester.pumpWidget(heightOnly(BoxFit.none, picture));
-      expect(_handed(tester), same(picture));
+      expect(_handed(tester), GuardedImage(picture));
       expect(tester.takeException(), isNull);
     });
   });
@@ -463,7 +559,7 @@ void main() {
 
       final handed = _handed(tester) as ResizeImage;
       expect(handed.policy, ResizeImagePolicy.fit);
-      expect(handed.imageProvider, same(picture));
+      expect(handed.imageProvider, GuardedImage(picture));
       expect(handed.width, greaterThanOrEqualTo(100 * 3));
       expect(handed.width, lessThanOrEqualTo(100 * 3 * 1.125));
     });
@@ -531,7 +627,7 @@ void main() {
         ),
       );
 
-      expect(_handed(tester), same(picture));
+      expect(_handed(tester), GuardedImage(picture));
       expect(tester.takeException(), isNull);
     });
   });
@@ -573,7 +669,7 @@ void main() {
             expect((handed as ResizeImage).height, isNotNull);
             expect(handed.width, isNull);
           case 'intrinsic':
-            expect(handed, same(picture));
+            expect(handed, GuardedImage(picture));
           default:
             expect((handed as ResizeImage).width, isNotNull);
             expect(handed.height, isNotNull);

@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/themes/config/theme_asset.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_asset_view.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
@@ -10,6 +11,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:octo_image/octo_image.dart' show OctoImage;
 
 import '../components/common/fakes/fake_stratum_theme.dart';
+import 'guarded_picture_fixtures.dart';
 
 const _placeholder = SizedBox(key: ValueKey('placeholder'));
 
@@ -63,6 +65,13 @@ Widget _boxed(
   ),
 );
 
+/// A guard over an asset picture.
+final Matcher _guardedAsset = isA<GuardedImage>().having(
+  (guarded) => guarded.inner,
+  'inner',
+  isA<AssetImage>(),
+);
+
 ImageProvider _drawn(WidgetTester tester) =>
     tester.widget<Image>(find.byType(Image)).image;
 
@@ -87,7 +96,7 @@ void main() {
       expect(provider.policy, ResizeImagePolicy.fit);
       expect(provider.width, inInclusiveRange(200, 200 * 1.125));
       expect(provider.height, inInclusiveRange(200, 200 * 1.125));
-      expect(provider.imageProvider, isA<AssetImage>());
+      expect(provider.imageProvider, _guardedAsset);
     });
 
     testWidgets('a slot with no fit resizes to its box too', (tester) async {
@@ -111,7 +120,7 @@ void main() {
       final provider = _drawn(tester) as CoverResizeImage;
       expect(provider.box, const Size(100, 100));
       expect(provider.devicePixelRatio, _devicePixelRatio);
-      expect(provider.inner, isA<AssetImage>());
+      expect(provider.inner, _guardedAsset);
     });
 
     testWidgets('width and height size the decode when set', (tester) async {
@@ -159,7 +168,7 @@ void main() {
           unbounded: true,
         ),
       );
-      expect(_drawn(tester), isA<AssetImage>());
+      expect(_drawn(tester), _guardedAsset);
 
       await tester.pumpWidget(
         _boxed(
@@ -168,7 +177,7 @@ void main() {
           unbounded: true,
         ),
       );
-      expect(_drawn(tester), isA<AssetImage>());
+      expect(_drawn(tester), _guardedAsset);
       expect(tester.takeException(), isNull);
     });
 
@@ -356,8 +365,7 @@ void main() {
   }
 
   testWidgets('a theme switch shows the new theme asset', (tester) async {
-    String assetName() =>
-        ((_drawn(tester) as ResizeImage).imageProvider as AssetImage).assetName;
+    String assetName() => (sourceOf(_drawn(tester)) as AssetImage).assetName;
 
     await tester.pumpWidget(
       _view(_withLoading(StratumAssetKind.image, 'themes/a/loading.png')),

@@ -24,6 +24,7 @@ import 'package:flutter_stratum_ui/src/components/display/media/media_placeholde
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -116,7 +117,7 @@ void main() {
 
     final handed = tester.widget<OctoImage>(find.byType(OctoImage)).image;
     expect(handed, isA<CoverResizeImage>());
-    expect((handed as CoverResizeImage).inner, picture);
+    expect((handed as CoverResizeImage).inner, GuardedImage(picture));
     expect(handed.box, const Size(320, 180));
   });
 

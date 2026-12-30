@@ -362,6 +362,32 @@ void main() {
     expect(await outcomeOf(MemoryImage(avif)), isNot(isA<StateError>()));
   });
 
+  test('guarding a guarded picture, resized or not, gives it back', () {
+    final inner = MemoryImage(Uint8List(8));
+    final guarded = GuardedImage(inner, maxAnimatedSize: const Size(640, 480));
+    final resized = ResizeImage(guarded, width: 64);
+
+    expect(GuardedImage.around(inner), GuardedImage(inner));
+    expect(GuardedImage.around(guarded), same(guarded));
+    expect(GuardedImage.around(resized), same(resized));
+  });
+
+  test('a resize under the guard does not hide held bytes from the header '
+      'read', () async {
+    final held = HeldImage(HeldBytes(plainAvif(64, 32)));
+
+    final outcome = await loadOutcome(
+      GuardedImage(ResizeImage(held, width: 64)),
+      countingDecode().$1,
+    );
+
+    expect(
+      outcome,
+      isA<StateError>(),
+      reason: 'the engine rejects these bytes with another error',
+    );
+  });
+
   test('two guards over one picture are one cache entry', () async {
     final inner = MemoryImage(Uint8List(8));
     final one = GuardedImage(inner);
