@@ -38,6 +38,13 @@ class MediaViewerSideButtonsVisibility extends ChangeNotifier
   final Set<Object> _holds = {};
   Timer? _timer;
 
+  /// Runs when a mouse starts or stops holding the buttons, so the owner can
+  /// hold what else must stay while it does.
+  VoidCallback? onHoldChanged;
+
+  /// Whether a mouse rests or presses on a button.
+  bool get isHeld => _holds.isNotEmpty;
+
   /// Whether the side buttons show.
   @override
   bool get value => _isShown;
@@ -68,18 +75,24 @@ class MediaViewerSideButtonsVisibility extends ChangeNotifier
   void pointerLeft() {
     _timer?.cancel();
     _timer = null;
+    final wasHeld = isHeld;
     _holds.clear();
+    if (wasHeld) onHoldChanged?.call();
     _update();
   }
 
   /// Keeps the buttons shown for [reason], a mouse on or pressing a button.
   void hold(Object reason, PointerDeviceKind kind) {
-    if (_isMouse(kind) && _holds.add(reason)) _update();
+    if (!_isMouse(kind) || !_holds.add(reason)) return;
+    onHoldChanged?.call();
+    _update();
   }
 
   /// Ends the hold of [reason], and starts the rest again.
   void release(Object reason) {
-    if (_holds.remove(reason)) _restart();
+    if (!_holds.remove(reason)) return;
+    onHoldChanged?.call();
+    _restart();
   }
 
   @override

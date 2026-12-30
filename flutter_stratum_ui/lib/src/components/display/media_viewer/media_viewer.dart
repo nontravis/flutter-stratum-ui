@@ -453,6 +453,7 @@ class MediaViewerState extends State<MediaViewer>
     _pager.addListener(_onPagerChanged);
     _chrome.onHiddenWhileFocused = _itemFocus.requestFocus;
     _moreMenu.addListener(_holdForMenu);
+    _sideButtons.onHoldChanged = _holdForSideButtons;
     HardwareKeyboard.instance.addHandler(_onKey);
     _keepAround(_current.value);
     _routeFade = MediaViewerRoute.fadeOf(context)
@@ -583,6 +584,7 @@ class MediaViewerState extends State<MediaViewer>
     _chrome.follow(bar);
     if (bar != null) {
       _holdForMenu();
+      _holdForSideButtons();
     } else if (!session.isLeaving) {
       _chrome.show();
     }
@@ -591,6 +593,10 @@ class MediaViewerState extends State<MediaViewer>
   /// Keeps the bar of a clip, and so the chrome, while the More menu is open.
   void _holdForMenu() =>
       _clip.value?.barVisibility?.hold(_moreMenu, isOn: _moreMenu.isOpen);
+
+  /// Keeps them while a mouse rests or presses on a side button.
+  void _holdForSideButtons() =>
+      _clip.value?.barVisibility?.hold(_sideButtons, isOn: _sideButtons.isHeld);
 
   /// Keeps them while [pointer] is down on the chrome.
   void _holdForPress(int pointer, {required bool isDown}) =>
