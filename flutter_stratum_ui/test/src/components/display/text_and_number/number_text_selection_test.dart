@@ -46,26 +46,46 @@ Widget _page(Widget child) => _app(
   ),
 );
 
+/// Brings a mouse to [at], as a person does before a press.
+Future<TestGesture> _hover(WidgetTester tester, Offset at) async {
+  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await mouse.addPointer(location: at);
+  // The area comes in one frame and takes in the line in the next two.
+  for (var i = 0; i < 3; i++) {
+    await tester.pump(const Duration(milliseconds: 1));
+  }
+  return mouse;
+}
+
 /// Drags a mouse over [over], from its left edge to [past] its right one.
 Future<void> _drag(WidgetTester tester, Finder over, {double past = -1}) async {
   final rect = tester.getRect(over);
-  final mouse = await tester.startGesture(
-    rect.centerLeft + const Offset(1, 0),
-    kind: PointerDeviceKind.mouse,
-  );
+  final start = rect.centerLeft + const Offset(1, 0);
+  final mouse = await _hover(tester, start);
+  await mouse.down(start);
   await tester.pump();
   await mouse.moveTo(rect.centerRight + Offset(past, 0));
   await tester.pump();
   await mouse.up();
+  await mouse.removePointer();
   await tester.pump();
 }
 
-/// Clicks the middle of the number [count] times and holds the last press.
-Future<TestGesture> _click(WidgetTester tester, int count) async {
+/// Clicks the number with a mouse that shows up only with the press.
+Future<void> _tapByMouse(WidgetTester tester) async {
   final mouse = await tester.startGesture(
     tester.getCenter(_subject),
     kind: PointerDeviceKind.mouse,
   );
+  await mouse.up();
+  await mouse.removePointer();
+}
+
+/// Clicks the middle of the number [count] times and holds the last press.
+Future<TestGesture> _click(WidgetTester tester, int count) async {
+  final center = tester.getCenter(_subject);
+  final mouse = await _hover(tester, center);
+  await mouse.down(center);
   for (var i = 1; i < count; i++) {
     await mouse.up();
     await tester.pump(const Duration(milliseconds: 50));
@@ -234,7 +254,7 @@ void main() {
       ),
     );
 
-    await tester.tap(_subject, kind: PointerDeviceKind.mouse);
+    await _tapByMouse(tester);
     expect(presses, 1);
 
     await _drag(tester, _subject);
@@ -256,7 +276,8 @@ void main() {
         ),
       );
 
-      await tester.tap(_subject, kind: PointerDeviceKind.mouse);
+      final mouse = await _click(tester, 1);
+      await mouse.up();
       await tester.pump(const Duration(seconds: 1));
       expect(presses, 0);
       await tester.tap(_subject);
@@ -368,6 +389,92 @@ void main() {
       await _drag(tester, _subject);
 
       expect(await _copy(tester), '1,234.50');
+      await _leave(tester);
+    });
+  });
+
+  group('the selection area of a lone number', () {
+    testWidgets('comes with the mouse, and the number asks for no frame of its '
+        'own before', (tester) async {
+      final shown = ValueNotifier(false);
+      addTearDown(shown.dispose);
+      await tester.pumpWidget(
+        _app(
+          ValueListenableBuilder(
+            valueListenable: shown,
+            builder: (_, isShown, _) =>
+                isShown ? const StratumNumberText(1234.5) : const SizedBox(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      shown.value = true;
+      await tester.pump();
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      expect(_area, findsNothing);
+
+      await _hover(tester, tester.getCenter(_subject));
+
+      expect(_area, findsOneWidget);
+      await _leave(tester);
+    });
+
+    testWidgets('is there for the click after one that no hover came '
+        'before', (tester) async {
+      await tester.pumpWidget(_app(const StratumNumberText(1234.5)));
+      await _tapByMouse(tester);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+
+      final mouse = await _click(tester, 2);
+      await mouse.up();
+
+      expect(await _copy(tester), '1,234.50');
+      await _leave(tester);
+    });
+
+    testWidgets('moves nothing, keeps a roll going, and adds no node as it '
+        'comes', (tester) async {
+      final handle = tester.ensureSemantics();
+      Widget number(num value) => _app(
+        StratumNumberText(
+          value,
+          isRolling: true,
+          suffix: 'BTC',
+          showSuffixSpace: true,
+        ),
+      );
+      List<Rect> rects() => [
+        tester.getRect(_subject),
+        tester.getRect(
+          find.descendant(of: _subject, matching: find.byType(RichText)).first,
+        ),
+      ];
+      double progress() =>
+          tester.widget<RollingDigit>(_rollingDigits).roll.progress.value;
+      int nodes() => find.semantics
+          .byPredicate((node) => node.label.contains('BTC'))
+          .evaluate()
+          .length;
+      await tester.pumpWidget(number(1));
+      await tester.pumpWidget(number(2));
+      await tester.pump(_midRoll);
+      final reached = progress();
+      final before = rects();
+      expect(_area, findsNothing);
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: tester.getCenter(_subject));
+      await tester.pump();
+
+      expect(_area, findsOneWidget);
+      expect(progress(), reached);
+      expect(rects(), before);
+      expect(nodes(), 1);
+      await tester.pump(_midRoll);
+      expect(progress(), greaterThan(reached));
+      handle.dispose();
+      await mouse.removePointer();
       await _leave(tester);
     });
   });

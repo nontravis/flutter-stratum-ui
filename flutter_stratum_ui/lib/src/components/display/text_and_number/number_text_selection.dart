@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/gestures.dart' show PointerDeviceKind, PointerDownEvent;
+import 'package:flutter/gestures.dart'
+    show LongPressGestureRecognizer, PointerDeviceKind, PointerDownEvent;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
@@ -51,21 +52,47 @@ class NumberTextSelection extends StatefulWidget {
 }
 
 class _NumberTextSelectionState extends State<NumberTextSelection> {
-  /// Holds the focus of a selection, which its copy shortcut needs, without
-  /// adding a Tab stop.
-  final _focusNode = FocusNode(skipTraversal: true);
+  /// Whether the line has an area of its own. It comes with the mouse or with a
+  /// long press, as one per number would more than double the cost of a list.
+  bool _hasOwnArea = false;
 
   final _area = GlobalKey<SelectionAreaState>();
+
+  /// Holds the focus of a selection, which its copy shortcut needs, without
+  /// adding a Tab stop.
+  late final _focusNode = FocusNode(skipTraversal: true);
 
   /// Whether the last change of the selection left some text selected.
   bool _hasSelection = false;
 
-  bool _canSelectAlone(BuildContext context) =>
-      widget.isSelectable &&
-      !PressSurface.isAround(context) &&
-      Overlay.maybeOf(context) != null &&
-      Localizations.of<MaterialLocalizations>(context, MaterialLocalizations) !=
-          null;
+  /// Hears a touch from the first one on.
+  LongPressGestureRecognizer? _longPress;
+
+  /// Whether the app lays what the area draws its handles and toolbar with.
+  bool _hasRoomForToolbar = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _hasRoomForToolbar =
+        Overlay.maybeOf(context) != null &&
+        Localizations.of<MaterialLocalizations>(
+              context,
+              MaterialLocalizations,
+            ) !=
+            null;
+  }
+
+  void _onPointerDown(PointerDownEvent event) {
+    (_longPress ??= LongPressGestureRecognizer(
+      debugOwner: this,
+      supportedDevices: _longPressDevices,
+    )..onLongPress = _selectByLongPress).addPointer(event);
+  }
+
+  void _addOwnArea() {
+    if (!_hasOwnArea) setState(() => _hasOwnArea = true);
+  }
 
   /// Leaves a touch to what lies around the line until there is a selection
   /// for it to change: the area would take a tap, and on Android a sideways
@@ -76,28 +103,53 @@ class _NumberTextSelectionState extends State<NumberTextSelection> {
 
   void _selectByLongPress() {
     unawaited(HapticFeedback.selectionClick());
+    if (_hasOwnArea) return _selectAll();
+    _addOwnArea();
+    // The area takes in the line in a microtask at the end of that frame.
+    _inNextFrame(() => scheduleMicrotask(_selectAll));
+  }
+
+  void _selectAll() {
+    final region = _area.currentState?.selectableRegion;
+    if (region == null) return;
     _focusNode.requestFocus();
     // The cause that also shows the handles and the toolbar.
-    _area.currentState?.selectableRegion.selectAll(
-      SelectionChangedCause.toolbar,
-    );
+    region.selectAll(SelectionChangedCause.toolbar);
   }
 
   @override
   void dispose() {
-    _focusNode.dispose();
+    _longPress?.dispose();
+    if (_hasOwnArea) _focusNode.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final hasArea = SelectionContainer.maybeOf(context) != null;
-    if (!hasArea && !_canSelectAlone(context)) return widget.child;
-    final markCount = numberTextMarks.allMatches(widget.text).length;
-    if (hasArea) {
-      return _SelectableLine(markCount: markCount, child: widget.child);
+    if (SelectionContainer.maybeOf(context) != null) return _selectable();
+    if (!widget.isSelectable ||
+        !_hasRoomForToolbar ||
+        PressSurface.isAround(context)) {
+      return widget.child;
     }
-    final area = SelectionArea(
+    final line = MouseRegion(
+      cursor: SystemMouseCursors.text,
+      onEnter: (_) => _addOwnArea(),
+      child: _hasOwnArea ? _ownArea(context) : widget.child,
+    );
+    if (!widget.selectsOnLongPress) return line;
+    return Listener(onPointerDown: _onPointerDown, child: line);
+  }
+
+  Widget _selectable({bool isOneWord = false}) => _SelectableLine(
+    isOneWord: isOneWord,
+    markCount: numberTextMarks.allMatches(widget.text).length,
+    child: widget.child,
+  );
+
+  Widget _ownArea(BuildContext context) => PressGate(
+    isShut: _isShut,
+    child: SelectionArea(
       key: _area,
       focusNode: _focusNode,
       contextMenuBuilder: selectTooltipForSelectableRegion,
@@ -105,20 +157,21 @@ class _NumberTextSelectionState extends State<NumberTextSelection> {
           _hasSelection = selected?.plainText.isNotEmpty ?? false,
       child: DefaultSelectionStyle.merge(
         selectionColor: textSelectionColorOf(StratumTheme.of(context).color),
-        child: _SelectableLine(
-          isOneWord: true,
-          markCount: markCount,
-          child: widget.child,
-        ),
+        child: _selectable(isOneWord: true),
       ),
-    );
-    return GestureDetector(
-      excludeFromSemantics: true,
-      supportedDevices: _longPressDevices,
-      onLongPress: widget.selectsOnLongPress ? _selectByLongPress : null,
-      child: PressGate(isShut: _isShut, child: area),
-    );
-  }
+    ),
+  );
+}
+
+/// Runs [action] at the end of the frame after this one, once the texts that
+/// this frame changed have joined the selection.
+void _inNextFrame(VoidCallback action) {
+  final scheduler = SchedulerBinding.instance;
+  scheduler.addPostFrameCallback((_) {
+    scheduler
+      ..addPostFrameCallback((_) => action())
+      ..scheduleFrame();
+  });
 }
 
 /// One line as one part of the selection area around it.
@@ -170,17 +223,6 @@ class _SelectableLineState extends State<_SelectableLine> {
     if (!mounted || _selection.isWhole) return;
     if (!_selection.value.hasSelection) return;
     _selection.dispatchSelectionEvent(const SelectAllSelectionEvent());
-  }
-
-  /// Runs [action] at the end of the frame after this one, once the texts that
-  /// this frame changed have joined the selection.
-  void _inNextFrame(VoidCallback action) {
-    final scheduler = SchedulerBinding.instance;
-    scheduler.addPostFrameCallback((_) {
-      scheduler
-        ..addPostFrameCallback((_) => action())
-        ..scheduleFrame();
-    });
   }
 
   @override
