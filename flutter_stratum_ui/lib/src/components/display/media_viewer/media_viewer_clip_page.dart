@@ -58,11 +58,11 @@ class MediaViewerClipPage extends StatefulWidget {
     required this.gesturesBuilder,
     required this.cardBuilder,
     required this.hasSideButtons,
-    this.onTap,
     this.labels,
     this.zoom,
     this.customActions,
     this.customActionsChanged,
+    this.onTap,
   });
 
   // MARK: - Properties
@@ -95,10 +95,6 @@ class MediaViewerClipPage extends StatefulWidget {
   })
   gesturesBuilder;
 
-  /// Runs for a tap on the page, but for a click on a video, which plays or
-  /// pauses it.
-  final VoidCallback? onTap;
-
   /// The page of a clip that is over the limit; `isNews` where the EndUser
   /// waited for the clip.
   final Widget Function(BuildContext context, {required bool isNews})
@@ -115,6 +111,10 @@ class MediaViewerClipPage extends StatefulWidget {
   final ValueGetter<Map<CustomSemanticsAction, VoidCallback>>? customActions;
 
   final Listenable? customActionsChanged;
+
+  /// Runs for a tap on the page, but for a click on a video, which plays or
+  /// pauses it.
+  final VoidCallback? onTap;
 
   @override
   State<MediaViewerClipPage> createState() => _MediaViewerClipPageState();

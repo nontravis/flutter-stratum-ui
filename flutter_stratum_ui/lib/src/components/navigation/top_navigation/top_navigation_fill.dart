@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 ///
 /// Internal: no barrel exports this file.
 class TopNavigationFill extends InheritedWidget {
-  const new({super.key, required this.color, required super.child});
+  const new({super.key, required super.child, required this.color});
 
   final Color color;
 
