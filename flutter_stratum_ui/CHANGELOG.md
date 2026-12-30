@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Look change: a `StratumButton` of size `extraTiny` draws the `tiny` step, 24 px high with its padding and corner
+  radius, not the 32 px `small` step. `StratumButtonMetrics.of(WidgetSize.extraTiny)` gives the tiny step too.
 - Behavior change: the media viewer's previous and next buttons show only for a mouse or trackpad that moves, for focus
   that keys moved onto one, and with a screen reader on. A finger or a stylus never sees them. While a mouse rests on
   one, both stay, and so do the controls of a playing clip.

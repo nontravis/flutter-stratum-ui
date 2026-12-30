@@ -44,10 +44,10 @@ abstract class StratumButtonMetrics with _$StratumButtonMetrics {
 
   const new _();
 
-  /// The step of [size]; the extra tiny size takes the small step, and the
+  /// The step of [size]; the extra tiny size takes the tiny step, and the
   /// extra huge size the huge one.
   static StratumButtonMetrics of(WidgetSize size) => switch (size) {
-    WidgetSize.extraTiny => _small,
+    WidgetSize.extraTiny => _tiny,
     WidgetSize.tiny => _tiny,
     WidgetSize.small => _small,
     WidgetSize.medium => _medium,

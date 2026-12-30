@@ -940,7 +940,7 @@ void main() {
     });
 
     for (final (size, height) in [
-      (WidgetSize.extraTiny, 32.0),
+      (WidgetSize.extraTiny, 24.0),
       (WidgetSize.extraHuge, 56.0),
     ]) {
       testWidgets('the undrawn ${size.name} size takes the nearest drawn '
@@ -951,6 +951,21 @@ void main() {
         });
       });
     }
+
+    testWidgets('the extra tiny size takes the padding and corner radius of '
+        'the tiny step', (tester) async {
+      await tester.pumpWidget(themedHost(_widget(size: WidgetSize.extraTiny)));
+      final tokens = StratumTheme.of(tester.element(_subject));
+      final style = _boxStyle(tester);
+      expect(style.borderRadius, BorderRadius.circular(tokens.radius.xs));
+      expect(
+        style.padding,
+        EdgeInsets.symmetric(
+          horizontal: tokens.space.xs3,
+          vertical: tokens.space.xs4,
+        ),
+      );
+    });
 
     for (final (size, radius) in [
       (WidgetSize.small, 'sm'),
