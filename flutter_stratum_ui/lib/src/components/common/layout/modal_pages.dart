@@ -70,8 +70,9 @@ final class ModalPages {
 
   /// The stack of the nearest modal layout above [context], else null.
   ///
-  /// It stops at the nearest modal route, so a route opened from inside a
-  /// layout is no page of that layout.
+  /// A modal layout's show call ends the search at its route, so what it shows
+  /// is no page of a layout around it. Any other route pushed on a navigator
+  /// inside a layout, such as a plain dialog, still finds that layout.
   static ModalPages? maybeOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<ModalPagesScope>()?.pages;
 
