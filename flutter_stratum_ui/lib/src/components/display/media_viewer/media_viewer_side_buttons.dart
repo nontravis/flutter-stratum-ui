@@ -329,6 +329,8 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
         padding: EdgeInsetsDirectional.symmetric(horizontal: gap),
         child: MouseRegion(
           onEnter: (event) => visibility.hold(side, event.kind),
+          // A touch ends the hold of a mouse that stays on the button.
+          onHover: (event) => visibility.hold(side, event.kind),
           onExit: (_) => visibility.release(side),
           child: Listener(
             onPointerDown: (event) =>

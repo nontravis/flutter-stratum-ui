@@ -194,6 +194,24 @@ void main() {
     expectHidden(tester, reason: 'at rest off it');
   });
 
+  testWidgets('a mouse that moves again on a button after a touch holds it '
+      'again, even before the next frame', (tester) async {
+    await open(tester);
+    final mouse = await mouseAt(tester, center);
+    final next = tester.getCenter(iconButton('Next'));
+    await mouse.moveTo(next);
+    await settleClips(tester);
+
+    // No frame between the two, so the mouse tells no new enter. A cancelled
+    // touch toggles no chrome.
+    final finger = await tester.startGesture(center);
+    await mouse.moveTo(next + const Offset(1, 0));
+    await finger.cancel();
+    await rest(tester, 10);
+
+    expectShown(tester, reason: 'at rest on the button');
+  });
+
   testWidgets('paging by a press keeps both while the mouse rests on the '
       'button', (tester) async {
     await open(tester, initialIndex: 1);
