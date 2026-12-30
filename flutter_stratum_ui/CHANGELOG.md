@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `StratumMediaPreview` takes `playbackFactory`: a press on a video or audio preview opens the viewer with the clip
+  started, and a screen reader reads "Play video" or "Play audio" with its name.
 - On iOS 16 and later, an iPhone that lies flat, or is held upside down, now turns back to the way the app stood before
   a page locked its rotation, once that page closes: upright after a wide video in full screen, and sideways after an
   upright-only page opened from a sideways app. It stayed as the page had turned it until the phone was picked up. An

@@ -219,6 +219,28 @@
       "name": {"type": "String"}
     }
   },
+  "mediaPreviewPlayVideo": "Play video",
+  "@mediaPreviewPlayVideo": {
+    "description": "Play video text: the name a screen reader reads for the button of a video preview that plays on a press and has no name."
+  },
+  "mediaPreviewPlayVideoNamed": "Play video, {name}",
+  "@mediaPreviewPlayVideoNamed": {
+    "description": "Play named video text: the name a screen reader reads for the button of a video preview that plays on a press, with its name.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "mediaPreviewPlayAudio": "Play audio",
+  "@mediaPreviewPlayAudio": {
+    "description": "Play audio text: the name a screen reader reads for the button of an audio preview that plays on a press and has no name."
+  },
+  "mediaPreviewPlayAudioNamed": "Play audio, {name}",
+  "@mediaPreviewPlayAudioNamed": {
+    "description": "Play named audio text: the name a screen reader reads for the button of an audio preview that plays on a press, with its name.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
   "mediaPreviewRemoveFile": "Remove file",
   "@mediaPreviewRemoveFile": {
     "description": "Media preview remove file text: the name a screen reader reads for the remove button of a file preview that has no name."
