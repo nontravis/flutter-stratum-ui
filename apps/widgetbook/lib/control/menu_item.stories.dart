@@ -29,6 +29,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/docs/usage_report.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -42,8 +43,11 @@ import 'menu_item_knobs.dart';
 part 'menu_item.stories.g.dart';
 part 'menu_item.stories.usage.g.dart';
 
+/// Says under the live sample that its shortcut ran.
+final _usageReport = UsageReport();
+
 /// The action the shown usage code names; an app copies the selection here.
-void copySelection() {}
+void copySelection() => _usageReport.report('copySelection');
 
 @UsageExample.show()
 Widget _example(BuildContext context) {
@@ -80,7 +84,7 @@ final _docs = CatalogDocs(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
     'Design-System-4-by-Nonthawit?node-id=55838-84071',
   ),
-  usage: _$usage,
+  usage: _usageReport.around(_$usage),
   dos: [
     'Write the label as a short verb or noun phrase in sentence case, with no '
         'closing punctuation; it stays on one line.',

@@ -99,7 +99,8 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the usage code names what the shortcut does', (tester) async {
+  testWidgets('the usage code names what the shortcut does, and the live '
+      'sample says it ran', (tester) async {
     await openCatalogPath(
       tester,
       '${StratumSimpleTooltipComponent.fullPath}/Docs',
@@ -108,6 +109,11 @@ void main() {
 
     final usage = tester.widget<UsageBox>(find.byType(UsageBox)).usage;
     expect(usage.code, contains('onInvoked: deleteSelection'));
+    expect(find.text('deleteSelection called'), findsNothing);
+
+    await pressShortcut(tester, LogicalKeyboardKey.keyD);
+
+    expect(find.text('deleteSelection called'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

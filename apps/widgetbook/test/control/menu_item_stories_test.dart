@@ -436,12 +436,18 @@ void main() {
     });
   }
 
-  testWidgets('the usage code names what the shortcut does', (tester) async {
+  testWidgets('the usage code names what the shortcut does, and the live '
+      'sample says it ran', (tester) async {
     await openCatalogPath(tester, '${_page.fullPath}/Docs', catalog: _catalog);
 
     final usage = tester.widget<UsageBox>(find.byType(UsageBox)).usage;
     expect(usage.code, contains('onInvoked: copySelection'));
     expect(usage.code, isNot(contains('_copyShortcut')));
+    expect(find.text('copySelection called'), findsNothing);
+
+    await pressShortcut(tester, LogicalKeyboardKey.keyC);
+
+    expect(find.text('copySelection called'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

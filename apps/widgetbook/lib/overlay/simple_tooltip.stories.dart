@@ -13,6 +13,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/docs/usage_report.dart';
 import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart' show exampleSetup;
 import '../kit/playground_frame.dart';
@@ -25,8 +26,11 @@ import 'simple_tooltip_knobs.dart';
 part 'simple_tooltip.stories.g.dart';
 part 'simple_tooltip.stories.usage.g.dart';
 
+/// Says under the live sample that its shortcut ran.
+final _usageReport = UsageReport();
+
 /// The action the shown usage code names; an app deletes the selection here.
-void deleteSelection() {}
+void deleteSelection() => _usageReport.report('deleteSelection');
 
 @UsageExample.show()
 Widget _example(BuildContext context) {
@@ -49,7 +53,7 @@ final _docs = CatalogDocs(
   figma: Uri.parse(
     'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ?node-id=55581-31201',
   ),
-  usage: _$usage,
+  usage: _usageReport.around(_$usage),
   dos: [
     'Use it to name an icon button or give a control a hint that fits in one '
         'phrase.',
