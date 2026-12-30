@@ -9,13 +9,20 @@ sealed class PictureHeader {
 /// A header that declares a picture of [width] by [height] pixels.
 final class PictureSize extends PictureHeader {
   /// Creates a declared size.
-  const new(this.width, this.height);
+  const new(this.width, this.height, {this.framePixels = 0});
 
   /// The declared width in pixels.
   final int width;
 
   /// The declared height in pixels.
   final int height;
+
+  /// The pixels of every frame together, where the engine keeps them all; 0
+  /// for a still picture and for a format it keeps one frame of.
+  final int framePixels;
+
+  /// The most pixels the decoded picture takes at once.
+  int get decodedPixels => math.max(width * height, framePixels);
 }
 
 /// Bytes of a format this reader does not know.
@@ -109,8 +116,9 @@ bool _isWebP(Uint8List bytes) =>
     _startsWith(bytes, 'WEBP'.codeUnits, 8);
 
 /// The size of [width] by [height], or unreadable when either is not above 0.
-PictureHeader _sizeOf(int width, int height) => width > 0 && height > 0
-    ? PictureSize(width, height)
+PictureHeader _sizeOf(int width, int height, {int framePixels = 0}) =>
+    width > 0 && height > 0
+    ? PictureSize(width, height, framePixels: framePixels)
     : const PictureUnreadable();
 
 PictureHeader _readPng(ByteData view) {
@@ -121,11 +129,11 @@ PictureHeader _readPng(ByteData view) {
   if (!isHeaderChunk) return const PictureUnreadable();
   final width = view.getUint32(16);
   final height = view.getUint32(20);
-  return _walkPngFrames(view, width, height) ?? _sizeOf(width, height);
+  return _walkPngFrames(view, width, height);
 }
 
-/// Walks the animation frames of a PNG of a [width] by [height] canvas: null
-/// when the walk finds nothing against them, [PictureRejected] for a frame
+/// Walks the animation frames of a PNG of a [width] by [height] canvas: its
+/// size when the walk finds nothing against them, [PictureRejected] for a frame
 /// outside the canvas or for the one whose pixels take the frames together past
 /// [kMaxDecodedPicturePixels], and [PictureUnreadable] for a chunk that runs
 /// past the bytes or a frame chunk cut short.
@@ -135,7 +143,7 @@ PictureHeader _readPng(ByteData view) {
 /// lives, and takes a frame that comes before the animation chunk too. Chunks
 /// are skipped by their length, and a still picture is walked no further than
 /// its data.
-PictureHeader? _walkPngFrames(ByteData view, int width, int height) {
+PictureHeader _walkPngFrames(ByteData view, int width, int height) {
   const imageData = 0x49444154; // IDAT
   const animation = 0x6163544C; // acTL
   const frameControl = 0x6663544C; // fcTL
@@ -151,8 +159,8 @@ PictureHeader? _walkPngFrames(ByteData view, int width, int height) {
   while (offset + 8 <= view.lengthInBytes) {
     final length = view.getUint32(offset);
     final type = view.getUint32(offset + 4);
-    if (type == imageData && !isAnimated) return null;
-    if (type == end && hasImage) return null;
+    if (type == imageData && !isAnimated) break;
+    if (type == end && hasImage) break;
     if (length > view.lengthInBytes - offset - overhead) {
       return const PictureUnreadable();
     }
@@ -180,7 +188,7 @@ PictureHeader? _walkPngFrames(ByteData view, int width, int height) {
     }
     offset += overhead + length;
   }
-  return null;
+  return _sizeOf(width, height, framePixels: framePixels);
 }
 
 PictureHeader _readGif(ByteData view) {

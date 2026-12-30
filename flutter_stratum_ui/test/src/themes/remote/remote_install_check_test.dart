@@ -855,6 +855,36 @@ void main() {
       },
     );
 
+    test('whose pictures together pass the budget is refused, since the player '
+        'keeps each, one that many assets name too', () async {
+      const quarter = (width: 4096, height: 4096, x: 0, y: 0);
+      final still = hostilePng(4096, 4096);
+      final moving = animatedPng([quarter, quarter], canvas: quarter);
+      for (final (key, picture, fits) in [
+        ('stills', still, 4),
+        ('the frames of moving pictures', moving, 2),
+      ]) {
+        List<int> named(String name, int count) => _lottie([
+          for (var i = 0; i < count; i++) {..._image(name), 'id': 'i$i'},
+        ]);
+        Future<RemoteInstallCheck> embedded(int count) =>
+            install(named(_dataUri(picture), count));
+        Future<RemoteInstallCheck> beside(int count) =>
+            install(named('a.png', count), files: {'anim/a.png': picture});
+        Future<RemoteInstallCheck> packed(int count) => install(
+          _dotLottie({
+            'animations/a.json': named('a.png', count),
+            'a.png': picture,
+          }),
+        );
+
+        for (final place in [embedded, beside, packed]) {
+          await place(fits);
+          await expectRefused(place(fits + 1), key);
+        }
+      }
+    });
+
     test('that nests past the depth the player reads is refused', () async {
       List<int> nested(int depth) => utf8.encode(
         '{"assets":[],"x":${'[' * (depth - 1)}${']' * (depth - 1)}}',
