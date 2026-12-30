@@ -6,6 +6,9 @@ import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.d
 const int _attempts = 5;
 const Duration _pause = Duration(milliseconds: 100);
 
+/// The slashes of a path that name no folder: a doubled one, and `/./`.
+final RegExp _idleSlashes = RegExp(r'/(\.?/)+');
+
 /// Puts the file at [path] on the clipboard of [platform] through [write], and
 /// throws when it is not there after.
 ///
@@ -50,7 +53,8 @@ Future<void> putFileOnClipboard(
         isWritten = true;
         isThere = null;
       }
-      isThere = (await read()).contains(path);
+      final wanted = _spelled(path);
+      isThere = (await read()).any((file) => _spelled(file) == wanted);
       if (isThere) return;
       // Another app may have written since.
       isEmptied = false;
@@ -63,5 +67,8 @@ Future<void> putFileOnClipboard(
     reportActionError(error, stack, action: 'Copy', isExpected: true);
   }
 }
+
+/// [path] as Linux gives it back, which may not be how it was put.
+String _spelled(String path) => path.replaceAll(_idleSlashes, '/');
 
 StateError _notTaken() => StateError('The clipboard did not take the file.');

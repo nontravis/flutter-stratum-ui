@@ -154,6 +154,24 @@ void main() {
     expect(calls, ['empty', 'empty', 'write', 'read']);
   });
 
+  testWidgets('a Linux path with a double slash inside is found under the '
+      'spelling the clipboard gives back', (tester) async {
+    reads = [
+      ['/tmp/copy/a.zip'],
+    ];
+
+    expect(
+      await put(
+        tester,
+        platform: TargetPlatform.linux,
+        path: '/tmp//copy/./a.zip',
+      ),
+      isNull,
+    );
+
+    expect(calls, ['write', 'read']);
+  });
+
   testWidgets('macOS, which answers for itself, is written once', (
     tester,
   ) async {
