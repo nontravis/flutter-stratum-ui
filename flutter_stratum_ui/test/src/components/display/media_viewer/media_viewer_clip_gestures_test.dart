@@ -124,6 +124,29 @@ void main() {
     expectBoth(tester, shown: true);
   });
 
+  testWidgets('a click on a clip that failed shows a chrome that was '
+      'hidden', (tester) async {
+    final video = await openPlaying(
+      tester,
+      factory,
+      clipFirst(await readyPicture(tester)),
+    );
+    video.value = video.value.copyWith(
+      phase: MediaPlaybackPhase.failed,
+      failure: const MediaPlaybackFailure(canRetry: true),
+      isPlaying: false,
+    );
+    await settleClips(tester);
+    await tester.tapAt(_onClip);
+    await settleClips(tester);
+    expect(isChromeShown(tester), isFalse);
+
+    await tester.tapAt(_onClip, kind: PointerDeviceKind.mouse);
+    await settleClips(tester);
+
+    expect(isChromeShown(tester), isTrue);
+  });
+
   testWidgets('a double click zooms the clip, which goes on as it was', (
     tester,
   ) async {

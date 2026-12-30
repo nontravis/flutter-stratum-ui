@@ -11,6 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_player/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_time_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_volume_slider.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_caption_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player.dart';
@@ -747,6 +748,40 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(exitButton, findsOneWidget);
+  });
+
+  // A known limit: the route takes the player's themes and direction, and no
+  // media query set around the player.
+  testWidgets('text scale: a text size set around one player is not taken by '
+      'full screen', (tester) async {
+    await tester.pumpWidget(
+      fullScreenApp(
+        width: 600,
+        Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: video(_playing()),
+          ),
+        ),
+      ),
+    );
+    double scaledTen() => tester
+        .widget<RichText>(
+          find
+              .descendant(
+                of: find.byType(MediaTimeText),
+                matching: find.byType(RichText),
+              )
+              .first,
+        )
+        .textScaler
+        .scale(10);
+    expect(scaledTen(), 20);
+
+    await enterFullScreen(tester);
+
+    expect(scaledTen(), 10);
   });
 
   testWidgets('mouse cursor: a hand over the full screen button on the web, '
