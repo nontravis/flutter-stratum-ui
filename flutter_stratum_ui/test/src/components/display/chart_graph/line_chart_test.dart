@@ -35,6 +35,8 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/google_fonts_lookup.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/patched_font_metrics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -211,13 +213,37 @@ void _expectMarkerInPlot(WidgetTester tester, {String? reason}) {
   }
 }
 
-/// Loads a real face under the family the percent asks for, since the test
-/// font paints its digits below the baseline.
-Future<void> _loadDigitFont() async {
-  final bytes = File('test/fixtures/fonts/Inter-Regular.ttf').readAsBytesSync();
-  final loader = FontLoader('Geist')
-    ..addFont(Future.syncValue(ByteData.sublistView(bytes)));
-  await loader.load();
+/// The percent's face in this file. The engine keeps a loaded font for every
+/// later test file of a shard, so no theme may name it.
+const _digitFamily = 'GeistLineChart';
+
+/// Draws the percent's face in a real font for this file's tests, since the
+/// test font paints its digits below the baseline.
+void _useRealDigitFont() {
+  final saved = GoogleFontsLookup.family;
+  setUpAll(() async {
+    final bytes = File('test/fixtures/fonts/Inter-Regular.ttf')
+        .readAsBytesSync();
+    final loader = FontLoader(_digitFamily)
+      ..addFont(Future.syncValue(ByteData.sublistView(bytes)));
+    await loader.load();
+    GoogleFontsLookup.family =
+        (name, {required weight, required style, required opticalCenter}) =>
+            name == 'Geist'
+            ? _digitFamily
+            : saved(
+                name,
+                weight: weight,
+                style: style,
+                opticalCenter: opticalCenter,
+              );
+    // Drops the styles resolved before the swap, and below those it resolved.
+    PatchedFontMetrics.clear();
+  });
+  tearDownAll(() {
+    GoogleFontsLookup.family = saved;
+    PatchedFontMetrics.clear();
+  });
 }
 
 /// The box on screen of the pixels the percent's digits paint.
@@ -430,7 +456,7 @@ Future<double> _dateRowGap(WidgetTester tester) async {
 }
 
 void main() {
-  setUpAll(_loadDigitFont);
+  _useRealDigitFont();
 
   group('StratumLineChart', () {
     testWidgets('series draw in their colors with optional area', (

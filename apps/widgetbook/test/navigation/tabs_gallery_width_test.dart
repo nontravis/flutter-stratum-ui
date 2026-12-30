@@ -1,7 +1,4 @@
-import 'dart:io';
-
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_item.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tabs.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -12,6 +9,7 @@ import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/navigation/tabs_figma_examples.dart';
 
 import '../support/catalog_theme.dart';
+import '../support/own_face.dart';
 
 const _interFile =
     '../../flutter_stratum_ui/test/fixtures/fonts/InterVariable.ttf';
@@ -30,11 +28,6 @@ const _issuesBar = 10;
 /// The label font size of a bar in each window.
 const _phoneLabelSize = 16.0;
 const _desktopLabelSize = 17.0;
-
-Future<void> _loadFont(String family, String path) {
-  final bytes = ByteData.sublistView(File(path).readAsBytesSync());
-  return (FontLoader(family)..addFont(Future.value(bytes))).load();
-}
 
 Future<void> _pump(
   WidgetTester tester,
@@ -148,10 +141,8 @@ Future<List<String>> _breaksWithAnyTabSelected(WidgetTester tester) async {
 }
 
 void main() {
-  setUpAll(() async {
-    await _loadFont('Inter', _interFile);
-    await _loadFont('Kanit', _kanitFile);
-  });
+  drawFaceAs('Inter', family: 'InterTabsGallery', files: [_interFile]);
+  drawFaceAs('Kanit', family: 'KanitTabsGallery', files: [_kanitFile]);
 
   for (final locale in const [Locale('en'), Locale('th')]) {
     for (final window in const [_phone, _desktop]) {
