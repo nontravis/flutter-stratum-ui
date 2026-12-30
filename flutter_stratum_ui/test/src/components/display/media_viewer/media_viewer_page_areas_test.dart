@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_failure.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_controls.dart';
@@ -426,7 +427,7 @@ void main() {
     /// Shows a notice that stays up past the rest of the controls.
     Future<void> notifyOver(WidgetTester tester) async {
       tester
-          .element(find.byType(MediaViewer))
+          .element(find.byType(MediaViewer).last)
           .showToast(
             message: 'Saved',
             isBusy: true,
@@ -511,6 +512,76 @@ void main() {
       final places = await placesOf(tester);
 
       expect(places, [edge, clear]);
+    });
+
+    for (final (name, isNotedFirst, hasDialog) in <(String, bool, bool)>[
+      ('over the first', true, false),
+      ('from a dialog over the first', false, true),
+    ]) {
+      testWidgets('a second viewer opened $name closes with a notice up, which '
+          'then clears the bar of the first', (tester) async {
+        final poster = await readyPicture(tester);
+        await openClips(tester, [
+          MediaViewerItem.video(poster, source: clipSource),
+        ], factory: factory);
+        await playClip(tester);
+        if (isNotedFirst) await notifyOver(tester);
+        final first = tester.element(find.byType(MediaViewer));
+        if (hasDialog) {
+          unawaited(
+            showCenterModal<void>(
+              first,
+              builder: (_) => const ModalLayout(body: Text('dialog')),
+            ),
+          );
+          await settleClips(tester);
+        }
+        unawaited(
+          showMediaViewer(
+            hasDialog ? tester.element(find.text('dialog')) : first,
+            items: [
+              MediaViewerItem.image(poster),
+              MediaViewerItem.image(poster),
+            ],
+          ),
+        );
+        await settleClips(tester);
+        await settleClips(tester);
+        // One more run either way, which the crash needs to show.
+        isNotedFirst ? await settleClips(tester) : await notifyOver(tester);
+
+        Navigator.of(tester.element(find.byType(MediaViewer).last)).pop();
+        await settleClips(tester);
+        if (hasDialog) {
+          Navigator.of(tester.element(find.text('dialog'))).pop();
+          await settleClips(tester);
+        }
+
+        expect(tester.takeException(), isNull);
+        // The clip played on behind, so its controls may have hidden.
+        await tester.pump(const Duration(seconds: 3));
+        await settleClips(tester);
+        await tester.tapAt(onClip);
+        await settleClips(tester);
+        expect(notice(tester).bottom, closeTo(above(tester, bar), 1));
+      });
+    }
+
+    testWidgets('a notice rests above the failure bar of a video that does not '
+        'load', (tester) async {
+      factory.onVideo = (video) =>
+          video.nextLoadFailure = const MediaPlaybackFailure(canRetry: true);
+      final poster = await readyPicture(tester);
+      await openClips(tester, [
+        MediaViewerItem.video(poster, source: clipSource),
+        MediaViewerItem.image(poster),
+      ], factory: factory);
+      await notifyOver(tester);
+
+      await pressBadge(tester);
+      await settleClips(tester);
+
+      expect(notice(tester).bottom, closeTo(above(tester, bar), 1));
     });
 
     testWidgets('a swipe to a picture gives the room of the control bar back', (

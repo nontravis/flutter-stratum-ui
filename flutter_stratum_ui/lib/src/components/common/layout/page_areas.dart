@@ -77,6 +77,9 @@ class _PageAreasProbeState extends State<PageAreasProbe> {
   /// Whether a deferred notification is already waiting for the frame.
   bool _restaging = false;
 
+  /// Whether this leaf is out of the tree, where no ancestor may be looked up.
+  bool _isDeactivated = false;
+
   /// Whether the page is on stage now: its own state at the last
   /// dependency change, and no open modal layout route above it.
   ///
@@ -85,6 +88,7 @@ class _PageAreasProbeState extends State<PageAreasProbe> {
   /// nearest route only, so the registry's open routes answer, read when
   /// asked and with no dependency.
   bool get _onStage =>
+      !_isDeactivated &&
       _ownOnStage &&
       !(PageAreasRegistry.controllerOf(context)?.covers(context) ?? false);
 
@@ -108,6 +112,18 @@ class _PageAreasProbeState extends State<PageAreasProbe> {
     oldWidget.handle._release(this);
     widget.handle._probe = this;
     _restage();
+  }
+
+  @override
+  void deactivate() {
+    _isDeactivated = true;
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _isDeactivated = false;
   }
 
   @override
