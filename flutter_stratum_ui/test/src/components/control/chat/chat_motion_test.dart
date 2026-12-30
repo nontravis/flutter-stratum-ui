@@ -24,7 +24,9 @@ import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/curve_convert.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -376,6 +378,35 @@ void main() {
       await tester.pump();
 
       expect(find.byType(ChatSendFlight), findsNothing);
+    });
+
+    testWidgets('the flying text draws no decoration where the overlay gives '
+        'no text style', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => StratumThemeApplication(
+            themes: StratumThemeSet(light: fakeTheme),
+            themeMode: ThemeMode.light,
+            child: child!,
+          ),
+          home: Scaffold(body: conversationView([message(1)], onSend: (_) {})),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await typeInComposer(tester, 'On my way');
+      await tester.tap(find.byIcon(PhosphorIconsFill.paperPlaneRight));
+      await tester.pump();
+
+      final text = find.descendant(
+        of: find.byType(ChatSendFlight),
+        matching: find.byType(RichText),
+      );
+      expect(
+        tester.widget<RichText>(text).text.style?.decoration ??
+            TextDecoration.none,
+        TextDecoration.none,
+      );
+      await tester.pumpAndSettle();
     });
   });
 

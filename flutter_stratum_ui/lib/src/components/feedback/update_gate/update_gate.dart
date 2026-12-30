@@ -245,11 +245,14 @@ class _StratumUpdateGateState extends State<StratumUpdateGate>
         },
         child: FocusScope(
           autofocus: true,
-          child: ValueListenableBuilder<bool>(
-            valueListenable: _dialogChecking,
-            builder: (context, checking, _) => widget.builder(
-              context,
-              UpdateGateAvailable(dismiss: _dismiss, checking: checking),
+          child: Material(
+            type: MaterialType.transparency,
+            child: ValueListenableBuilder<bool>(
+              valueListenable: _dialogChecking,
+              builder: (context, checking, _) => widget.builder(
+                context,
+                UpdateGateAvailable(dismiss: _dismiss, checking: checking),
+              ),
             ),
           ),
         ),
@@ -323,7 +326,12 @@ class _GateOverlay extends StatefulWidget {
 
 class _GateOverlayState extends State<_GateOverlay> {
   late final OverlayEntry _entry = OverlayEntry(
-    builder: (context) => widget.builder(context, widget.gate),
+    // No page lies above the screen, so this gives its texts their base
+    // style.
+    builder: (context) => Material(
+      type: MaterialType.transparency,
+      child: widget.builder(context, widget.gate),
+    ),
   );
 
   @override

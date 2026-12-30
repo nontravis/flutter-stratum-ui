@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The media viewer's texts and a sent chat bubble's flight no longer draw with a double underline, and neither do the
+  texts of `StratumUpdateGate` screens and dialogs that bring no `Material` of their own.
 - `MediaViewerActions.copy()` in `flutter_stratum_ui_media_actions` shows on every file item in an app and puts the file
   itself on the clipboard: a PDF, a clip, a document, a text over the size limit or not UTF-8, a picture that does not
   decode, and on Linux every picture. A picture still copies as a picture and a text as text, and the web is unchanged.

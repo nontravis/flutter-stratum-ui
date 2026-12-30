@@ -190,7 +190,11 @@ class MediaViewerRoute extends PageRoute<void> {
     BuildContext context,
     Animation<double> animation,
     Animation<double> secondaryAnimation,
-  ) => carry(builder(context));
+  ) => carry(
+    // No page lies above the route's content, so this gives its texts their
+    // base style; a transparent Material paints nothing and adds no layer.
+    Material(type: MaterialType.transparency, child: builder(context)),
+  );
 
   @override
   Widget buildTransitions(
