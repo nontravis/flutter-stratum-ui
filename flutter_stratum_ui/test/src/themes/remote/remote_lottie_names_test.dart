@@ -30,7 +30,7 @@ List<int> _animation(String members) => utf8.encode(
   '{"v":"5.7.4","fr":30,"ip":0,"op":1,"w":4,"h":4,"layers":[],$members}',
 );
 
-final Matcher _isUnreadable = throwsA(isA<UnreadableLottie>());
+final Matcher _isUnreadable = throwsA(isA<RefusedLottie>());
 
 void main() {
   const mark = '\uFEFF';

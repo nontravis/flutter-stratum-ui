@@ -15,9 +15,8 @@ final class LottiePictureName {
   final String file;
 }
 
-/// Why [LottieNameReader] cannot read a file, as the end of a sentence about
-/// it.
-final class UnreadableLottie implements Exception {
+/// Why the install refuses a lottie file, as the end of a sentence about it.
+final class RefusedLottie implements Exception {
   const new(this.why);
 
   final String why;
@@ -79,7 +78,7 @@ final class LottieNameReader {
   /// Reads up to [bytesPerStep] bytes on, or to the end of the next asset that
   /// names a picture, and returns that name.
   ///
-  /// Throws [UnreadableLottie] at a byte that is no plain JSON, past
+  /// Throws [RefusedLottie] at a byte that is no plain JSON, past
   /// [maxLottieDepth], and at a name that is no text.
   LottiePictureName? readOn() {
     final stop = math.min(_at + bytesPerStep, _bytes.length);
@@ -153,7 +152,7 @@ final class LottieNameReader {
   void _open({required bool isObject}) {
     _refuseName();
     if (_depth == maxLottieDepth) {
-      throw const UnreadableLottie('nests more than $maxLottieDepth values');
+      throw const RefusedLottie('nests more than $maxLottieDepth values');
     }
     if (_key == _Key.assets && !isObject) _isInAssets = true;
     _at++;
@@ -266,7 +265,7 @@ final class LottieNameReader {
   /// number as a name.
   void _refuseName() {
     if (_key == _Key.file || _key == _Key.folder) {
-      throw const UnreadableLottie('names a picture with something but text');
+      throw const RefusedLottie('names a picture with something but text');
     }
   }
 
@@ -320,7 +319,7 @@ final class LottieNameReader {
   }
 }
 
-const _noJson = UnreadableLottie('is no JSON the install can read');
+const _noJson = RefusedLottie('is no JSON the install can read');
 
 const _byteOrderMark = [0xEF, 0xBB, 0xBF];
 

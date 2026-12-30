@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
 
 /// How a sample picture arrives in a Playground, so the loading look and the
 /// ThumbHash preview have a moment to show.
@@ -83,19 +84,18 @@ class LoadingPicture extends ImageProvider<LoadingPicture> {
     LoadingPicture key,
     ImageDecoderCallback decode,
   ) => OneFrameImageStreamCompleter(switch (load) {
-    SampleLoad.instant => _firstImage(picture, decode),
-    SampleLoad.slow => _wait.then((_) => _firstImage(picture, decode)),
+    SampleLoad.instant => _firstImage(decode),
+    SampleLoad.slow => _wait.then((_) => _firstImage(decode)),
     SampleLoad.never => Completer<ImageInfo>().future,
     SampleLoad.fails => Future<ImageInfo>.error(
       StateError('The sample picture failed to load'),
     ),
   });
 
-  /// The first frame [source] loads, a copy this provider owns.
-  Future<ImageInfo> _firstImage<T extends Object>(
-    ImageProvider<T> source,
-    ImageDecoderCallback decode,
-  ) async {
+  /// The first frame [picture] loads, a copy this provider owns, under the
+  /// size guard, which cannot see the bytes through this provider.
+  Future<ImageInfo> _firstImage(ImageDecoderCallback decode) async {
+    final source = GuardedImage.around(picture);
     final key = await source.obtainKey(ImageConfiguration.empty);
     final completer = source.loadImage(key, decode);
     final first = Completer<ImageInfo>();

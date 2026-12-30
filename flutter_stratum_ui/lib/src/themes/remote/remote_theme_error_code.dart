@@ -40,8 +40,9 @@ enum StratumRemoteThemeErrorCode {
   unsafeSvg,
 
   /// A Lottie asset slot holds pictures over the decode budget, alone or
-  /// together, or one the install cannot read; or its file is not plain JSON,
-  /// nests too deep, or is a `.lottie` zip the install cannot read.
+  /// together, or a file that is no picture the install reads, a sound
+  /// included; or its file is not plain JSON, nests too deep, or is a
+  /// `.lottie` zip the install cannot read.
   unsafeLottie;
 
   static final _capital = RegExp('[A-Z]');

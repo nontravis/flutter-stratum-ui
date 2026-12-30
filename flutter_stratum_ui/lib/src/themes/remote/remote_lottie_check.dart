@@ -64,15 +64,7 @@ Future<RemoteThemeFailure?> checkLottieFiles(
       while (!names.isDone) {
         final name = names.readOn();
         if (name != null) {
-          final own = await pictures.pixelsOf(name, yieldWhenDue);
-          if (own == null) {
-            return _unsafe(
-              path,
-              'holds a picture whose header is over the decode budget or '
-              'cannot be read',
-            );
-          }
-          pixels += own;
+          pixels += await pictures.pixelsOf(name, yieldWhenDue);
           if (pixels > kMaxDecodedPicturePixels) {
             return _unsafe(
               path,
@@ -82,7 +74,7 @@ Future<RemoteThemeFailure?> checkLottieFiles(
         }
         await yieldWhenDue();
       }
-    } on UnreadableLottie catch (error) {
+    } on RefusedLottie catch (error) {
       return _unsafe(path, error.why);
     }
   }
@@ -110,12 +102,12 @@ final class _Pictures {
   final _packed = <String, List<Uint8List>>{};
 
   /// What each file takes, so one that many assets name is read once.
-  final _pixels = Map<Uint8List, int?>.identity();
+  final _pixels = Map<Uint8List, int>.identity();
 
   /// The pixels the player may decode for [name], those of the largest when
-  /// several files fit it and 0 when none does; null when the guard refuses
-  /// one of them.
-  Future<int?> pixelsOf(
+  /// several files fit it and 0 when none does; throws [RefusedLottie] when the
+  /// guard refuses one of them.
+  Future<int> pixelsOf(
     LottiePictureName name,
     Future<void> Function() yieldWhenDue,
   ) async {
@@ -126,19 +118,15 @@ final class _Pictures {
         : _packed[_packedName(p.posix.join(folder, file))];
     var most = 0;
     for (final picture in packed ?? const <Uint8List>[]) {
-      final pixels = _pixelsOfFile(picture);
-      if (pixels == null) return null;
-      most = math.max(most, pixels);
+      most = math.max(most, _pixelsOfFile(picture));
     }
-    final int? own;
     if (file.startsWith('data:')) {
       final bytes = await _bytesOf(file, yieldWhenDue);
-      own = bytes == null ? null : _pixelsIn(bytes);
-    } else {
-      final beside = _besideOf(folder, file);
-      own = beside == null ? 0 : _pixelsOfFile(beside);
+      if (bytes == null) throw _refusedPicture;
+      return math.max(most, _pixelsIn(bytes));
     }
-    return own == null ? null : math.max(most, own);
+    final beside = _besideOf(folder, file);
+    return beside == null ? most : math.max(most, _pixelsOfFile(beside));
   }
 
   /// The theme file the player finds beside the animation, or null.
@@ -148,35 +136,28 @@ final class _Pictures {
     return _entries[key.substring(_folder.length + 1)];
   }
 
-  int? _pixelsOfFile(Uint8List file) =>
+  int _pixelsOfFile(Uint8List file) =>
       _pixels.putIfAbsent(file, () => _pixelsIn(file));
 }
 
-/// The pixels [file] decodes to, 0 for a sound, or null when the guard refuses
+/// The pixels [file] decodes to; throws [RefusedLottie] when the guard refuses
 /// it.
-int? _pixelsIn(Uint8List file) => switch (readPictureHeader(file)) {
+///
+/// The player decodes every asset as a picture, whatever type the asset names,
+/// and the system's decoders read more formats than the header reader, some
+/// with a free start. So no file it does not know is let by, a sound included.
+int _pixelsIn(Uint8List file) => switch (readPictureHeader(file)) {
   final PictureSize size when !isRefusedHeader(size) => size.decodedPixels,
-  PictureUnknown() when _isSound(file) => 0,
-  _ => null,
+  PictureUnknown() || PictureAvif() => throw const RefusedLottie(
+    'holds a file that is no picture the package reads, such as a sound; '
+    'remove it from the animation',
+  ),
+  _ => throw _refusedPicture,
 };
 
-/// Whether [bytes] start as an MP3, AAC, Ogg, FLAC, or WAV file does, which no
-/// picture does. The player decodes every asset as a picture, whatever type
-/// the asset names, so only the bytes tell a sound.
-bool _isSound(Uint8List bytes) {
-  // The first 11 bits of an MP3 or AAC frame are set.
-  final isFrame =
-      bytes.length > 1 && bytes[0] == 0xFF && bytes[1] & 0xE0 == 0xE0;
-  return isFrame ||
-      _hasTextAt(bytes, 0, 'ID3') ||
-      _hasTextAt(bytes, 0, 'OggS') ||
-      _hasTextAt(bytes, 0, 'fLaC') ||
-      (_hasTextAt(bytes, 0, 'RIFF') && _hasTextAt(bytes, 8, 'WAVE'));
-}
-
-bool _hasTextAt(Uint8List bytes, int offset, String text) =>
-    bytes.length >= offset + text.length &&
-    String.fromCharCodes(bytes, offset, offset + text.length) == text;
+const _refusedPicture = RefusedLottie(
+  'holds a picture whose header is over the decode budget or cannot be read',
+);
 
 bool _isZip(Uint8List bytes) =>
     bytes.length >= 2 && bytes[0] == 0x50 && bytes[1] == 0x4B;
