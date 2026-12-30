@@ -7,12 +7,6 @@ import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
 import 'package:flutter_stratum_ui/src/themes/held_image.dart';
 import 'package:flutter_stratum_ui/src/themes/picture_header.dart';
 
-/// The most bytes a picture may decode to: width x height x 4.
-const int kMaxDecodedPictureBytes = 256 * 1024 * 1024;
-
-const int _bytesPerPixel = 4;
-const int _pixelBudget = kMaxDecodedPictureBytes ~/ _bytesPerPixel;
-
 /// Whether the engine's header read gives a size: not on the web, where an
 /// image descriptor holds only the bytes.
 ///
@@ -21,19 +15,6 @@ const int _pixelBudget = kMaxDecodedPictureBytes ~/ _bytesPerPixel;
 /// [readPictureHeader] reads; any other picture decodes as it would
 /// unguarded.
 bool engineReadsHeader({required bool isWeb}) => !isWeb;
-
-/// Whether a picture of [header] decodes over the budget or cannot be
-/// read, so the guard refuses it. An unknown format is not refused here; the
-/// guard itself refuses it for a [HeldImage].
-bool isRefusedHeader(PictureHeader header) => switch (header) {
-  // A side over the budget alone settles it before the product can overflow.
-  PictureSize(:final width, :final height) =>
-    width > _pixelBudget ||
-        height > _pixelBudget ||
-        width * height > _pixelBudget,
-  PictureUnreadable() => true,
-  PictureUnknown() => false,
-};
 
 /// The error a [GuardedImage] ends a load with when it refuses the picture,
 /// apart from one that fails to decode: the bytes are what their source sent.
@@ -214,7 +195,7 @@ class GuardedImage extends ImageProvider<Object> {
   );
 
   static PictureRefusedError _overBudget() => PictureRefusedError(
-    'The picture declares more than $_pixelBudget pixels, over the '
+    'The picture declares more than $kMaxDecodedPicturePixels pixels, over the '
     '$kMaxDecodedPictureBytes byte decode budget, or its header cannot '
     'be read.',
   );

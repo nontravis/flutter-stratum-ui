@@ -24,11 +24,31 @@ final class PictureUnknown extends PictureHeader {
   const new();
 }
 
+/// A picture the reader reads and refuses for what it declares besides its
+/// size.
+final class PictureRejected extends PictureHeader {
+  /// Creates the refused verdict.
+  const new();
+}
+
 /// Bytes of a known format whose header is cut short or malformed.
 final class PictureUnreadable extends PictureHeader {
   /// Creates the unreadable verdict.
   const new();
 }
+
+/// Whether a picture of [header] decodes over the budget, is refused for what
+/// else it declares, or cannot be read, so the guard refuses it. An unknown
+/// format is not refused here; the guard itself refuses it for held bytes.
+bool isRefusedHeader(PictureHeader header) => switch (header) {
+  // A side over the budget alone settles it before the product can overflow.
+  PictureSize(:final width, :final height) =>
+    width > kMaxDecodedPicturePixels ||
+        height > kMaxDecodedPicturePixels ||
+        width * height > kMaxDecodedPicturePixels,
+  PictureRejected() || PictureUnreadable() => true,
+  PictureUnknown() => false,
+};
 
 /// Reads the pixel size [bytes] declare, without decoding any pixel.
 ///
@@ -36,8 +56,9 @@ final class PictureUnreadable extends PictureHeader {
 /// and HEIF; any other format, AVIF among them, gives
 /// [PictureUnknown]. Every read is bounds-checked: bytes that run out,
 /// or a length field that does not fit, give [PictureUnreadable], as
-/// do a HEIF file of any but the plain still layout and an animated PNG with a
-/// frame outside its canvas. Never throws.
+/// do a HEIF file of any but the plain still layout. An animated PNG with a
+/// frame outside its canvas, or whose frames together pass
+/// [kMaxDecodedPicturePixels], gives [PictureRejected]. Never throws.
 PictureHeader readPictureHeader(Uint8List bytes) {
   final view = ByteData.sublistView(bytes);
   if (_startsWith(bytes, _isoFileType, 4)) return _readHeif(view);
@@ -48,6 +69,14 @@ PictureHeader readPictureHeader(Uint8List bytes) {
   if (_startsWith(bytes, _bmpSignature)) return _readBmp(view);
   return const PictureUnknown();
 }
+
+/// The most bytes a picture may decode to: width x height x 4.
+const int kMaxDecodedPictureBytes = 256 * 1024 * 1024;
+
+const int _bytesPerPixel = 4;
+
+/// The most pixels a picture may hold: [kMaxDecodedPictureBytes] as RGBA.
+const int kMaxDecodedPicturePixels = kMaxDecodedPictureBytes ~/ _bytesPerPixel;
 
 const List<int> _pngSignature = [
   0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, //
@@ -82,18 +111,21 @@ PictureHeader _readPng(ByteData view) {
   if (!isHeaderChunk) return const PictureUnreadable();
   final width = view.getUint32(16);
   final height = view.getUint32(20);
-  if (!_pngFramesFit(view, width, height)) return const PictureUnreadable();
-  return _sizeOf(width, height);
+  return _walkPngFrames(view, width, height) ?? _sizeOf(width, height);
 }
 
-/// Whether every animation frame of a PNG lies within its [width] by [height]
-/// canvas; false too for a chunk that runs past the bytes.
+/// Walks the animation frames of a PNG of a [width] by [height] canvas: null
+/// when the walk finds nothing against them, [PictureRejected] for a frame
+/// outside the canvas or for the one whose pixels take the frames together past
+/// [kMaxDecodedPicturePixels], and [PictureUnreadable] for a chunk that runs
+/// past the bytes or a frame chunk cut short.
 ///
-/// The engine sizes each frame's pixels from that frame's own region and keeps
-/// them before it checks the region, and it takes a frame that comes before the
-/// animation chunk too. Chunks are skipped by their length, and a still picture
-/// is walked no further than its data.
-bool _pngFramesFit(ByteData view, int width, int height) {
+/// The engine sizes each frame's pixels from that frame's own region, takes
+/// them before it checks the region, keeps those of every frame while the codec
+/// lives, and takes a frame that comes before the animation chunk too. Chunks
+/// are skipped by their length, and a still picture is walked no further than
+/// its data.
+PictureHeader? _walkPngFrames(ByteData view, int width, int height) {
   const imageData = 0x49444154; // IDAT
   const animation = 0x6163544C; // acTL
   const frameControl = 0x6663544C; // fcTL
@@ -105,31 +137,42 @@ bool _pngFramesFit(ByteData view, int width, int height) {
   var offset = 8 + overhead + 13;
   var isAnimated = false;
   var hasImage = false;
+  var framePixels = 0;
   while (offset + 8 <= view.lengthInBytes) {
     final length = view.getUint32(offset);
     final type = view.getUint32(offset + 4);
-    if (type == imageData && !isAnimated) return true;
-    if (type == end && hasImage) return true;
-    if (length > view.lengthInBytes - offset - overhead) return false;
+    if (type == imageData && !isAnimated) return null;
+    if (type == end && hasImage) return null;
+    if (length > view.lengthInBytes - offset - overhead) {
+      return const PictureUnreadable();
+    }
     if (type == animation) isAnimated = true;
     if (type == imageData) hasImage = true;
     if (type == frameControl) {
-      if (length < frameControlLength) return false;
+      if (length < frameControlLength) return const PictureUnreadable();
       // A sequence number, then the frame's size and its place.
       final data = offset + 8;
-      if (view.getUint32(data + 12) + view.getUint32(data + 4) > width ||
-          view.getUint32(data + 16) + view.getUint32(data + 8) > height) {
-        return false;
+      final frameWidth = view.getUint32(data + 4);
+      final frameHeight = view.getUint32(data + 8);
+      final isOutside =
+          view.getUint32(data + 12) + frameWidth > width ||
+          view.getUint32(data + 16) + frameHeight > height;
+      // A side over the budget alone settles it before the product can
+      // overflow.
+      if (isOutside ||
+          frameWidth > kMaxDecodedPicturePixels ||
+          frameHeight > kMaxDecodedPicturePixels ||
+          frameWidth * frameHeight > kMaxDecodedPicturePixels - framePixels) {
+        return const PictureRejected();
       }
+      framePixels += frameWidth * frameHeight;
       hasImage = true;
     }
     offset += overhead + length;
   }
-  return true;
+  return null;
 }
 
-/// The canvas the first frame of a GIF needs: the logical screen, grown to
-/// hold the frame at its offset, as the decoders size it.
 PictureHeader _readGif(ByteData view) {
   const screenEnd = 13;
   final length = view.lengthInBytes;

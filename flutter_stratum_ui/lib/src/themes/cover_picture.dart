@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
 import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
+import 'package:flutter_stratum_ui/src/themes/picture_header.dart';
 import 'package:octo_image/octo_image.dart' show OctoImage;
 
 /// Draws [image] in the box it is laid out in by [fit], decoded at that box's

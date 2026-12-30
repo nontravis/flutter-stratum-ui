@@ -534,7 +534,7 @@ void main() {
       }
     });
 
-    test('with a frame bigger than its canvas or outside it is unreadable', () {
+    test('with a frame bigger than its canvas or outside it is refused', () {
       const outside = [
         huge,
         (width: 65, height: 48, x: 0, y: 0),
@@ -551,14 +551,14 @@ void main() {
         ]) {
           expect(
             readPictureHeader(png),
-            isA<PictureUnreadable>(),
+            isA<PictureRejected>(),
             reason: '$frame',
           );
         }
       }
     });
 
-    test('with such a frame before its animation chunk is unreadable', () {
+    test('with such a frame before its animation chunk is refused', () {
       final png = animatedPng(const [wholeCanvas]);
       // After the signature and the header chunk.
       const headerEnd = 33;
@@ -569,7 +569,7 @@ void main() {
         ...png.sublist(headerEnd),
       ]);
 
-      expect(readPictureHeader(bytes), isA<PictureUnreadable>());
+      expect(readPictureHeader(bytes), isA<PictureRejected>());
     });
 
     test(
@@ -587,6 +587,55 @@ void main() {
         expect(readPictureHeader(short), isA<PictureUnreadable>());
       },
     );
+
+    // A quarter of the decode budget a frame.
+    const quarter = (width: 4096, height: 4096, x: 0, y: 0);
+
+    test('whose frames together fill the decode budget declares its '
+        'canvas', () {
+      final png = animatedPng(List.filled(4, quarter), canvas: quarter);
+
+      expect(sizeOf(png), (width: 4096, height: 4096));
+    });
+
+    test('whose frames together pass the decode budget is refused, though '
+        'each is within it', () {
+      for (final hidesDefault in [false, true]) {
+        final png = animatedPng(
+          [...List.filled(4, quarter), (width: 1, height: 1, x: 0, y: 0)],
+          canvas: quarter,
+          hidesDefault: hidesDefault,
+        );
+
+        expect(png.length, lessThan(1000));
+        expect(
+          readPictureHeader(png),
+          isA<PictureRejected>(),
+          reason: '$hidesDefault',
+        );
+      }
+    });
+
+    test('is walked no further than the frame that passes the budget', () {
+      final png = animatedPng(List.filled(5, quarter), canvas: quarter);
+      const endChunkLength = 12;
+
+      // A chunk that runs past the bytes would make the walk unreadable.
+      final bytes = Uint8List.fromList([
+        ...png.sublist(0, png.length - endChunkLength),
+        ...List.filled(40, 0xFF),
+      ]);
+
+      expect(readPictureHeader(bytes), isA<PictureRejected>());
+    });
+
+    test('with frames whose area overflows 64 bits is refused', () {
+      const vast = (width: 0xFFFFFFFF, height: 0xFFFFFFFF, x: 0, y: 0);
+
+      final png = animatedPng([vast, vast], canvas: vast);
+
+      expect(readPictureHeader(png), isA<PictureRejected>());
+    });
 
     test('is walked no further than its end chunk', () {
       final png = animatedPng(const [wholeCanvas]);

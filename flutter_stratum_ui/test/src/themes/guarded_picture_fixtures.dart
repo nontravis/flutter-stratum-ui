@@ -74,12 +74,25 @@ List<int> _frameControl(int sequence, PngFrame frame) => _chunk('fcTL', [
 /// regions, each with a few bytes of data, never a full picture.
 ///
 /// With [hidesDefault], the still picture is no part of the animation, so every
-/// frame follows it; else the first frame is the still picture.
-Uint8List animatedPng(List<PngFrame> frames, {bool hidesDefault = false}) {
+/// frame follows it; else the first frame is the still picture. [canvas] is the
+/// region its header declares.
+Uint8List animatedPng(
+  List<PngFrame> frames, {
+  bool hidesDefault = false,
+  PngFrame canvas = wholeCanvas,
+}) {
   var sequence = 0;
   return Uint8List.fromList([
     0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, // signature
-    ..._chunk('IHDR', [..._be32(64), ..._be32(48), 8, 6, 0, 0, 0]),
+    ..._chunk('IHDR', [
+      ..._be32(canvas.width),
+      ..._be32(canvas.height),
+      8,
+      6,
+      0,
+      0,
+      0,
+    ]),
     ..._chunk('acTL', [..._be32(frames.length), ..._be32(0)]),
     if (hidesDefault) ..._chunk('IDAT', _scanlineData),
     for (final (index, frame) in frames.indexed) ...[

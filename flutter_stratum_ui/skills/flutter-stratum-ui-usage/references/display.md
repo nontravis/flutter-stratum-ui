@@ -1678,7 +1678,7 @@ when it closes.
   of your own loader, and pass `byteSize` when you know it.
 - **`canDecodeMediaPicture(bytes)`** — true when the header names a picture (PNG, JPEG, GIF, WebP, BMP, HEIF still)
   within the viewer's 256 MiB decode budget, and false for any other format, AVIF among them, and for an animated PNG
-  with a frame outside its canvas; ask it before you decode a stranger's picture yourself.
+  with a frame outside its canvas or frames that together pass the budget; ask it before you decode a stranger's picture yourself.
 - **`cleanFileName(name)`** — a stranger's file name without control, hidden, and text-direction characters, a line
   break or a run of spaces cut to one space, and half of a character replaced by U+FFFD; empty when nothing visible is left. The card shows and reads its file's
   name this way, cut in the middle past 255 characters, or the kind of file when the name is empty. Call it before your
@@ -1741,7 +1741,7 @@ when it closes.
   GIF (up to its first frame), WebP, BMP, or HEIF still header; a file in any other format, AVIF and HEIF image
   sequences included, shows the cannot-preview card on every platform; a GIF whose graphic control or loop count block
   has a length browsers read apart is refused on every platform, as is an animated PNG with a frame bigger than its
-  canvas or outside it. On the web that is the only check: any other picture decodes
+  canvas or outside it, or whose frames together hold more than 256 MiB. On the web that is the only check: any other picture decodes
   unchecked there. A picture of more than one frame, such as an animated GIF, whose header is wider or taller than
   the zoom range needs also shows the failed look or the card, since shrinking it would still hold every frame; on
   the web that rule applies only to an in-memory picture in a format the header reader knows.

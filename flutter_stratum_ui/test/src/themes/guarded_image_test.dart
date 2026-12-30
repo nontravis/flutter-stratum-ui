@@ -566,6 +566,23 @@ void main() {
     }
   });
 
+  test('an animated PNG whose frames together pass the budget is never '
+      'decoded, in memory or held', () async {
+    const frame = (width: 4000, height: 4000, x: 0, y: 0);
+    final png = animatedPng(List.filled(13, frame), canvas: frame);
+    for (final inner in <ImageProvider>[
+      MemoryImage(png),
+      HeldImage(HeldBytes(png)),
+    ]) {
+      final (decode, calls) = countingDecode();
+
+      final outcome = await loadOutcome(GuardedImage(inner), decode);
+
+      expect(calls(), 0, reason: '${inner.runtimeType}');
+      expect(outcome, isA<PictureRefusedError>());
+    }
+  });
+
   test('two guards over one picture are one cache entry', () async {
     final inner = MemoryImage(Uint8List(8));
     final one = GuardedImage(inner);
