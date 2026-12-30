@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert' show base64Decode;
 import 'dart:typed_data' show ByteData, Uint8List;
 import 'dart:ui' as ui;
 
@@ -151,6 +152,18 @@ Uint8List oddGif() => Uint8List.fromList([
 /// A still HEIC with a movie box, a layout the header reader cannot read.
 Uint8List movingHeic() =>
     Uint8List.fromList([...plainHeic(64, 48), ...isoBox('moov', const [])]);
+
+/// A real AVIF of 8 by 8 red pixels, which the engine draws where the platform
+/// reads AVIF, such as macOS.
+Uint8List realAvif() => base64Decode(
+  'AAAAIGZ0eXBhdmlmAAAAAE1pUHJhdmlmbWlhZm1pZjEAAAEhbWV0YQAAAAAAAAAhaGRscgAAAA'
+  'AAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAkZGluZgAAABxkcmVmAAAAAAAAAAEAAAAMdXJsIAAA'
+  'AAEAAAAOcGl0bQAAAAAAAQAAACNpaW5mAAAAAAABAAAAFWluZmUCAAAAAAEAAGF2MDEAAAAAgW'
+  'lwcnAAAABgaXBjbwAAABNjb2xybmNseAACAAIABoAAAAAMY2xsaQDLAEAAAAAUaXNwZQAAAAAA'
+  'AAAIAAAACAAAAAlpcm90AAAAABBwaXhpAAAAAAMICAgAAAAMYXYxQ4EADAAAAAAZaXBtYQAAAA'
+  'AAAAABAAEGgQIDBYaEAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAAVEAAAAmAAAAAW1kYXQAAAAA'
+  'AAAANhIACgwAAAABF+f/wIEBA0IyFBABkgAIIIIgAGjTBoezviHWB364',
+);
 
 /// An AVIF image sequence: a movie box after a still.
 Uint8List movingAvif() => Uint8List.fromList([

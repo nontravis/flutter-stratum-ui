@@ -108,6 +108,24 @@ void main() {
     }
   });
 
+  test('a step ends inside a long value too', () {
+    const length = 4 * LottieNameReader.bytesPerStep;
+    final files = {
+      'many values': '[${List.filled(length ~/ 2, 0).join(',')}]',
+      'one string': '"${'a' * length}"',
+      'one gap': '0${' ' * length}',
+    };
+    for (final MapEntry(:key, :value) in files.entries) {
+      final reader = LottieNameReader(utf8.encode(value));
+      var steps = 0;
+      while (!reader.isDone) {
+        reader.readOn();
+        steps++;
+      }
+      expect(steps, 5, reason: key);
+    }
+  });
+
   test('the deepest file it reads is the deepest the player reads', () async {
     List<int> nested(int depth) =>
         _animation('"x":${'[' * (depth - 1)}${']' * (depth - 1)}');
