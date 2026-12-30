@@ -127,6 +127,16 @@ _Outcome<T> _show<T>(
 
 Finder get _spinner => find.byType(StratumSpinnerIndeterminate);
 
+/// How opaque the layer that draws [label] is.
+double _opacityOf(WidgetTester tester, String label) => tester
+    .widget<FadeTransition>(
+      find
+          .ancestor(of: find.text(label), matching: find.byType(FadeTransition))
+          .first,
+    )
+    .opacity
+    .value;
+
 /// Passes the wait before the look, then lets the layer build and fade in.
 Future<void> _appear(WidgetTester tester) async {
   await tester.pump(_delay);
@@ -394,6 +404,133 @@ void main() {
       expect(_spinner, findsNothing);
     });
   }
+
+  testWidgets('an older layer stays until the newer call has waited 300 ms', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    final older = Completer<void>();
+    final newer = Completer<void>();
+    _show(older, label: 'Older');
+    await _appear(tester);
+    _show(newer, label: 'Newer');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 299));
+
+    expect(find.text('Older'), findsOneWidget);
+    expect(find.text('Newer'), findsNothing);
+
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    expect(find.text('Older'), findsNothing);
+    expect(find.text('Newer'), findsOneWidget);
+    older.complete();
+    newer.complete();
+    await _leave(tester);
+  });
+
+  testWidgets('a second task that ends inside 300 ms leaves the layer as it '
+      'is', (tester) async {
+    await _pumpApp(tester);
+    final older = Completer<void>();
+    final newer = Completer<void>();
+    _show(older, label: 'Older');
+    await _appear(tester);
+    final layer = tester.state(find.byType(LoadingLayer));
+    final outcome = _show(newer, label: 'Newer');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(_opacityOf(tester, 'Older'), 1);
+    newer.complete();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(outcome.isDone, isTrue);
+    expect(tester.state(find.byType(LoadingLayer)), same(layer));
+    expect(find.text('Older'), findsOneWidget);
+    expect(find.text('Newer'), findsNothing);
+    older.complete();
+    await _leave(tester);
+  });
+
+  testWidgets('the end of the drawn task brings the waiting layer at once, '
+      'while the old one still shows', (tester) async {
+    await _pumpApp(tester);
+    final older = Completer<void>();
+    final newer = Completer<void>();
+    final outcome = _show(older, label: 'Older');
+    await _appear(tester);
+    await tester.pump(_minimum);
+    _show(newer, label: 'Newer');
+    await tester.pump();
+
+    older.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+
+    expect(outcome.isDone, isTrue);
+    expect(find.text('Older'), findsOneWidget);
+    expect(find.text('Newer'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+
+    expect(find.text('Older'), findsNothing);
+    expect(find.text('Newer'), findsOneWidget);
+    newer.complete();
+    await _leave(tester);
+    expect(_spinner, findsNothing);
+  });
+
+  testWidgets('a covered call still returns no sooner than 500 ms after its '
+      'first draw', (tester) async {
+    await _pumpApp(tester);
+    final older = Completer<void>();
+    final newer = Completer<void>();
+    final outcome = _show(older);
+    await tester.pump(_delay);
+    await tester.pump();
+    _show(newer);
+    await tester.pump();
+
+    older.complete();
+    await tester.pump(const Duration(milliseconds: 499));
+    expect(outcome.isDone, isFalse);
+
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(outcome.isDone, isTrue);
+    newer.complete();
+    await _leave(tester);
+  });
+
+  testWidgets('calls on two navigators each draw their own layer', (
+    tester,
+  ) async {
+    await _pumpApp(
+      tester,
+      home: (probe) => Navigator(
+        onGenerateRoute: (_) =>
+            MaterialPageRoute<void>(builder: (_) => _page(probe)),
+      ),
+    );
+    final root = Completer<void>();
+    final nested = Completer<void>();
+    final context = _context;
+    _show(root, label: 'Root');
+    await _appear(tester);
+    _context = context;
+    _show(nested, label: 'Nested', useRootNavigator: false);
+    await _appear(tester);
+
+    expect(find.text('Root'), findsOneWidget);
+    expect(find.text('Nested'), findsOneWidget);
+    nested.complete();
+    root.complete();
+    await _leave(tester);
+  });
 
   testWidgets('a task that ends under a dialog removes only its own layer', (
     tester,

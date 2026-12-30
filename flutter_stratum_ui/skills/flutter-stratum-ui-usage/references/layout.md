@@ -733,7 +733,8 @@ beside `style`, which draws the box.
   loading while its action runs. Input is refused from the call, the layer shows only for a task still running after
   300 ms and then stays at least 500 ms, and toasts stay above it. `label:`, `showLabel:`, and `inverse:` match the page
   layout's; `useRootNavigator: false` covers the nearest navigator only. The user can not cancel, so give the task its
-  own time limit, and catch its error at the call. Of two calls, only the newest layer draws.
+  own time limit, and catch its error at the call. Of two calls on one navigator, one layer draws: the newest one past
+  its 300 ms.
 - **Style** — `customStyle: PageLayoutStyle(outer:, header:, mainTop:, top:, tab:, left:, body:, right:, bottom:,
   footer:, snack:, loading:)`, merged over the theme (edge slots `background.default.surface`, page and body
   `background.default.normal`), then over the app-wide `componentPartDefaults` entry for `PageLayout`.

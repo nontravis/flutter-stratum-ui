@@ -40,6 +40,7 @@ Future<T> showFullLoading<T>(
     showLabel: showLabel,
     inverse: inverse,
     carry: InheritedTheme.capture(from: context, to: navigator.context).wrap,
+    host: navigator,
     reverseTransitionDuration: motion.reverseDuration ?? duration,
   )..pageAreas = PageAreasRegistry.controllerOf(context);
   navigator.push(route);
@@ -51,13 +52,15 @@ Future<T> showFullLoading<T>(
 }
 
 /// The route of one call: its barrier refuses pointers from the first frame,
-/// and its page draws the layer while this is the newest route still open.
+/// and its page draws the layer while this is the newest route on its
+/// navigator whose wait is over.
 class _FullLoadingRoute extends PopupRoute<void> with PageAreasWake<void> {
   new({
     required this.label,
     required this.showLabel,
     required this.inverse,
     required this.carry,
+    required this.host,
     required this.reverseTransitionDuration,
   });
 
@@ -65,6 +68,10 @@ class _FullLoadingRoute extends PopupRoute<void> with PageAreasWake<void> {
   final bool showLabel;
   final bool inverse;
   final Widget Function(Widget) carry;
+
+  /// The navigator this route is pushed on, kept since [navigator] is null
+  /// once the route is disposed.
+  final NavigatorState host;
 
   @override
   final Duration reverseTransitionDuration;
@@ -79,6 +86,7 @@ class _FullLoadingRoute extends PopupRoute<void> with PageAreasWake<void> {
 
   Timer? _delay;
   Timer? _minimum;
+  Timer? _removal;
   bool _isDue = false;
 
   @override
@@ -96,29 +104,43 @@ class _FullLoadingRoute extends PopupRoute<void> with PageAreasWake<void> {
   @override
   RoutePopDisposition get popDisposition => RoutePopDisposition.doNotPop;
 
-  /// Hides the layer, after its minimum time when it is drawn, and removes
-  /// this route and no other.
+  /// The open routes on the same navigator as this one, the newest last.
+  Iterable<_FullLoadingRoute> get _siblings =>
+      _open.where((route) => route.host == host);
+
+  /// Hides the layer, once its minimum time from its first draw is over, and
+  /// removes this route and no other. A newer call still waiting takes over at
+  /// once when this one is drawn.
   Future<void> close() async {
     _delay?.cancel();
-    if (_draws.value) await _held.future;
+    if (_draws.value) _siblings.last._comeDue();
+    if (_minimum != null) await _held.future;
     if (!isActive) return;
-    if (isCurrent && _draws.value) {
-      navigator!.pop();
-    } else {
-      navigator!.removeRoute(this);
+    if (isCurrent && _draws.value) return navigator!.pop();
+    if (isCurrent || !_siblings.any((route) => route._draws.value)) {
+      return _remove();
     }
+    // Under the layer that takes over: stay until this one has faded out.
+    _open.remove(this);
+    _draws.value = false;
+    _removal = Timer(reverseTransitionDuration, _remove);
   }
 
   @override
   TickerFuture didPush() {
     _open.add(this);
-    _delay = Timer(_lookDelay, () {
-      _isDue = true;
-      _refresh();
-    });
-    // Later, since a route under this one may not rebuild during this call.
-    scheduleMicrotask(_refresh);
+    _delay = Timer(_lookDelay, _comeDue);
     return super.didPush();
+  }
+
+  void _comeDue() {
+    _delay?.cancel();
+    _isDue = true;
+    _refresh();
+  }
+
+  void _remove() {
+    if (isActive) navigator!.removeRoute(this);
   }
 
   @override
@@ -170,16 +192,18 @@ class _FullLoadingRoute extends PopupRoute<void> with PageAreasWake<void> {
   void _stop() {
     _delay?.cancel();
     _minimum?.cancel();
+    _removal?.cancel();
     if (!_held.isCompleted) _held.complete();
     // Later, since this may run while the navigator builds.
     if (_open.remove(this)) scheduleMicrotask(_refresh);
   }
 
-  /// Draws the newest open route once its wait is over, and no other; its
-  /// minimum time counts from the first draw.
+  /// Draws on each navigator the newest route whose wait is over, and no
+  /// other; its minimum time counts from the first draw.
   static void _refresh() {
     for (final route in _open) {
-      final draws = route._isDue && route == _open.last;
+      final draws =
+          route == route._siblings.where((other) => other._isDue).lastOrNull;
       route._draws.value = draws;
       if (draws) {
         route._minimum ??= Timer(_minimumLook, route._held.complete);
