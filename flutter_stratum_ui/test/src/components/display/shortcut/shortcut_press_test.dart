@@ -399,6 +399,69 @@ void main() {
     expect(typed, shift);
   });
 
+  testWidgets('a cap that appears with an autofocus field while Enter is down '
+      'stays still from its first frame', (tester) async {
+    final controller = TextEditingController();
+    final focusNode = FocusNode();
+    addTearDown(controller.dispose);
+    addTearDown(focusNode.dispose);
+    await tester.pumpWidget(themedHost(const SizedBox()));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+
+    await tester.pumpWidget(
+      _besideField(
+        const StratumShortcut(keyboardKey: StratumKey.character('↵')),
+        controller,
+        focusNode,
+      ),
+    );
+    final first = _top(tester, '↵');
+    await tester.pumpAndSettle();
+    final settled = _top(tester, '↵');
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    final repeated = _top(tester, '↵');
+    await _release(tester, [LogicalKeyboardKey.enter]);
+
+    expect(focusNode.hasPrimaryFocus, isTrue);
+    expect(
+      (first, settled, repeated),
+      (_top(tester, '↵'), _top(tester, '↵'), _top(tester, '↵')),
+    );
+  });
+
+  for (final (glyph, key) in [
+    ('←', LogicalKeyboardKey.arrowLeft),
+    ('⌫', LogicalKeyboardKey.backspace),
+  ]) {
+    testWidgets('Shift with $glyph in a focused field moves no cap, during '
+        'and after', (tester) async {
+      final controller = TextEditingController();
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(
+        _besideField(
+          StratumShortcutGroup(keys: [_shift, StratumKey.character(glyph)]),
+          controller,
+          focusNode,
+        ),
+      );
+      await tester.pumpAndSettle();
+      List<double> tops() => [_top(tester, '⇧'), _top(tester, glyph)];
+      final rest = tops();
+
+      await _hold(tester, [LogicalKeyboardKey.shiftLeft, key]);
+      final during = tops();
+      await _release(tester, [key]);
+      final after = tops();
+      await _release(tester, [LogicalKeyboardKey.shiftLeft]);
+
+      expect(during, rest, reason: 'during');
+      expect(after, rest, reason: 'after');
+    });
+  }
+
   testWidgets('a Shift held in a field sinks once Command joins it', (
     tester,
   ) async {

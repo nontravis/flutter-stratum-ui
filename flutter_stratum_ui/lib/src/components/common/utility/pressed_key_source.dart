@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -116,7 +118,11 @@ final class PressedKeySource extends ChangeNotifier
     }
     HardwareKeyboard.instance.addHandler(_onKey);
     _lifecycle = AppLifecycleListener(onStateChange: _onLifecycleChange);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _settleSeededKeys());
+    // A field that autofocuses in this frame takes the focus in a microtask
+    // queued during the build, so the settling queues behind it.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => scheduleMicrotask(_settleSeededKeys),
+    );
   }
 
   /// Whether [key], with no event to read a character from, goes to a text
@@ -136,14 +142,20 @@ final class PressedKeySource extends ChangeNotifier
   /// Decides whether a focused text field takes [key], which types
   /// [character]: with no control, option, or command down, a key that types
   /// text, or Shift, which leads a capital letter. A held Shift takes the
-  /// answer of the key pressed after it.
+  /// answer of a key pressed after it when the field takes that key, or when
+  /// control, option, or command is down; an arrow or Backspace leaves it.
   void _decide(LogicalKeyboardKey key, String? character) {
     final isShift = _shiftKeys.contains(key);
+    final isCommanded =
+        _commandingKeys.contains(key) || _down.any(_commandingKeys.contains);
     final isTaken =
         (isShift || keyTypesText(key, character)) &&
-        !_down.any(_commandingKeys.contains) &&
+        !isCommanded &&
         primaryFocusInEditableText();
-    final keys = {key, if (!isShift) ..._down.where(_shiftKeys.contains)};
+    final keys = {
+      key,
+      if (isTaken || isCommanded) ..._down.where(_shiftKeys.contains),
+    };
     if (isTaken) {
       _fieldKeys.addAll(keys);
     } else {
