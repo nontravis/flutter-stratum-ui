@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_browser_clipboard_stub.dart'
     if (dart.library.js_interop) 'package:flutter_stratum_ui_media_actions/src/media_viewer_browser_clipboard_web.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_clipboard_file.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_decode_budget.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_file_name.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_local_files_stub.dart'
@@ -284,14 +285,21 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
 
 /// Encodes the first frame of [bytes] as PNG. With [maxSide], neither side of
 /// it is longer, and with [maxPixels] too it holds no more pixels.
+///
+/// With [maxSide], throws a [MediaViewerRefusal] when the engine finds a
+/// picture over the decode budget, before it decodes any pixel.
 Future<Uint8List> _encodePng(
   Uint8List bytes, {
   int? maxSide,
   int? maxPixels,
 }) async {
-  ui.TargetImageSize fit(int width, int height) => maxSide == null
-      ? const ui.TargetImageSize()
-      : _sizeWithin(width, height, maxSide: maxSide, maxPixels: maxPixels);
+  ui.TargetImageSize fit(int width, int height) {
+    if (maxSide == null) return const ui.TargetImageSize();
+    if (!isWithinDecodeBudget(width, height)) {
+      throw const MediaViewerRefusal('It is too large to decode safely.');
+    }
+    return _sizeWithin(width, height, maxSide: maxSide, maxPixels: maxPixels);
+  }
 
   // A browser decodes at full size only, so it takes the plain call.
   final codec = maxSide == null

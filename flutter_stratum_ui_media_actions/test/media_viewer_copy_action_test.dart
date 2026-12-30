@@ -12,6 +12,7 @@ import 'package:flutter_stratum_ui_media_actions/src/media_viewer_local_files.da
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'hidden_picture.dart';
 import 'own_temp_folder.dart';
 
 /// Fails the test on any read, so an action that touches it is caught.
@@ -230,6 +231,23 @@ void main() {
     expect(pictures, isEmpty);
     expect(contents, [broken, broken, broken]);
   });
+
+  test('a picture that names a smaller size than it holds is copied as the '
+      'file, never decoded past the budget', () async {
+    final hidden = hiddenPicture(9000);
+    final onError = FlutterError.onError;
+    FlutterError.onError = (details) {};
+    addTearDown(() => FlutterError.onError = onError);
+    expect(canDecodeMediaPicture(hidden), isTrue);
+
+    expect(
+      await run(copy(), _item('a.png', hidden), hidden),
+      const MediaViewerActionOutcome.done(),
+    );
+
+    expect(pictures, isEmpty);
+    expect(contents, [hidden]);
+  }, testOn: 'mac-os');
 
   test('a phone copies a large photo smaller, at no more than 16 megapixels, '
       'and a desktop copies it whole', () async {

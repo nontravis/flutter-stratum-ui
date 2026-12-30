@@ -1679,6 +1679,8 @@ when it closes.
 - **`canDecodeMediaPicture(bytes)`** — true when the header names a picture (PNG, JPEG, GIF, WebP, BMP, HEIF still)
   within the viewer's 256 MiB decode budget, and false for an AVIF, for any other format, and for an animated PNG
   with a frame outside its canvas or frames that together pass the budget; ask it before you decode a stranger's picture yourself.
+  It reads the header alone, and macOS and iOS can find a bigger picture behind a small header, so check the size in the
+  `getTargetSize` callback of your decode as well.
 - **`cleanFileName(name)`** — a stranger's file name without control, hidden, and text-direction characters, a line
   break or a run of spaces cut to one space, and half of a character replaced by U+FFFD; empty when nothing visible is left. The card shows and reads its file's
   name this way, cut in the middle past 255 characters, or the kind of file when the name is empty. Call it before your

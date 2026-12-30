@@ -126,8 +126,9 @@ Copy hides for a longer text when the size is known, from the bytes or from your
 A picture is copied as PNG on every platform, and only after it has decoded. An animated picture copies its first frame.
 On Android and iOS a picture over 16 megapixels is copied smaller, since a larger one can run the app out of memory. Off
 the web, a side longer than 8192 pixels is cut to that, with the other in proportion. A picture that the viewer's decode
-budget refuses (over 256 MiB decoded, or a format whose header it cannot read) does not decode. On the web the action
-writes through the browser's own clipboard and waits for the answer, so a refusal, for example without permission, ends
+budget refuses (over 256 MiB decoded, or a format whose header it cannot read) does not decode. In an app the budget
+holds for the size the system's decoder finds too, whatever the header names; a browser gives no such size. On the web
+the action writes through the browser's own clipboard and waits for the answer, so a refusal, for example without permission, ends
 in the error Toast.
 
 ### The file itself
