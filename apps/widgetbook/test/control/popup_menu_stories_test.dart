@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
@@ -15,6 +13,7 @@ import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
+import '../support/own_face.dart';
 
 final _catalog = <Component>[StratumPopupMenuComponent];
 
@@ -28,23 +27,14 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
-/// Loads Inter, the font Figma draws in, since the test font draws every glyph
-/// one em wide and makes the sample rows wider than Figma's.
-Future<void> _loadInter() {
-  final loader = FontLoader('Inter')
-    ..addFont(
-      Future(
-        () => ByteData.sublistView(
-          File('../example/assets/google_fonts/inter/Inter-Regular.ttf')
-              .readAsBytesSync(),
-        ),
-      ),
-    );
-  return loader.load();
-}
-
 void main() {
-  setUpAll(_loadInter);
+  // Figma draws in Inter; the test font draws every glyph one em wide and
+  // makes the sample rows wider than Figma's.
+  drawFaceAs(
+    'Inter',
+    family: 'InterPopupMenu',
+    files: ['../example/assets/google_fonts/inter/Inter-Regular.ttf'],
+  );
 
   testWidgets('each size cell of the Variants story draws the rows and the '
       'width of the Figma variant its caption names', (tester) async {

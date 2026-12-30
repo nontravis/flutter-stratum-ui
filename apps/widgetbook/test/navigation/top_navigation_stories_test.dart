@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:ui' show SemanticsAction, Tristate;
 
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
@@ -7,7 +6,6 @@ import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter/services.dart' show ByteData, FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
@@ -16,6 +14,7 @@ import 'package:stratum_ui_widgetbook/navigation/top_navigation.stories.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
+import '../support/own_face.dart';
 import '../support/story_examples.dart';
 
 final _catalog = <Component>[StratumTopNavigationComponent];
@@ -500,24 +499,17 @@ const _figmaVariantCount = 22;
 /// The folder of the Inter files the example app ships.
 const _interDirectory = '../example/assets/google_fonts/inter';
 
-/// Loads Inter, the font Figma draws in, since the test font draws every glyph
-/// one em wide and makes a text-bearing part far wider than Figma's.
-Future<void> _loadInter() {
-  final loader = FontLoader('Inter');
-  for (final file in ['Inter-Regular.ttf', 'Inter-SemiBold.ttf']) {
-    loader.addFont(
-      Future(
-        () => ByteData.sublistView(
-          File('$_interDirectory/$file').readAsBytesSync(),
-        ),
-      ),
-    );
-  }
-  return loader.load();
-}
-
 void main() {
-  setUpAll(_loadInter);
+  // Figma draws in Inter; the test font draws every glyph one em wide and
+  // makes a text-bearing part far wider than Figma's.
+  drawFaceAs(
+    'Inter',
+    family: 'InterTopNavigation',
+    files: [
+      '$_interDirectory/Inter-Regular.ttf',
+      '$_interDirectory/Inter-SemiBold.ttf',
+    ],
+  );
 
   test('the page reads Playground, Variants, Accessibility, then Example '
       'with one scenario per component example', () {
