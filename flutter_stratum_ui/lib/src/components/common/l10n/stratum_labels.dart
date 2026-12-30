@@ -1638,6 +1638,12 @@ abstract class StratumLabels {
   /// **'Reference: {reference}'**
   String pinReferenceLabel(String reference);
 
+  /// Pin filled count label: the part of a secure PinInput field's accessibility hint on iOS that says how many cells are filled.
+  ///
+  /// In en, this message translates to:
+  /// **'{filled} of {length}'**
+  String pinFilledCountLabel(int filled, int length);
+
   /// Play label: the name of a media player's play button while it is paused.
   ///
   /// In en, this message translates to:

@@ -33,7 +33,8 @@ to, and `onDisposeAction: AutofillContextAction.cancel` on that group stops
 it. An error text and a reference
 line sit under the cells. The cells share the parent's width, so the parent
 must bound it. A screen reader reads the field as one text field as large as
-the row, its error as the hint, and hears a new error once.
+the row, its error as the hint, and hears a new error once. In an iOS or
+iPadOS app, the hint of a [secure] field ends with its filled count.
 
 While focused, one cell, the next to fill or the last of a full code, draws
 the focus ring and a blinking caret; the caret stays steady and colors
@@ -74,6 +75,7 @@ class PinInputKnobsArgs extends StoryArgs<StratumPinInput> {
     required Arg<Preset<String>> reference,
     required Arg<Preset<String Function(String)>> referenceLabel,
     required Arg<Preset<String Function(int)>> codeLengthLabel,
+    required Arg<Preset<String Function(int, int)>> filledCountLabel,
     Arg<StratumFieldStyle>? style,
     Arg<bool>? disabled,
     required Arg<Preset<StratumPinInputCustomStyle>> customStyle,
@@ -91,6 +93,11 @@ class PinInputKnobsArgs extends StoryArgs<StratumPinInput> {
        this.codeLengthLabelArg = $initArg(
          'codeLengthLabel',
          codeLengthLabel,
+         null,
+       )!,
+       this.filledCountLabelArg = $initArg(
+         'filledCountLabel',
+         filledCountLabel,
          null,
        )!,
        this.styleArg = $initArg(
@@ -113,6 +120,7 @@ class PinInputKnobsArgs extends StoryArgs<StratumPinInput> {
     required Preset<String> reference,
     required Preset<String Function(String)> referenceLabel,
     required Preset<String Function(int)> codeLengthLabel,
+    required Preset<String Function(int, int)> filledCountLabel,
     StratumFieldStyle style = StratumFieldStyle.outline,
     bool disabled = false,
     required Preset<StratumPinInputCustomStyle> customStyle,
@@ -134,6 +142,11 @@ class PinInputKnobsArgs extends StoryArgs<StratumPinInput> {
        this.codeLengthLabelArg = $initArg(
          'codeLengthLabel',
          Arg.fixed(codeLengthLabel),
+         null,
+       )!,
+       this.filledCountLabelArg = $initArg(
+         'filledCountLabel',
+         Arg.fixed(filledCountLabel),
          null,
        )!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
@@ -160,6 +173,8 @@ class PinInputKnobsArgs extends StoryArgs<StratumPinInput> {
 
   final Arg<Preset<String Function(int)>> codeLengthLabelArg;
 
+  final Arg<Preset<String Function(int, int)>> filledCountLabelArg;
+
   final Arg<StratumFieldStyle> styleArg;
 
   final Arg<bool> disabledArg;
@@ -182,6 +197,9 @@ class PinInputKnobsArgs extends StoryArgs<StratumPinInput> {
 
   Preset<String Function(int)> get codeLengthLabel => codeLengthLabelArg.value;
 
+  Preset<String Function(int, int)> get filledCountLabel =>
+      filledCountLabelArg.value;
+
   StratumFieldStyle get style => styleArg.value;
 
   bool get disabled => disabledArg.value;
@@ -198,6 +216,7 @@ class PinInputKnobsArgs extends StoryArgs<StratumPinInput> {
     referenceArg,
     referenceLabelArg,
     codeLengthLabelArg,
+    filledCountLabelArg,
     styleArg,
     disabledArg,
     customStyleArg,

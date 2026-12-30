@@ -61,6 +61,8 @@ final _docs = CatalogDocs(
         'replaces the whole code too.',
     'The error text is the hint, is announced when it appears or changes, and '
         'carries the meaning beside the error color.',
+    'In an iOS or iPadOS app, the hint of a secure field ends with its filled '
+        'count, such as "3 of 6".',
     'Border and fill changes jump under reduced motion, and the caret stays '
         'steady.',
   ],
@@ -103,6 +105,10 @@ const _numbersLength = SampleText(
   th: 'ตัวเลข {length} หลัก',
   en: '{length} numbers',
 );
+const _slashCount = SampleText(
+  th: 'กรอกแล้ว {filled}/{length}',
+  en: '{filled}/{length} filled',
+);
 const _reference = 'ABCD';
 
 Preset<String> _sample(SampleText text) =>
@@ -133,6 +139,15 @@ final _codeLengthLabels = <Preset<String Function(int length)>>[
   Preset('Numbers', (context) {
     final template = _numbersLength.of(context);
     return (length) => template.replaceAll('{length}', '$length');
+  }),
+];
+final _filledCountLabels = <Preset<String Function(int filled, int length)>>[
+  const Preset.none(),
+  Preset('Slash', (context) {
+    final template = _slashCount.of(context);
+    return (filled, length) => template
+        .replaceAll('{filled}', '$filled')
+        .replaceAll('{length}', '$length');
   }),
 ];
 final _customStyles = <Preset<StratumPinInputCustomStyle>>[
@@ -217,6 +232,7 @@ PinInputKnobsArgs _knobs() => PinInputKnobsArgs(
   reference: presetKnob('reference', _references),
   referenceLabel: presetKnob('referenceLabel', _referenceLabels),
   codeLengthLabel: presetKnob('codeLengthLabel', _codeLengthLabels),
+  filledCountLabel: presetKnob('filledCountLabel', _filledCountLabels),
   customStyle: presetKnob('customStyle', _customStyles),
 );
 
@@ -228,6 +244,7 @@ PinInputKnobsArgs _fixedKnobs() => PinInputKnobsArgs.fixed(
   reference: _references.first,
   referenceLabel: _referenceLabels.first,
   codeLengthLabel: _codeLengthLabels.first,
+  filledCountLabel: _filledCountLabels.first,
   customStyle: _customStyles.first,
 );
 
@@ -516,6 +533,7 @@ final $Playground = _Story(
     reference: args.reference.build(context),
     referenceLabel: args.referenceLabel.build(context),
     codeLengthLabel: args.codeLengthLabel.build(context),
+    filledCountLabel: args.filledCountLabel.build(context),
     style: args.style,
     disabled: args.disabled,
     customStyle: args.customStyle.build(context),

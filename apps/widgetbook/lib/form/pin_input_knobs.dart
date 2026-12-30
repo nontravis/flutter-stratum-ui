@@ -8,8 +8,9 @@ import '../kit/preset.dart';
 ///
 /// `controller`, `focusNode`, `onChanged`, and `onCompleted` have no field:
 /// the story passes no controller and no focus node, and each callback reports
-/// itself on screen. `referenceLabel` and `codeLengthLabel` are content: each
-/// picks the function that writes one built text.
+/// itself on screen. `referenceLabel`, `codeLengthLabel`, and
+/// `filledCountLabel` are content: each picks the function that writes one built
+/// text.
 class PinInputKnobs {
   const PinInputKnobs({
     required this.semanticLabel,
@@ -20,6 +21,7 @@ class PinInputKnobs {
     required this.reference,
     required this.referenceLabel,
     required this.codeLengthLabel,
+    required this.filledCountLabel,
     this.style = StratumFieldStyle.outline,
     this.disabled = false,
     required this.customStyle,
@@ -33,6 +35,7 @@ class PinInputKnobs {
   final Preset<String> reference;
   final Preset<String Function(String reference)> referenceLabel;
   final Preset<String Function(int length)> codeLengthLabel;
+  final Preset<String Function(int filled, int length)> filledCountLabel;
   final StratumFieldStyle style;
   final bool disabled;
   final Preset<StratumPinInputCustomStyle> customStyle;
