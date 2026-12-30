@@ -110,12 +110,13 @@ class _FullLoadingRoute extends PopupRoute<void> with PageAreasWake<void> {
 
   /// Hides the layer, once its minimum time from its first draw is over, and
   /// removes this route and no other. A newer call still waiting takes over at
-  /// once when this one is drawn.
+  /// once when this one is drawn. A route no longer open does nothing.
   Future<void> close() async {
+    if (!_open.contains(this)) return;
     _delay?.cancel();
     if (_draws.value) _siblings.last._comeDue();
     if (_minimum != null) await _held.future;
-    if (!isActive) return;
+    if (!_open.contains(this)) return;
     if (isCurrent && _draws.value) return navigator!.pop();
     if (isCurrent || !_siblings.any((route) => route._draws.value)) {
       return _remove();

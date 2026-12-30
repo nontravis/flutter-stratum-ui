@@ -84,6 +84,20 @@ Future<_Probe> _pumpApp(
   return probe;
 }
 
+/// Replaces every page, so each open layer is removed and never popped. The
+/// new page takes over as the caller of later calls.
+void _removeAllPages() => unawaited(
+  Navigator.of(_context).pushAndRemoveUntil(
+    MaterialPageRoute<void>(
+      builder: (context) {
+        _context = context;
+        return const Scaffold(body: Text('Signed out'));
+      },
+    ),
+    (_) => false,
+  ),
+);
+
 /// What the future of one call has done.
 class _Outcome<T> {
   new(Future<T> future) {
@@ -608,6 +622,51 @@ void main() {
     await tester.pump();
 
     expect(outcome.value, 1);
+  });
+
+  for (final fails in [false, true]) {
+    testWidgets('a call whose layer the app removed still gives the '
+        '${fails ? 'error' : 'value'} of its task', (tester) async {
+      await _pumpApp(tester);
+      final task = Completer<int>();
+      final outcome = _show(task);
+      await _appear(tester);
+      _removeAllPages();
+      await tester.pumpAndSettle();
+      final error = StateError('no');
+
+      fails ? task.completeError(error) : task.complete(1);
+      await _leave(tester);
+
+      expect(outcome.value, fails ? null : 1);
+      expect(outcome.error, fails ? same(error) : isNull);
+    });
+  }
+
+  testWidgets('the end of a call whose layer the app removed draws no waiting '
+      'call early', (tester) async {
+    await _pumpApp(tester);
+    final removed = Completer<void>();
+    final waiting = Completer<void>();
+    final outcome = _show(removed, label: 'Removed');
+    await _appear(tester);
+    _removeAllPages();
+    await tester.pumpAndSettle();
+    _show(waiting, label: 'Waiting');
+    await tester.pump();
+
+    removed.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 299));
+
+    expect(outcome.isDone, isTrue);
+    expect(outcome.error, isNull);
+    expect(find.text('Waiting'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump();
+    expect(find.text('Waiting'), findsOneWidget);
+    waiting.complete();
+    await _leave(tester);
   });
 
   testWidgets('a layer covers an open modal', (tester) async {
