@@ -9,9 +9,11 @@ import 'package:flutter_stratum_ui/src/components/common/text_entry_guard.dart';
 /// It watches the keyboard only while it has a listener, never handles a key
 /// event, so the app's shortcuts and fields get every key, and forgets every
 /// key when the app leaves the resumed state, since a release sent to another
-/// app never arrives, until that key is pressed again. It notifies on every
-/// change to any key, so a listener filters by its own key and rebuilds only
-/// when that key flips.
+/// app never arrives, until that key is pressed again. It also settles whether
+/// a focused text field keeps the held keys, outside any build, so a listener
+/// reads a stored answer and never walks the focused element's ancestors. It
+/// notifies on every change to any key or to that answer, so a listener
+/// filters by its own key and rebuilds only when that key flips.
 final class PressedKeySource extends ChangeNotifier
     implements ValueListenable<Set<LogicalKeyboardKey>> {
   new _();
@@ -28,8 +30,13 @@ final class PressedKeySource extends ChangeNotifier
   /// another app, so a seed from that record leaves them out.
   Set<LogicalKeyboardKey> _clearedKeys = const {};
 
-  /// The keys pressed while watching whose press typed text.
+  /// The held keys that type text: by the character of their press or repeat,
+  /// or, held before the first listener, by what they are.
   final Set<LogicalKeyboardKey> _textKeys = {};
+
+  /// Whether primary focus was in a text field when last settled; true until
+  /// the first settling, so no cap moves on an unknown answer.
+  bool _isInField = true;
 
   /// Clears the held keys on a lifecycle change; non-null exactly while the
   /// keyboard handler is registered.
@@ -43,23 +50,25 @@ final class PressedKeySource extends ChangeNotifier
   @override
   Set<LogicalKeyboardKey> get value => _isWatching ? _down : _keyboardRecord();
 
-  /// Whether the keys held now type text: no control, option, or command,
-  /// and either a key whose press typed text or Shift alone, which leads a
-  /// capital letter.
-  ///
-  /// A key already held before the first listener counts as typing no text,
-  /// as the keyboard's record holds no character.
-  bool get holdsTyping {
-    final keyboard = HardwareKeyboard.instance;
-    if (keyboard.isControlPressed ||
-        keyboard.isAltPressed ||
-        keyboard.isMetaPressed) {
-      return false;
-    }
+  /// Whether a focused text field keeps the held keys as text: no control,
+  /// option, or command is down, and either a held key types text or only
+  /// Shift is down, which leads a capital letter.
+  bool get fieldKeepsHeldKeys {
+    if (!_isInField) return false;
     final down = value;
+    if (down.any(_commandingKeys.contains)) return false;
     return down.any(_textKeys.contains) ||
         (down.isNotEmpty && down.every(_shiftKeys.contains));
   }
+
+  static final Set<LogicalKeyboardKey> _commandingKeys = {
+    LogicalKeyboardKey.controlLeft,
+    LogicalKeyboardKey.controlRight,
+    LogicalKeyboardKey.altLeft,
+    LogicalKeyboardKey.altRight,
+    LogicalKeyboardKey.metaLeft,
+    LogicalKeyboardKey.metaRight,
+  };
 
   static final Set<LogicalKeyboardKey> _shiftKeys = {
     LogicalKeyboardKey.shiftLeft,
@@ -104,11 +113,33 @@ final class PressedKeySource extends ChangeNotifier
   }
 
   /// Seeds the keys already held, so a key pressed before the first listener
-  /// shows at once, then starts watching.
+  /// shows at once, then starts watching. The first listener arrives during a
+  /// build, so the field answer settles after that frame.
   void _start() {
     _down = _keyboardRecord();
+    _textKeys.addAll(_down.where(_typesTextByItself));
+    _isInField = true;
     HardwareKeyboard.instance.addHandler(_onKey);
+    FocusManager.instance.addListener(_onFocusChange);
     _lifecycle = AppLifecycleListener(onStateChange: _onLifecycleChange);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onFocusChange());
+  }
+
+  /// Whether [key], with no event to read a character from, types text: its
+  /// label is one printed character, or it is Space, Enter, or Tab.
+  static bool _typesTextByItself(LogicalKeyboardKey key) =>
+      keyTypesText(key, key.keyLabel.length == 1 ? key.keyLabel : null);
+
+  /// Settles the field answer, and answers whether it changed.
+  bool _settleField() {
+    final isInField = primaryFocusInEditableText();
+    if (isInField == _isInField) return false;
+    _isInField = isInField;
+    return true;
+  }
+
+  void _onFocusChange() {
+    if (_isWatching && _settleField() && _down.isNotEmpty) _notify();
   }
 
   /// The keyboard's own record of held keys, less the cleared keys.
@@ -120,6 +151,7 @@ final class PressedKeySource extends ChangeNotifier
     final lifecycle = _lifecycle;
     if (lifecycle == null) return;
     HardwareKeyboard.instance.removeHandler(_onKey);
+    FocusManager.instance.removeListener(_onFocusChange);
     lifecycle.dispose();
     _lifecycle = null;
     _down = const {};
@@ -130,8 +162,9 @@ final class PressedKeySource extends ChangeNotifier
     if (!hasListeners) _stop();
   }
 
-  /// Adds a key on its press and drops it on its release; a repeat changes
-  /// nothing. Returns false, so the event goes on as if nothing listened.
+  /// Adds a key on its press and drops it on its release; a repeat adds no
+  /// key, yet may show that a key held since before types text. Returns false,
+  /// so the event goes on as if nothing listened.
   ///
   /// The keyboard still calls a handler removed while it dispatches an event,
   /// for that event only, so a call after the drop is ignored.
@@ -142,15 +175,18 @@ final class PressedKeySource extends ChangeNotifier
     if (event is! KeyRepeatEvent) {
       _clearedKeys = _clearedKeys.difference({key});
     }
-    if (event is KeyDownEvent && keyTypesText(key, event.character)) {
-      _textKeys.add(key);
-    } else if (event is KeyUpEvent) {
+    var changed = _settleField();
+    if (event is KeyUpEvent) {
       _textKeys.remove(key);
+    } else if (keyTypesText(key, event.character)) {
+      changed = _textKeys.add(key) || changed;
     }
     if (event is KeyDownEvent && !_down.contains(key)) {
       _set({..._down, key});
     } else if (event is KeyUpEvent && _down.contains(key)) {
       _set(_down.difference({key}));
+    } else if (changed) {
+      _notify();
     }
     return false;
   }
@@ -162,10 +198,14 @@ final class PressedKeySource extends ChangeNotifier
     _set(const {});
   }
 
-  /// A listener removed while being notified still counts until the
-  /// notification ends, so the last one leaving is caught only afterwards.
   void _set(Set<LogicalKeyboardKey> down) {
     _down = Set.unmodifiable(down);
+    _notify();
+  }
+
+  /// A listener removed while being notified still counts until the
+  /// notification ends, so the last one leaving is caught only afterwards.
+  void _notify() {
     notifyListeners();
     _stopWhenUnheard();
   }

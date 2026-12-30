@@ -79,6 +79,17 @@ Map<String, (Widget, List<String>)> get _typedInto => {
   },
 };
 
+/// A text field that has the focus on its first build.
+Widget _field(TextEditingController controller, FocusNode focusNode) =>
+    EditableText(
+      controller: controller,
+      focusNode: focusNode,
+      autofocus: true,
+      style: const TextStyle(),
+      cursorColor: const Color(0xFF000000),
+      backgroundCursorColor: const Color(0xFF000000),
+    );
+
 /// [child] below a text field that has the focus.
 Widget _besideField(
   Widget child,
@@ -87,17 +98,7 @@ Widget _besideField(
 ) => themedHost(
   Column(
     mainAxisSize: MainAxisSize.min,
-    children: [
-      EditableText(
-        controller: controller,
-        focusNode: focusNode,
-        autofocus: true,
-        style: const TextStyle(),
-        cursorColor: const Color(0xFF000000),
-        backgroundCursorColor: const Color(0xFF000000),
-      ),
-      child,
-    ],
+    children: [_field(controller, focusNode), child],
   ),
 );
 
@@ -152,6 +153,136 @@ void main() {
       expect(held, greaterThan(rest));
     });
   }
+
+  for (final (name, cap) in <(String, Widget Function(StratumKey key))>[
+    // Built from an argument, so never const: a parent rebuild updates it.
+    ('StratumShortcut', (key) => StratumShortcut(keyboardKey: key)),
+    ('StratumLargeShortcut', (key) => StratumLargeShortcut(keyboardKey: key)),
+  ]) {
+    testWidgets('a field removed above a $name while Enter is down throws '
+        'nothing', (tester) async {
+      final controller = TextEditingController();
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      Widget host({required bool field}) => themedHost(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [if (field) _field(controller, focusNode), cap(_c)],
+        ),
+      );
+      await tester.pumpWidget(host(field: true));
+      await tester.pumpAndSettle();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+
+      await tester.pumpWidget(host(field: false));
+
+      expect(tester.takeException(), isNull);
+      await _release(tester, [LogicalKeyboardKey.enter]);
+    });
+
+    testWidgets('a field page swapped for a $name while Shift is down throws '
+        'nothing', (tester) async {
+      final controller = TextEditingController();
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(themedHost(_field(controller, focusNode)));
+      await tester.pumpAndSettle();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+
+      await tester.pumpWidget(themedHost(Center(child: cap(_c))));
+
+      expect(tester.takeException(), isNull);
+      await _release(tester, [LogicalKeyboardKey.shiftLeft]);
+    });
+
+    testWidgets('a $name that appears while its typed letter is held in a '
+        'field stays still, also as the key repeats', (tester) async {
+      final controller = TextEditingController();
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      Widget host({required bool results}) => themedHost(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [_field(controller, focusNode), if (results) cap(_c)],
+        ),
+      );
+      await tester.pumpWidget(host(results: false));
+      await tester.pumpAndSettle();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyC, character: 'c');
+
+      await tester.pumpWidget(host(results: true));
+      final first = _top(tester, 'C');
+      await tester.pumpAndSettle();
+      final settled = _top(tester, 'C');
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.keyC, character: 'c');
+      await tester.pumpAndSettle();
+      final repeated = _top(tester, 'C');
+      await _release(tester, [LogicalKeyboardKey.keyC]);
+
+      expect(
+        (first, settled, repeated),
+        (_top(tester, 'C'), _top(tester, 'C'), _top(tester, 'C')),
+      );
+    });
+
+    testWidgets('a $name follows the focus moving while its key is down', (
+      tester,
+    ) async {
+      final controller = TextEditingController();
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(_besideField(cap(_c), controller, focusNode));
+      await tester.pumpAndSettle();
+      final rest = _top(tester, 'C');
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyC, character: 'c');
+      await tester.pumpAndSettle();
+
+      focusNode.unfocus();
+      await tester.pumpAndSettle();
+      final left = _top(tester, 'C');
+      focusNode.requestFocus();
+      await tester.pumpAndSettle();
+      final back = _top(tester, 'C');
+      await _release(tester, [LogicalKeyboardKey.keyC]);
+
+      expect(left, greaterThan(rest));
+      expect(back, rest);
+    });
+  }
+
+  testWidgets('a letter typed in a field after the app comes back with Command '
+      'still recorded moves no cap', (tester) async {
+    final controller = TextEditingController();
+    final focusNode = FocusNode();
+    addTearDown(controller.dispose);
+    addTearDown(focusNode.dispose);
+    await tester.pumpWidget(
+      _besideField(
+        const StratumShortcut(keyboardKey: _c),
+        controller,
+        focusNode,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final rest = _top(tester, 'C');
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyC, character: 'c');
+    await tester.pumpAndSettle();
+    final typed = _top(tester, 'C');
+    await _release(tester, [
+      LogicalKeyboardKey.keyC,
+      LogicalKeyboardKey.metaLeft,
+    ]);
+
+    expect(typed, rest);
+  });
 
   for (final MapEntry(key: name, value: group) in _groups.entries) {
     testWidgets('a Command and C $name sinks in a focused field', (
@@ -283,41 +414,6 @@ void main() {
 
       expect(_top(tester, 'G'), g);
       expect(_top(tester, 'C'), greaterThan(c));
-      await _release(tester, [LogicalKeyboardKey.keyC]);
-    });
-
-    testWidgets('$name stays still while a person types its letter in a '
-        'focused field beside it', (tester) async {
-      final controller = TextEditingController();
-      final focusNode = FocusNode();
-      addTearDown(controller.dispose);
-      addTearDown(focusNode.dispose);
-      await tester.pumpWidget(
-        themedHost(
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              EditableText(
-                controller: controller,
-                focusNode: focusNode,
-                autofocus: true,
-                style: const TextStyle(),
-                cursorColor: const Color(0xFF000000),
-                backgroundCursorColor: const Color(0xFF000000),
-              ),
-              group(const [_command, _c]),
-            ],
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final command = _top(tester, '⌘');
-      final c = _top(tester, 'C');
-
-      await _hold(tester, [LogicalKeyboardKey.keyC]);
-
-      expect(_top(tester, '⌘'), command);
-      expect(_top(tester, 'C'), c);
       await _release(tester, [LogicalKeyboardKey.keyC]);
     });
   }

@@ -239,8 +239,8 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
   // MARK: - Key and surface
 
   void _listen() {
-    _keyDown = _readKeyDown();
     PressedKeySource.instance.addListener(_onKeysChanged);
+    _keyDown = _readKeyDown();
   }
 
   bool _readKeyDown() =>

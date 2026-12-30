@@ -12,7 +12,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/text_entry_guard.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/pressed_key_source.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -222,8 +221,8 @@ class _ShortcutCapState extends State<ShortcutCap> {
   // MARK: - Key and surface
 
   void _listen() {
-    _keyDown = _readKeyDown();
     PressedKeySource.instance.addListener(_onKeysChanged);
+    _keyDown = _readKeyDown();
   }
 
   bool _readKeyDown() =>
@@ -378,7 +377,7 @@ class _ShortcutCapState extends State<ShortcutCap> {
 bool shortcutKeyIsDown(StratumKey key, List<StratumKey> modifiers) {
   final source = PressedKeySource.instance;
   final down = source.value;
-  if (source.holdsTyping && primaryFocusInEditableText()) return false;
+  if (source.fieldKeepsHeldKeys) return false;
   return key.isDownIn(down) &&
       (key.isModifier || modifiers.every((m) => m.isDownIn(down)));
 }

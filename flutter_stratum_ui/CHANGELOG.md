@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- A raised key cap now sinks while its key is down, with nothing set: `StratumShortcut`, `StratumShortcutGroup`,
+- Breaking: a raised key cap now sinks while its key is down, with nothing set: `StratumShortcut`, `StratumShortcutGroup`,
   `StratumLargeShortcut`, `StratumLargeShortcutGroup`, and the caps of menu rows and tooltips. `pressesOnKey` now
   defaults to `true`; set it to `false` to keep a cap still. In a group with a modifier, such as Command and C, the
   other cap sinks only while each modifier is down too, so typing the letter moves nothing; a modifier held alone sinks
