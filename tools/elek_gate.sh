@@ -35,8 +35,11 @@ main() {
   elif [[ "${package_dir}" == "${root}/flutter_stratum_ui_media_actions" ]]; then
     name=media_actions
     prefix="flutter_stratum_ui_media_actions/"
-    # Read by its viewer tests from the main package; elek does not fingerprint it.
-    outside_inputs=(../flutter_stratum_ui/assets/themes/default/theme.yaml)
+    # Read by its viewer tests from the main package, and the faces one measures a label in from an app; elek
+    # fingerprints none of them.
+    outside_inputs=(../flutter_stratum_ui/assets/themes/default/theme.yaml
+      ../apps/test_perf/assets/google_fonts/inter/Inter-Regular.ttf
+      ../apps/test_perf/assets/google_fonts/inter/Inter-SemiBold.ttf)
   elif [[ "${package_dir}" == "${root}/flutter_stratum_ui_media" ]]; then
     name=media
     prefix="flutter_stratum_ui_media/"
