@@ -1244,7 +1244,6 @@ void main() {
         expect(group.style, StratumShortcutStyle.subtle);
         expect(group.size, WidgetSize.small);
         expect(group.onColor, onColor);
-        expect(group.pressesOnKey, isFalse);
       }, variant: _macOS);
     }
 

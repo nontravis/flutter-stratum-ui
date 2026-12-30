@@ -14,6 +14,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/pressed_key_source.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
@@ -629,7 +630,7 @@ void main() {
       expect(focusNode.hasFocus, isFalse);
 
       await tester.pumpWidget(field(chord));
-      expect(tester.widget<StratumShortcutGroup>(_caps).pressesOnKey, isFalse);
+      expect(PressedKeySource.instance.hasHandler, isFalse);
       other.requestFocus();
       await tester.pump();
       await pressChord();

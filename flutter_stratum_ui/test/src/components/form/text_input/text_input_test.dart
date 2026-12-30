@@ -29,6 +29,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/pressed_key_source.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
@@ -3291,7 +3292,7 @@ void main() {
         await tester.pumpWidget(field());
         final group = tester.widget<StratumShortcutGroup>(caps());
         expect(group.style, StratumShortcutStyle.subtle);
-        expect(group.pressesOnKey, isFalse);
+        expect(PressedKeySource.instance.hasHandler, isFalse);
       });
 
       testWidgets('place: the keys show command under macOS', (tester) async {
@@ -3489,7 +3490,7 @@ void main() {
             },
           ),
         );
-        expect(tester.widget<StratumShortcutGroup>(caps()).pressesOnKey, false);
+        expect(PressedKeySource.instance.hasHandler, isFalse);
         await tester.sendKeyDownEvent(LogicalKeyboardKey.meta);
         await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
         await tester.sendKeyUpEvent(LogicalKeyboardKey.meta);
