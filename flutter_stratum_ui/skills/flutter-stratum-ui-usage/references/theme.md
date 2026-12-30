@@ -191,9 +191,9 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   `.`, and no number or run of whitespace longer than 16 characters. A Lottie asset slot must hold only pictures whose
   header is readable and within 256 MiB decoded (`unsafeSvg` too): a `data:` picture, a picture packed in a `.lottie`
   zip, or one beside it in the theme zip, in a format `canDecodeMediaPicture` accepts. The pictures of one file count
-  together, one that several assets name once for each. The animation must be plain JSON that nests at most 255 lists
-  and objects, and a `.lottie` zip must read under `maxBytes` and `maxEntries` with the same entry rules as the theme
-  zip. A zip that
+  together, one that several assets name once for each. An MP3, AAC, WAV, Ogg, or FLAC sound passes. The animation
+  must be plain JSON that nests at most 255 lists and objects, and a `.lottie` zip must read under `maxBytes` and
+  `maxEntries` with the same entry rules as the theme zip. A zip that
   installed before may now be refused: pack it again with the offending value fixed. `Google/<Name>` fonts load as for a bundled theme. A failure throws
   `StratumRemoteThemeException` with a `code` (`StratumRemoteThemeErrorCode`), `themeFormat` carrying the theme format
   report in `formatException` (null when the file read but its theme data cannot be built). Its `path` field is entry

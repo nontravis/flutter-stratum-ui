@@ -885,6 +885,44 @@ void main() {
       }
     });
 
+    test('with a sound among its assets installs, whatever the file calls '
+        'it', () async {
+      List<int> sound(List<int> signature) => [
+        ...signature,
+        ...List.filled(64, 0),
+      ];
+      final sounds = {
+        'an MP3 with a tag': sound('ID3'.codeUnits),
+        'a bare MP3': sound([0xFF, 0xFB, 0x90]),
+        'an AAC stream': sound([0xFF, 0xF1, 0x50]),
+        'a WAV': sound('RIFF\x24\x00\x00\x00WAVE'.codeUnits),
+        'an Ogg': sound('OggS'.codeUnits),
+        'a FLAC': sound('fLaC'.codeUnits),
+      };
+      for (final MapEntry(:value) in sounds.entries) {
+        await install(_lottie([_image(_dataUri(value))]));
+        await install(_lottie([_image('a')]), files: {'anim/a': value});
+      }
+    });
+
+    test('whose picture calls itself a sound is refused over the budget or in '
+        'a format the reader does not know', () async {
+      final pictures = {
+        'over the budget': huge,
+        'an unknown format': utf8.encode('<svg/>'),
+        'a RIFF file that is no sound': 'RIFF\x24\x00\x00\x00WEBP'.codeUnits,
+      };
+      for (final MapEntry(:key, :value) in pictures.entries) {
+        final sound = {
+          ..._image('data:audio/mpeg;base64,${base64Encode(value)}'),
+          't': 1,
+          'e': 1,
+        };
+
+        await expectRefused(install(_lottie([sound])), key);
+      }
+    });
+
     test('that nests past the depth the player reads is refused', () async {
       List<int> nested(int depth) => utf8.encode(
         '{"assets":[],"x":${'[' * (depth - 1)}${']' * (depth - 1)}}',

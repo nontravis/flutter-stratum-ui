@@ -152,11 +152,31 @@ final class _Pictures {
       _pixels.putIfAbsent(file, () => _pixelsIn(file));
 }
 
-/// The pixels [picture] decodes to, or null when the guard refuses it.
-int? _pixelsIn(Uint8List picture) => switch (readPictureHeader(picture)) {
+/// The pixels [file] decodes to, 0 for a sound, or null when the guard refuses
+/// it.
+int? _pixelsIn(Uint8List file) => switch (readPictureHeader(file)) {
   final PictureSize size when !isRefusedHeader(size) => size.decodedPixels,
+  PictureUnknown() when _isSound(file) => 0,
   _ => null,
 };
+
+/// Whether [bytes] start as an MP3, AAC, Ogg, FLAC, or WAV file does, which no
+/// picture does. The player decodes every asset as a picture, whatever type
+/// the asset names, so only the bytes tell a sound.
+bool _isSound(Uint8List bytes) {
+  // The first 11 bits of an MP3 or AAC frame are set.
+  final isFrame =
+      bytes.length > 1 && bytes[0] == 0xFF && bytes[1] & 0xE0 == 0xE0;
+  return isFrame ||
+      _hasTextAt(bytes, 0, 'ID3') ||
+      _hasTextAt(bytes, 0, 'OggS') ||
+      _hasTextAt(bytes, 0, 'fLaC') ||
+      (_hasTextAt(bytes, 0, 'RIFF') && _hasTextAt(bytes, 8, 'WAVE'));
+}
+
+bool _hasTextAt(Uint8List bytes, int offset, String text) =>
+    bytes.length >= offset + text.length &&
+    String.fromCharCodes(bytes, offset, offset + text.length) == text;
 
 bool _isZip(Uint8List bytes) =>
     bytes.length >= 2 && bytes[0] == 0x50 && bytes[1] == 0x4B;
