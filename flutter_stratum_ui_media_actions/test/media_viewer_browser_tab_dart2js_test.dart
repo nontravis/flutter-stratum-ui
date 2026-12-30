@@ -4,6 +4,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'media_viewer_browser_tab_probe_path.dart'
+    if (dart.library.js_interop) 'media_viewer_browser_tab_probe.dart';
+
 /// Chrome, where this machine has it.
 String get _chrome =>
     Platform.environment['CHROME_EXECUTABLE'] ??
@@ -31,14 +34,7 @@ void main() {
       });
       final compiled = await Process.run(
         '${Platform.environment['FLUTTER_ROOT']}/bin/dart',
-        [
-          'compile',
-          'js',
-          '-O1',
-          '-o',
-          '${folder.path}/probe.js',
-          'test/media_viewer_browser_tab_probe.dart',
-        ],
+        ['compile', 'js', '-O1', '-o', '${folder.path}/probe.js', probePath],
       );
       expect(compiled.exitCode, 0, reason: '${compiled.stdout}');
 
