@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert' show ascii;
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_browser_tab.dart';
@@ -351,7 +352,9 @@ void main() {
       (null, 'Look', 'Look'),
       ('Peek', 'Look', 'Peek'),
     ]) {
-      testWidgets('the bar and the file card read $shown', (tester) async {
+      testWidgets('screen reader: the bar and the file card read $shown', (
+        tester,
+      ) async {
         await tester.pumpWidget(
           MaterialApp(
             builder: (context, child) => StratumThemeApplication(
@@ -382,6 +385,90 @@ void main() {
         await tester.pumpAndSettle(const Duration(seconds: 10));
       });
     }
+
+    testWidgets('text scale: the longer web label fits its More row and the '
+        "file card's button at twice the text size", (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: StratumThemeApplication(
+              themes: _themes,
+              themeMode: ThemeMode.light,
+              child: StratumToastHost(child: child!),
+            ),
+          ),
+          home: const SizedBox.expand(),
+        ),
+      );
+      MediaViewerAction appAction(String label) => MediaViewerAction(
+        icon: PhosphorIconsRegular.star,
+        label: label,
+        onPressed: (_) {},
+      );
+      unawaited(
+        showMediaViewer(
+          tester.element(find.byType(SizedBox).first),
+          items: [_item('a.mp4')],
+          // The bar draws the first two, so the web action sits in More.
+          actions: [
+            appAction('Star'),
+            appAction('Pin'),
+            MediaViewerAction.ready(web()),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      /// Fails unless each text of the label shows all of it on the screen.
+      void expectWhole(int count) {
+        final texts = find.text('Open in new tab');
+        expect(texts, findsNWidgets(count));
+        for (var i = 0; i < count; i++) {
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.descendant(of: texts.at(i), matching: find.byType(RichText)),
+          );
+          expect(paragraph.didExceedMaxLines, isFalse);
+          final rect = tester.getRect(texts.at(i));
+          expect(rect.left, greaterThanOrEqualTo(0));
+          expect(rect.right, lessThanOrEqualTo(360));
+        }
+      }
+
+      /// Draws the label in [at] with the theme's own face, of [weight]: the
+      /// test font is twice as wide.
+      Future<void> drawInInter(int at, String weight) async {
+        final label = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.text('Open in new tab').at(at),
+            matching: find.byType(RichText),
+          ),
+        );
+        final inter = File(
+          '../apps/test_perf/assets/google_fonts/inter/Inter-$weight.ttf',
+        ).readAsBytesSync();
+        // Made inside, or its futures would wait on the test's fake time.
+        await tester.runAsync(
+          () => (FontLoader(
+            label.text.style!.fontFamily!,
+          )..addFont(Future.syncValue(ByteData.sublistView(inter)))).load(),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      // The card's button, then its More row too.
+      await drawInInter(0, 'SemiBold');
+      expectWhole(1);
+      await tester.tap(find.bySemanticsLabel('More'));
+      await tester.pumpAndSettle();
+      await drawInInter(1, 'Regular');
+      expectWhole(2);
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('a blocked tab shows the error Toast with Retry', (
       tester,
