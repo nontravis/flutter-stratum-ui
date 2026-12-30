@@ -462,7 +462,12 @@ void main() {
         );
         await tester.pumpAndSettle();
         final theme = StratumTheme.of(tester.element(find.byType(FileMark)));
-        expect(_fadeOf(tester)!.colors.last, theme.color.transparent.p100);
+        final fade = _fadeOf(tester)!;
+        expect(fade.colors, [
+          theme.color.background.defaults.surfaceLight.withValues(alpha: 0),
+          theme.color.background.defaults.surfaceLight,
+        ]);
+        expect(fade.stops, [0, 0.5]);
         surfaces.add(
           tester
               .widget<StackLayout>(
