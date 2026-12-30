@@ -36,9 +36,10 @@
 - New `showMarketingModal`: opens a `StratumMarketingModal` over the page, always with a backdrop, as a centered modal, a
   floating sheet, or a bottom sheet, as `showAutoModal` picks. Focus starts on a button, never on the text input. A
   screen reader reads a dialog named by the title and the description. A sheet draws the graphic on top, with media at
-  its top edge, and shares its row in equal buttons. Inside another modal layout the modal draws its content alone.
-  `onClose` means the same there as in a page: it alone runs at the close button, and the app closes the modal. With no
-  `onClose` the button closes the modal with null.
+  its top edge, and shares its row in equal buttons. On a centered modal, `onClose` means the same as in a page: it
+  alone runs at the close button, and the app closes the modal. With no `onClose` the button closes the modal with null.
+  Inside another modal layout the modal draws its content alone, so that layout's close button applies and `onClose`
+  never runs.
 - New `StratumMarketingModal.layoutSize` and `showClose`. A card in a page still shows its close button only with
   `onClose`.
 - Breaking: `StratumMarketingModal.customStyle` is a `ModalLayoutCustomStyle`. Pass the former `WidgetStyle` as its
