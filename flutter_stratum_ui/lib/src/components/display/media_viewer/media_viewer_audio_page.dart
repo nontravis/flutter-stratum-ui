@@ -92,7 +92,7 @@ class MediaViewerAudioPage extends StatelessWidget {
           children: [
             ExcludeSemantics(child: cover),
             MediaViewerPlayerExtent(
-              reach: viewer?.playerReach,
+              area: viewer?.playerArea,
               isInView: isInView,
               child: TrackDragScope(
                 onDrag: MediaViewerSwipeArea.of(context)?.holdFor,

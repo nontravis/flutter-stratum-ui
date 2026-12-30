@@ -237,7 +237,7 @@ class MediaViewerState extends State<MediaViewer>
   /// The heights of the top bar and, at the bottom, of the control bar of the
   /// video in view; 0 with no bar.
   final _barExtents = MediaViewerChromeExtents();
-  final _playerReach = MediaViewerPlayerReach();
+  final _playerArea = MediaViewerPlayerArea();
   final _areasKey = GlobalKey<MediaViewerPageAreasState>();
   final _itemFocus = FocusNode(skipTraversal: true);
 
@@ -342,8 +342,8 @@ class MediaViewerState extends State<MediaViewer>
   /// How far the chrome reaches over the item in view, shown or hidden.
   MediaViewerChromeExtents get chromeExtents => _extents;
 
-  /// Takes the reach of the sound player on the page in view.
-  MediaViewerPlayerReach get playerReach => _playerReach;
+  /// Takes the box of the sound player on the page in view.
+  MediaViewerPlayerArea get playerArea => _playerArea;
 
   /// Reads a tap on an item whose own gestures keep it from the page.
   void tapItem() => _chrome.tap();
@@ -535,7 +535,7 @@ class MediaViewerState extends State<MediaViewer>
     _scope.dispose();
     _extents.dispose();
     _barExtents.dispose();
-    _playerReach.dispose();
+    _playerArea.dispose();
     _itemFocus.dispose();
     _current.dispose();
     _aimed.dispose();
@@ -1120,7 +1120,7 @@ class MediaViewerState extends State<MediaViewer>
       visibility: _chrome,
       extents: _extents,
       barExtents: _barExtents,
-      playerReach: _playerReach,
+      playerArea: _playerArea,
       child: stage,
     );
   }

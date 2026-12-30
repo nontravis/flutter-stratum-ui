@@ -642,6 +642,18 @@ void main() {
       expect(rect.bottom, lessThanOrEqualTo(window.height));
     }
 
+    void expectUnderTopBar(WidgetTester tester) {
+      final band = tester.getRect(
+        find.ancestor(
+          of: find.byType(MediaViewerTopBar),
+          matching: find.byType(MediaViewerBand),
+        ),
+      );
+      final rect = notice(tester);
+      expect(rect.top, closeTo(band.bottom + gap(tester), 1));
+      expect(rect.bottom, lessThanOrEqualTo(window.height));
+    }
+
     for (final (item, caption, hasStrip) in items) {
       for (final (look, scale, inset) in looks) {
         testWidgets('a notice over a video $item $look stays off the top bar', (
@@ -705,63 +717,141 @@ void main() {
               );
           await settleClips(tester);
 
-          expectRest(tester, find.byType(StratumInlineAudioPlayer));
+          // The place above the footer lies over the player.
+          expectUnderTopBar(tester);
         });
       }
     }
   });
 
   group('over a sound', () {
+    const short = Size(740, 360);
+    const wide = Size(1600, 360);
     late FakePlaybackFactory factory;
     setUp(() => factory = FakePlaybackFactory());
     final player = find.byType(StratumInlineAudioPlayer);
 
-    /// A sound, then a picture, with a notice up over the sound.
-    Future<void> openSound(WidgetTester tester) async {
+    /// A sound, then a picture where it [hasStrip], with a notice up over the
+    /// sound.
+    Future<void> openSound(
+      WidgetTester tester, {
+      Size window = _phone,
+      String? caption,
+      bool hasStrip = true,
+      StratumToastPlacement placement = const StratumToastPlacement.float(
+        StratumToastCorner.bottomCenter,
+      ),
+    }) async {
       final poster = await readyPicture(tester);
       await openClips(
         tester,
-        [const MediaViewerItem.file(_sound), MediaViewerItem.image(poster)],
+        [
+          MediaViewerItem.file(_sound, caption: caption),
+          if (hasStrip) MediaViewerItem.image(poster),
+        ],
         factory: factory,
-        window: _phone,
+        window: window,
       );
       tester
           .element(find.byType(MediaViewer))
-          .showToast(
-            message: 'Saved',
-            isBusy: true,
-            placement: const StratumToastPlacement.float(
-              StratumToastCorner.bottomCenter,
-            ),
-          );
+          .showToast(message: 'Saved', isBusy: true, placement: placement);
       await settleClips(tester);
     }
 
-    double above(WidgetTester tester, Finder part) =>
-        tester.getRect(part).top - gap(tester);
+    Rect topBand(WidgetTester tester) => tester.getRect(
+      find.ancestor(
+        of: find.byType(MediaViewerTopBar),
+        matching: find.byType(MediaViewerBand),
+      ),
+    );
 
-    testWidgets('a notice rests above the player, with the controls shown and '
-        'hidden', (tester) async {
-      await openSound(tester);
-      expect(notice(tester).bottom, closeTo(above(tester, player), 1));
+    for (final (size, window) in <(String, Size)>[
+      ('tall', _phone),
+      ('desktop', const Size(1280, 800)),
+    ]) {
+      for (final (item, caption, hasStrip) in <(String, String?, bool)>[
+        ('alone', null, false),
+        ('with a caption', 'A caption', false),
+        ('with the strip', null, true),
+        ('with both', 'A caption', true),
+      ]) {
+        testWidgets('in a $size window a notice over a sound $item rests above '
+            'the footer, clear of the player below the middle', (tester) async {
+          await openSound(
+            tester,
+            window: window,
+            caption: caption,
+            hasStrip: hasStrip,
+          );
 
-      await tester.tapAt(const Offset(30, 250));
-      await settleClips(tester);
-      expect(isChromeShown(tester), isFalse);
-      expect(notice(tester).bottom, closeTo(above(tester, player), 1));
+          final footer = caption != null || hasStrip
+              ? tester.getRect(_bottomBand).top
+              : window.height;
+          expect(notice(tester).bottom, closeTo(footer - gap(tester), 0.01));
+          expect(notice(tester).overlaps(tester.getRect(player)), isFalse);
+        });
+      }
+    }
+
+    testWidgets('a solid notice that would lie over the player rests right '
+        'under the top bar', (tester) async {
+      await openSound(
+        tester,
+        window: short,
+        hasStrip: false,
+        placement: const StratumToastPlacement.solid(StratumToastEdge.bottom),
+      );
+
+      expect(notice(tester).top, closeTo(topBand(tester).bottom, 1));
     });
 
-    testWidgets('a swipe to a picture gives the room of the player back', (
+    testWidgets('a notice beside the player stays above the footer', (
       tester,
     ) async {
-      await openSound(tester);
+      await openSound(
+        tester,
+        window: wide,
+        placement: const StratumToastPlacement.float(
+          StratumToastCorner.bottomStart,
+        ),
+      );
 
-      await tester.fling(find.byType(MediaViewer), const Offset(-300, 0), 2000);
+      expect(
+        notice(tester).bottom,
+        closeTo(tester.getRect(_bottomBand).top - gap(tester), 1),
+      );
+      expect(notice(tester).bottom, greaterThan(tester.getRect(player).top));
+    });
+
+    testWidgets('with the controls hidden a notice that would lie over the '
+        'player rests at the top of the window', (tester) async {
+      await openSound(tester, window: short, hasStrip: false);
+
+      await tester.tapAt(const Offset(30, 200));
+      await settleClips(tester);
+
+      expect(isChromeShown(tester), isFalse);
+      expect(notice(tester).top, closeTo(gap(tester), 1));
+    });
+
+    testWidgets('a swipe to a picture stops keeping the player clear', (
+      tester,
+    ) async {
+      await openSound(tester, window: short);
+      expect(
+        notice(tester).top,
+        closeTo(topBand(tester).bottom + gap(tester), 1),
+      );
+
+      await tester.fling(find.byType(MediaViewer), const Offset(-500, 0), 2000);
       await settleClips(tester);
       await settleClips(tester);
 
       expect(player, findsNothing);
-      expect(notice(tester).bottom, closeTo(above(tester, _bottomBand), 1));
+      expect(
+        notice(tester).bottom,
+        closeTo(tester.getRect(_bottomBand).top - gap(tester), 1),
+      );
     });
   });
 

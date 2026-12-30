@@ -1,7 +1,5 @@
-import 'dart:math' as math;
-
 import 'package:flutter/rendering.dart'
-    show RenderAbstractViewport, RenderProxyBox;
+    show MatrixUtils, RenderAbstractViewport, RenderProxyBox;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -64,25 +62,26 @@ class _RenderChromeExtent extends RenderProxyBox {
       : extents.value.copyWith(bottom: size.height);
 }
 
-/// How far up from the bottom edge the player of the page in view reaches; 0
-/// with none. A withdraw clears only what its own [report]er set, so the order
-/// of a page that leaves and one that comes does not matter.
-class MediaViewerPlayerReach extends ValueNotifier<double> {
-  new() : super(0);
+/// The box of the sound player of the page in view, in the viewer's own
+/// coordinates and before any scroll; null with none. A withdraw clears only
+/// what its own [report]er set, so the order of a page that leaves and one that
+/// comes does not matter.
+class MediaViewerPlayerArea extends ValueNotifier<Rect?> {
+  new() : super(null);
 
   Object? _reporter;
   bool _isDisposed = false;
 
-  void report(Object reporter, double reach) {
+  void report(Object reporter, Rect area) {
     if (_isDisposed) return;
     _reporter = reporter;
-    value = reach;
+    value = area;
   }
 
   void withdraw(Object reporter) {
     if (_isDisposed || !identical(reporter, _reporter)) return;
     _reporter = null;
-    value = 0;
+    value = null;
   }
 
   @override
@@ -92,24 +91,24 @@ class MediaViewerPlayerReach extends ValueNotifier<double> {
   }
 }
 
-/// Reports to [reach], while [isInView], how far the top of [child] lies above
-/// the foot of the scroll view around it, before any scroll.
+/// Reports to [area], while [isInView], where [child] lies in the scroll view
+/// around it, before any scroll.
 class MediaViewerPlayerExtent extends SingleChildRenderObjectWidget {
   const new({
     super.key,
-    required this.reach,
+    required this.area,
     required this.isInView,
     required super.child,
   });
 
-  final MediaViewerPlayerReach? reach;
+  final MediaViewerPlayerArea? area;
 
   /// Whether the page is the item in view; another one reports nothing.
   final bool isInView;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderPlayerExtent(reach, isInView: isInView);
+      _RenderPlayerExtent(area, isInView: isInView);
 
   @override
   void updateRenderObject(
@@ -118,14 +117,14 @@ class MediaViewerPlayerExtent extends SingleChildRenderObjectWidget {
     // ignore: library_private_types_in_public_api
     _RenderPlayerExtent renderObject,
   ) => renderObject
-    ..reach = reach
+    ..area = area
     ..isInView = isInView;
 }
 
 class _RenderPlayerExtent extends RenderProxyBox {
-  new(this.reach, {required bool isInView}) : _isInView = isInView;
+  new(this.area, {required bool isInView}) : _isInView = isInView;
 
-  MediaViewerPlayerReach? reach;
+  MediaViewerPlayerArea? area;
 
   bool _isInView;
   set isInView(bool value) {
@@ -134,8 +133,8 @@ class _RenderPlayerExtent extends RenderProxyBox {
     value ? markNeedsPaint() : _withdraw();
   }
 
-  /// The reach last sent to [reach]; null once withdrawn.
-  double? _sent;
+  /// The box last sent to [area]; null once withdrawn.
+  Rect? _sent;
 
   // Read at paint, since a move alone lays nothing out here.
   @override
@@ -153,21 +152,25 @@ class _RenderPlayerExtent extends RenderProxyBox {
   void _measure() {
     final viewport = RenderAbstractViewport.maybeOf(this);
     if (viewport is! RenderBox) return;
-    final box = viewport! as RenderBox;
-    final top = viewport.getOffsetToReveal(this, 0).offset;
-    final next = math.max(0.0, box.size.height - top);
+    final left = MatrixUtils.transformPoint(
+      getTransformTo(viewport),
+      Offset.zero,
+    ).dx;
+    // The top a scroll of zero gives, so no scroll moves a notice.
+    final top = viewport!.getOffsetToReveal(this, 0).offset;
+    final next = Offset(left, top) & size;
     if (next == _sent) return;
     _sent = next;
     // A listener rebuilds, which a paint may not ask for.
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (attached && _isInView) reach?.report(this, next);
+      if (attached && _isInView) area?.report(this, next);
     });
   }
 
   void _withdraw() {
     if (_sent == null) return;
     _sent = null;
-    final from = reach;
+    final from = area;
     SchedulerBinding.instance.addPostFrameCallback((_) => from?.withdraw(this));
   }
 }

@@ -1159,24 +1159,38 @@ class StratumToastHostState extends State<StratumToastHost> {
   static StratumToastHostState? _hostOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<_StratumToastHostScope>()?.host;
 
-  /// [rest], how far above the screen bottom a notice of [height] rests, or
-  /// less where its top would then come nearer than [gap] to the end of the
-  /// current page's header: there it rests that far under the header.
-  static double _underHeader(
+  /// [rest], how far above the screen bottom a notice of [height] from [left]
+  /// to [right] rests. Where it would there come nearer than [gap] to the end
+  /// of the current page's header, or lie over what the page keeps clear, it
+  /// rests [gap] under that header instead.
+  static double _placeOf(
     BuildContext context,
     double rest, {
     required ToastRestHeight? height,
     required double gap,
+    required double left,
+    required double right,
   }) {
     if (height == null) return rest;
+    final areas = _currentAreasOf(context);
+    final screen = MediaQuery.sizeOf(context).height;
     final headerEnd = math.max(
       MediaQuery.viewPaddingOf(context).top,
-      _currentAreasOf(context)?.body?.top ?? 0,
+      areas?.body?.top ?? 0,
     );
-    final room = MediaQuery.sizeOf(context).height - headerEnd - gap;
-    height.fit = room - rest;
-    if (height.value == 0) return rest;
-    return math.max(0, math.min(rest, room - height.value));
+    final room = screen - headerEnd - gap;
+    final clear = areas?.keepClear;
+    var fit = room - rest;
+    // The tallest notice that does not reach up into the kept-clear part.
+    if (clear != null &&
+        clear.left < right &&
+        clear.right > left &&
+        clear.top < screen - rest) {
+      fit = math.min(fit, screen - rest - clear.bottom);
+    }
+    height.fit = fit;
+    if (height.value == 0 || height.value <= fit) return rest;
+    return math.max(0, room - height.value);
   }
 
   /// Pauses every open notice at [alignment] while its stack is [expanded],
@@ -1362,11 +1376,13 @@ class StratumToastHostState extends State<StratumToastHost> {
     if (y < 0) return EdgeInsets.only(top: -viewPadding.top);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final bar = _barHeight(_currentNestOf(context), MediaQuery.sizeOf(context));
-    final rest = _underHeader(
+    final rest = _placeOf(
       context,
       math.max(keyboard, bar),
       height: _hostOf(context)?._solidHeight,
       gap: 0,
+      left: 0,
+      right: MediaQuery.sizeOf(context).width,
     );
     return EdgeInsets.only(bottom: rest - viewPadding.bottom);
   }
@@ -1485,13 +1501,15 @@ final class _FloatFrame {
       right: math.max(0.0, size.width - left - width),
       edge: atTop
           ? math.max(viewPadding.top, body?.top ?? 0) + lg
-          : StratumToastHostState._underHeader(
+          : StratumToastHostState._placeOf(
               context,
               below + lg,
               height: StratumToastHostState._hostOf(context)
                   ?._stacks[alignment]
                   ?.restHeight,
               gap: lg,
+              left: left,
+              right: left + width,
             ),
       atTop: atTop,
     );

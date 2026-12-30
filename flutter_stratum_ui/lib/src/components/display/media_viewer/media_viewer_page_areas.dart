@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_areas.dart';
@@ -12,16 +10,17 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// notice keeps clear of the controls at the viewer's bottom.
 ///
 /// The areas come from the viewer's box, [extents], [barExtents], and
-/// [playerReach] at rest, so no drag, fade, or slide of the controls moves a
+/// [playerArea] at rest, so no drag, fade, or slide of the controls moves a
 /// notice. The room of the controls ends once they have faded out, and is back
-/// as they start to show; a sound's player stays, and so does its room.
+/// as they start to show. A sound's player, which stands away from the edges
+/// and stays, is kept clear.
 class MediaViewerPageAreas extends StatefulWidget {
   const new({
     super.key,
     required this.visibility,
     required this.extents,
     required this.barExtents,
-    required this.playerReach,
+    required this.playerArea,
     required this.child,
   });
 
@@ -32,8 +31,8 @@ class MediaViewerPageAreas extends StatefulWidget {
   /// over the bottom one of [extents].
   final MediaViewerChromeExtents barExtents;
 
-  /// How far up the player of a sound in view reaches.
-  final MediaViewerPlayerReach playerReach;
+  /// The box of the player of a sound in view.
+  final MediaViewerPlayerArea playerArea;
 
   /// The whole viewer.
   final Widget child;
@@ -60,7 +59,7 @@ class MediaViewerPageAreasState extends State<MediaViewerPageAreas> {
     widget.visibility.addListener(_onVisibility);
     widget.extents.addListener(_publish);
     widget.barExtents.addListener(_publish);
-    widget.playerReach.addListener(_publish);
+    widget.playerArea.addListener(_publish);
   }
 
   @override
@@ -85,7 +84,7 @@ class MediaViewerPageAreasState extends State<MediaViewerPageAreas> {
     widget.visibility.removeListener(_onVisibility);
     widget.extents.removeListener(_publish);
     widget.barExtents.removeListener(_publish);
-    widget.playerReach.removeListener(_publish);
+    widget.playerArea.removeListener(_publish);
     _handle.detach();
     _leave(_registry);
     _handle.dispose();
@@ -138,10 +137,7 @@ class MediaViewerPageAreasState extends State<MediaViewerPageAreas> {
   void _publish() {
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return;
-    final bottom = math.max(
-      _hasControls ? _bottomRoom() : 0.0,
-      widget.playerReach.value,
-    );
+    final bottom = _hasControls ? _bottomRoom() : 0.0;
     // The top bar is the viewer's header, and takes its room as the bottom
     // controls do.
     final header = _hasControls ? widget.barExtents.value.top : 0.0;
@@ -156,6 +152,7 @@ class MediaViewerPageAreasState extends State<MediaViewerPageAreas> {
       footerTop: bottom == 0
           ? null
           : box.localToGlobal(Offset(0, box.size.height - bottom)).dy,
+      keepClear: widget.playerArea.value?.shift(origin),
     );
   }
 
