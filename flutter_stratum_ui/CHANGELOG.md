@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A copy of a `StratumNumberText` now holds the text on screen: a space where `showSuffixSpace` draws a gap, and the new
+  number whole while its digits roll. It read `1,234.50USD`, and digits out of order. The full number in the tooltip of
+  a compact one no longer joins the selection of the page.
 - On iOS 16 and later, an iPhone that lies flat, or is held upside down, now turns back to the way the app stood before
   a page locked its rotation, once that page closes: upright after a wide video in full screen, and sideways after an
   upright-only page opened from a sideways app. It stayed as the page had turned it until the phone was picked up. An

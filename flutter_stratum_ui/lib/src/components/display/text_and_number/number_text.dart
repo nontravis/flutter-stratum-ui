@@ -377,6 +377,8 @@ class StratumNumberText extends StratumStatelessWidget {
         return OverflowTooltip(
           text: full ?? '',
           isCut: full != null,
+          // A copy of the number takes the text it shows, not this one too.
+          isSelectable: false,
           textDirection: TextDirection.ltr,
           child: line,
         );

@@ -210,39 +210,58 @@ class RollingDigit extends StatelessWidget {
         ? (_lineBelow, _lineAbove)
         : (_lineAbove, _lineBelow);
     final replacedDigit = this.replacedDigit;
-    return ClipRect(
-      child: Stack(
-        alignment: Alignment.topLeft,
-        children: [
-          SlideTransition(
-            position: roll.progress.drive(
-              Tween(begin: start, end: Offset.zero),
-            ),
-            child: _text(digit),
-          ),
-          if (replacedDigit != null)
-            Positioned.fill(
-              child: SlideTransition(
-                position: roll.progress.drive(
-                  Tween(begin: Offset.zero, end: end),
-                ),
-                child: _text(replacedDigit),
+    final digits = Stack(
+      alignment: Alignment.topLeft,
+      children: [
+        SlideTransition(
+          position: roll.progress.drive(Tween(begin: start, end: Offset.zero)),
+          child: _text(digit, style),
+        ),
+        if (replacedDigit != null)
+          Positioned.fill(
+            child: SlideTransition(
+              position: roll.progress.drive(
+                Tween(begin: Offset.zero, end: end),
               ),
+              child: _text(replacedDigit, style),
             ),
-        ],
-      ),
+          ),
+      ],
+    );
+    return ClipRect(
+      child: SelectionContainer.maybeOf(context) == null
+          ? digits
+          : _selectable(digits),
     );
   }
 
-  Widget _text(String digit) => Text(
-    digit,
-    style: style,
-    strutStyle: strutStyle,
-    textDirection: TextDirection.ltr,
-    textAlign: TextAlign.center,
-    // The line around it scales what it holds.
-    textScaler: TextScaler.noScaling,
-    softWrap: false,
-    maxLines: 1,
+  /// [digits] over the new digit at rest, unseen, which a selection takes in
+  /// their place: it orders texts by where they stand, and [digits] move.
+  Widget _selectable(Widget digits) => Stack(
+    children: [
+      _text(digit, style.copyWith(color: const Color(0x00000000))),
+      Positioned.fill(child: SelectionContainer.disabled(child: digits)),
+    ],
   );
+
+  Widget _text(String digit, TextStyle style) =>
+      numberTextPlaced(digit, style: style, strutStyle: strutStyle);
 }
+
+/// A [text] that stands in the line of a number as a box of its own.
+@internal
+Text numberTextPlaced(
+  String text, {
+  required TextStyle style,
+  required StrutStyle strutStyle,
+}) => Text(
+  text,
+  style: style,
+  strutStyle: strutStyle,
+  textDirection: TextDirection.ltr,
+  textAlign: TextAlign.center,
+  // The line around it scales what it holds.
+  textScaler: TextScaler.noScaling,
+  softWrap: false,
+  maxLines: 1,
+);
