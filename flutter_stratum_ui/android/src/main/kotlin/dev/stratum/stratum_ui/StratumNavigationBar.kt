@@ -11,8 +11,9 @@ import io.flutter.plugin.common.MethodChannel
  * `setLightIcons` on `stratum_ui/navigation_bar` names: opaque black for light
  * icons, opaque white for dark ones.
  *
- * Only on Android 15 or later, in an app that targets API 35 or later: there
- * the engine sends no bar color, and below either bound it sends its own.
+ * Only on Android 15 or later, in an app that targets API 35 or later. Below
+ * Android 15 the engine sends its own color; an app that targets less than
+ * API 35 is left alone, and so is a window that opts out of edge-to-edge.
  */
 internal class StratumNavigationBar(
     messenger: BinaryMessenger,
@@ -49,12 +50,24 @@ internal class StratumNavigationBar(
         val activity = activity ?: return
         if (sdkInt < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
         if (activity.applicationInfo.targetSdkVersion < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+        if (optsOutOfEdgeToEdge(activity)) return
         // WORKAROUND: One UI picks the button colors from the window's navigation
-        // bar color, which Flutter 3.50 stopped sending on Android 15 and later;
+        // bar color, which Flutter 3.44 stopped sending on Android 15 and later;
         // remove when Flutter sends it again or One UI follows the light
         // navigation bar appearance.
         @Suppress("DEPRECATION")
         activity.window.navigationBarColor = color
+    }
+
+    /** Whether the system honors an opt-out of edge-to-edge in [activity]'s theme. */
+    @Suppress("DEPRECATION")
+    private fun optsOutOfEdgeToEdge(activity: Activity): Boolean {
+        val isIgnored =
+            sdkInt >= Build.VERSION_CODES.BAKLAVA &&
+                activity.applicationInfo.targetSdkVersion >= Build.VERSION_CODES.BAKLAVA
+        if (isIgnored) return false
+        val style = activity.obtainStyledAttributes(intArrayOf(android.R.attr.windowOptOutEdgeToEdgeEnforcement))
+        return style.getBoolean(0, false).also { style.recycle() }
     }
 
     private companion object {

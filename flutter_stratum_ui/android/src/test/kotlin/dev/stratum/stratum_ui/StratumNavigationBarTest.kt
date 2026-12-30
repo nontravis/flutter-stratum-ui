@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
 import android.content.res.Resources
+import android.content.res.TypedArray
 import android.graphics.Color
 import android.view.Window
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -48,6 +49,29 @@ internal class StratumNavigationBarTest {
     }
 
     @Test
+    fun aWindowThatOptsOutOfEdgeToEdge_keepsItsOwnColor() {
+        for ((sdkInt, targetSdk) in listOf(35 to 35, 35 to 36, 36 to 35)) {
+            val plugin = plugin(sdkInt)
+            val window = Mockito.mock(Window::class.java)
+            plugin.onAttachedToActivity(activity(window, targetSdk, optsOut = true))
+            pick(lightIcons = true)
+            Mockito.verifyNoInteractions(window)
+            Mockito.clearInvocations(messenger)
+        }
+    }
+
+    @Test
+    fun onAndroid16TargetingApi36_theOptOutIsIgnored() {
+        val plugin = plugin(sdkInt = 36)
+        val window = Mockito.mock(Window::class.java)
+        plugin.onAttachedToActivity(activity(window, targetSdk = 36, optsOut = true))
+
+        pick(lightIcons = true)
+
+        Mockito.verify(window).navigationBarColor = Color.BLACK
+    }
+
+    @Test
     fun theLastPick_isSetAgainOnEachActivityThatAttaches() {
         val plugin = plugin(sdkInt = 36)
         val first = Mockito.mock(Window::class.java)
@@ -85,12 +109,17 @@ internal class StratumNavigationBarTest {
     private fun activity(
         window: Window,
         targetSdk: Int,
+        optsOut: Boolean = false,
     ): ActivityPluginBinding {
         val info = Mockito.mock(ApplicationInfo::class.java)
         info.targetSdkVersion = targetSdk
         val activity = Mockito.mock(Activity::class.java)
         Mockito.`when`(activity.applicationInfo).thenReturn(info)
         Mockito.`when`(activity.window).thenReturn(window)
+        val style = Mockito.mock(TypedArray::class.java)
+        Mockito.`when`(style.getBoolean(0, false)).thenReturn(optsOut)
+        val optOut = intArrayOf(android.R.attr.windowOptOutEdgeToEdgeEnforcement)
+        Mockito.`when`(activity.obtainStyledAttributes(Mockito.eq(optOut))).thenReturn(style)
         return Mockito.mock(ActivityPluginBinding::class.java).also {
             Mockito.`when`(it.activity).thenReturn(activity)
         }
