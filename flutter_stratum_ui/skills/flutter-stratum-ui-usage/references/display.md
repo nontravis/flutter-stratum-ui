@@ -318,8 +318,9 @@ reads; not for product numbers in bars, and not for a picture (use `StratumImage
 
 - **`data`** — the text to encode. Null, empty, or longer than a QR code holds shows the error look; it never throws.
   A rebuild with the same data does not encode it again.
-- **`logo`** — any `ImageProvider`, drawn at the center of the code. It takes at most 20% of the matrix width, the quiet
-  zone left out, so a larger image shrinks to that and a smaller one keeps its size. The code draws no module within one
+- **`logo`** — any `ImageProvider`, drawn at the center of the code. It takes at most 20% of the card's width, the quiet
+  zone included, 40 px on a 200 px card, so a larger image shrinks to that and a smaller one keeps its size. A short
+  text takes less: 10%, 15%, and 18.5% at QR versions 1 to 3, and 19% at version 13. The code draws no module within one
   module of that square, and a logo raises the error correction from level M to H so the code still scans. Null draws
   no logo. The image's loading and errors stay Flutter's.
 - **`customSize`** — one value that sets both sides of the white card, modules and their quiet zone together; null is
