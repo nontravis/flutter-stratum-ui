@@ -21,6 +21,9 @@
   picture the package reads, a sound included, is refused at install with the new
   `StratumRemoteThemeErrorCode.unsafeLottie` (catalog code `unsafe_lottie`). So is a Lottie file that is not plain
   JSON, that nests deeper than the player reads, or a `.lottie` zip the install cannot read.
+- `StratumThemeAssetView` shows its placeholder for a Lottie file, bundled or remote, whose pictures together decode to
+  more than 256 MiB. Off the web the engine gives each picture's size before any of them decodes, so a file whose header
+  names a smaller picture than it holds is refused too.
 - `StratumFile` shows and reads its `name` without hidden and text-direction characters, so a file name cannot pass for
   another type; a name with nothing visible left shows the kind word. The file marks of `StratumFileIcon`, the media
   viewer, the media preview, and the chat follow the cleaned name too.

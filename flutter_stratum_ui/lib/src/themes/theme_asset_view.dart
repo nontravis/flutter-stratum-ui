@@ -1,10 +1,11 @@
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_asset.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_lottie.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_asset_bundle.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:lottie/lottie.dart' show Lottie;
+import 'package:lottie/lottie.dart' show LottieBuilder;
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 enum _Slot { splashScreen, loading, logo }
@@ -86,9 +87,8 @@ class StratumThemeAssetView extends StatelessWidget {
         fit: fit ?? BoxFit.contain,
         errorBuilder: (context, error, stackTrace) => placeholder,
       ),
-      StratumAssetKind.lottie => Lottie.asset(
-        asset.path,
-        bundle: bundle,
+      StratumAssetKind.lottie => LottieBuilder(
+        lottie: GuardedLottie(asset.path, bundle: bundle),
         width: width,
         height: height,
         fit: fit,

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter_stratum_ui/src/themes/lottie_zip.dart';
 import 'package:flutter_stratum_ui/src/themes/picture_header.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_lottie_names.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_svg_rules.dart'
@@ -34,7 +35,7 @@ Future<RemoteThemeFailure?> checkLottieFiles(
   for (final path in {...paths}.toList()..sort()) {
     var animation = entries[path]!;
     var packed = const <String, Uint8List>{};
-    if (_isZip(animation)) {
+    if (isLottieZip(animation)) {
       try {
         packed = readZipFiles(
           animation,
@@ -48,7 +49,7 @@ Future<RemoteThemeFailure?> checkLottieFiles(
           measured: failure.measured,
         );
       }
-      final picked = _animationOf(packed);
+      final picked = packed[pickLottieAnimation(packed.keys)];
       // With no animation the player draws nothing.
       if (picked == null) continue;
       animation = picked;
@@ -92,7 +93,7 @@ final class _Pictures {
     Map<String, Uint8List> packed,
   ) : _directory = p.url.dirname(animation) {
     for (final MapEntry(:key, :value) in packed.entries) {
-      (_packed[_packedName(key)] ??= []).add(value);
+      (_packed[packedLottieName(key)] ??= []).add(value);
     }
   }
 
@@ -115,7 +116,7 @@ final class _Pictures {
     // Normalizing a long `data:` address is slow, so only a zip pays for it.
     final packed = _packed.isEmpty
         ? null
-        : _packed[_packedName(p.posix.join(folder, file))];
+        : _packed[packedLottieName(p.posix.join(folder, file))];
     var most = 0;
     for (final picture in packed ?? const <Uint8List>[]) {
       most = math.max(most, _pixelsOfFile(picture));
@@ -145,7 +146,8 @@ final class _Pictures {
 ///
 /// The player decodes every asset as a picture, whatever type the asset names,
 /// and the system's decoders read more formats than the header reader, some
-/// with a free start. So no file it does not know is let by, a sound included.
+/// with a free start. On the web nothing gives the size of such a picture before
+/// it decodes. So no file the reader does not know is let by, a sound included.
 int _pixelsIn(Uint8List file) => switch (readPictureHeader(file)) {
   final PictureSize size when !isRefusedHeader(size) => size.decodedPixels,
   PictureUnknown() || PictureAvif() => throw const RefusedLottie(
@@ -158,27 +160,6 @@ int _pixelsIn(Uint8List file) => switch (readPictureHeader(file)) {
 const _refusedPicture = RefusedLottie(
   'holds a picture whose header is over the decode budget or cannot be read',
 );
-
-bool _isZip(Uint8List bytes) =>
-    bytes.length >= 2 && bytes[0] == 0x50 && bytes[1] == 0x4B;
-
-/// The animation the player picks from a zip of [files]: the first JSON file
-/// under `animations/`, else the first that is no manifest.
-Uint8List? _animationOf(Map<String, Uint8List> files) {
-  final names = files.keys.where((name) => name.endsWith('.json'));
-  final picked =
-      names.where((name) => name.startsWith('animations/')).firstOrNull ??
-      names
-          .where((name) => p.posix.basename(name) != 'manifest.json')
-          .firstOrNull;
-  return files[picked];
-}
-
-/// The form the player compares a packed picture's name in.
-String _packedName(String name) {
-  final normalized = p.posix.normalize(name).toLowerCase();
-  return normalized.startsWith('/') ? normalized.substring(1) : normalized;
-}
 
 /// The bytes of a `data:` [address], or null when it holds none that read.
 ///

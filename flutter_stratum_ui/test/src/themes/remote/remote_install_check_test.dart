@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lottie/lottie.dart' show LottieComposition;
 
 import '../guarded_picture_fixtures.dart';
+import '../lottie_fixtures.dart';
 import 'remote_fakes.dart';
 import 'remote_test_zip.dart';
 import 'support/svg_dash_variants.dart';
@@ -60,60 +61,6 @@ Future<RemoteInstallCheck> _check(StratumRemoteTheme theme) =>
       parseValues: _inline,
       nextGeneration: () => 1,
     );
-
-List<int> _lottie(List<Map<String, Object>> assets) => utf8.encode(
-  jsonEncode({
-    'v': '5.7.4',
-    'fr': 30,
-    'ip': 0,
-    'op': 1,
-    'w': 4,
-    'h': 4,
-    'assets': assets,
-    'layers': <Object>[],
-  }),
-);
-
-/// An image asset of a lottie animation, the file [name] under [folder].
-Map<String, Object> _image(String name, {String folder = ''}) => {
-  'id': 'i0',
-  'w': 4,
-  'h': 4,
-  'u': folder,
-  'p': name,
-};
-
-String _dataUri(List<int> bytes, {String type = 'image/png'}) =>
-    'data:$type;base64,${base64Encode(bytes)}';
-
-/// A real MP3 of three silent frames after its tag.
-final Uint8List _silentMp3 = base64Decode(
-  'SUQzBAAAAAAAIlRTU0UAAAAOAAADTGF2ZjYzLjEuMTAyAAAAAAAAAAAAAAD/4xjEAAAAA0gAAA'
-  'AATEFNRTQuMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV'
-  'VVVVVVX/4xjEOwAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV'
-  'VVVVVVVVVVVVVVVVVVVVVVVVVVVVX/4xjEdgAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVV'
-  'VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=',
-);
-
-/// A PICT of [side] by [side] pixels, which macOS draws. No reader looks at its
-/// first 512 bytes, so they start with [signature].
-Uint8List _pict(int side, List<int> signature) {
-  final sides = [side >> 8, side & 0xFF, side >> 8, side & 0xFF];
-  return Uint8List.fromList([
-    ...signature, ...List.filled(512 - signature.length, 0), //
-    0, 0, 0, 0, 0, 0, ...sides, // length, then the frame
-    0, 0x11, 2, 0xFF, 0x0C, 0, 0xFF, 0xFE, 0, 0, // version 2 and its header
-    0, 72, 0, 0, 0, 72, 0, 0, 0, 0, 0, 0, ...sides, 0, 0, 0, 0, //
-    0, 0x31, 0, 0, 0, 0, ...sides, // a painted rectangle
-    0, 0xFF, // the end
-  ]);
-}
-
-/// A `.lottie` zip of [files].
-List<int> _dotLottie(Map<String, List<int>> files) => buildZip([
-  for (final MapEntry(:key, :value) in files.entries)
-    ZipEntryFixture(key, value),
-]);
 
 Matcher _failsWith(StratumRemoteThemeErrorCode code, String path) => throwsA(
   isA<StratumRemoteThemeException>()
@@ -818,30 +765,32 @@ void main() {
         );
 
     test('with pictures within the budget installs', () async {
-      final packed = _dotLottie({
+      final packed = dotLottie({
         'manifest.json': utf8.encode('{"animations":[{"id":"a"}]}'),
-        'animations/a.json': _lottie([_image('a.png', folder: 'images/')]),
+        'animations/a.json': lottieFile([
+          lottieImage('a.png', folder: 'images/'),
+        ]),
         'images/a.png': small,
       });
 
-      await install(_lottie([_image(_dataUri(small))]));
+      await install(lottieFile([lottieImage(dataUri(small))]));
       await install(
-        _lottie([_image('a.png', folder: 'images/')]),
+        lottieFile([lottieImage('a.png', folder: 'images/')]),
         files: {'anim/images/a.png': small},
       );
       await install(packed);
-      await install(_lottie([_image('missing.png')]));
+      await install(lottieFile([lottieImage('missing.png')]));
     });
 
     test('whose embedded picture is over the budget or cannot be read is '
         'refused', () async {
       final pictures = <String, String>{
-        'over the budget': _dataUri(huge),
-        'cut short': _dataUri(huge.sublist(0, 20)),
-        'a format the reader does not know': _dataUri(plainAvif(64, 48)),
+        'over the budget': dataUri(huge),
+        'cut short': dataUri(huge.sublist(0, 20)),
+        'a format the reader does not know': dataUri(plainAvif(64, 48)),
         'bad base64': 'data:image/png;base64,@@@',
         'a bad percent escape': 'data:image/png,%zz',
-        'an animation over the budget': _dataUri(
+        'an animation over the budget': dataUri(
           animatedPng(
             List.filled(13, (width: 4000, height: 4000, x: 0, y: 0)),
             canvas: (width: 4000, height: 4000, x: 0, y: 0),
@@ -849,13 +798,13 @@ void main() {
         ),
       };
       for (final MapEntry(:key, :value) in pictures.entries) {
-        await expectRefused(install(_lottie([_image(value)])), key);
+        await expectRefused(install(lottieFile([lottieImage(value)])), key);
       }
     });
 
     test('that declares its assets twice is checked in both, as the player '
         'reads both', () async {
-      final first = jsonEncode([_image(_dataUri(huge))]);
+      final first = jsonEncode([lottieImage(dataUri(huge))]);
       final animation = utf8.encode('{"assets":$first,"assets":[]}');
 
       await expectRefused(install(animation), 'the first list');
@@ -865,7 +814,7 @@ void main() {
       'whose key or picture name starts with a byte order mark is refused '
       'for a picture over the budget, since the player drops the mark',
       () async {
-        final picture = _dataUri(huge);
+        final picture = dataUri(huge);
 
         await expectRefused(
           install(utf8.encode('{"\uFEFFassets":[{"id":"i0","p":"$picture"}]}')),
@@ -887,15 +836,15 @@ void main() {
         ('stills', still, 4),
         ('the frames of moving pictures', moving, 2),
       ]) {
-        List<int> named(String name, int count) => _lottie([
-          for (var i = 0; i < count; i++) {..._image(name), 'id': 'i$i'},
+        List<int> named(String name, int count) => lottieFile([
+          for (var i = 0; i < count; i++) {...lottieImage(name), 'id': 'i$i'},
         ]);
         Future<RemoteInstallCheck> embedded(int count) =>
-            install(named(_dataUri(picture), count));
+            install(named(dataUri(picture), count));
         Future<RemoteInstallCheck> beside(int count) =>
             install(named('a.png', count), files: {'anim/a.png': picture});
         Future<RemoteInstallCheck> packed(int count) => install(
-          _dotLottie({
+          dotLottie({
             'animations/a.json': named('a.png', count),
             'a.png': picture,
           }),
@@ -911,20 +860,24 @@ void main() {
     test('with a file that is no picture the package reads is refused, though '
         'it starts like a sound, and the message says what to do', () async {
       final files = {
-        'an MP3': _silentMp3,
-        'a PICT that starts like one': _pict(16384, 'ID3'.codeUnits),
+        'an MP3': silentMp3,
+        'a PICT that starts like one': pict(16384, 'ID3'.codeUnits),
       };
       for (final MapEntry(:key, :value) in files.entries) {
         for (final installs in [
-          () => install(_lottie([_image(_dataUri(value, type: 'audio/mpeg'))])),
           () => install(
-            _dotLottie({
-              'animations/a.json': _lottie([_image('a.mp3')]),
+            lottieFile([lottieImage(dataUri(value, type: 'audio/mpeg'))]),
+          ),
+          () => install(
+            dotLottie({
+              'animations/a.json': lottieFile([lottieImage('a.mp3')]),
               'a.mp3': value,
             }),
           ),
-          () =>
-              install(_lottie([_image('a.mp3')]), files: {'anim/a.mp3': value}),
+          () => install(
+            lottieFile([lottieImage('a.mp3')]),
+            files: {'anim/a.mp3': value},
+          ),
         ]) {
           await expectLater(
             installs(),
@@ -980,7 +933,7 @@ void main() {
     test('that is no JSON the check can read is refused, since the player '
         'reads past the end of its object', () async {
       final animation = [
-        ..._lottie([_image(_dataUri(huge))]),
+        ...lottieFile([lottieImage(dataUri(huge))]),
         ...utf8.encode(' trailing'),
       ];
 
@@ -995,7 +948,7 @@ void main() {
       ]) {
         await expectRefused(
           install(
-            _lottie([_image(file, folder: folder)]),
+            lottieFile([lottieImage(file, folder: folder)]),
             files: {entry: huge},
           ),
           entry,
@@ -1012,8 +965,10 @@ void main() {
       ]) {
         await expectRefused(
           install(
-            _dotLottie({
-              'animations/a.json': _lottie([_image(file, folder: folder)]),
+            dotLottie({
+              'animations/a.json': lottieFile([
+                lottieImage(file, folder: folder),
+              ]),
               entry: huge,
             }),
           ),
@@ -1023,32 +978,32 @@ void main() {
     });
 
     test('that is a zip is read from the animation the player picks', () async {
-      final clean = _lottie(const []);
-      final dirty = _lottie([_image(_dataUri(huge))]);
+      final clean = lottieFile(const []);
+      final dirty = lottieFile([lottieImage(dataUri(huge))]);
 
       for (final files in <Map<String, List<int>>>[
         {'first.json': clean, 'animations/a.json': dirty},
         {'manifest.json': clean, 'data.json': dirty},
         {'__MACOSX/data.json': dirty},
       ]) {
-        await expectRefused(install(_dotLottie(files)), '${files.keys}');
+        await expectRefused(install(dotLottie(files)), '${files.keys}');
       }
-      await install(_dotLottie({'animations/a.json': clean, 'b.json': dirty}));
-      await install(_dotLottie({'images/big.png': huge}));
+      await install(dotLottie({'animations/a.json': clean, 'b.json': dirty}));
+      await install(dotLottie({'images/big.png': huge}));
     });
 
     test('that is a zip past the install caps, or no zip the install reads, '
         'is refused', () async {
-      final packed = _dotLottie({
-        'animations/a.json': _lottie(const []),
+      final packed = dotLottie({
+        'animations/a.json': lottieFile(const []),
         'filler': List.filled(64 * 1024, 0),
       });
 
       await expectRefused(install(packed, maxBytes: 32 * 1024), 'bytes');
       await expectRefused(
         install(
-          _dotLottie({
-            'animations/a.json': _lottie(const []),
+          dotLottie({
+            'animations/a.json': lottieFile(const []),
             for (var i = 0; i < 5; i++) 'f$i': const [0],
           }),
           maxEntries: 4,
@@ -1099,20 +1054,12 @@ void main() {
       expect(composition.images.values.single.fileName, '1.50');
     });
 
-    /// A `data:` name that holds [picture] and normalizes to `big.png`, the
-    /// form the player matches a packed file by.
-    String traversing(List<int> picture) {
-      final bytes = [
-        for (final byte in picture)
-          '%${byte.toRadixString(16).padLeft(2, '0')}',
-      ].join();
-      return 'data:,$bytes/../big.png';
-    }
-
     test('whose data: name also matches a packed picture over the budget is '
         'refused', () async {
-      final packed = _dotLottie({
-        'animations/a.json': _lottie([_image(traversing(small))]),
+      final packed = dotLottie({
+        'animations/a.json': lottieFile([
+          lottieImage(traversingDataUri(small)),
+        ]),
         'big.png': huge,
       });
 
@@ -1124,9 +1071,9 @@ void main() {
     ) async {
       final width = await tester.runAsync(() async {
         final composition = await LottieComposition.fromBytes(
-          _dotLottie({
-            'animations/a.json': _lottie([
-              _image(traversing(await realPng(3, 3))),
+          dotLottie({
+            'animations/a.json': lottieFile([
+              lottieImage(traversingDataUri(await realPng(3, 3))),
             ]),
             'big.png': await realPng(7, 5),
           }),
@@ -1140,7 +1087,7 @@ void main() {
     test('the player reads the pictures these fixtures declare', () async {
       final doubled = utf8.encode(
         '{"v":"5.7.4","fr":30,"ip":0,"op":1,"w":4,"h":4,"layers":[],'
-        '"assets":${jsonEncode([_image('a.png')])},'
+        '"assets":${jsonEncode([lottieImage('a.png')])},'
         '"assets":[]} trailing',
       );
 
