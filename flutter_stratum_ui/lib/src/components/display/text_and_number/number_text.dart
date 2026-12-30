@@ -282,6 +282,8 @@ class StratumNumberText extends StratumStatelessWidget {
 
   /// Lets a person select the number and copy the text shown: a mouse drag
   /// selects a part, and a double or triple click or a touch long press all.
+  /// That long press selects nothing where it does something else: on a cut
+  /// compact number, in a list item it moves, and in a tooltip container.
   ///
   /// Set it to false in a press handler of your own, whose mouse click and
   /// touch long press the number takes; inside a Stratum control, and in a

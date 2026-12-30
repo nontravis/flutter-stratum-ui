@@ -323,6 +323,20 @@ void main() {
         ),
       ),
       (
+        'a pressable row around a tooltip container',
+        RowLayout(
+          mainAxisSize: MainAxisSize.min,
+          interaction: Interaction(onTap: press),
+          children: const [
+            StratumSimpleTooltipContainer(
+              triggerLabel: 'Price',
+              text: 'Rate',
+              child: StratumNumberText(1234.5),
+            ),
+          ],
+        ),
+      ),
+      (
         'a pressable row around a box that only hears a hover',
         RowLayout(
           mainAxisSize: MainAxisSize.min,
