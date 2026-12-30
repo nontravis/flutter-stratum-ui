@@ -164,6 +164,7 @@ import 'package:stratum_ui_widgetbook/foundation/media_ground.stories.dart' as _
 import 'package:stratum_ui_widgetbook/foundation/tokens.stories.dart' as _stratum_ui_widgetbook_foundation_tokens_stories;
 import 'package:stratum_ui_widgetbook/foundation/widget_style.stories.dart' as _stratum_ui_widgetbook_foundation_widget_style_stories;
 import 'package:stratum_ui_widgetbook/layout/card_layout.stories.dart' as _stratum_ui_widgetbook_layout_card_layout_stories;
+import 'package:stratum_ui_widgetbook/layout/full_loading.stories.dart' as _stratum_ui_widgetbook_layout_full_loading_stories;
 import 'package:stratum_ui_widgetbook/layout/modal_layout.stories.dart' as _stratum_ui_widgetbook_layout_modal_layout_stories;
 import 'package:stratum_ui_widgetbook/layout/page_layout.stories.dart' as _stratum_ui_widgetbook_layout_page_layout_stories;
 import 'package:stratum_ui_widgetbook/layout/setting_layout_item.stories.dart' as _stratum_ui_widgetbook_layout_setting_layout_item_stories;
@@ -344,6 +345,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_foundation_tokens_stories.TokensPageComponent,
   _stratum_ui_widgetbook_foundation_widget_style_stories.ContainerLayoutComponent,
   _stratum_ui_widgetbook_layout_card_layout_stories.CardLayoutComponent,
+  _stratum_ui_widgetbook_layout_full_loading_stories.FullLoadingPageComponent,
   _stratum_ui_widgetbook_layout_modal_layout_stories.ModalLayoutComponent,
   _stratum_ui_widgetbook_layout_page_layout_stories.PageLayoutComponent,
   _stratum_ui_widgetbook_layout_setting_layout_item_stories.SettingLayoutItemComponent,

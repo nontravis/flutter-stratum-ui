@@ -381,8 +381,7 @@ void main() {
     );
   });
 
-  test('the Layout section lists the five Figma Layouts pages directly, in '
-      'name order', () {
+  test('the Layout section lists its own pages directly, in name order', () {
     final layout = [
       for (final component in orderBySection(components))
         if (component.path.split('/').first == CatalogSection.layout.label)
@@ -395,6 +394,7 @@ void main() {
     );
     expect(layout.map((component) => component.name), [
       'CardLayout',
+      'Full loading',
       'ModalLayout',
       'PageLayout',
       'SettingLayoutItem',
