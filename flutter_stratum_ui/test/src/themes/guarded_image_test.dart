@@ -445,6 +445,40 @@ void main() {
     },
   );
 
+  test('an in-memory AVIF over the budget, or a HEIC that names the AVIF '
+      'brand, is refused before the engine reads it', () async {
+    final pictures = {
+      'AVIF': plainAvif(16384, 16384),
+      'HEIC': plainHeic(16384, 16384, compatible: ['mif1', 'heic', 'avif']),
+    };
+    for (final MapEntry(:key, :value) in pictures.entries) {
+      final (decode, calls) = countingDecode();
+
+      final outcome = await loadOutcome(
+        GuardedImage(MemoryImage(value)),
+        decode,
+      );
+
+      expect(calls(), 0, reason: key);
+      expect(outcome, isA<PictureRefusedError>(), reason: key);
+    }
+  });
+
+  test('an in-memory AVIF within the budget, and an AVIF sequence, reach the '
+      'decode on every platform', () async {
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    for (final platform in TargetPlatform.values) {
+      debugDefaultTargetPlatformOverride = platform;
+      for (final avif in [plainAvif(16384, 4096), movingAvif()]) {
+        final (decode, calls) = countingDecode();
+
+        await loadOutcome(GuardedImage(MemoryImage(avif)), decode);
+
+        expect(calls(), 1, reason: '$platform');
+      }
+    }
+  });
+
   test('an AVIF file is refused, and an AVIF memory picture is left to the '
       'engine', () async {
     final avif = plainAvif(64, 32);

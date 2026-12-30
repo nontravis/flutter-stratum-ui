@@ -960,11 +960,16 @@ void main() {
       );
     });
 
-    test('with an AVIF brand or an AV1 picture is of no known format', () {
+    test('with an AVIF brand or an AV1 picture reads its size as an AVIF', () {
       final boxes = meta(isoProperties(isoSizeBox(64, 32)));
       final files = {
         'an AVIF still': plainAvif(64, 32),
-        'a compatible AVIF sequence brand': isoFile(
+        'a HEIC picture under a compatible AVIF brand': plainHeic(
+          64,
+          32,
+          compatible: ['mif1', 'heic', 'avif'],
+        ),
+        'a still under a sequence brand': isoFile(
           boxes,
           compatible: ['mif1', 'avis'],
         ),
@@ -972,6 +977,30 @@ void main() {
           64,
           32,
           itemType: 'av01',
+        ),
+        'a tiled AVIF': tiledHeic(64, 32, gridWidth: 64, brand: 'avif'),
+      };
+      for (final MapEntry(:key, :value) in files.entries) {
+        final size = switch (readPictureHeader(value)) {
+          PictureAvif(:final size) => (size.width, size.height),
+          _ => null,
+        };
+        final tile = key == 'a tiled AVIF' ? (512, 512) : (64, 32);
+        expect(size, tile, reason: key);
+      }
+    });
+
+    test('with an AVIF brand in a layout the reader does not read is of no '
+        'known format', () {
+      final files = {
+        'a sequence': movingAvif(),
+        'an AVIF with no size': isoFile(meta([]), brand: 'avif'),
+        'an AVIF cut short': plainAvif(64, 32).sublist(0, 60),
+        'an AV1 grid with no location under a HEIF brand': isoFile(
+          meta([
+            ...isoItemInfos([isoItemInfo(1, 'av01'), isoItemInfo(2, 'grid')]),
+            ...isoProperties(isoSizeBox(64, 48)),
+          ]),
         ),
       };
       for (final MapEntry(:key, :value) in files.entries) {
@@ -1181,6 +1210,10 @@ void main() {
           meta([...isoItemInfos(infos), ...isoProperties(isoSizeBox(64, 48))]);
       final tables = {
         'an item of another codec': withItems([isoItemInfo(1, 'jpeg')]),
+        'an item of another codec after an AV1 one': withItems([
+          isoItemInfo(1, 'av01'),
+          isoItemInfo(2, 'jpeg'),
+        ]),
         'an item of no named type': withItems([
           isoFullBox('infe', [0, 1, 0, 0, 0]),
         ]),

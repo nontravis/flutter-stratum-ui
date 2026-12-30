@@ -3,6 +3,8 @@ import 'dart:typed_data' show ByteData, Uint8List;
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_picture_check.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../themes/guarded_picture_fixtures.dart';
+
 /// The bytes of a PNG header declaring [width] by [height] pixels.
 Uint8List _png(int width, int height) {
   final header = ByteData(24)
@@ -19,6 +21,10 @@ void main() {
   test('a picture within the decode budget can be decoded', () {
     // 8192 x 8192 x 4 bytes is exactly the 256 MiB budget.
     expect(canDecodeMediaPicture(_png(8192, 8192)), isTrue);
+  });
+
+  test('an AVIF cannot, whatever its size', () {
+    expect(canDecodeMediaPicture(plainAvif(64, 32)), isFalse);
   });
 
   test('a picture over the budget, cut short, or unknown cannot', () {

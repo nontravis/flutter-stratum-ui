@@ -1859,6 +1859,7 @@ void main() {
     for (final (name, data) in [
       ('does not decode', Uint8List.fromList('not a picture'.codeUnits)),
       ('has a header over the budget', hostilePng(16000, 16000)),
+      ('is an AVIF', plainAvif(64, 32)),
       ('has a readable header and corrupt data', corruptPng()),
     ]) {
       testWidgets('a file that loaded but does not draw shows its card '

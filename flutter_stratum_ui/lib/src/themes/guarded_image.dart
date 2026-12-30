@@ -43,10 +43,11 @@ class PictureRefusedError extends StateError {
 /// of a [MemoryImage] or a [HeldImage], then, off the web, where the decode
 /// itself reads the size, through its `getTargetSize` callback, so the engine
 /// stays the authority and reads each picture once. The Dart read comes first
-/// since some platforms decode a HEIF picture in full to read its header. Held
-/// bytes of a format the Dart reader does not know, such as AVIF, are refused;
-/// a [MemoryImage] of one goes on to the engine, as does one of a known format
-/// whose header the reader cannot read, unless [refusesUnreadableHeader]. A
+/// since some platforms decode a HEIF or AVIF picture in full to read its
+/// header. Held bytes of an AVIF, or of a format the Dart reader does not know,
+/// are refused; a [MemoryImage] of an AVIF within the budget or of an unknown
+/// format goes on to the engine, as does one of a known format whose header the
+/// reader cannot read, unless [refusesUnreadableHeader]. A
 /// refusal ends the load with a [PictureRefusedError], the error path a picture
 /// that fails to decode takes.
 ///
@@ -200,8 +201,10 @@ class GuardedImage extends ImageProvider<Object> {
             )) {
       return null;
     }
-    final isUnknownFile = source is HeldImage && header is PictureUnknown;
-    if (isUnknownFile || isRefusedHeader(header)) throw _overBudget();
+    final isUndrawnFile =
+        source is HeldImage &&
+        (header is PictureUnknown || header is PictureAvif);
+    if (isUndrawnFile || isRefusedHeader(header)) throw _overBudget();
     return header is PictureSize ? header : null;
   }
 

@@ -1738,7 +1738,7 @@ when it closes.
 - **Picture size limit** — a picture whose header declares a decoded size over 256 MiB (width × height × 4 bytes), or
   whose header the engine cannot read, decodes nothing: an image item shows the failed look, and a file shows the
   cannot-preview card with no Retry. An in-memory picture, such as a file, is checked first by reading its PNG, JPEG,
-  GIF (up to its first frame), WebP, BMP, or HEIF still header. A file whose header that read cannot make out, or in
+  GIF (up to its first frame), WebP, BMP, HEIF still, or AVIF still header. A file whose header that read cannot make out, or in
   any other format, AVIF and HEIF image sequences included, shows the cannot-preview card on every platform, as does a
   GIF whose graphic control or loop count block has a length browsers read apart. A `MemoryImage` of a known format
   whose header that read cannot make out is left to the engine, except on the web and for HEIF on Android, where

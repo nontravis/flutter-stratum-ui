@@ -152,6 +152,16 @@ Uint8List oddGif() => Uint8List.fromList([
 Uint8List movingHeic() =>
     Uint8List.fromList([...plainHeic(64, 48), ...isoBox('moov', const [])]);
 
+/// An AVIF image sequence: a movie box after a still.
+Uint8List movingAvif() => Uint8List.fromList([
+  ...isoFile(const [], brand: 'avis', compatible: const ['avif', 'avis']),
+  ...plainAvif(64, 48).skip(_avifTypeLength),
+  ...isoBox('moov', const []),
+]);
+
+/// The length of the file type box of a [plainAvif].
+const int _avifTypeLength = 32;
+
 List<int> _be16(int value) => [(value >> 8) & 0xFF, value & 0xFF];
 
 /// A box of an ISO base media file: its length, [type], then [body].
@@ -207,15 +217,20 @@ Uint8List plainAvif(int width, int height) => isoFile(
 /// decoder would accept.
 ///
 /// Its one item is of [itemType], which a HEIC writes as `hvc1`.
-Uint8List plainHeic(int width, int height, {String itemType = 'hvc1'}) =>
-    isoFile(
-      _still(
-        width,
-        height,
-        itemType: itemType,
-        settings: isoBox('hvcC', List.filled(23, 1)),
-      ),
-    );
+Uint8List plainHeic(
+  int width,
+  int height, {
+  String itemType = 'hvc1',
+  List<String> compatible = const ['mif1', 'heic'],
+}) => isoFile(
+  compatible: compatible,
+  _still(
+    width,
+    height,
+    itemType: itemType,
+    settings: isoBox('hvcC', List.filled(23, 1)),
+  ),
+);
 
 List<int> _still(
   int width,
@@ -260,6 +275,7 @@ Uint8List tiledHeic(
   String derivedType = 'grid',
   bool hasWideGrid = false,
   bool isGridInFile = false,
+  String brand = 'heic',
 }) {
   const tileSide = 512;
   const gridItem = 49;
@@ -276,7 +292,7 @@ Uint8List tiledHeic(
     ..._be16(item), ..._be16(method), ..._be16(0), //
     ..._be16(1), ..._be32(offset), ..._be32(length),
   ];
-  return isoFile([
+  return isoFile(brand: brand, [
     if (isGridInFile) ...isoBox('mdat', grid),
     ...isoFullBox('meta', [
       ..._pictureHandler,

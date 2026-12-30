@@ -25,6 +25,19 @@ final class PictureSize extends PictureHeader {
   int get decodedPixels => math.max(width * height, framePixels);
 }
 
+/// An AVIF still that declares [size], or a HEIC still that names the AVIF
+/// brand.
+///
+/// Apart from a [PictureSize], since few places can draw one: only a size over
+/// the budget settles it, and a caller that shows no AVIF refuses the rest.
+final class PictureAvif extends PictureHeader {
+  /// Creates the verdict on an AVIF of [size].
+  const new(this.size);
+
+  /// The declared size.
+  final PictureSize size;
+}
+
 /// Bytes of a format this reader does not know.
 final class PictureUnknown extends PictureHeader {
   /// Creates the unknown verdict.
@@ -46,19 +59,21 @@ final class PictureUnreadable extends PictureHeader {
 
 /// Whether a picture of [header] decodes over the budget, is refused for what
 /// else it declares, or cannot be read, so the guard refuses it. An unknown
-/// format is not refused here; the guard itself refuses it for held bytes.
+/// format, or an AVIF within the budget, is not refused here; the guard itself
+/// refuses both for held bytes.
 bool isRefusedHeader(PictureHeader header) => switch (header) {
   // A side over the budget alone settles it before the product can overflow.
   PictureSize(:final width, :final height) =>
     width > kMaxDecodedPicturePixels ||
         height > kMaxDecodedPicturePixels ||
         width * height > kMaxDecodedPicturePixels,
+  PictureAvif(:final size) => isRefusedHeader(size),
   PictureRejected() || PictureUnreadable() => true,
   PictureUnknown() => false,
 };
 
 /// Whether the header of [bytes] declares a picture the decode budget allows:
-/// false for an unknown format too.
+/// false for an AVIF and for an unknown format too.
 bool isDecodablePicture(Uint8List bytes) {
   final header = readPictureHeader(bytes);
   return header is PictureSize && !isRefusedHeader(header);
@@ -70,10 +85,11 @@ bool isIsoMediaFile(Uint8List bytes) => _startsWith(bytes, _isoFileType, 4);
 /// Reads the pixel size [bytes] declare, without decoding any pixel.
 ///
 /// Reads PNG (APNG too), JPEG, GIF, WebP (lossy, lossless, and extended), BMP,
-/// and HEIF; any other format, AVIF among them, gives
+/// and HEIF; an AVIF gives [PictureAvif], and any other format
 /// [PictureUnknown]. Every read is bounds-checked: bytes that run out,
 /// or a length field that does not fit, give [PictureUnreadable], as
-/// do a HEIF file of any but the plain still layout. An animated PNG with a
+/// do a HEIF file of any but the plain still layout. An AVIF of any other
+/// layout, an image sequence among them, is unknown. An animated PNG with a
 /// frame outside its canvas, or whose frames together pass
 /// [kMaxDecodedPicturePixels], gives [PictureRejected]. Never throws.
 PictureHeader readPictureHeader(Uint8List bytes) {
@@ -360,11 +376,15 @@ PictureHeader _readJpeg(ByteData view) {
 }
 
 PictureHeader _readHeif(ByteData view) {
+  final reader = _HeifReader(view);
+  PictureHeader header;
   try {
-    return _HeifReader(view).read();
+    header = reader.read();
   } on _RefusedHeif {
-    return const PictureUnreadable();
+    header = const PictureUnreadable();
   }
+  if (!reader.isAvif) return header;
+  return header is PictureSize ? PictureAvif(header) : const PictureUnknown();
 }
 
 // The names of brands, boxes, and items, as the number their 4 letters make.
@@ -426,7 +446,7 @@ class _BoxBody {
   final int end;
 }
 
-/// Reads the size of a HEIF still from its boxes.
+/// Reads the size of a HEIF or AVIF still from its boxes.
 ///
 /// Decoders walk a file each in their own way, so this reads the one plain
 /// layout that phones and encoders write and refuses every other box, rather
@@ -434,12 +454,15 @@ class _BoxBody {
 /// that Android's extractor opens for boxes. The size is the largest width and
 /// height over the size boxes and the grid and overlay canvases.
 ///
-/// Limit: the size coded in the HEVC settings (`hvcC`) and picture data is not
-/// read, so one larger than its size box passes as the smaller.
+/// Limit: the size coded in the codec settings (`hvcC`, `av1C`) and picture
+/// data is not read, so one larger than its size box passes as the smaller.
 class _HeifReader {
   new(this._view);
 
   final ByteData _view;
+
+  /// Whether a brand or a picture read so far is of AVIF.
+  bool isAvif = false;
 
   int _width = 0;
   int _height = 0;
@@ -461,7 +484,7 @@ class _HeifReader {
   PictureHeader read() {
     final length = _view.lengthInBytes;
     _openBox(0, length, isTopLevel: true);
-    if (!_isHeif(_bodyStart, _boxEnd)) return const PictureUnknown();
+    if (!_isPicture(_bodyStart, _boxEnd)) return const PictureUnknown();
     _BoxBody? meta;
     // Too few bytes for a box header end the file.
     for (var at = _boxEnd; length - at >= _boxHeaderLength; at = _boxEnd) {
@@ -479,24 +502,24 @@ class _HeifReader {
     return _readMeta(meta);
   }
 
-  /// Whether the brands from [start] to [end] name a HEIF picture and no AVIF.
-  bool _isHeif(int start, int end) {
+  /// Whether the brands from [start] to [end] name a HEIF or AVIF picture.
+  bool _isPicture(int start, int end) {
     const minorVersionOffset = 4;
     // Writers list about 10 brands of 4 bytes.
     const maxLength = 4096;
     if (end - start > maxLength) throw const _RefusedHeif();
-    var isHeif = false;
+    var isPicture = false;
     for (var at = start; at + 4 <= end; at += 4) {
       if (at == start + minorVersionOffset) continue;
       switch (_view.getUint32(at)) {
         case _avif || _avis:
-          return false;
+          isPicture = isAvif = true;
         case _heic || _heix || _heim || _heis || _hevc || _hevx:
         case _mif1 || _msf1:
-          isHeif = true;
+          isPicture = true;
       }
     }
-    return isHeif;
+    return isPicture;
   }
 
   // MARK: - Boxes
@@ -558,11 +581,7 @@ class _HeifReader {
           throw const _RefusedHeif();
       }
     }
-    if (infos != null) {
-      final canvasOffsets = _readItems(infos);
-      if (canvasOffsets == null) return const PictureUnknown();
-      _readCanvases(canvasOffsets, locations, data);
-    }
+    if (infos != null) _readCanvases(_readItems(infos), locations, data);
     return _sizeOf(_width, _height);
   }
 
@@ -609,10 +628,10 @@ class _HeifReader {
   // MARK: - Items
 
   /// How far into its data each grid and overlay in [infos] holds its canvas,
-  /// by item, or null when an item is an AV1 picture.
+  /// by item.
   ///
   /// Refuses an item of a type that may hold a size this reader does not know.
-  Map<int, int>? _readItems(_BoxBody infos) {
+  Map<int, int> _readItems(_BoxBody infos) {
     const gridCanvasOffset = 4;
     const overlayCanvasOffset = 10;
     final end = infos.end;
@@ -648,7 +667,9 @@ class _HeifReader {
           throw const _RefusedHeif();
       }
     }
-    return hasAv1 ? null : canvasOffsets;
+    // Last, so a HEIC whose list cannot be read stays unreadable.
+    if (hasAv1) isAvif = true;
+    return canvasOffsets;
   }
 
   /// Reads the canvas of every item in [canvasOffsets]: its data declares it
