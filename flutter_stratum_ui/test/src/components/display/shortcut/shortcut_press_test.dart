@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/pressed_key_source.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/large_shortcut.dart';
@@ -79,15 +81,19 @@ Map<String, (Widget, List<String>)> get _typedInto => {
   },
 };
 
-/// A text field that has the focus on its first build.
+/// A text field that has the focus on its first build, under the editing
+/// bindings an app puts at its root, which give the field its arrows and
+/// Backspace.
 Widget _field(TextEditingController controller, FocusNode focusNode) =>
-    EditableText(
-      controller: controller,
-      focusNode: focusNode,
-      autofocus: true,
-      style: const TextStyle(),
-      cursorColor: const Color(0xFF000000),
-      backgroundCursorColor: const Color(0xFF000000),
+    DefaultTextEditingShortcuts(
+      child: EditableText(
+        controller: controller,
+        focusNode: focusNode,
+        autofocus: true,
+        style: const TextStyle(),
+        cursorColor: const Color(0xFF000000),
+        backgroundCursorColor: const Color(0xFF000000),
+      ),
     );
 
 /// [child] below a text field that has the focus.
@@ -459,6 +465,53 @@ void main() {
 
       expect(during, rest, reason: 'during');
       expect(after, rest, reason: 'after');
+    });
+  }
+
+  for (final (glyph, key) in [
+    ('F5', LogicalKeyboardKey.f5),
+    ('Esc', LogicalKeyboardKey.escape),
+  ]) {
+    testWidgets('both caps of Shift and $glyph sink and come back when the '
+        'shortcut runs in a focused field', (tester) async {
+      final controller = TextEditingController();
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      final keys = [_shift, StratumKey.character(glyph)];
+      var runs = 0;
+      await tester.pumpWidget(
+        themedHost(
+          StratumShortcutScope(
+            shortcuts: [
+              StratumKeyboardShortcut(
+                id: 'run',
+                keys: keys,
+                onInvoked: () => runs++,
+              ),
+            ],
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _field(controller, focusNode),
+                StratumShortcutGroup(keys: keys),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final shift = _top(tester, '⇧');
+      final other = _top(tester, glyph);
+
+      await _hold(tester, [LogicalKeyboardKey.shiftLeft, key]);
+      final held = (_top(tester, '⇧'), _top(tester, glyph));
+      await _release(tester, [key, LogicalKeyboardKey.shiftLeft]);
+
+      expect(runs, 1);
+      expect(held.$1, greaterThan(shift));
+      expect(held.$2, greaterThan(other));
+      expect((_top(tester, '⇧'), _top(tester, glyph)), (shift, other));
     });
   }
 

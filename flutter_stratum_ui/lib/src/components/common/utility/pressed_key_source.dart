@@ -139,27 +139,32 @@ final class PressedKeySource extends ChangeNotifier
     _notify();
   }
 
-  /// Decides whether a focused text field takes [key], which types
-  /// [character]: with no control, option, or command down, a key that types
-  /// text, or Shift, which leads a capital letter. A held Shift takes the
-  /// answer of a key pressed after it when the field takes that key, or when
-  /// control, option, or command is down; an arrow or Backspace leaves it.
-  void _decide(LogicalKeyboardKey key, String? character) {
+  /// Decides whether a focused text field takes the key of [event]: with no
+  /// control, option, or command down, a key that types text, or Shift, which
+  /// leads a capital letter. A held Shift stays with the field only while the
+  /// field keeps each key pressed after it, by typing it or by handling it as
+  /// it does an arrow; any other key frees it, as [event] may then run a
+  /// shortcut with Shift.
+  void _decide(KeyEvent event) {
+    final key = event.logicalKey;
     final isShift = _shiftKeys.contains(key);
     final isCommanded =
         _commandingKeys.contains(key) || _down.any(_commandingKeys.contains);
     final isTaken =
-        (isShift || keyTypesText(key, character)) &&
+        (isShift || keyTypesText(key, event.character)) &&
         !isCommanded &&
         primaryFocusInEditableText();
-    final keys = {
-      key,
-      if (isTaken || isCommanded) ..._down.where(_shiftKeys.contains),
-    };
     if (isTaken) {
-      _fieldKeys.addAll(keys);
+      _fieldKeys.add(key);
     } else {
-      _fieldKeys.removeAll(keys);
+      _fieldKeys.remove(key);
+    }
+    if (isShift) return;
+    final shifts = _down.where(_shiftKeys.contains);
+    if (isTaken || (!isCommanded && focusedFieldHandles(event))) {
+      _fieldKeys.addAll(shifts);
+    } else {
+      _fieldKeys.removeAll(shifts);
     }
   }
 
@@ -201,7 +206,7 @@ final class PressedKeySource extends ChangeNotifier
     }
     if (event is KeyDownEvent) {
       _seededKeys.remove(key);
-      _decide(key, event.character);
+      _decide(event);
       _set({..._down, key});
     } else if (event is KeyUpEvent) {
       _seededKeys.remove(key);
@@ -210,7 +215,7 @@ final class PressedKeySource extends ChangeNotifier
     } else if (_seededKeys.contains(key) &&
         !_fieldKeys.contains(key) &&
         keyTypesText(key, event.character)) {
-      _decide(key, event.character);
+      _decide(event);
       if (_fieldKeys.contains(key)) _notify();
     }
     return false;
