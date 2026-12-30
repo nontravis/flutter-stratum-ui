@@ -1990,7 +1990,8 @@ code.
   click, a triple click, or a touch long press all of it. Copy takes the text shown: `1.2M` for a compact number, the
   dots for a hidden one, and the new number while its digits roll. The trend arrow is not copied. A touch long press on
   a compact number opens its tooltip and selects nothing. Set it to `false` in a press handler of your own, such as a
-  `GestureDetector`, whose mouse click the number takes. Inside a Stratum control the press goes to the control, and in a
+  `GestureDetector`, whose mouse click the number takes. Inside a Stratum control, a chat message with
+  `onLongPress`, a list item that a long press moves, or a tooltip container, the press goes to that widget, and in a
   page's `SelectionArea` the number joins that selection, so neither needs the option.
 - **`loading`** — a skeleton as high as the number's line and as wide as `฿10,000.00` at that size. It wins over
   `isHidden`, which wins over a missing value.

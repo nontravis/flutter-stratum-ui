@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/control/chat/media_attachment.
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
+import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -1229,4 +1230,48 @@ void main() {
       expect(_textColor(tester, '5 min ago'), isSameColorAs(green));
     });
   });
+
+  for (final (name, press) in <(String, Future<void> Function(WidgetTester))>[
+    (
+      'a long press',
+      (tester) => tester.longPress(find.byType(StratumNumberText)),
+    ),
+    (
+      'a right click',
+      (tester) => tester.tap(
+        find.byType(StratumNumberText),
+        buttons: kSecondaryButton,
+        kind: PointerDeviceKind.mouse,
+      ),
+    ),
+  ]) {
+    testWidgets('$name on a number in the message opens the options of the '
+        'message', (tester) async {
+      var opened = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: themedHost(
+            StratumChatMessage(
+              sender: _sender,
+              textBuilder: const StratumNumberText(1234.5),
+              onLongPress: (_) => opened++,
+              onSecondaryTap: (_) => opened++,
+            ),
+          ),
+        ),
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(
+        location: tester.getCenter(find.byType(StratumNumberText)),
+      );
+      await tester.pumpAndSettle();
+      await mouse.removePointer();
+
+      await press(tester);
+      await tester.pumpAndSettle();
+
+      expect(opened, 1);
+      expect(find.text('Copy'), findsNothing);
+    });
+  }
 }

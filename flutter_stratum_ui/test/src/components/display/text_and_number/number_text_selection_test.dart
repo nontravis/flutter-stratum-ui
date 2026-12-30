@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/reorderable_list_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_sign.dart';
@@ -10,7 +11,10 @@ import 'package:flutter_stratum_ui/src/components/display/text_and_number/number
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/rolling_number.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/rich_tooltip.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/rich_tooltip_container.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip_container.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -392,6 +396,72 @@ void main() {
       await _leave(tester);
     });
   });
+
+  testWidgets('a touch long press on a number drags its item of a list that '
+      'moves by one', (tester) async {
+    int? movedTo;
+    await tester.pumpWidget(
+      _app(
+        ReorderableListViewLayout.builder(
+          itemCount: 4,
+          onReorderItem: (_, to) => movedTo = to,
+          itemBuilder: (_, index) => StratumNumberText(
+            1000 + index,
+            key: ValueKey(index),
+            fontSize: FontSize.s36,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final rows = tester.getSize(_subject.first).height;
+    final touch = await tester.startGesture(tester.getCenter(_subject.first));
+    await tester.pump(const Duration(milliseconds: 700));
+    await touch.moveBy(Offset(0, rows));
+    await tester.pump(const Duration(milliseconds: 100));
+    await touch.moveBy(Offset(0, rows * 1.2));
+    await tester.pump(const Duration(milliseconds: 500));
+    await touch.up();
+    await tester.pumpAndSettle();
+
+    expect(movedTo, isNotNull);
+    expect(find.text('Copy'), findsNothing);
+    await _leave(tester);
+  });
+
+  for (final (name, host) in <(String, Widget Function(Widget))>[
+    (
+      'simple',
+      (child) => StratumSimpleTooltipContainer(
+        triggerLabel: 'Price',
+        text: 'Rate',
+        child: child,
+      ),
+    ),
+    (
+      'rich',
+      (child) => StratumRichTooltipContainer(
+        triggerLabel: 'Price',
+        tooltip: const StratumRichTooltip(title: 'Rate'),
+        child: child,
+      ),
+    ),
+  ]) {
+    testWidgets('a touch long press on a number opens the $name tooltip around '
+        'it', (tester) async {
+      await tester.pumpWidget(_app(host(const StratumNumberText(1234.5))));
+
+      final touch = await tester.startGesture(tester.getCenter(_subject));
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('Rate'), findsOneWidget);
+      expect(find.text('Copy'), findsNothing);
+      await touch.up();
+      await _leave(tester);
+    });
+  }
 
   group('the selection area of a lone number', () {
     testWidgets('comes with the mouse, and the number asks for no frame of its '

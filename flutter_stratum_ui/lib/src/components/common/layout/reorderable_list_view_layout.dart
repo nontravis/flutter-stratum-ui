@@ -50,6 +50,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_box.dart';
 import 'package:flutter_stratum_ui/src/components/common/text_entry_guard.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/press_surface.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -4631,7 +4632,10 @@ class _ReorderableBodyState extends State<_ReorderableBody>
       current = ReorderableDelayedDragStartListener(
         index: index,
         enabled: !exiting,
-        child: MetaData(behavior: HitTestBehavior.opaque, child: current),
+        child: MetaData(
+          behavior: HitTestBehavior.opaque,
+          child: PressSurface(child: current),
+        ),
       );
     }
     return _ReorderKeys(

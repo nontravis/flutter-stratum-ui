@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_o
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_touch_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/press_surface.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/overlay_bubble_border.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/rich_tooltip.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -154,6 +155,7 @@ class _StratumRichTooltipContainerState
       ownAction: null,
       registersWithTrigger: false,
     );
+    final isEnabled = _hasContent(hint);
     return TooltipTrigger(
       controller: _controller,
       side: widget.side,
@@ -162,12 +164,16 @@ class _StratumRichTooltipContainerState
       description: holdsControls ? null : _hintText,
       shortcutId: shortcut?.id,
       keyPhrase: hint.keyPhrase,
-      isEnabled: _hasContent(hint),
+      isEnabled: isEnabled,
       touchTrigger: widget.touchTrigger,
       interactive: holdsControls,
       staysOpenUnderRoute: widget.tooltip.image?.opensViewer ?? false,
       overlayBuilder: _buildBubble,
-      child: widget.child,
+      child: PressSurface(
+        isPressable:
+            isEnabled && widget.touchTrigger == StratumTouchTrigger.longPress,
+        child: widget.child,
+      ),
     );
   }
 }

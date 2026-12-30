@@ -21,6 +21,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/file_attachment/s
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/conversation_motion.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/press_surface.dart';
 import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/chat_bubble_column.dart';
@@ -427,7 +428,7 @@ class StratumChatMessage extends StratumStatelessWidget {
       onSecondaryTapUp: secondary == null
           ? null
           : (details) => secondary(details.globalPosition),
-      child: wrapped,
+      child: PressSurface(child: wrapped),
     );
   }
 
