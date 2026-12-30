@@ -3,44 +3,44 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_image_header.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
+import 'package:flutter_stratum_ui/src/themes/held_image.dart';
+import 'package:flutter_stratum_ui/src/themes/picture_header.dart';
 
 /// The most bytes a picture may decode to: width x height x 4.
-const int kMediaViewerMaxDecodedBytes = 256 * 1024 * 1024;
+const int kMaxDecodedPictureBytes = 256 * 1024 * 1024;
 
 const int _bytesPerPixel = 4;
-const int _pixelBudget = kMediaViewerMaxDecodedBytes ~/ _bytesPerPixel;
+const int _pixelBudget = kMaxDecodedPictureBytes ~/ _bytesPerPixel;
 
 /// Whether the engine's header read gives a size: not on the web, where an
 /// image descriptor holds only the bytes.
 ///
-/// On the web a picture is guarded only when [MediaViewerGuardedImage.inner]
-/// is a [MemoryImage] or a [MediaViewerHeldImage] whose header
-/// [readMediaViewerImageHeader] reads; any other picture decodes as it would
+/// On the web a picture is guarded only when [GuardedImage.inner]
+/// is a [MemoryImage] or a [HeldImage] whose header
+/// [readPictureHeader] reads; any other picture decodes as it would
 /// unguarded.
 bool engineReadsHeader({required bool isWeb}) => !isWeb;
 
 /// Whether a picture of [header] decodes over the budget or cannot be
 /// read, so the guard refuses it. An unknown format is not refused here; the
-/// guard itself refuses it for a [MediaViewerHeldImage].
-bool isRefusedHeader(MediaViewerImageHeader header) => switch (header) {
+/// guard itself refuses it for a [HeldImage].
+bool isRefusedHeader(PictureHeader header) => switch (header) {
   // A side over the budget alone settles it before the product can overflow.
-  MediaViewerImageSize(:final width, :final height) =>
+  PictureSize(:final width, :final height) =>
     width > _pixelBudget ||
         height > _pixelBudget ||
         width * height > _pixelBudget,
-  MediaViewerImageUnreadable() => true,
-  MediaViewerImageUnknown() => false,
+  PictureUnreadable() => true,
+  PictureUnknown() => false,
 };
 
 /// Refuses to decode a picture whose header declares more than
-/// [kMediaViewerMaxDecodedBytes] decoded bytes, and one whose header it
+/// [kMaxDecodedPictureBytes] decoded bytes, and one whose header it
 /// cannot read.
 ///
 /// The header is read before any pixel is allocated: in Dart from the bytes
-/// of a [MemoryImage] or a [MediaViewerHeldImage], then, off the web, by the
+/// of a [MemoryImage] or a [HeldImage], then, off the web, by the
 /// engine, which stays the authority. The Dart read comes first since some
 /// platforms decode a HEIF picture in full to read its header. Held bytes of a
 /// format the Dart reader does not know, such as AVIF, are refused; a
@@ -56,8 +56,7 @@ bool isRefusedHeader(MediaViewerImageHeader header) => switch (header) {
 /// that builds its codec without the `decode` callback it is given is not
 /// guarded.
 @immutable
-class MediaViewerGuardedImage
-    extends ImageProvider<MediaViewerGuardedImageKey> {
+class GuardedImage extends ImageProvider<GuardedImageKey> {
   /// Guards the decode of [inner].
   const new(this.inner, {this.maxAnimatedSize});
 
@@ -80,17 +79,15 @@ class MediaViewerGuardedImage
   }
 
   @override
-  Future<MediaViewerGuardedImageKey> obtainKey(
-    ImageConfiguration configuration,
-  ) {
-    Completer<MediaViewerGuardedImageKey>? completer;
-    SynchronousFuture<MediaViewerGuardedImageKey>? result;
+  Future<GuardedImageKey> obtainKey(ImageConfiguration configuration) {
+    Completer<GuardedImageKey>? completer;
+    SynchronousFuture<GuardedImageKey>? result;
     unawaited(
       inner.obtainKey(configuration).then(
         (innerKey) {
-          final key = MediaViewerGuardedImageKey(innerKey, _boxStep);
+          final key = GuardedImageKey(innerKey, _boxStep);
           if (completer == null) {
-            result = SynchronousFuture<MediaViewerGuardedImageKey>(key);
+            result = SynchronousFuture<GuardedImageKey>(key);
           } else {
             completer.complete(key);
           }
@@ -101,26 +98,26 @@ class MediaViewerGuardedImage
       ),
     );
     if (result != null) return result!;
-    completer = Completer<MediaViewerGuardedImageKey>();
+    completer = Completer<GuardedImageKey>();
     return completer.future;
   }
 
   @override
   ImageStreamCompleter loadImage(
-    MediaViewerGuardedImageKey key,
+    GuardedImageKey key,
     ImageDecoderCallback decode,
   ) {
     Future<ui.Codec> decodeWithinBudget(
       ui.ImmutableBuffer buffer, {
       ui.TargetImageSizeCallback? getTargetSize,
     }) async {
-      MediaViewerImageSize? size;
+      PictureSize? size;
       try {
         size = _refuseOverBudget();
         if (engineReadsHeader(isWeb: kIsWeb)) {
           final descriptor = await ui.ImageDescriptor.encoded(buffer);
           final pixels = descriptor.width * descriptor.height;
-          size ??= MediaViewerImageSize(descriptor.width, descriptor.height);
+          size ??= PictureSize(descriptor.width, descriptor.height);
           descriptor.dispose();
           if (pixels > _pixelBudget) throw _overBudget();
         }
@@ -152,48 +149,47 @@ class MediaViewerGuardedImage
 
   /// Throws when the bytes of [inner] show a header the guard refuses, else
   /// returns the size they declare, if any.
-  MediaViewerImageSize? _refuseOverBudget() {
+  PictureSize? _refuseOverBudget() {
     final header = switch (inner) {
-      MemoryImage(:final bytes) => readMediaViewerImageHeader(bytes),
+      MemoryImage(:final bytes) => readPictureHeader(bytes),
       // Bytes let go since the load began must not reach the decode unread.
-      MediaViewerHeldImage(:final held) =>
+      HeldImage(:final held) =>
         held.header ??
             (throw StateError('The bytes of the picture were let go.')),
       _ => null,
     };
     if (header == null) return null;
-    final isUnknownFile =
-        inner is MediaViewerHeldImage && header is MediaViewerImageUnknown;
+    final isUnknownFile = inner is HeldImage && header is PictureUnknown;
     if (isUnknownFile || isRefusedHeader(header)) throw _overBudget();
-    return header is MediaViewerImageSize ? header : null;
+    return header is PictureSize ? header : null;
   }
 
   static StateError _overAnimatedBox() => StateError(
     'The picture has more than one frame and its header is bigger than the '
-    'zoom range needs.',
+    'box it is given.',
   );
 
   static StateError _overBudget() => StateError(
     'The picture declares more than $_pixelBudget pixels, over the '
-    '$kMediaViewerMaxDecodedBytes byte decode budget, or its header cannot '
+    '$kMaxDecodedPictureBytes byte decode budget, or its header cannot '
     'be read.',
   );
 
   @override
   bool operator ==(Object other) =>
-      other is MediaViewerGuardedImage &&
+      other is GuardedImage &&
       other.runtimeType == runtimeType &&
       other.inner == inner &&
       other._boxStep == _boxStep;
 
   @override
-  int get hashCode => Object.hash(MediaViewerGuardedImage, inner, _boxStep);
+  int get hashCode => Object.hash(GuardedImage, inner, _boxStep);
 }
 
-/// What the image cache keys a [MediaViewerGuardedImage] by: the inner
+/// What the image cache keys a [GuardedImage] by: the inner
 /// provider's own key and its animated box as ladder steps.
 @immutable
-class MediaViewerGuardedImageKey {
+class GuardedImageKey {
   /// Creates a key over [innerKey].
   const new(this.innerKey, this.boxStep);
 
@@ -205,11 +201,10 @@ class MediaViewerGuardedImageKey {
 
   @override
   bool operator ==(Object other) =>
-      other is MediaViewerGuardedImageKey &&
+      other is GuardedImageKey &&
       other.innerKey == innerKey &&
       other.boxStep == boxStep;
 
   @override
-  int get hashCode =>
-      Object.hash(MediaViewerGuardedImageKey, innerKey, boxStep);
+  int get hashCode => Object.hash(GuardedImageKey, innerKey, boxStep);
 }

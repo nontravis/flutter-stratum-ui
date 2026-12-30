@@ -4,9 +4,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show SynchronousFuture, kIsWeb;
 import 'package:flutter/painting.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_image_header.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
+import 'package:flutter_stratum_ui/src/themes/held_image.dart';
+import 'package:flutter_stratum_ui/src/themes/picture_header.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'guarded_picture_fixtures.dart';
@@ -63,7 +63,7 @@ Future<Object?> _animatedOutcome(
 ) async {
   var hasFrame = false;
   Object? error;
-  final stream = MediaViewerGuardedImage(
+  final stream = GuardedImage(
     MemoryImage(bytes),
     maxAnimatedSize: box,
   ).resolve(ImageConfiguration.empty);
@@ -93,7 +93,7 @@ void main() {
     final png = hostilePng(16000, 16000);
 
     final outcome = await tester.runAsync(
-      () => loadOutcome(MediaViewerGuardedImage(MemoryImage(png)), decode),
+      () => loadOutcome(GuardedImage(MemoryImage(png)), decode),
     );
 
     expect(png.length, lessThan(300));
@@ -104,10 +104,10 @@ void main() {
   testWidgets('a header exactly at the budget still decodes', (tester) async {
     final (decode, calls) = countingDecode();
     final png = hostilePng(16384, 4096);
-    expect(16384 * 4096 * 4, kMediaViewerMaxDecodedBytes);
+    expect(16384 * 4096 * 4, kMaxDecodedPictureBytes);
 
     final outcome = await tester.runAsync(
-      () => loadOutcome(MediaViewerGuardedImage(MemoryImage(png)), decode),
+      () => loadOutcome(GuardedImage(MemoryImage(png)), decode),
     );
 
     expect(calls(), 1);
@@ -121,7 +121,7 @@ void main() {
     final png = hostilePng(8000, 8000);
 
     final outcome = await tester.runAsync(
-      () => loadOutcome(MediaViewerGuardedImage(MemoryImage(png)), decode),
+      () => loadOutcome(GuardedImage(MemoryImage(png)), decode),
     );
 
     expect(calls(), 1);
@@ -133,7 +133,7 @@ void main() {
     final bytes = hostilePng(10, 10).sublist(0, 20);
 
     final outcome = await tester.runAsync(
-      () => loadOutcome(MediaViewerGuardedImage(MemoryImage(bytes)), decode),
+      () => loadOutcome(GuardedImage(MemoryImage(bytes)), decode),
     );
 
     expect(calls(), 0);
@@ -147,7 +147,7 @@ void main() {
       final bytes = Uint8List.fromList('not a picture'.codeUnits);
 
       final outcome = await tester.runAsync(
-        () => loadOutcome(MediaViewerGuardedImage(MemoryImage(bytes)), decode),
+        () => loadOutcome(GuardedImage(MemoryImage(bytes)), decode),
       );
 
       expect(calls(), 0);
@@ -163,7 +163,7 @@ void main() {
 
     final outcome = await tester.runAsync(
       () => loadOutcome(
-        MediaViewerGuardedImage(_BytesImage(hostilePng(16000, 16000))),
+        GuardedImage(_BytesImage(hostilePng(16000, 16000))),
         decode,
       ),
     );
@@ -176,14 +176,11 @@ void main() {
     'a header whose sides multiply past 64 bits is still over the budget',
     () {
       expect(
-        isRefusedHeader(const MediaViewerImageSize(0xFFFFFFFF, 0xFFFFFFFF)),
+        isRefusedHeader(const PictureSize(0xFFFFFFFF, 0xFFFFFFFF)),
         isTrue,
       );
-      expect(
-        isRefusedHeader(const MediaViewerImageSize(0xFFFFFFFF, 1)),
-        isTrue,
-      );
-      expect(isRefusedHeader(const MediaViewerImageSize(16384, 4096)), isFalse);
+      expect(isRefusedHeader(const PictureSize(0xFFFFFFFF, 1)), isTrue);
+      expect(isRefusedHeader(const PictureSize(16384, 4096)), isFalse);
     },
   );
 
@@ -204,7 +201,7 @@ void main() {
 
     final png = (await tester.runAsync(() => realPng(64, 48)))!;
     final outcome = await tester.runAsync(
-      () => loadOutcome(MediaViewerGuardedImage(MemoryImage(png)), decode),
+      () => loadOutcome(GuardedImage(MemoryImage(png)), decode),
     );
 
     expect(calls, 1);
@@ -224,7 +221,7 @@ void main() {
     ) async {
       final outcome = await tester.runAsync(
         () => loadOutcome(
-          MediaViewerGuardedImage(
+          GuardedImage(
             MemoryImage(animatedGif(5000, 5000)),
             maxAnimatedSize: box,
           ),
@@ -261,7 +258,7 @@ void main() {
 
       final outcome = await tester.runAsync(
         () => loadOutcome(
-          MediaViewerGuardedImage(MemoryImage(png), maxAnimatedSize: box),
+          GuardedImage(MemoryImage(png), maxAnimatedSize: box),
           realDecode,
         ),
       );
@@ -293,7 +290,7 @@ void main() {
 
       final outcome = await tester.runAsync(
         () => loadOutcome(
-          MediaViewerGuardedImage(
+          GuardedImage(
             MemoryImage(animatedGif(5000, 5000)),
             maxAnimatedSize: box,
           ),
@@ -309,12 +306,9 @@ void main() {
       'a box within one ladder step is one cache key, another step is not',
       () async {
         final inner = MemoryImage(Uint8List(8));
-        final one = MediaViewerGuardedImage(
-          inner,
-          maxAnimatedSize: const Size(1250, 900),
-        );
-        final same = MediaViewerGuardedImage(inner, maxAnimatedSize: box);
-        final other = MediaViewerGuardedImage(
+        final one = GuardedImage(inner, maxAnimatedSize: const Size(1250, 900));
+        final same = GuardedImage(inner, maxAnimatedSize: box);
+        final other = GuardedImage(
           inner,
           maxAnimatedSize: const Size(1300, 900),
         );
@@ -330,7 +324,7 @@ void main() {
           await one.obtainKey(ImageConfiguration.empty),
           isNot(await other.obtainKey(ImageConfiguration.empty)),
         );
-        expect(one, isNot(MediaViewerGuardedImage(inner)));
+        expect(one, isNot(GuardedImage(inner)));
       },
     );
   });
@@ -341,14 +335,11 @@ void main() {
       final bytes = tiledHeic(16384, 16384);
       for (final inner in <ImageProvider>[
         MemoryImage(bytes),
-        MediaViewerHeldImage(MediaViewerHeldBytes(bytes)),
+        HeldImage(HeldBytes(bytes)),
       ]) {
         final (decode, calls) = countingDecode();
 
-        final outcome = await loadOutcome(
-          MediaViewerGuardedImage(inner),
-          decode,
-        );
+        final outcome = await loadOutcome(GuardedImage(inner), decode);
 
         expect(calls(), 0);
         expect(
@@ -364,20 +355,17 @@ void main() {
       'engine', () async {
     final avif = plainAvif(64, 32);
     Future<Object?> outcomeOf(ImageProvider inner) =>
-        loadOutcome(MediaViewerGuardedImage(inner), countingDecode().$1);
+        loadOutcome(GuardedImage(inner), countingDecode().$1);
 
-    expect(
-      await outcomeOf(MediaViewerHeldImage(MediaViewerHeldBytes(avif))),
-      isA<StateError>(),
-    );
+    expect(await outcomeOf(HeldImage(HeldBytes(avif))), isA<StateError>());
     // Off the web the engine rejects a picture with no data of its own accord.
     expect(await outcomeOf(MemoryImage(avif)), isNot(isA<StateError>()));
   });
 
   test('two guards over one picture are one cache entry', () async {
     final inner = MemoryImage(Uint8List(8));
-    final one = MediaViewerGuardedImage(inner);
-    final other = MediaViewerGuardedImage(inner);
+    final one = GuardedImage(inner);
+    final other = GuardedImage(inner);
     final key = await one.obtainKey(ImageConfiguration.empty);
 
     expect(one, other);
@@ -386,15 +374,14 @@ void main() {
     expect(
       key,
       isNot(
-        await MediaViewerGuardedImage(MemoryImage(Uint8List(9)))
+        await GuardedImage(MemoryImage(Uint8List(9)))
             .obtainKey(ImageConfiguration.empty),
       ),
     );
   });
 
   group('a picture drawn from held bytes', () {
-    MediaViewerHeldImage heldImage(Uint8List bytes) =>
-        MediaViewerHeldImage(MediaViewerHeldBytes(bytes));
+    HeldImage heldImage(Uint8List bytes) => HeldImage(HeldBytes(bytes));
 
     Future<ui.Codec> decode(
       ui.ImmutableBuffer buffer, {
@@ -406,7 +393,7 @@ void main() {
 
     test('a header over the budget is refused with no decode', () async {
       final outcome = await loadOutcome(
-        MediaViewerGuardedImage(heldImage(hostilePng(16000, 16000))),
+        GuardedImage(heldImage(hostilePng(16000, 16000))),
         decode,
       );
 
@@ -415,7 +402,7 @@ void main() {
 
     test('a header within the budget reaches the decode', () async {
       final outcome = await loadOutcome(
-        MediaViewerGuardedImage(heldImage(hostilePng(64, 48))),
+        GuardedImage(heldImage(hostilePng(64, 48))),
         decode,
       );
 
@@ -428,10 +415,7 @@ void main() {
         final picture = heldImage(hostilePng(64, 48));
         picture.held.clear();
 
-        final outcome = await loadOutcome(
-          MediaViewerGuardedImage(picture),
-          decode,
-        );
+        final outcome = await loadOutcome(GuardedImage(picture), decode);
 
         expect(outcome, isA<StateError>());
       },
@@ -442,7 +426,7 @@ void main() {
       final picture = heldImage(hostilePng(16000, 16000));
       var decodes = 0;
 
-      final outcome = await loadOutcome(MediaViewerGuardedImage(picture), (
+      final outcome = await loadOutcome(GuardedImage(picture), (
         buffer, {
         getTargetSize,
       }) {
@@ -456,7 +440,7 @@ void main() {
 
     test('a header cut short is refused by the header read', () async {
       final outcome = await loadOutcome(
-        MediaViewerGuardedImage(heldImage(hostilePng(10, 10).sublist(0, 20))),
+        GuardedImage(heldImage(hostilePng(10, 10).sublist(0, 20))),
         decode,
       );
 
@@ -467,9 +451,7 @@ void main() {
       final (decode, calls) = countingDecode();
 
       final outcome = await loadOutcome(
-        MediaViewerGuardedImage(
-          heldImage(Uint8List.fromList('not a picture'.codeUnits)),
-        ),
+        GuardedImage(heldImage(Uint8List.fromList('not a picture'.codeUnits))),
         decode,
       );
 
@@ -480,14 +462,11 @@ void main() {
     test('the header of a file is read once, however often it loads', () async {
       final bytes = hostilePng(16000, 16000);
       final picture = heldImage(bytes);
-      await loadOutcome(MediaViewerGuardedImage(picture), decode);
+      await loadOutcome(GuardedImage(picture), decode);
 
       // A second read would see the small size and pass it on.
       bytes.setAll(0, hostilePng(64, 48));
-      final outcome = await loadOutcome(
-        MediaViewerGuardedImage(picture),
-        decode,
-      );
+      final outcome = await loadOutcome(GuardedImage(picture), decode);
 
       expect(outcome, isA<StateError>());
     });
@@ -496,7 +475,7 @@ void main() {
       final bytes = Uint8List(8);
       final one = heldImage(bytes);
 
-      expect(one, MediaViewerHeldImage(one.held));
+      expect(one, HeldImage(one.held));
       expect(one, isNot(heldImage(bytes)));
     });
   });

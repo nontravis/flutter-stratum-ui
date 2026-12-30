@@ -16,7 +16,6 @@ import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_butto
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page_gap.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
@@ -27,6 +26,7 @@ import 'package:flutter_stratum_ui/src/themes/config/theme_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -34,9 +34,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:octo_image/octo_image.dart' show OctoImage;
 
+import '../../../themes/guarded_picture_fixtures.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
-import 'guarded_picture_fixtures.dart';
 import 'recorded_trackpad_streams.dart';
 
 const Size _window = Size(400, 800);
@@ -5056,7 +5056,7 @@ class _Drifting extends ImageProvider<_Drifting> {
 /// [picture] guarded as the viewer guards it in [_window] at a pixel ratio of
 /// 1: the guard with the zoom range's box.
 ImageProvider _guardedForViewer(ImageProvider picture) =>
-    MediaViewerGuardedImage(picture, maxAnimatedSize: _window * 4);
+    GuardedImage(picture, maxAnimatedSize: _window * 4);
 
 /// Whether [picture] was asked for at the size a page draws it in the
 /// window: the decode a full picture takes, not a thumbnail's.

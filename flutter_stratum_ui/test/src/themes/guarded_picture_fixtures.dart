@@ -3,7 +3,7 @@ import 'dart:typed_data' show ByteData, Uint8List;
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
 import 'package:flutter_test/flutter_test.dart'
     show Finder, createTestImage, find;
 
@@ -258,10 +258,10 @@ List<int> isoItemInfo(int item, String type) => isoFullBox('infe', version: 2, [
   ..._be16(item), ..._be16(0), ...type.codeUnits, 0, //
 ]);
 
-/// [provider] without the guards and resizes the viewer wraps it in.
+/// [provider] without the guards and resizes wrapped around it.
 ImageProvider sourceOf(ImageProvider provider) => switch (provider) {
   ResizeImage(:final imageProvider) => sourceOf(imageProvider),
-  MediaViewerGuardedImage(:final inner) => sourceOf(inner),
+  GuardedImage(:final inner) => sourceOf(inner),
   _ => provider,
 };
 

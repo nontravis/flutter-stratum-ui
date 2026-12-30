@@ -31,22 +31,22 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
+import 'package:flutter_stratum_ui/src/themes/held_image.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_svg/flutter_svg.dart' show SvgPicture;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../../themes/guarded_picture_fixtures.dart';
 import '../../common/fakes/cursor_probe.dart' show cursorAt;
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
 import 'fake_open_with_action.dart';
-import 'guarded_picture_fixtures.dart';
 import 'load_reports.dart';
 
 const Size _phone = Size(390, 844);
@@ -1295,13 +1295,13 @@ void main() {
         ),
       )
       .map((image) => image.image)
-      .where((image) => sourceOf(image) is MediaViewerHeldImage)
+      .where((image) => sourceOf(image) is HeldImage)
       .whereType<ResizeImage>()
       .toList();
 
   /// The bytes holder a file page's decode draws from.
-  MediaViewerHeldBytes heldOf(ImageProvider decode) =>
-      (sourceOf(decode) as MediaViewerHeldImage).held;
+  HeldBytes heldOf(ImageProvider decode) =>
+      (sourceOf(decode) as HeldImage).held;
 
   ResizeImage detailOf(WidgetTester tester, ImageProvider decode) =>
       mediaViewerDetailImage(
@@ -2115,15 +2115,13 @@ void main() {
 
           completer.complete(png);
           final picture = find.byWidgetPredicate(
-            (widget) =>
-                widget is Image &&
-                sourceOf(widget.image) is MediaViewerHeldImage,
+            (widget) => widget is Image && sourceOf(widget.image) is HeldImage,
           );
           final both = await overlaps(
             tester,
             find.descendant(
               of: find.byType(MediaViewerFilePage),
-              matching: drawnFrom((source) => source is MediaViewerHeldImage),
+              matching: drawnFrom((source) => source is HeldImage),
             ),
           );
 

@@ -4,7 +4,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_image.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'guarded_picture_fixtures.dart';
+import '../../../themes/guarded_picture_fixtures.dart';
 
 void main() {
   testWidgets('a picture of any shape decodes within twice the thumbnail a '
