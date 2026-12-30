@@ -185,10 +185,25 @@ void main() {
     for (final px in pixels) StratumDimension.fixed(px),
   ];
 
-  test('page-space is 16, 16, 16, 32, 32 and page-space-half '
-      '8, 8, 8, 16, 16 from watch to big desktop', () {
-    expect(bySize(config.space, 'page-space'), fixed([16, 16, 16, 32, 32]));
-    expect(bySize(config.space, 'page-space-half'), fixed([8, 8, 8, 16, 16]));
+  test('border.color.white in light and border.color.black in dark are '
+      'gray.200', () {
+    final gray = config.palette['gray.200'];
+    expect(config.color.light['border.color.white'], gray);
+    expect(config.color.dark['border.color.black'], gray);
+  });
+
+  test('page-space is 16, 16, 20, 32, 32 and page-space-half '
+      '8, 8, 10, 16, 16 from watch to big desktop', () {
+    expect(bySize(config.space, 'page-space'), fixed([16, 16, 20, 32, 32]));
+    expect(bySize(config.space, 'page-space-half'), fixed([8, 8, 10, 16, 16]));
+  });
+
+  test('modal-space is 24 and modal-space-half 12 on every window size', () {
+    expect(bySize(config.space, 'modal-space'), fixed([24, 24, 24, 24, 24]));
+    expect(
+      bySize(config.space, 'modal-space-half'),
+      fixed([12, 12, 12, 12, 12]),
+    );
   });
 
   test('every other space token of the default theme '
@@ -207,10 +222,10 @@ void main() {
     }
   });
 
-  test('space holds 25 tokens and layouts 10, with '
+  test('space holds 27 tokens and layouts 10, with '
       'overlay-drawer-width 400, 400, 400, 400, 450, left-pane-width 260, '
       '260, 260, 260, 280, and right-pane-width 320, 320, 320, 320, 380', () {
-    expect(config.space, hasLength(25));
+    expect(config.space, hasLength(27));
     expect(config.layouts, hasLength(10));
     expect(
       bySize(config.layouts, 'overlay-drawer-width'),

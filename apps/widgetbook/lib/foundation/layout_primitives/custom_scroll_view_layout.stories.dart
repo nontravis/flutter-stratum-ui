@@ -536,12 +536,24 @@ Widget _albumScene(BuildContext context) => _scrollScene([
 ]);
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _menuScenario, scene: _menuScene),
-    ExampleScenario(name: _agendaScenario, scene: _agendaScene),
-    ExampleScenario(name: _albumScenario, scene: _albumScene),
-    ...recipeScenarios(),
-  ],
+  scenarios: exampleScenarios([
+    ExampleScenario(
+      name: _menuScenario,
+      scene: _menuScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _agendaScenario,
+      scene: _agendaScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _albumScenario,
+      scene: _albumScene,
+      needsWholeStage: true,
+    ),
+    ...recipeScenarios(wholeStage: wholeStageRecipes),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

@@ -91,8 +91,10 @@ void main() {
   testWidgets('a notice and its update are each spoken once', (tester) async {
     final handle = tester.ensureSemantics();
     final announced = _announceRecorder(tester);
-    await binding.setSurfaceSize(const Size(400, 800));
-    addTearDown(() => binding.setSurfaceSize(null));
+    // The view, not the surface alone, so the window and the app agree.
+    tester.view.physicalSize =
+        const Size(400, 800) * tester.view.devicePixelRatio;
+    addTearDown(tester.view.resetPhysicalSize);
     final themes = await StratumThemeController.preload(
       googleFontsTimeout: Duration.zero,
     );

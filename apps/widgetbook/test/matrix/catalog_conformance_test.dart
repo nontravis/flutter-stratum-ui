@@ -1,4 +1,5 @@
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stratum_ui_widgetbook/components.g.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/accessibility_notes_doc_block.dart';
@@ -31,6 +32,14 @@ final _noFigmaPages = <String>{
   '${CatalogSection.utility.label}/Web view',
   '${CatalogSection.utility.label}/Web zoom',
 };
+
+/// The pages that still list one scenario per example. A page leaves this list
+/// when it passes its examples to `exampleScenarios`; no page joins it.
+const _pagesNotMoved = <String>[
+  '─── Control ─────────────────/Chat/Chat message',
+  '─── Control ─────────────────/Chat/Chat message input',
+  '─── Control ─────────────────/Chat/Chat tools',
+];
 
 /// The Stratum design file the pages link into.
 const _figmaFileKey = 'wjRe9eL7863nMRfFats8jZ';
@@ -86,7 +95,12 @@ void main() {
       if (isFoundation(component) || isTileGridPage(component)) continue;
       final scenarios = [
         for (final story in component.stories)
-          if (story.name == StoryNames.example) ...story.scenarios,
+          if (story.name == StoryNames.example)
+            for (final scenario in story.scenarios)
+              if (scenario is RealUsesScenario)
+                ...scenario.examples
+              else
+                scenario,
       ];
       final appTypes = <String>[];
       for (final scenario in scenarios) {
@@ -108,6 +122,55 @@ void main() {
     }
 
     expect(problems, isEmpty, reason: problems.join('\n'));
+  });
+
+  test('every page shows its examples together on the one "Real uses" '
+      'scenario, unless it is listed as not moved yet', () {
+    final apart = [
+      for (final component in components)
+        if (_listsExamplesApart(component)) component.fullPath,
+    ];
+
+    expect(
+      apart,
+      unorderedEquals(_pagesNotMoved),
+      reason:
+          'pass the examples of a new or changed page to exampleScenarios; '
+          'take a page that does so off _pagesNotMoved, and add none',
+    );
+  });
+
+  test('a page with "Real uses" lists no other example that fits on it', () {
+    ExampleScenario<SizedBox, StoryArgs<SizedBox>> example(
+      String name, {
+      bool needsWholeStage = false,
+    }) => ExampleScenario(
+      name: name,
+      scene: (_) => const SizedBox(),
+      needsWholeStage: needsWholeStage,
+    );
+    Component page(Scenario<SizedBox, StoryArgs<SizedBox>> last) => Component(
+      name: 'Stub',
+      path: 'Display',
+      stories: [
+        _ExampleStub([
+          ...exampleScenarios([example('A - one'), example('B - two')]),
+          last,
+        ]),
+      ],
+    );
+
+    expect(_listsExamplesApart(page(example('C - three'))), isTrue);
+    expect(
+      _listsExamplesApart(
+        page(SceneScenario(name: 'Plain', scene: (_) => const SizedBox())),
+      ),
+      isTrue,
+    );
+    expect(
+      _listsExamplesApart(page(example('C - stage', needsWholeStage: true))),
+      isFalse,
+    );
   });
 
   test(
@@ -248,6 +311,41 @@ void main() {
     );
   });
 }
+
+/// An Example story that only holds its scenarios.
+class _ExampleStub extends Story<SizedBox, StoryArgs<SizedBox>> {
+  _ExampleStub(List<Scenario<SizedBox, StoryArgs<SizedBox>>> scenarios)
+    : super(
+        name: StoryNames.example,
+        args: const _NoArgs(),
+        builder: (_, _) => const SizedBox(),
+        scenarios: scenarios,
+      );
+}
+
+class _NoArgs extends StoryArgs<SizedBox> {
+  const _NoArgs();
+
+  @override
+  List<Arg?> get list => const [];
+}
+
+/// Whether an Example story of [component] lists apart an example that fits
+/// on the "Real uses" page: any one beside that page, or a second one without
+/// it.
+bool _listsExamplesApart(Component component) => component.stories.any((story) {
+  if (story.name != StoryNames.example) return false;
+  final apart = story.scenarios
+      .whereType<SceneScenario>()
+      .where(
+        (scenario) =>
+            scenario is! RealUsesScenario &&
+            scenario is! ExampleGalleryScenario &&
+            !(scenario is ExampleScenario && scenario.needsWholeStage),
+      )
+      .length;
+  return apart > (story.scenarios.any((s) => s is RealUsesScenario) ? 0 : 1);
+});
 
 bool _sameTypes(List<Type> actual, List<Type> expected) =>
     actual.length == expected.length &&

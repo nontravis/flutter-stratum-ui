@@ -163,6 +163,7 @@ Widget _thumbnailRow(
   required SampleText section,
   required double dimension,
 }) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.md,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -202,11 +203,11 @@ Widget _galleryScene(BuildContext context) =>
     _thumbnailRow(context, section: _gallerySection, dimension: 40);
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _shopScenario, scene: _shopScene),
     ExampleScenario(name: _musicScenario, scene: _musicScene),
     ExampleScenario(name: _galleryScenario, scene: _galleryScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

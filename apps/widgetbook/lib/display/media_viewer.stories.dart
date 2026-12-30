@@ -122,8 +122,11 @@ final _docs = CatalogDocs(
         'Down change the volume and Left and Right page. With the focus on '
         'the scrubber all four arrows seek, and on the volume slider they '
         'change the volume; else on a zoomed clip they pan.',
-    'Every drag or pinch has a button or key: zoom buttons, previous and '
-        'next buttons, the thumbnail strip, and the close button.',
+    'Every drag or pinch has a button or key: zoom buttons, the thumbnail '
+        'strip, and the close button.',
+    'The previous and next buttons show for a mouse or trackpad that moves, '
+        'for focus that keys moved onto one, and for a screen reader, never '
+        'for a finger or a stylus.',
     'Reduced motion fades the open and jumps paging, zoom, and the chrome.',
     'The chrome draws in the dark theme tokens on black, whatever the '
         'app\'s theme mode.',
@@ -583,8 +586,10 @@ const _gestureAlternatives = [
   GestureAlternative(
     gesture: SampleText(th: 'ปัดซ้ายหรือขวา', en: 'Swipe sideways'),
     alternative: SampleText(
-      th: 'ปุ่มก่อนหน้าและถัดไป แถบภาพย่อ หรือปุ่มลูกศร',
-      en: 'the previous and next buttons, the thumbnails, or the arrow keys',
+      th: 'แถบภาพย่อ ปุ่มลูกศร หรือปุ่มก่อนหน้าและถัดไปเมื่อใช้เมาส์',
+      en:
+          'the thumbnails, the arrow keys, or, with a mouse, the previous and '
+          'next buttons',
     ),
   ),
   GestureAlternative(
@@ -786,13 +791,74 @@ void _showFiles(
   );
 }
 
+const _newsScenario = 'News: read a long caption under a photo';
+
+final _newsSample = MediaSample(
+  id: 'news',
+  name: const SampleText(th: 'อ่าวตอนพลบค่ำ', en: 'The bay at dusk'),
+  picture: mediaImageSample.picture,
+  previewHash: mediaImageSample.previewHash,
+  caption: const SampleText(
+    th:
+        'ชาวประมงในอ่าวกลับเข้าฝั่งเร็วกว่าปกติในเย็นวันอังคาร หลังกรมอุตุนิยมวิทยาเตือนว่าจะมีลมแรงตลอดคืน '
+        'เรือกว่าสี่สิบลำจอดเรียงกันตามแนวเขื่อนกันคลื่น ขณะที่เจ้าของร้านอาหารริมหาดช่วยกันเก็บโต๊ะและผูกผ้าใบ '
+        'ผู้ใหญ่บ้านบอกว่าปีนี้มรสุมมาเร็วกว่าปีก่อนเกือบสามสัปดาห์ และหลายครอบครัวยังซ่อมหลังคาไม่เสร็จ '
+        'เทศบาลเปิดศาลาประชาคมเป็นที่พักชั่วคราว พร้อมน้ำดื่ม ไฟสำรอง และที่ชาร์จโทรศัพท์ '
+        'เรือโดยสารไปเกาะจะหยุดให้บริการจนถึงเช้าวันพฤหัสบดี ผู้ที่จองตั๋วไว้เลื่อนวันเดินทางหรือขอคืนเงินได้ที่ท่าเรือ',
+    en:
+        'Fishing crews came back into the bay early on Tuesday evening, after '
+        'the weather office warned of strong winds through the night. More '
+        'than forty boats now sit in a row along the breakwater, while the '
+        'owners of the beach restaurants stack tables and lash down their '
+        'awnings. The village head says the monsoon has arrived almost three '
+        'weeks earlier than last year, and several families are still mending '
+        'their roofs. The town has opened the community hall as a shelter.',
+  ),
+);
+
+/// One photo from a news story, whose caption is longer than the room the
+/// viewer gives it, so it scrolls and fades at its end.
+Widget _newsScene(BuildContext context) => Padding(
+  padding: EdgeInsets.all(context.theme.space.md),
+  child: _MediaLauncher(
+    samples: [_newsSample],
+    open: (context, items, index) => showMediaViewer(
+      context,
+      items: items,
+      initialIndex: index,
+      useRootNavigator: false,
+    ),
+  ),
+);
+
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _chatScenario, scene: _chatScene),
-    ExampleScenario(name: _galleryScenario, scene: _galleryScene),
-    ExampleScenario(name: _shopScenario, scene: _shopScene),
-    ExampleScenario(name: _filesScenario, scene: _filesScene),
-  ],
+  scenarios: exampleScenarios([
+    ExampleScenario(
+      name: _chatScenario,
+      scene: _chatScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _galleryScenario,
+      scene: _galleryScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _shopScenario,
+      scene: _shopScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _filesScenario,
+      scene: _filesScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _newsScenario,
+      scene: _newsScene,
+      needsWholeStage: true,
+    ),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

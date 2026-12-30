@@ -134,8 +134,9 @@ class _PageAreasProbeState extends State<PageAreasProbe> {
   }
 }
 
-/// The registry the toast host provides above the app's navigator; each
-/// mounted `PageLayout` adds its own handle through [maybeOf] and drops
+/// The registry the toast host provides above the app's navigator, one for
+/// every host nested below it, since the outer overlay draws their notices;
+/// each mounted `PageLayout` adds its own handle through [maybeOf] and drops
 /// it on dispose.
 ///
 /// The host keeps the handles and a version notifier the registry
@@ -174,11 +175,14 @@ class _PageAreasRegistryState extends State<PageAreasRegistry> {
   }
 
   @override
-  Widget build(BuildContext context) => _PageAreasScope(
-    controller: controller,
-    notifier: controller.version,
-    child: widget.child,
-  );
+  Widget build(BuildContext context) {
+    if (PageAreasRegistry.controllerOf(context) != null) return widget.child;
+    return _PageAreasScope(
+      controller: controller,
+      notifier: controller.version,
+      child: widget.child,
+    );
+  }
 }
 
 /// Publishes the registry controller to the pages and readers below;
@@ -206,6 +210,11 @@ class PageAreasController extends ChangeNotifier {
   /// Bumped on every change, so the scope rebuilds its readers.
   final version = ValueNotifier<int>(0);
 
+  /// The global rect of the overlay the notices lie in, as the host last read
+  /// it. An app box that moves repaints no page, so each
+  /// [PageAreasReporter] measures again on a change of this.
+  final overlayRect = ValueNotifier<Rect?>(null);
+
   /// Adds [handle], the hosting page calling this from its own mount.
   void add(PageAreasHandle handle) {
     _handles.add(handle);
@@ -223,6 +232,35 @@ class PageAreasController extends ChangeNotifier {
   void _handleWrote() => version.value++;
 
   bool _disposed = false;
+
+  /// The handles [keepStage] found on stage; null while none are kept.
+  Set<PageAreasHandle>? _kept;
+  bool _releasing = false;
+
+  /// Keeps the pages now on stage read as on stage until [releaseStage], for
+  /// a route pushed over them that draws nothing yet.
+  void keepStage() {
+    _releasing = false;
+    _kept ??= {..._handles.where((handle) => handle.isCurrent)};
+  }
+
+  /// Reads each page as it stands again after the next frame, by when a page
+  /// the route uncovered reads as current.
+  void releaseStage() {
+    if (_kept == null || _releasing) return;
+    _releasing = true;
+    SchedulerBinding.instance
+      ..addPostFrameCallback((_) {
+        if (_disposed || !_releasing) return;
+        _releasing = false;
+        _kept = null;
+        version.value++;
+      })
+      ..ensureVisualUpdate();
+  }
+
+  bool _isOnStage(PageAreasHandle handle) =>
+      handle.isCurrent || (_kept?.contains(handle) ?? false);
 
   /// The open modal layout routes in push order, each with the ticker
   /// notifier of its subtree once it has built.
@@ -304,7 +342,7 @@ class PageAreasController extends ChangeNotifier {
   PageAreasHandle? current() {
     PageAreasHandle? best;
     for (final handle in _handles.reversed) {
-      if (!handle.isCurrent) continue;
+      if (!_isOnStage(handle)) continue;
       if (best == null || _nestedIn(handle, best)) best = handle;
     }
     return best;
@@ -318,7 +356,7 @@ class PageAreasController extends ChangeNotifier {
     if (inner == null) return const [];
     return [
       for (final handle in _handles)
-        if (handle.isCurrent &&
+        if (_isOnStage(handle) &&
             (identical(handle, inner) || _nestedIn(inner, handle)))
           ?handle.value,
     ];
@@ -353,6 +391,7 @@ class PageAreasController extends ChangeNotifier {
     }
     _handles.clear();
     version.dispose();
+    overlayRect.dispose();
     super.dispose();
   }
 }
@@ -368,8 +407,11 @@ class PageAreasReporter extends SingleChildRenderObjectWidget {
   final ValueChanged<Rect> report;
 
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      PageAreasReporterBox(report, ModalRoute.of(context));
+  RenderObject createRenderObject(BuildContext context) => PageAreasReporterBox(
+    report,
+    ModalRoute.of(context),
+    PageAreasRegistry.controllerOf(context)?.overlayRect,
+  );
 
   @override
   void updateRenderObject(
@@ -378,13 +420,14 @@ class PageAreasReporter extends SingleChildRenderObjectWidget {
   ) {
     renderObject
       ..report = report
-      ..route = ModalRoute.of(context);
+      ..route = ModalRoute.of(context)
+      ..overlayRect = PageAreasRegistry.controllerOf(context)?.overlayRect;
   }
 }
 
 /// [PageAreasReporter]'s render box: compares its global rect after a
-/// layout, after a paint at a new offset, and once its route comes to
-/// rest, reporting a change post-frame.
+/// layout, after a paint at a new offset, once its route comes to rest, and
+/// on a change of the overlay's rect, reporting a change post-frame.
 ///
 /// A route transition moves the page by a paint-time transform with no
 /// layout or paint of this box, so only the route's rest catches it; a
@@ -394,7 +437,22 @@ class PageAreasReporterBox extends RenderProxyBox {
   // A render object, not a widget: the class-named constructor follows
   // Flutter's own render-box style.
   // ignore: unnecessary_type_name_in_constructor
-  PageAreasReporterBox(this._report, this._route);
+  PageAreasReporterBox(this._report, this._route, this._overlayRect);
+
+  ValueListenable<Rect?>? _overlayRect;
+
+  set overlayRect(ValueListenable<Rect?>? value) {
+    if (identical(value, _overlayRect)) return;
+    if (attached) {
+      _overlayRect?.removeListener(_measure);
+      value?.addListener(_measure);
+    }
+    _overlayRect = value;
+  }
+
+  void _measure() {
+    if (!_detached && hasSize) _compare();
+  }
 
   ValueChanged<Rect> _report;
 
@@ -486,6 +544,7 @@ class PageAreasReporterBox extends RenderProxyBox {
     _lastRect = null;
     _lastOffset = null;
     _unlistenRoute();
+    _overlayRect?.removeListener(_measure);
     super.detach();
   }
 
@@ -495,5 +554,6 @@ class PageAreasReporterBox extends RenderProxyBox {
     _detached = false;
     _changed = true;
     _listenRoute();
+    _overlayRect?.addListener(_measure);
   }
 }

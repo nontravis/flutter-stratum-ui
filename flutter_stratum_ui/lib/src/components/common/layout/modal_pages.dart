@@ -69,12 +69,12 @@ final class ModalPages {
   }
 
   /// The stack of the nearest modal layout above [context], else null.
-  static ModalPages? maybeOf(BuildContext context) {
-    final scope = context.getInheritedWidgetOfExactType<ModalPagesScope>();
-    return scope == null
-        ? null
-        : ModalPages._(scope.controller, scope.leaveShown);
-  }
+  ///
+  /// A modal layout's show call ends the search at its route, so what it shows
+  /// is no page of a layout around it. Any other route pushed on a navigator
+  /// inside a layout, such as a plain dialog, still finds that layout.
+  static ModalPages? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<ModalPagesScope>()?.pages;
 
   /// Shows [page] over the shown page and returns the value it leaves with,
   /// or null when it leaves by Back, Esc, or the whole modal closing.
@@ -299,17 +299,24 @@ class ModalPagesController extends ChangeNotifier {
 /// Internal: `layout.dart` hides it.
 @internal
 class ModalPagesScope extends InheritedWidget {
-  const new({
+  new({
     super.key,
-    required this.controller,
-    required this.leaveShown,
+    required ModalPagesController this.controller,
+    required VoidCallback leaveShown,
     required super.child,
-  });
+  }) : pages = ModalPages._(controller, leaveShown);
 
-  final ModalPagesController controller;
+  /// Ends the pages of a layout around a modal route, whose own layout is no
+  /// content of theirs.
+  const new end({super.key, required super.child})
+    : controller = null,
+      pages = null;
 
-  /// Leaves the shown page as the header's Back button does.
-  final VoidCallback leaveShown;
+  /// Null where no layout lies between here and the modal route.
+  final ModalPagesController? controller;
+
+  /// The stack as the content reads it; null with no [controller].
+  final ModalPages? pages;
 
   @override
   bool updateShouldNotify(ModalPagesScope oldWidget) =>
@@ -458,7 +465,7 @@ class _ModalPageMotionState extends State<ModalPageMotion>
         final gate = context
             .getInheritedWidgetOfExactType<ModalPagesScope>()
             ?.controller
-            .focus;
+            ?.focus;
         gate == null ? _takeFirstStop() : gate.requestPageStop(_takeFirstStop);
       });
     });

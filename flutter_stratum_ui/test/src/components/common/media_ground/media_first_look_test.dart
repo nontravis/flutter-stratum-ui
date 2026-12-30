@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_controls.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_plate.dart';
@@ -897,7 +898,7 @@ void main() {
     };
     for (final MapEntry(key: name, value: build) in pictures.entries) {
       Finder button() => name.startsWith('a marketing')
-          ? find.byType(StratumModalCloseButton)
+          ? find.byType(ModalLayoutCloseButton)
           : closeButton;
       Widget page(ImageProvider picture) => themedHost(
         SizedBox(width: 400, child: build(picture)),

@@ -52,7 +52,7 @@ void _expectCloseOnCard(WidgetTester tester) {
       matching: find.byType(ModalLayout),
     );
     final close = find.descendant(of: layout, matching: _close);
-    if (ModalLayoutScope.maybeOf(alert)?.type != ModalLayoutType.modal) {
+    if (ModalLayoutScope.maybeOf(alert)?.style != ModalLayoutStyle.modal) {
       expect(close, findsNothing);
       continue;
     }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart'
     show kDoubleTapSlop, kDoubleTapTimeout, kTouchSlop;
+import 'package:flutter/rendering.dart' show BoxHitTestResult, RenderProxyBox;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_key_focus.dart';
@@ -276,24 +277,81 @@ class MediaViewerChromeFade extends StatelessWidget {
   final Widget child;
 
   @override
+  Widget build(BuildContext context) =>
+      MediaViewerFade(isShown: visibility, child: child);
+}
+
+/// Fades its child with [isShown]; a hidden child takes no pointer but stays
+/// in the focus and screen-reader trees, where it takes a semantic action only
+/// with [blocksActions] off.
+///
+/// The fade runs on the theme's normal motion and jumps when motion is
+/// reduced.
+class MediaViewerFade extends StatelessWidget {
+  const new({
+    super.key,
+    required this.isShown,
+    this.blocksActions = true,
+    required this.child,
+  });
+
+  /// Whether a hidden [child] refuses semantic actions as it does pointers.
+  final bool blocksActions;
+
+  /// Whether [child] shows.
+  final ValueListenable<bool> isShown;
+
+  /// What to fade.
+  final Widget child;
+
+  @override
   Widget build(BuildContext context) {
     final level = StratumTheme.of(context).animation.normal;
     final duration = context.reducesMotion ? Duration.zero : durationOf(level);
-    return ListenableBuilder(
-      listenable: visibility,
-      builder: (context, child) => IgnorePointer(
-        ignoring: !visibility.isShown,
-        child: AnimatedOpacity(
-          opacity: visibility.isShown ? 1 : 0,
+    return ValueListenableBuilder(
+      valueListenable: isShown,
+      builder: (context, isShown, child) {
+        final faded = AnimatedOpacity(
+          opacity: isShown ? 1 : 0,
           duration: duration,
           curve: curveOf(level),
           alwaysIncludeSemantics: true,
           child: child,
-        ),
-      ),
+        );
+        return blocksActions
+            ? IgnorePointer(ignoring: !isShown, child: faded)
+            : _IgnoreHitTest(isIgnoring: !isShown, child: faded);
+      },
       child: child,
     );
   }
+}
+
+/// [IgnorePointer] for the hit test alone, which blocks no semantic action.
+class _IgnoreHitTest extends SingleChildRenderObjectWidget {
+  const new({required this.isIgnoring, super.child});
+
+  final bool isIgnoring;
+
+  @override
+  _RenderIgnoreHitTest createRenderObject(BuildContext context) =>
+      _RenderIgnoreHitTest(isIgnoring: isIgnoring);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderIgnoreHitTest renderObject,
+  ) => renderObject.isIgnoring = isIgnoring;
+}
+
+class _RenderIgnoreHitTest extends RenderProxyBox {
+  new({required this.isIgnoring});
+
+  bool isIgnoring;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      !isIgnoring && super.hitTest(result, position: position);
 }
 
 /// Slides its child 24 px off its edge with [visibility], on the same

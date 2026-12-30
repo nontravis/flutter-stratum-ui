@@ -102,7 +102,9 @@ class TopNavigationPartPlan {
     this.minimize = false,
     this.searchControl = false,
     this.actions = false,
+    this.sortAndFilter = false,
     this.caret = false,
+    this.centered = false,
   });
 
   /// Whether the title shows.
@@ -144,20 +146,41 @@ class TopNavigationPartPlan {
   /// Whether the search control shows among the trailing actions.
   final bool searchControl;
 
-  /// Whether the sort, filter, more, and close buttons show.
+  /// Whether the more and close buttons show.
   final bool actions;
+
+  /// Whether the sort and filter buttons show.
+  final bool sortAndFilter;
 
   /// Whether the sub menu caret shows at the row's end.
   final bool caret;
+
+  /// Whether the center part sits in the middle of the bar.
+  final bool centered;
 }
 
-/// Returns the parts a look draws; the position applies to desktop only.
+/// Returns whether the design draws a look of [platform] and [type] with its
+/// center part in the middle of the bar.
+bool topNavigationDrawsCenter(
+  TopNavigationPlatform platform,
+  StratumTopNavigationType type,
+) =>
+    platform == TopNavigationPlatform.mobile &&
+    (type == StratumTopNavigationType.base ||
+        type == StratumTopNavigationType.title);
+
+/// Returns the parts a look draws; the position applies to desktop only, and
+/// [align] to a phone's base and title looks only.
 TopNavigationPartPlan topNavigationPartPlanOf({
   required TopNavigationPlatform platform,
   required StratumTopNavigationType type,
   required StratumTopNavigationPosition position,
+  StratumTopNavigationAlign align = StratumTopNavigationAlign.start,
 }) {
   final isMobile = platform == TopNavigationPlatform.mobile;
+  final centered =
+      align == StratumTopNavigationAlign.center &&
+      topNavigationDrawsCenter(platform, type);
   final isRightSide =
       !isMobile && position == StratumTopNavigationPosition.rightSide;
   final isRoomy = isMobile || isRightSide;
@@ -167,6 +190,7 @@ TopNavigationPartPlan topNavigationPartPlanOf({
       left: true,
       center: !isRightSide,
       minimize: !isMobile && !isRightSide,
+      centered: centered,
     ),
     StratumTopNavigationType.brand when isMobile => const TopNavigationPartPlan(
       title: true,
@@ -174,6 +198,7 @@ TopNavigationPartPlan topNavigationPartPlanOf({
       titleExtras: true,
       searchControl: true,
       actions: true,
+      sortAndFilter: true,
       caret: true,
     ),
     StratumTopNavigationType.brand => TopNavigationPartPlan(
@@ -186,9 +211,10 @@ TopNavigationPartPlan topNavigationPartPlanOf({
       back: true,
       searchField: true,
       actions: true,
+      sortAndFilter: true,
       caret: isRoomy,
     ),
-    StratumTopNavigationType.title when isRoomy => const TopNavigationPartPlan(
+    StratumTopNavigationType.title when isRoomy => TopNavigationPartPlan(
       title: true,
       back: true,
       titleInset: true,
@@ -196,7 +222,9 @@ TopNavigationPartPlan topNavigationPartPlanOf({
       titleExtras: true,
       searchControl: true,
       actions: true,
+      sortAndFilter: !centered,
       caret: true,
+      centered: centered,
     ),
     StratumTopNavigationType.title => const TopNavigationPartPlan(
       title: true,
@@ -229,9 +257,14 @@ String topNavigationLookName({
 ///
 /// A release build keeps no notes and builds no message.
 class TopNavigationMisuse {
-  /// Creates a collector for the look of [platform], [type], and [position].
-  new({required this.platform, required this.type, required this.position})
-    : _notes = kDebugMode ? <String>[] : null {
+  /// Creates a collector for the look of [platform], [type], and [position],
+  /// noting an [align] the look does not draw.
+  new({
+    required this.platform,
+    required this.type,
+    required this.position,
+    this.align = StratumTopNavigationAlign.start,
+  }) : _notes = kDebugMode ? <String>[] : null {
     final combination = _notes == null
         ? null
         : topNavigationUndrawnCombinationOf(
@@ -240,6 +273,18 @@ class TopNavigationMisuse {
             position: position,
           );
     if (combination != null) _notes?.add(combination);
+    if (align == StratumTopNavigationAlign.center &&
+        !topNavigationDrawsCenter(platform, type)) {
+      final look = topNavigationLookName(
+        platform: platform,
+        type: type,
+        position: position,
+      );
+      _notes?.add(
+        'A $look bar with align center is not drawn; it takes the start '
+        'align.',
+      );
+    }
   }
 
   /// The platform of the look the bar draws.
@@ -250,6 +295,9 @@ class TopNavigationMisuse {
 
   /// The position the app picked.
   final StratumTopNavigationPosition position;
+
+  /// The align the app picked.
+  final StratumTopNavigationAlign align;
 
   final List<String>? _notes;
 
@@ -427,11 +475,17 @@ class TopNavigationParts {
         breadcrumbs,
         drawn: plan.breadcrumbs,
       ),
-      sortButton: misuse.drop('sortButton', sortButton, drawn: plan.actions),
+      sortButton: misuse.drop(
+        'sortButton',
+        sortButton,
+        drawn: plan.sortAndFilter,
+        why: plan.centered ? ' with align center' : null,
+      ),
       filterButton: misuse.drop(
         'filterButton',
         filterButton,
-        drawn: plan.actions,
+        drawn: plan.sortAndFilter,
+        why: plan.centered ? ' with align center' : null,
       ),
       closeButton: misuse.drop('closeButton', closeButton, drawn: plan.actions),
       minimizeButton: minimizeDrawn,
@@ -754,6 +808,23 @@ const List<TopNavigationYield> topNavigationBareGiveWay = [
   TopNavigationYield.endCell,
 ];
 
+/// The order a centered title row gives up room in: the order of
+/// [topNavigationTitleGiveWay], where the title is in the center cell, which
+/// only its title entry narrows.
+const List<TopNavigationYield> topNavigationCenteredTitleGiveWay = [
+  TopNavigationYield.rightSlot,
+  TopNavigationYield.title,
+  TopNavigationYield.endCell,
+];
+
+/// The order a centered title row with no title gives up room in: the right
+/// slot, then the badge and info control beside the icon, then the end cell.
+const List<TopNavigationYield> topNavigationCenteredBareGiveWay = [
+  TopNavigationYield.endSlot,
+  TopNavigationYield.startSlot,
+  TopNavigationYield.endCell,
+];
+
 /// The order a search row gives up room in: the right slot down to nothing,
 /// then the end cell's controls clip. The search field, which sits in the
 /// center cell, holds its least intrinsic width until then, so the row sets
@@ -787,6 +858,7 @@ class TopNavigationSlots extends MultiChildRenderObjectWidget {
     this.centerHoldsLeast = false,
     this.giveWay,
     this.hasCenter = true,
+    this.centerHugs = false,
     required Widget start,
     required Widget center,
     required Widget end,
@@ -810,6 +882,12 @@ class TopNavigationSlots extends MultiChildRenderObjectWidget {
   /// Whether the center cell shows; a row without one has a single gap.
   final bool hasCenter;
 
+  /// Whether the center keeps its own width, on the row's middle when it fits
+  /// between the two sides, in place of filling the room they leave. With a
+  /// [giveWay], its title entry then narrows the center, to the floor of a
+  /// [TopNavigationStagedCell].
+  final bool centerHugs;
+
   @override
   RenderTopNavigationSlots createRenderObject(BuildContext context) =>
       RenderTopNavigationSlots(
@@ -818,6 +896,7 @@ class TopNavigationSlots extends MultiChildRenderObjectWidget {
         centerHoldsLeast: centerHoldsLeast,
         giveWay: giveWay,
         hasCenter: hasCenter,
+        centerHugs: centerHugs,
         textDirection: Directionality.of(context),
       );
 
@@ -832,6 +911,7 @@ class TopNavigationSlots extends MultiChildRenderObjectWidget {
       ..centerHoldsLeast = centerHoldsLeast
       ..giveWay = giveWay
       ..hasCenter = hasCenter
+      ..centerHugs = centerHugs
       ..textDirection = Directionality.of(context);
   }
 }
@@ -873,12 +953,14 @@ class RenderTopNavigationSlots extends RenderBox
     required bool centerHoldsLeast,
     required List<TopNavigationYield>? giveWay,
     required bool hasCenter,
+    required bool centerHugs,
     required TextDirection textDirection,
   }) : _gap = gap,
        _centerFloor = centerFloor,
        _centerHoldsLeast = centerHoldsLeast,
        _giveWay = giveWay,
        _hasCenter = hasCenter,
+       _centerHugs = centerHugs,
        _textDirection = textDirection;
 
   double _gap;
@@ -913,6 +995,13 @@ class RenderTopNavigationSlots extends RenderBox
   set hasCenter(bool value) {
     if (_hasCenter == value) return;
     _hasCenter = value;
+    markNeedsLayout();
+  }
+
+  bool _centerHugs;
+  set centerHugs(bool value) {
+    if (_centerHugs == value) return;
+    _centerHugs = value;
     markNeedsLayout();
   }
 
@@ -990,7 +1079,8 @@ class RenderTopNavigationSlots extends RenderBox
       loose.maxWidth,
       startWidths,
       endWidths,
-      centerFloor: !_hasCenter
+      hugging: _centerHugs ? _huggingWidths(loose, layoutChild, dry) : null,
+      centerFloor: _centerHugs || !_hasCenter
           ? 0
           : _centerHoldsLeast
           ? _center.getMinIntrinsicWidth(loose.maxHeight)
@@ -1006,6 +1096,29 @@ class RenderTopNavigationSlots extends RenderBox
       start: layoutChild(_start, loose.copyWith(maxWidth: widths.start)),
       center: layoutChild(_center, loose.copyWith(maxWidth: widths.center)),
       end: layoutChild(_end, loose.copyWith(maxWidth: widths.end)),
+    );
+  }
+
+  /// The widths of a center that keeps its own width: a staged cell's, else
+  /// its width in the whole row, which it gives up down to nothing.
+  TopNavigationCellWidths _huggingWidths(
+    BoxConstraints loose,
+    ChildLayouter layoutChild,
+    bool dry,
+  ) {
+    final center = _center;
+    if (center is TopNavigationStagedCell) {
+      final staged = center as TopNavigationStagedCell;
+      if (dry) return staged.dryWidths(loose);
+      layoutChild(center, loose);
+      return staged.widths;
+    }
+    final width = layoutChild(center, loose).width;
+    return TopNavigationCellWidths(
+      natural: width,
+      floor: 0,
+      scrolled: 0,
+      relaxedOf: () => width,
     );
   }
 
@@ -1026,26 +1139,32 @@ class RenderTopNavigationSlots extends RenderBox
 
   /// Splits [rowWidth] among the cells: each at its own width while the row
   /// holds them all and the center at [_centerFloor], the center taking the
-  /// rest; else each entry of the give-way list in turn takes what the row
-  /// lacks from its part, down to that part's floor.
+  /// rest, or at its own width when [hugging] gives it; else each entry of the
+  /// give-way list in turn takes what the row lacks from its part, down to that
+  /// part's floor.
   _SlotWidths _allocate(
     double rowWidth,
     TopNavigationCellWidths start,
     TopNavigationCellWidths end, {
     required double centerFloor,
+    TopNavigationCellWidths? hugging,
   }) {
     final room = math.max(0.0, rowWidth - _gaps);
     var startWidth = start.natural;
     var endWidth = end.natural;
-    var lacking = startWidth + centerFloor + endWidth - room;
+    var centerWidth = hugging?.natural ?? centerFloor;
+    var lacking = startWidth + centerWidth + endWidth - room;
     if (lacking <= 0) {
       return _SlotWidths(
         start: startWidth,
-        center: _hasCenter ? room - startWidth - endWidth : 0,
+        center: hugging != null
+            ? centerWidth
+            : _hasCenter
+            ? room - startWidth - endWidth
+            : 0,
         end: endWidth,
       );
     }
-    var centerWidth = centerFloor;
     for (final entry in _giveWay!) {
       if (lacking <= 0) break;
       switch (entry) {
@@ -1060,6 +1179,10 @@ class RenderTopNavigationSlots extends RenderBox
         case TopNavigationYield.rightSlot:
           final taken = math.min(lacking, endWidth - end.relaxed);
           endWidth -= taken;
+          lacking -= taken;
+        case TopNavigationYield.title when hugging != null:
+          final taken = math.min(lacking, centerWidth - hugging.floor);
+          centerWidth -= taken;
           lacking -= taken;
         case TopNavigationYield.title:
           final taken = math.min(lacking, startWidth - start.floor);
@@ -1076,6 +1199,10 @@ class RenderTopNavigationSlots extends RenderBox
         case TopNavigationYield.endSlot:
           final taken = math.min(lacking, endWidth - end.floor);
           endWidth -= taken;
+          lacking -= taken;
+        case TopNavigationYield.startSlot when hugging != null:
+          final taken = math.min(lacking, centerWidth - hugging.floor);
+          centerWidth -= taken;
           lacking -= taken;
         case TopNavigationYield.startSlot:
           final taken = math.min(lacking, startWidth - start.floor);
@@ -1126,6 +1253,7 @@ class RenderTopNavigationSlots extends RenderBox
     _clipsOverflow =
         _giveWay != null &&
         (sizes.start.width > size.width + _tolerance ||
+            centerStart + centerWidth > size.width + _tolerance ||
             endStart + sizes.end.width > size.width + _tolerance);
     reportLaidOut();
   }

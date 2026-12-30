@@ -28,6 +28,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import 'cap_glyph.dart';
 
 /// An opaque glyph color that passes text contrast on the light caps.
 const _accessibleLightGlyph = Color(0xFF4D4D4D);
@@ -88,6 +89,9 @@ Widget _widget({
 /// below.
 double _radiusOf(WidgetSize step) => step == WidgetSize.large ? 8 : 6;
 
+/// The command icon's ink width, in em of the glyph size.
+const _commandInk = 0.607;
+
 Finder get _subject => find.byType(StratumShortcut);
 
 /// [child] inline in a line of rich text under [textScale].
@@ -106,7 +110,7 @@ Widget _inlineHost(Widget child, {double textScale = 1}) => MediaQuery(
 /// The cap's face: the filled box nearest its glyph, inside its depth.
 Finder get _face => find
     .ancestor(
-      of: find.descendant(of: _subject, matching: find.byType(Text)),
+      of: find.descendant(of: _subject, matching: anyCapGlyph),
       matching: find.byType(DecoratedBox),
     )
     .first;
@@ -114,7 +118,7 @@ Finder get _face => find
 /// The face's border box, painted over the fill.
 Finder get _borderBox => find
     .ancestor(
-      of: find.descendant(of: _subject, matching: find.byType(Text)),
+      of: find.descendant(of: _subject, matching: anyCapGlyph),
       matching: find.byType(DecoratedBox),
     )
     .at(1);
@@ -127,9 +131,9 @@ StyleDecoration _fill(WidgetTester tester) =>
 BoxDecoration _border(WidgetTester tester) =>
     tester.widget<DecoratedBox>(_borderBox).decoration as BoxDecoration;
 
-TextStyle _glyphStyle(WidgetTester tester) => tester
-    .widget<Text>(find.descendant(of: _subject, matching: find.byType(Text)))
-    .style!;
+TextStyle _glyphStyle(WidgetTester tester) => glyphStyleOf(
+  tester.widget(find.descendant(of: _subject, matching: anyCapGlyph)),
+);
 
 /// The ring color the cap's `StratumInkWell` paints, the last `drawDRRect`
 /// under it.
@@ -300,7 +304,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Ctrl'), findsOneWidget);
-        expect(find.text('⌃'), findsNothing);
+        expect(capGlyph('⌃'), findsNothing);
         expect(find.bySemanticsLabel('Ctrl'), findsOneWidget);
         expect(_faceRect(tester).top, rest + 2);
         await tester.sendKeyUpEvent(LogicalKeyboardKey.controlRight);
@@ -692,7 +696,7 @@ void main() {
           ),
         ),
       );
-      Text glyph(String text) => tester.widget<Text>(find.text(text));
+      Widget glyph(String text) => tester.widget(capGlyph(text));
       final command = glyph('⌘');
       final k = glyph('K');
 
@@ -737,7 +741,7 @@ void main() {
         ),
       );
       final face = _faceRect(tester);
-      final glyph = tester.getRect(find.text('⌘'));
+      final glyph = tester.getRect(capGlyph('⌘'));
       final layout = tester.getSize(_subject);
 
       await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
@@ -767,7 +771,7 @@ void main() {
             .widget<ConstrainedBox>(
               find
                   .ancestor(
-                    of: find.text('⌘'),
+                    of: capGlyph('⌘'),
                     matching: find.byType(ConstrainedBox),
                   )
                   .first,
@@ -1241,7 +1245,7 @@ void main() {
   });
 
   group('StratumShortcut custom width', () {
-    final text = find.descendant(of: _subject, matching: find.byType(Text));
+    final text = find.descendant(of: _subject, matching: anyCapGlyph);
 
     for (final (name, key, custom, widens, wraps) in [
       ('wider than its glyph', const StratumKey.command(), 60.0, false, false),
@@ -1275,7 +1279,15 @@ void main() {
         final face = _faceRect(tester);
 
         expect(tester.takeException(), isNull);
-        expect(face.width, widens ? restText.width : custom);
+        expect(
+          face.width,
+          widens
+              ? moreOrLessEquals(
+                  _commandInk * restStyle.fontSize!,
+                  epsilon: 1e-5,
+                )
+              : custom,
+        );
         expect(
           tester.getRect(text).center.dx,
           moreOrLessEquals(face.center.dx),
@@ -1435,7 +1447,7 @@ void main() {
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(themedHost(_widget(customWidth: 300)));
-      final glyph = tester.getSize(text).width;
+      final glyph = _commandInk * _glyphStyle(tester).fontSize!;
 
       await tester.pumpWidget(
         themedHost(
@@ -1445,7 +1457,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(_faceRect(tester).width, glyph);
+      expect(_faceRect(tester).width, moreOrLessEquals(glyph, epsilon: 1e-5));
     });
 
     for (final (name, style, width) in [
@@ -1472,7 +1484,7 @@ void main() {
         child: themedHost(child),
       );
       await tester.pumpWidget(scaled(_widget()));
-      final glyph = tester.getSize(text).width;
+      final glyph = _commandInk * 2 * _glyphStyle(tester).fontSize!;
 
       await tester.pumpWidget(
         scaled(_widget(customWidth: 12, customHeight: 20)),
@@ -1482,7 +1494,7 @@ void main() {
       final lines = tester.getRect(text);
 
       expect(tester.takeException(), isNull);
-      expect(lines.width, glyph);
+      expect(lines.width, moreOrLessEquals(glyph, epsilon: 1e-5));
       expect(lines.left, greaterThanOrEqualTo(face.left));
       expect(lines.right, lessThanOrEqualTo(face.right));
       expect(lines.top, greaterThanOrEqualTo(face.top));
@@ -1517,14 +1529,11 @@ void main() {
         ),
       );
 
-      TextStyle glyphOf(String key) => tester
-          .widget<Text>(
-            find.descendant(
-              of: find.byKey(ValueKey(key)),
-              matching: find.byType(Text),
-            ),
-          )
-          .style!;
+      TextStyle glyphOf(String key) => glyphStyleOf(
+        tester.widget(
+          find.descendant(of: find.byKey(ValueKey(key)), matching: anyCapGlyph),
+        ),
+      );
       expect(glyphOf('custom').fontSize, 20);
       expect(glyphOf('plain').fontSize, base.glyph);
     });

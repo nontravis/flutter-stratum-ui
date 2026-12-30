@@ -15,9 +15,10 @@ const _defaultPadding = EdgeInsetsDirectional.symmetric(
 /// Puts a fill behind [child] on a [MediaGround], so it reads on any picture.
 ///
 /// Text and icons in [child] that name no color take the one that reads on
-/// the fill, a [Text] whose style was built above the plate included. A button
-/// with no opaque fill takes the plate's look. Outside a ground the plate shows
-/// [child] alone; in another plate it only pads.
+/// the fill, a [Text] whose style was built above the plate included, and so
+/// does a link, with a whole underline. A button with no opaque fill takes the
+/// plate's look. Outside a ground the plate shows [child] alone; in another
+/// plate it only pads.
 class MediaPlate extends StatelessWidget {
   const new({super.key, required this.child, this.padding, this.borderRadius});
 

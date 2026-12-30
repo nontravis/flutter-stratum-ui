@@ -10,7 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_icon_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_direction.dart';
@@ -542,11 +542,11 @@ void _trackAndGap() {
       await tester.pumpWidget(
         themedHost(
           const ModalLayout(
-            type: ModalLayoutType.modal,
+            style: ModalLayoutStyle.modal,
             showClose: false,
             scrollBody: false,
             borderRadius: modalRadius,
-            customStyle: ModalLayoutStyle(
+            customStyle: ModalLayoutCustomStyle(
               surface: WidgetStyle(padding: EdgeInsets.all(4)),
             ),
             body: Align(

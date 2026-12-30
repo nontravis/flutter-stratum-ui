@@ -11,8 +11,8 @@ import 'package:flutter/rendering.dart'
         RenderProxyBox;
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-/// The most of its row a text badge takes, and the least an end part that has
-/// to be cut keeps.
+/// The most of its row a text badge takes, the least an end part that has to be
+/// cut keeps, and the least a cut label keeps beside an end part that hides.
 const double _maxRowShare = 0.5;
 
 /// Wraps a whole menu row, padding included, and hands the row's max width to
@@ -53,11 +53,15 @@ class _RenderMenuRowWidth extends RenderProxyBox {
 /// what is left. With [capsBadge] the badge also takes at most half the width
 /// of the [MenuRowWidth] above.
 ///
-/// The end part keeps its own width while the label and the badge fit beside
-/// it. Past that it keeps half the width of the [MenuRowWidth] above, or the
-/// room the other two leave when that is more, and the rest is clipped. It gets
-/// less than half beside a badge without [capsBadge], which keeps its width, or
-/// when the line has less, as beside a heading's lead and padding.
+/// With [hidesEnd] the end part keeps its own width or takes none: it hides
+/// while the label would be cut and get less than half the width of the
+/// [MenuRowWidth] above beside it. The intrinsic width counts it either way.
+///
+/// Else the end part keeps its own width while the label and the badge fit
+/// beside it. Past that it keeps half the width of the [MenuRowWidth] above, or
+/// the room the other two leave when that is more, and the rest is clipped. It
+/// gets less than half beside a badge without [capsBadge], which keeps its
+/// width, or when the line has less, as beside a heading's lead and padding.
 class MenuRowBadgeLine
     extends SlottedMultiChildRenderObjectWidget<MenuRowLineSlot, RenderBox> {
   const new({
@@ -68,6 +72,7 @@ class MenuRowBadgeLine
     required this.capsBadge,
     required this.gap,
     this.badgeOverhangs = false,
+    this.hidesEnd = false,
   });
 
   final Widget label;
@@ -85,6 +90,10 @@ class MenuRowBadgeLine
   /// it, in place of making the line taller.
   final bool badgeOverhangs;
 
+  /// Whether the end part gives up its whole place, unpainted and unpressable,
+  /// where it would otherwise leave the label too little room.
+  final bool hidesEnd;
+
   @override
   Iterable<MenuRowLineSlot> get slots => MenuRowLineSlot.values;
 
@@ -101,6 +110,7 @@ class MenuRowBadgeLine
     capsBadge: capsBadge,
     gap: gap,
     badgeOverhangs: badgeOverhangs,
+    hidesEnd: hidesEnd,
     textDirection: Directionality.of(context),
   );
 
@@ -113,6 +123,7 @@ class MenuRowBadgeLine
       ..capsBadge = capsBadge
       ..gap = gap
       ..badgeOverhangs = badgeOverhangs
+      ..hidesEnd = hidesEnd
       ..textDirection = Directionality.of(context);
   }
 }
@@ -153,7 +164,9 @@ class RenderMenuRowBadgeLine extends RenderBox
     required double gap,
     required TextDirection textDirection,
     required bool badgeOverhangs,
+    required bool hidesEnd,
   }) : _capsBadge = capsBadge,
+       _hidesEnd = hidesEnd,
        _gap = gap,
        _badgeOverhangs = badgeOverhangs,
        _textDirection = textDirection;
@@ -179,6 +192,13 @@ class RenderMenuRowBadgeLine extends RenderBox
     markNeedsLayout();
   }
 
+  bool _hidesEnd;
+  set hidesEnd(bool value) {
+    if (_hidesEnd == value) return;
+    _hidesEnd = value;
+    markNeedsLayout();
+  }
+
   TextDirection _textDirection;
   set textDirection(TextDirection value) {
     if (_textDirection == value) return;
@@ -198,6 +218,8 @@ class RenderMenuRowBadgeLine extends RenderBox
 
   /// The box the end part paints in; null while the end part fits its box.
   Rect? _endCut;
+
+  bool _isEndHidden = false;
 
   @override
   void attach(PipelineOwner owner) {
@@ -231,9 +253,31 @@ class RenderMenuRowBadgeLine extends RenderBox
     return _capsBadge ? math.min(rowWidth * _maxRowShare, room) : room;
   }
 
+  double get _halfRow => (_row?._rowWidth ?? double.infinity) * _maxRowShare;
+
+  /// Whether an end part of [endWidth] in a line of [lineWidth] would cut the
+  /// label and leave it less than half the row.
+  bool _crowdsLabel(double lineWidth, double endWidth) {
+    final textWidth = math.max(0.0, lineWidth - _endSpace(endWidth));
+    var room = textWidth;
+    if (_badge case final badge?) {
+      final badgeWidth = math.min(
+        badge.getMaxIntrinsicWidth(double.infinity),
+        _badgeLimit(textWidth),
+      );
+      room = _roomBeside(textWidth, badgeWidth);
+    }
+    final natural = _label.getMaxIntrinsicWidth(double.infinity);
+    // A hugging line sums its parts and takes them apart again, which may
+    // leave the label a rounding error short.
+    return natural - room > precisionErrorTolerance &&
+        _halfRow - room > precisionErrorTolerance;
+  }
+
   /// The width a line of [lineWidth] gives an end part that is [endOwn] wide.
   double _endWidth(double lineWidth, double endOwn) {
     if (!lineWidth.isFinite) return endOwn;
+    if (_hidesEnd) return _crowdsLabel(lineWidth, endOwn) ? 0 : endOwn;
     final badge = _badge;
     final badgeShown = badge == null
         ? null
@@ -247,9 +291,8 @@ class RenderMenuRowBadgeLine extends RenderBox
       others += _gap + badgeShown;
       if (!_capsBadge) most -= _gap + badgeShown;
     }
-    final half = (_row?._rowWidth ?? double.infinity) * _maxRowShare;
     final left = lineWidth - _gap - others;
-    final room = math.max(0.0, math.min(math.max(half, left), most));
+    final room = math.max(0.0, math.min(math.max(_halfRow, left), most));
     // A hugging line sums its parts and takes them apart again, which may
     // leave the end part a rounding error short.
     return endOwn - room > precisionErrorTolerance ? room : endOwn;
@@ -334,7 +377,8 @@ class RenderMenuRowBadgeLine extends RenderBox
     _place(_label, fit.label, atLeft: isLeftToRight);
     var badgeInset = 0.0;
     _endCut = null;
-    if ((_end, fit.end) case (final end?, final endSize?)) {
+    _isEndHidden = _hidesEnd && fit.endWidth == 0;
+    if ((_end, fit.end) case (final end?, final endSize?) when !_isEndHidden) {
       badgeInset = _endSpace(fit.endWidth);
       // The end part starts where its box does, so a cut takes its tail.
       _place(
@@ -459,11 +503,23 @@ class RenderMenuRowBadgeLine extends RenderBox
   );
 
   @override
+  bool paintsChild(RenderBox child) => !(_isEndHidden && child == _end);
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    if (!paintsChild(child)) {
+      transform.setZero();
+      return;
+    }
+    super.applyPaintTransform(child, transform);
+  }
+
+  @override
   void paint(PaintingContext context, Offset offset) {
     for (final child in [_label, ?_badge]) {
       _paintChild(context, offset, child);
     }
-    final end = _end;
+    final end = _isEndHidden ? null : _end;
     final cut = _endCut;
     if (end == null || cut == null) {
       _endClip.layer = null;
@@ -489,6 +545,7 @@ class RenderMenuRowBadgeLine extends RenderBox
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
     for (final child in children) {
+      if (!paintsChild(child)) continue;
       if (child == _end && !(_endCut?.contains(position) ?? true)) continue;
       final isHit = result.addWithPaintOffset(
         offset: (child.parentData! as BoxParentData).offset,

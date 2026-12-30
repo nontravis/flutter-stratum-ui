@@ -32,8 +32,10 @@ space:
   9xl: 96
   lg: 20
   md: 16
-  page-space: { watch: 16, mobile: 16, tablet: 16, desktop: 32, big-desktop: 32 }
-  page-space-half: { watch: 8, mobile: 8, tablet: 8, desktop: 16, big-desktop: 16 }
+  modal-space: { watch: 24, mobile: 24, tablet: 24, desktop: 24, big-desktop: 24 }
+  modal-space-half: { watch: 12, mobile: 12, tablet: 12, desktop: 12, big-desktop: 12 }
+  page-space: { watch: 16, mobile: 16, tablet: 20, desktop: 32, big-desktop: 32 }
+  page-space-half: { watch: 8, mobile: 8, tablet: 10, desktop: 16, big-desktop: 16 }
   sm: 12
   xl: 24
   xs: 10
@@ -508,7 +510,7 @@ color:
         teal: "{palette.teal.600}"
         violet: "{palette.violet.500}"
         warning: "{palette.amber.600}"
-        white: "{transparent.white.100}"
+        white: "{palette.gray.200}"
         yellow: "{palette.yellow.700}"
       control:
         destructive: "#FF00000A"
@@ -828,7 +830,7 @@ color:
         yellow: "{palette.yellow.950}"
     border:
       color:
-        black: "{palette.gray.100}"
+        black: "{palette.gray.200}"
         blue: "{palette.blue.400}"
         brand: "{palette.brand.400}"
         cyan: "{palette.cyan.400}"

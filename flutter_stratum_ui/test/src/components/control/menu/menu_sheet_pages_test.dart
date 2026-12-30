@@ -403,7 +403,7 @@ void main() {
       await mouse.addPointer(location: Offset.zero);
       addTearDown(mouse.removePointer);
       await mouse.moveTo(tester.getCenter(_row('Share')));
-      await tester.pump(menuSubmenuOpenDelay * 2);
+      await tester.pump(menuHoverRest * 2);
       await tester.pumpAndSettle();
       expect(_row('Email'), findsNothing);
       expect(find.byType(ModalLayout), findsOneWidget);

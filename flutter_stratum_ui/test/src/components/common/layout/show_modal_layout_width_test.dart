@@ -28,7 +28,7 @@ Rect _surface(WidgetTester tester) {
 Future<void> _open(
   WidgetTester tester,
   double width,
-  ModalLayoutType type,
+  ModalLayoutStyle type,
 ) async {
   tester.view.physicalSize = Size(width, 844);
   tester.view.devicePixelRatio = 1;
@@ -61,7 +61,7 @@ Future<void> _open(
 void main() {
   testWidgets('a bottom sheet on a 500 wide phone window is 400 wide and '
       'centred', (tester) async {
-    await _open(tester, 500, ModalLayoutType.bottomSheet);
+    await _open(tester, 500, ModalLayoutStyle.bottomSheet);
 
     final surface = _surface(tester);
 
@@ -70,14 +70,14 @@ void main() {
   });
 
   testWidgets('a bottom sheet on a 390 wide window spans it', (tester) async {
-    await _open(tester, 390, ModalLayoutType.bottomSheet);
+    await _open(tester, 390, ModalLayoutStyle.bottomSheet);
 
     expect(_surface(tester).width, 390);
   });
 
   testWidgets('a floating sheet on a 500 wide window is 400 wide with its '
       'margin, centred', (tester) async {
-    await _open(tester, 500, ModalLayoutType.floating);
+    await _open(tester, 500, ModalLayoutStyle.float);
 
     final surface = _surface(tester);
 
@@ -87,7 +87,7 @@ void main() {
 
   testWidgets('a floating sheet on a 390 wide window spans it, margin '
       'included', (tester) async {
-    await _open(tester, 390, ModalLayoutType.floating);
+    await _open(tester, 390, ModalLayoutStyle.float);
 
     expect(_surface(tester).width, 390);
   });

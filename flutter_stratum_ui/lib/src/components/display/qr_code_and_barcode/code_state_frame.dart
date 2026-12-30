@@ -279,8 +279,7 @@ class CodeStateFrame extends StatelessWidget {
             ),
           ),
         ] else
-          FractionallySizedBox(
-            widthFactor: _errorBoxShare,
+          _ErrorBoxWidth(
             child: ContainerLayout(
               style: style,
               child: Stack(
@@ -416,6 +415,57 @@ class _StateContent extends StatelessWidget {
             style: WidgetStyle(padding: SpaceDirectional.insetAll(space.xs2)),
             child: content,
           );
+  }
+}
+
+/// Gives [child] [_errorBoxShare] of the side of the largest square the
+/// constraints hold, the side a square glyph takes in them, as its width. The
+/// height constraints pass through, so taller content still grows it.
+class _ErrorBoxWidth extends SingleChildRenderObjectWidget {
+  const new({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderErrorBoxWidth();
+}
+
+class _RenderErrorBoxWidth extends RenderProxyBox {
+  BoxConstraints _childConstraints(BoxConstraints constraints) {
+    final width = constraints.biggest.shortestSide * _errorBoxShare;
+    return constraints.copyWith(minWidth: width, maxWidth: width);
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      super.computeMinIntrinsicWidth(height) / _errorBoxShare;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      super.computeMaxIntrinsicWidth(height) / _errorBoxShare;
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      super.computeMinIntrinsicHeight(width * _errorBoxShare);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      super.computeMaxIntrinsicHeight(width * _errorBoxShare);
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      super.computeDryLayout(_childConstraints(constraints));
+
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) => super.computeDryBaseline(_childConstraints(constraints), baseline);
+
+  @override
+  void performLayout() {
+    final child = this.child!
+      ..layout(_childConstraints(constraints), parentUsesSize: true);
+    size = child.size;
   }
 }
 

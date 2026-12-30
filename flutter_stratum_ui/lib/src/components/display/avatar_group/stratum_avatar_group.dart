@@ -48,7 +48,7 @@ const _unboundedMaxAvatars = 5;
 /// row out the width of five members and the overflow button: fewer show
 /// when the window holds fewer, and six when there are exactly six, since six
 /// take that same width. Each avatar and the button sit in a ring of the
-/// theme's white border color, and each later one paints over the one
+/// theme's page background color, and each later one paints over the one
 /// before.
 ///
 /// A [customHeight] sets the row's height: the inner parts keep the largest
@@ -555,7 +555,7 @@ class _HiddenCount extends StatelessWidget {
   }
 }
 
-/// The ring of the theme's white border color around one avatar or the
+/// The ring of the theme's page background color around one avatar or the
 /// overflow button, which parts it from the one it overlaps.
 class _RingedBox extends StatelessWidget {
   const new({required this.ringWidth, required this.child});
@@ -569,7 +569,7 @@ class _RingedBox extends StatelessWidget {
     return ContainerLayout(
       style: WidgetStyle(
         padding: SpaceDirectional.insetAll(ringWidth),
-        backgroundColor: theme.color.border.color.white,
+        backgroundColor: theme.color.background.defaults.normal,
         borderRadius: BorderRadius.circular(theme.radius.full),
       ),
       child: child,

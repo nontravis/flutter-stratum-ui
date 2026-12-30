@@ -337,25 +337,30 @@ Widget _rightClickScene(BuildContext context) => _stage(
 
 Widget _translateScene(BuildContext context) {
   final onPress = reportCallback(context, 'onPressed');
-  return _stage(
-    context,
-    width: 220,
-    text: _selectable(Text(_topTrigger.of(context))),
-    bubble: StratumSelectTooltip.items(
-      items: [
-        for (final action in [
-          StratumSelectTooltipAction.cut,
-          StratumSelectTooltipAction.copy,
-          StratumSelectTooltipAction.paste,
-          StratumSelectTooltipAction.selectAll,
-        ])
-          StratumSelectTooltipItem(action: action, onPressed: onPress),
-        StratumSelectTooltipItem(
-          action: StratumSelectTooltipAction.custom,
-          label: SelectTooltipTexts.translate.of(context),
-          onPressed: onPress,
-        ),
-      ],
+  // Aligned, so the stage's own width does not stretch the narrow page.
+  return Align(
+    alignment: AlignmentDirectional.topStart,
+    heightFactor: 1,
+    child: _stage(
+      context,
+      width: 220,
+      text: _selectable(Text(_topTrigger.of(context))),
+      bubble: StratumSelectTooltip.items(
+        items: [
+          for (final action in [
+            StratumSelectTooltipAction.cut,
+            StratumSelectTooltipAction.copy,
+            StratumSelectTooltipAction.paste,
+            StratumSelectTooltipAction.selectAll,
+          ])
+            StratumSelectTooltipItem(action: action, onPressed: onPress),
+          StratumSelectTooltipItem(
+            action: StratumSelectTooltipAction.custom,
+            label: SelectTooltipTexts.translate.of(context),
+            onPressed: onPress,
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -429,14 +434,14 @@ class _SelectableFieldState extends State<_SelectableField>
 }
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _fieldScenario, scene: _fieldScene),
     ExampleScenario(name: _topScenario, scene: _topScene),
     ExampleScenario(name: _clipboardScenario, scene: _clipboardScene),
     ExampleScenario(name: _readOnlyScenario, scene: _readOnlyScene),
     ExampleScenario(name: _rightClickScenario, scene: _rightClickScene),
     ExampleScenario(name: _translateScenario, scene: _translateScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

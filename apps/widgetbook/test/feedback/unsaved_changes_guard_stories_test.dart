@@ -8,6 +8,7 @@ import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
+import '../support/story_examples.dart';
 
 const _toolbar = {
   'viewport': {'name': 'mobile'},
@@ -86,7 +87,7 @@ void main() {
     await openScenario<UnsavedChangesGuard>(
       tester,
       _story(StoryNames.example).path,
-      _story(StoryNames.example).scenarios.first.name,
+      storyExamples(_story(StoryNames.example)).first.name,
       toolbar: _toolbar,
       catalog: _catalog,
     );

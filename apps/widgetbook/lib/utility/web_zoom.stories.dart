@@ -171,6 +171,7 @@ const _lessonText = SampleText(
 Widget _homeScene(BuildContext context) {
   final space = context.theme.space;
   return ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     gap: space.sm,
     style: WidgetStyle(padding: EdgeInsets.all(space.md)),
@@ -188,6 +189,7 @@ Widget _homeScene(BuildContext context) {
 Widget _travelScene(BuildContext context) {
   final space = context.theme.space;
   return ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     gap: space.sm,
     style: WidgetStyle(padding: EdgeInsets.all(space.md)),
@@ -217,6 +219,7 @@ Widget _lessonScene(BuildContext context) {
   return StratumWebZoom(
     maxScale: 3,
     child: ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       gap: space.sm,
       style: WidgetStyle(padding: EdgeInsets.all(space.md)),
@@ -230,11 +233,23 @@ Widget _lessonScene(BuildContext context) {
 }
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _homeScenario, scene: _homeScene),
-    ExampleScenario(name: _travelScenario, scene: _travelScene),
-    ExampleScenario(name: _lessonScenario, scene: _lessonScene),
-  ],
+  scenarios: exampleScenarios([
+    ExampleScenario(
+      name: _homeScenario,
+      scene: _homeScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _travelScenario,
+      scene: _travelScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _lessonScenario,
+      scene: _lessonScene,
+      needsWholeStage: true,
+    ),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

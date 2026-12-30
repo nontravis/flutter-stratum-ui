@@ -16,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/pressed_key_sou
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_cap.dart'
     show shortcutCustomSize, shortcutWidestCharacter;
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_key_icon.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -183,6 +184,8 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
   Widget _modifierFace(BuildContext context, StratumTheme theme) {
     final isShift = _bareKey == LargeShortcutCap._shift;
     final wraps = widget.layoutWidth != null;
+    final word = widget.keyboardKey.word(builtInLabelsOf(context));
+    final wordSymbol = StratumKey.iconSymbolOf(word);
     return ColumnLayout(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: isShift
@@ -190,19 +193,20 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
           : CrossAxisAlignment.end,
       gap: theme.space.xs2,
       children: [
-        Text(
-          _bareKey.glyph(),
+        ShortcutKeyIcon(
+          symbol: _bareKey.glyph(),
           style: _modifierGlyphStyle(context),
-          maxLines: 1,
-          softWrap: false,
         ),
-        Text(
-          widget.keyboardKey.word(builtInLabelsOf(context)),
-          style: _wordStyle(context),
-          textAlign: isShift ? TextAlign.start : TextAlign.end,
-          maxLines: wraps ? null : 1,
-          softWrap: wraps,
-        ),
+        if (wordSymbol != null)
+          ShortcutKeyIcon(symbol: wordSymbol, style: _wordStyle(context))
+        else
+          Text(
+            word,
+            style: _wordStyle(context),
+            textAlign: isShift ? TextAlign.start : TextAlign.end,
+            maxLines: wraps ? null : 1,
+            softWrap: wraps,
+          ),
       ],
     );
   }
@@ -211,16 +215,19 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
   /// an alignment in the style would stretch the cap to its parent.
   Widget _characterFace(BuildContext context) {
     final wraps = widget.layoutWidth != null && !_isSingleGlyph;
+    final icon = widget.keyboardKey.iconSymbol();
     return Center(
       widthFactor: 1,
       heightFactor: 1,
-      child: Text(
-        widget.keyboardKey.glyph(),
-        style: _characterStyle(context),
-        textAlign: TextAlign.center,
-        maxLines: wraps ? null : 1,
-        softWrap: wraps,
-      ),
+      child: icon != null
+          ? ShortcutKeyIcon(symbol: icon, style: _characterStyle(context))
+          : Text(
+              widget.keyboardKey.glyph(),
+              style: _characterStyle(context),
+              textAlign: TextAlign.center,
+              maxLines: wraps ? null : 1,
+              softWrap: wraps,
+            ),
     );
   }
 
@@ -284,26 +291,33 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
   }) {
     if (widget.layoutWidth == null) return null;
     if (isModifier) {
+      final word = widget.keyboardKey.word(builtInLabelsOf(context));
+      final wordSymbol = StratumKey.iconSymbolOf(word);
       return math.max(
-            shortcutWidestCharacter(
+            ShortcutKeyIcon.inkWidth(
               context,
               _bareKey.glyph(),
               _modifierGlyphStyle(context),
             ),
-            shortcutWidestCharacter(
-              context,
-              widget.keyboardKey.word(builtInLabelsOf(context)),
-              _wordStyle(context),
-            ),
+            wordSymbol != null
+                ? ShortcutKeyIcon.inkWidth(
+                    context,
+                    wordSymbol,
+                    _wordStyle(context),
+                  )
+                : shortcutWidestCharacter(context, word, _wordStyle(context)),
           ) +
           2 * theme.space.xs2;
     }
-    return shortcutWidestCharacter(
-          context,
-          widget.keyboardKey.glyph(),
-          _characterStyle(context),
-        ) +
-        2 * theme.space.lg;
+    final icon = widget.keyboardKey.iconSymbol();
+    final character = icon != null
+        ? ShortcutKeyIcon.inkWidth(context, icon, _characterStyle(context))
+        : shortcutWidestCharacter(
+            context,
+            widget.keyboardKey.glyph(),
+            _characterStyle(context),
+          );
+    return character + 2 * theme.space.lg;
   }
 
   /// The theme look, then [LargeShortcutCap.customStyle], then the layout

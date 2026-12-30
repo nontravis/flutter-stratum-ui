@@ -40,7 +40,7 @@ The card is one semantics container with no label of its own. It takes no
 focus and no tap, so Tab moves through the controls inside it in the order
 [top], [tab], [body].
 
-[type] picks the look; [customStyle] merges over it, so every field it
+[style] picks the look; [customStyle] merges over it, so every field it
 sets wins.''',
   stories: [
     $Playground..$generatedName = 'Playground',
@@ -70,7 +70,7 @@ class CardLayoutKnobsArgs extends StoryArgs<CardLayout> {
     Arg<SlotPreset>? top,
     Arg<SlotPreset>? tab,
     Arg<SlotPreset>? body,
-    Arg<CardLayoutType>? type,
+    Arg<CardLayoutStyle>? style,
     required Arg<Preset<WidgetStyle>> customStyle,
   }) : this.topArg = $initArg(
          'top',
@@ -87,12 +87,12 @@ class CardLayoutKnobsArgs extends StoryArgs<CardLayout> {
          body,
          EnumArg<SlotPreset>(SlotPreset.slot, values: SlotPreset.values),
        )!,
-       this.typeArg = $initArg(
-         'type',
-         type,
-         EnumArg<CardLayoutType>(
-           CardLayoutType.round,
-           values: CardLayoutType.values,
+       this.styleArg = $initArg(
+         'style',
+         style,
+         EnumArg<CardLayoutStyle>(
+           CardLayoutStyle.round,
+           values: CardLayoutStyle.values,
          ),
        )!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
@@ -101,12 +101,12 @@ class CardLayoutKnobsArgs extends StoryArgs<CardLayout> {
     SlotPreset top = SlotPreset.slot,
     SlotPreset tab = SlotPreset.none,
     SlotPreset body = SlotPreset.slot,
-    CardLayoutType type = CardLayoutType.round,
+    CardLayoutStyle style = CardLayoutStyle.round,
     required Preset<WidgetStyle> customStyle,
   }) : this.topArg = $initArg('top', Arg.fixed(top), null)!,
        this.tabArg = $initArg('tab', Arg.fixed(tab), null)!,
        this.bodyArg = $initArg('body', Arg.fixed(body), null)!,
-       this.typeArg = $initArg('type', Arg.fixed(type), null)!,
+       this.styleArg = $initArg('style', Arg.fixed(style), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
          Arg.fixed(customStyle),
@@ -119,7 +119,7 @@ class CardLayoutKnobsArgs extends StoryArgs<CardLayout> {
 
   final Arg<SlotPreset> bodyArg;
 
-  final Arg<CardLayoutType> typeArg;
+  final Arg<CardLayoutStyle> styleArg;
 
   final Arg<Preset<WidgetStyle>> customStyleArg;
 
@@ -129,10 +129,10 @@ class CardLayoutKnobsArgs extends StoryArgs<CardLayout> {
 
   SlotPreset get body => bodyArg.value;
 
-  CardLayoutType get type => typeArg.value;
+  CardLayoutStyle get style => styleArg.value;
 
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
 
   @override
-  List<Arg?> get list => [topArg, tabArg, bodyArg, typeArg, customStyleArg];
+  List<Arg?> get list => [topArg, tabArg, bodyArg, styleArg, customStyleArg];
 }

@@ -16,9 +16,9 @@ T _$identity<T>(T value) => value;
 mixin _$StratumBottomActionsStyle {
 
 /// Replaces the bar's padding on every side, top included.
- EdgeInsetsGeometry? get padding;/// The gap in px between actions on a row of a horizontal bar.
- double? get spacing;/// The gap in px between the rows of a wrapped horizontal bar.
- double? get runSpacing;/// The gap in px between the actions of a vertical bar.
+ EdgeInsetsGeometry? get padding;/// The gap in px between actions on a row.
+ double? get spacing;/// The gap in px between the rows of a wrapped bar.
+ double? get runSpacing;/// The gap in px between the actions of a vertical or stacked bar.
  double? get verticalSpacing;/// The greatest width in px of a vertical bar's column.
  double? get maxVerticalWidth;
 /// Create a copy of StratumBottomActionsStyle
@@ -97,11 +97,11 @@ class _StratumBottomActionsStyle implements StratumBottomActionsStyle {
 
 /// Replaces the bar's padding on every side, top included.
 @override final  EdgeInsetsGeometry? padding;
-/// The gap in px between actions on a row of a horizontal bar.
+/// The gap in px between actions on a row.
 @override final  double? spacing;
-/// The gap in px between the rows of a wrapped horizontal bar.
+/// The gap in px between the rows of a wrapped bar.
 @override final  double? runSpacing;
-/// The gap in px between the actions of a vertical bar.
+/// The gap in px between the actions of a vertical or stacked bar.
 @override final  double? verticalSpacing;
 /// The greatest width in px of a vertical bar's column.
 @override final  double? maxVerticalWidth;

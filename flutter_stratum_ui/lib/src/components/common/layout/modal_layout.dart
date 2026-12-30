@@ -7,12 +7,17 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_close_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_controls.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_parts_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ring_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_close_button/stratum_modal_close_button_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/responsive/responsive.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/solid_fill.dart';
@@ -23,21 +28,20 @@ import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_b
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bar_fill.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// How a [ModalLayout] sits on the screen, the Figma
-/// `type` values `BOTTOM_SHEET`, `FLOATING`, and `MODAL`.
-enum ModalLayoutType {
+/// `style` values `BOTTOM_SHEET`, `FLOAT`, and `MODAL`.
+enum ModalLayoutStyle {
   /// Rises from the bottom edge, as wide as the window up to 400 px and
   /// centred, with a drag handle.
   bottomSheet,
 
   /// A sheet 8 px in from the screen edges, with corners concentric with
   /// the screen's and the same drag handle.
-  floating,
+  float,
 
   /// A centered card with a close button.
   modal,
@@ -65,36 +69,36 @@ enum ModalLayoutSize {
   fillWidth,
 }
 
-/// The [ModalLayoutType] shown for [type] in a [window]: [type] when set,
+/// The [ModalLayoutStyle] shown for [style] in a [window]: [style] when set,
 /// else a centered modal at tablet and above, below it a floating sheet when
 /// the smaller bottom corner of [screen] is 32 px or more, else a bottom
 /// sheet.
 ///
 /// A null [screen] means the radius is unknown. Internal: `layout.dart` hides
 /// it; the show functions import this file.
-ModalLayoutType resolveModalLayoutType(
-  ModalLayoutType? type,
+ModalLayoutStyle resolveModalLayoutStyle(
+  ModalLayoutStyle? style,
   WindowSize window, {
   BorderRadius? screen,
 }) {
-  if (type != null) return type;
-  if (!_belowTablet.resolve(window)) return ModalLayoutType.modal;
+  if (style != null) return style;
+  if (!_belowTablet.resolve(window)) return ModalLayoutStyle.modal;
   final bottom = screen == null
       ? 0.0
       : math.min(screen.bottomLeft.x, screen.bottomRight.x);
   return bottom >= _floatingMinScreenRadius
-      ? ModalLayoutType.floating
-      : ModalLayoutType.bottomSheet;
+      ? ModalLayoutStyle.float
+      : ModalLayoutStyle.bottomSheet;
 }
 
 /// Whether a window is below tablet: true below it, false from tablet up.
 const Responsive<bool> _belowTablet = Responsive(true, tablet: false);
 
-/// The smaller bottom screen corner radius from which a no-type modal below
+/// The smaller bottom screen corner radius from which a no-style modal below
 /// tablet floats.
 const double _floatingMinScreenRadius = 32;
 
-/// The content width of a modal layout of [type] and [size] in a window
+/// The content width of a modal layout of [style] and [size] in a window
 /// [windowWidth] wide.
 ///
 /// Fill width takes [windowWidth] for a bottom sheet, less its 8 px margin
@@ -108,7 +112,7 @@ const double _floatingMinScreenRadius = 32;
 ///
 /// Internal: `layout.dart` hides it.
 double modalContentWidth({
-  required ModalLayoutType type,
+  required ModalLayoutStyle style,
   required ModalLayoutSize size,
   required WindowSize window,
   required double windowWidth,
@@ -116,17 +120,17 @@ double modalContentWidth({
   required double modalMargin,
 }) {
   if (size == ModalLayoutSize.fillWidth) {
-    return math.max(0, switch (type) {
-      ModalLayoutType.bottomSheet => windowWidth,
-      ModalLayoutType.floating => windowWidth - 2 * _floatingMargin,
-      ModalLayoutType.modal => windowWidth - 2 * modalMargin,
+    return math.max(0, switch (style) {
+      ModalLayoutStyle.bottomSheet => windowWidth,
+      ModalLayoutStyle.float => windowWidth - 2 * _floatingMargin,
+      ModalLayoutStyle.modal => windowWidth - 2 * modalMargin,
     });
   }
-  if (type != ModalLayoutType.modal && _belowTablet.resolve(window)) {
+  if (style != ModalLayoutStyle.modal && _belowTablet.resolve(window)) {
     final sheet = windowWidth <= _fullWidthSheetBand
         ? windowWidth
         : _sheetMaxWidth;
-    return type == ModalLayoutType.floating
+    return style == ModalLayoutStyle.float
         ? math.max(0, sheet - 2 * _floatingMargin)
         : sheet;
   }
@@ -137,7 +141,7 @@ double modalContentWidth({
     ModalLayoutSize.huge => 800.0,
     ModalLayoutSize.fillWidth => limit,
   };
-  final width = type == ModalLayoutType.floating
+  final width = style == ModalLayoutStyle.float
       ? step - 2 * _floatingMargin
       : step;
   return math.min(width, limit);
@@ -158,13 +162,10 @@ const double _sheetMaxWidth = 400;
 /// instead of [_sheetMaxWidth].
 const double _fullWidthSheetBand = 440;
 
-/// The close glyph's size, as its design node draws it.
-const double _closeIconSize = 20;
-
 /// The close button's painted box side.
 const double _closeSide = 36;
 
-/// The corners of a modal layout of [type], concentric with the [screen]
+/// The corners of a modal layout of [style], concentric with the [screen]
 /// corners where it sits on or near them.
 ///
 /// A bottom sheet's top corners take [sheetTop], or the screen radius once
@@ -173,42 +174,42 @@ const double _closeSide = 36;
 /// window, [touchesScreenSides] false, sits clear of the screen's corners,
 /// whatever [reachesTop] says: [sheetTop] on top and 0 at the bottom. A
 /// floating sheet's four corners take the screen radius less its 8 px edge
-/// margin, else 38, and 38 where it leaves a gap at the screen's sides. A
-/// modal's four take [cardLarge].
+/// margin, never under 38, and 38 where it leaves a gap at the screen's
+/// sides. A modal's four take [cardLarge].
 /// A null [screen] means the radius is unknown.
 ///
 /// Internal: `layout.dart` hides it.
 BorderRadius modalCorners({
-  required ModalLayoutType type,
+  required ModalLayoutStyle style,
   required BorderRadius? screen,
   required double sheetTop,
   required double cardLarge,
   bool reachesTop = false,
   bool touchesScreenSides = true,
 }) {
-  Radius inset(Radius? corner, double fallback) => corner == null
-      ? Radius.circular(fallback)
-      : Radius.circular(math.max(0, corner.x - _floatingMargin));
+  Radius floating(Radius? corner) => Radius.circular(
+    math.max(_floatingRadius, (corner?.x ?? 0) - _floatingMargin),
+  );
   final top = Radius.circular(sheetTop);
-  return switch (type) {
-    ModalLayoutType.bottomSheet when !touchesScreenSides =>
+  return switch (style) {
+    ModalLayoutStyle.bottomSheet when !touchesScreenSides =>
       BorderRadius.vertical(top: top),
-    ModalLayoutType.bottomSheet => BorderRadius.only(
+    ModalLayoutStyle.bottomSheet => BorderRadius.only(
       topLeft: reachesTop ? screen?.topLeft ?? top : top,
       topRight: reachesTop ? screen?.topRight ?? top : top,
       bottomLeft: screen?.bottomLeft ?? Radius.zero,
       bottomRight: screen?.bottomRight ?? Radius.zero,
     ),
-    ModalLayoutType.floating when !touchesScreenSides => const BorderRadius.all(
+    ModalLayoutStyle.float when !touchesScreenSides => const BorderRadius.all(
       Radius.circular(_floatingRadius),
     ),
-    ModalLayoutType.floating => BorderRadius.only(
-      topLeft: inset(screen?.topLeft, _floatingRadius),
-      topRight: inset(screen?.topRight, _floatingRadius),
-      bottomLeft: inset(screen?.bottomLeft, _floatingRadius),
-      bottomRight: inset(screen?.bottomRight, _floatingRadius),
+    ModalLayoutStyle.float => BorderRadius.only(
+      topLeft: floating(screen?.topLeft),
+      topRight: floating(screen?.topRight),
+      bottomLeft: floating(screen?.bottomLeft),
+      bottomRight: floating(screen?.bottomRight),
     ),
-    ModalLayoutType.modal => BorderRadius.all(Radius.circular(cardLarge)),
+    ModalLayoutStyle.modal => BorderRadius.all(Radius.circular(cardLarge)),
   };
 }
 
@@ -227,14 +228,14 @@ class ModalLayoutScope extends InheritedWidget {
     this.handleTapDismisses = true,
     this.pages,
     required super.child,
-    required this.type,
+    required this.style,
     this.onPop,
     this.onPageSwitched,
     required this.onDismiss,
   });
 
-  /// The type the route resolved and shows.
-  final ModalLayoutType type;
+  /// The style the route resolved and shows.
+  final ModalLayoutStyle style;
 
   /// Closes the whole route with no value, whatever page shows; the centered
   /// modal's close button and a sheet's handle call it when
@@ -288,9 +289,14 @@ class ModalLayoutScope extends InheritedWidget {
   static ModalLayoutScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<ModalLayoutScope>();
 
+  /// The scope of the route whose own layout sits at [context]; null for an
+  /// inline layout, one inside another layout's page included.
+  static ModalLayoutScope? ofOwnRoute(BuildContext context) =>
+      ModalPages.maybeOf(context) == null ? maybeOf(context) : null;
+
   @override
   bool updateShouldNotify(ModalLayoutScope oldWidget) =>
-      type != oldWidget.type ||
+      style != oldWidget.style ||
       onDismiss != oldWidget.onDismiss ||
       onPop != oldWidget.onPop ||
       onPageSwitched != oldWidget.onPageSwitched ||
@@ -321,11 +327,12 @@ class ModalLayoutScope extends InheritedWidget {
 /// it through a show function, whose route state it reads where its own
 /// fields are null. Inline with no [onClose], nothing closes: no close
 /// button shows and the handle is decoration that screen readers and Tab
-/// skip. With a bounded height the [body] takes the height left under the
+/// skip. Inside a page of another modal layout it is inline too, with pages of
+/// its own. With a bounded height the [body] takes the height left under the
 /// other slots and, unless [scrollBody] is false, scrolls inside it.
 ///
 /// Each part's style layers the theme defaults, then the app-wide
-/// [ModalLayoutStyle] the application registers for [ModalLayout], then
+/// [ModalLayoutCustomStyle] the application registers for [ModalLayout], then
 /// [borderRadius], then [customStyle].
 ///
 /// Tab visits [top], [tab], and [body], then the handle on a sheet and the
@@ -336,7 +343,8 @@ class ModalLayoutScope extends InheritedWidget {
 /// keeps them and a new [key] drops them.
 ///
 /// The surface declares the solid color it paints wherever it covers a
-/// system bar's point.
+/// system bar's point, and a sheet that a picture starts declares the color
+/// of the picture where that lies under the status bar.
 class ModalLayout extends StatelessWidget {
   const new({
     super.key,
@@ -344,11 +352,12 @@ class ModalLayout extends StatelessWidget {
     this.tab,
     required this.body,
     this.showClose = true,
+    this.showIndicatorSpace = true,
     this.borderRadius,
     this.safeArea,
     this.reachesTop,
     this.scrollBody = true,
-    this.type,
+    this.style,
     this.size = ModalLayoutSize.medium,
     this.onClose,
     this.customStyle,
@@ -363,11 +372,11 @@ class ModalLayout extends StatelessWidget {
   /// The slot below [tab].
   final Widget body;
 
-  /// The type shown; null takes the route's, else a modal at
+  /// The style shown; null takes the route's, else a modal at
   /// [WindowSize.tablet] and above, and below it a floating sheet when the
   /// screen's smaller bottom corner radius is 32 px or more, else a bottom
   /// sheet.
-  final ModalLayoutType? type;
+  final ModalLayoutStyle? style;
 
   /// The content width.
   final ModalLayoutSize size;
@@ -378,6 +387,12 @@ class ModalLayout extends StatelessWidget {
   /// tap only where a scrim tap cannot close the route, unless the route turns
   /// drag dismissal off.
   final bool showClose;
+
+  /// Whether a sheet keeps a space at its top for the handle. False starts the
+  /// content at the sheet's top edge, the status bar included, with the handle
+  /// over it, as for a photo; a page pushed over it keeps the space. A centered
+  /// modal ignores it.
+  final bool showIndicatorSpace;
 
   /// Called by the modal's close button and a sheet's handle; the handle
   /// does not call it when the route turns drag dismissal off, nor on a
@@ -391,11 +406,11 @@ class ModalLayout extends StatelessWidget {
   final BorderRadiusGeometry? borderRadius;
 
   /// Whether the content keeps clear of the system insets: the home
-  /// indicator for a sheet, and the status bar once its top edge
-  /// [reachesTop]; every inset for a modal, though under a show function
-  /// the route already keeps a modal clear of the top and bottom ones. Null
-  /// is true for a sheet and false for a modal. The slots read no inset the
-  /// surface pads by, so a scrolling body pads none twice.
+  /// indicator, inside a bottom sheet and under a floating one, and the
+  /// status bar once its top edge [reachesTop]; every inset for a modal,
+  /// though a show function already keeps it clear of the top and bottom
+  /// ones. Null is true for a sheet and false for a modal. The slots read
+  /// no inset the layout keeps clear of, so a scrolling body pads none twice.
   final bool? safeArea;
 
   /// Whether a bottom sheet's top edge reaches the status bar, so its top
@@ -412,7 +427,7 @@ class ModalLayout extends StatelessWidget {
   final bool scrollBody;
 
   /// The per-instance part styles, the highest layer.
-  final ModalLayoutStyle? customStyle;
+  final ModalLayoutCustomStyle? customStyle;
 
   /// The keys that activate the handle when a pointer tap does not.
   static const List<LogicalKeyboardKey> _activationKeys = [
@@ -425,65 +440,84 @@ class ModalLayout extends StatelessWidget {
   static const Size _handleSize = Size(40, 4);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ModalPictureHost(builder: (picture) => _layoutOver(context, picture));
+
+  /// The layout, whose close button and handle lie on [picture].
+  Widget _layoutOver(BuildContext context, ModalPictureLink picture) {
     final theme = context.theme;
     final window = context.deviceWindow;
-    final scope = ModalLayoutScope.maybeOf(context);
-    final type =
-        this.type ??
-        scope?.type ??
-        resolveModalLayoutType(null, window.windowSize, screen: window.radius);
+    final scope = ModalLayoutScope.ofOwnRoute(context);
+    final style =
+        this.style ??
+        scope?.style ??
+        resolveModalLayoutStyle(null, window.windowSize, screen: window.radius);
     final reachesTop = this.reachesTop ?? scope?.reachesTop ?? false;
     final onClose = this.onClose ?? scope?.onDismiss;
     final labels = builtInLabelsOf(context);
-    final defaults = StratumComponentDefaults.partsOf<ModalLayoutStyle>(
+    final defaults = StratumComponentDefaults.partsOf<ModalLayoutCustomStyle>(
       context,
       ModalLayout,
     );
-    final themed = _themeStyle(context, theme, type, reachesTop, scope, [
+    final themed = _themeStyle(context, theme, style, reachesTop, scope, [
       defaults,
       customStyle,
     ]).merge(defaults);
-    final style = _resolved(
+    final partStyles = _resolved(
       context,
       themed
           .merge(
-            ModalLayoutStyle(surface: WidgetStyle(borderRadius: borderRadius)),
+            ModalLayoutCustomStyle(
+              surface: WidgetStyle(borderRadius: borderRadius),
+            ),
           )
           .merge(customStyle),
     );
     // A page past the first never takes the first page's own top style.
     final pageTop =
-        style.pageTop ?? themed.top?.resolvedIn(context) ?? const WidgetStyle();
-    final surface = style.surface ?? const WidgetStyle();
-    final insets = _insets(window.safeArea, type, reachesTop);
+        partStyles.pageTop ??
+        themed.top?.resolvedIn(context) ??
+        const WidgetStyle();
+    final surface = partStyles.surface ?? const WidgetStyle();
+    final insets = _insets(window.safeArea, style, reachesTop);
 
-    final close = type == ModalLayoutType.modal && showClose && onClose != null
+    final ownStyle = _resolved(
+      context,
+      (defaults ?? const ModalLayoutCustomStyle()).merge(customStyle),
+    );
+    final parts = ModalPartsScope.maybeOf(context);
+    final closeButtonStyle = parts?.closeButtonStyle;
+    final readsCloseLast = parts?.readsCloseLast ?? false;
+    final closeStyle = (partStyles.close ?? const WidgetStyle()).merge(
+      _closeBoxOf(closeButtonStyle, theme),
+    );
+    final close =
+        style == ModalLayoutStyle.modal && showClose && onClose != null
         ? FocusTraversalOrder(
             order: const NumericFocusOrder(5),
-            child: ContainerLayout(
-              style: style.close ?? const WidgetStyle(),
-              interaction: Interaction(
-                onTap: onClose,
-                // The fill below is the hover and press look; the surface's
-                // own overlay would darken it a second time.
-                disabledPressAnimation: true,
+            child: ModalPictureGround(
+              picture: picture,
+              child: ModalLayoutCloseButton(
+                label: labels.closeButtonLabel,
+                style: closeStyle,
+                ownBorderRadius:
+                    closeButtonStyle?.borderRadius ??
+                    ownStyle.close?.borderRadius,
+                customStyle: closeButtonStyle,
+                onPressed: onClose,
               ),
-              semantics: SemanticsProperties(label: labels.closeButtonLabel),
-              builder: (context, state) =>
-                  _closeFace(theme, state, style.close?.borderRadius),
             ),
           )
         : null;
-    final hasHandle = type != ModalLayoutType.modal;
-    final handleStyle = style.handle ?? const WidgetStyle();
-    final handleLine = hasHandle ? _handleLine(theme, handleStyle) : null;
+    final hasHandle = style != ModalLayoutStyle.modal;
+    final handleStyle = partStyles.handle ?? const WidgetStyle();
+    final hidesSpace = hasHandle && !showIndicatorSpace;
     final padding = (surface.padding ?? EdgeInsets.zero)
-        .add(insets)
+        .add(hidesSpace ? insets.copyWith(top: 0) : insets)
         .resolve(Directionality.of(context));
-    final margin = (surface.margin ?? EdgeInsets.zero).resolve(
-      Directionality.of(context),
-    );
+    final margin = (surface.margin ?? EdgeInsets.zero)
+        .add(_floatClearance(window.safeArea, style))
+        .resolve(Directionality.of(context));
     // The handle's tap target takes the platform minimum, centered on the
     // pill, which centers on the slots' top edge; it never starts above the
     // layout, where no hit reaches it. It lies above the slots in hit order,
@@ -493,7 +527,9 @@ class ModalLayout extends StatelessWidget {
       math.max(handleStyle.width ?? 0, minimum.width),
       math.max(handleStyle.height ?? 0, minimum.height),
     );
-    final pillCenterY = margin.top + padding.top;
+    // Without its space the pill stays where the space would put it.
+    final pillCenterY =
+        margin.top + (hidesSpace ? theme.space.lg + insets.top : padding.top);
     final dismissesOnTap =
         hasHandle && onClose != null && (scope?.dismissOnDrag ?? true);
     final grabsCursor = hasHandle && (scope?.dragsSheet ?? false);
@@ -523,28 +559,54 @@ class ModalLayout extends StatelessWidget {
         child: SizedBox.fromSize(size: handleTargetSize),
       ),
     );
-    final handleTarget = dismissesOnTap || grabsCursor
+    final handleTarget = !dismissesOnTap && !grabsCursor
+        ? null
+        : grabsCursor
+        ? _HandleCursor(
+            builder: (cursor) => dismissesOnTap
+                ? dismissBox(cursor)
+                : ExcludeSemantics(
+                    child: MouseRegion(
+                      cursor: cursor,
+                      opaque: false,
+                      child: SizedBox.fromSize(size: handleTargetSize),
+                    ),
+                  ),
+          )
+        : dismissBox(null);
+    final handleTop = math.max(0.0, pillCenterY - handleTargetSize.height / 2);
+    final handle = hasHandle
         ? Positioned(
-            top: math.max(0, pillCenterY - handleTargetSize.height / 2),
+            top: handleTop,
             left: margin.left + padding.left,
             right: margin.right + padding.right,
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: grabsCursor
-                  ? _HandleCursor(
-                      builder: (cursor) => dismissesOnTap
-                          ? dismissBox(cursor)
-                          : ExcludeSemantics(
-                              child: MouseRegion(
-                                cursor: cursor,
-                                opaque: false,
-                                child: SizedBox.fromSize(
-                                  size: handleTargetSize,
-                                ),
-                              ),
-                            ),
-                    )
-                  : dismissBox(null),
+            height: handleTargetSize.height,
+            child: ModalPictureGround(
+              picture: picture,
+              reachesPicture: hidesSpace,
+              child: StackLayout(
+                clipBehavior: Clip.none,
+                alignment: Alignment.topCenter,
+                children: [
+                  Positioned(
+                    top: pillCenterY - handleTop - handleTargetSize.height / 2,
+                    left: 0,
+                    right: 0,
+                    height: handleTargetSize.height,
+                    child: ExcludeSemantics(
+                      child: IgnorePointer(
+                        child: Center(
+                          child: ModalHandlePill(
+                            style: handleStyle,
+                            ownColor: ownStyle.handle?.backgroundColor,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (handleTarget != null) MediaRingScope(child: handleTarget),
+                ],
+              ),
             ),
           )
         : null;
@@ -559,7 +621,7 @@ class ModalLayout extends StatelessWidget {
     // surface that is not one solid color has no fill to continue, so it
     // paints none. It takes no tap, node, or focus.
     final pullFill =
-        type == ModalLayoutType.bottomSheet &&
+        style == ModalLayoutStyle.bottomSheet &&
             (scope?.pulledUp ?? false) &&
             paintsSolidFill(surface)
         ? _pullFill(context, surface, margin)
@@ -568,33 +630,41 @@ class ModalLayout extends StatelessWidget {
     // The tap surface pads the painted box out to the platform target, so
     // the box sits that far further in; pull it back to keep the box where
     // the margin says.
-    final closeStyle = style.close;
     final closeReach = Offset(
       math.max(
         0,
         (TapTargetSize.currentMinimum.width -
-                (closeStyle?.width ?? _closeSide)) /
+                (closeStyle.width ?? _closeSide)) /
             2,
       ),
       math.max(
         0,
         (TapTargetSize.currentMinimum.height -
-                (closeStyle?.height ?? _closeSide)) /
+                (closeStyle.height ?? _closeSide)) /
             2,
       ),
     );
     // The card is at least as tall as the close button's tap target, which
     // sits its margin in from the inset top, so a short modal never lets
     // the button hang out of it.
-    final closeTop = (closeStyle?.margin ?? EdgeInsets.zero)
+    final closeTop = (closeStyle.margin ?? EdgeInsets.zero)
         .resolve(Directionality.of(context))
         .top;
     final closeMinHeight = close == null
         ? null
         : insets.top +
               closeTop +
-              (closeStyle?.height ?? _closeSide) +
+              (closeStyle.height ?? _closeSide) +
               closeReach.dy;
+
+    // A sheet is at least as tall as its handle's tap target, so one line
+    // of content never leaves part of the target outside it.
+    final handleMinHeight = hasHandle
+        ? math.max(0, pillCenterY - handleTargetSize.height / 2) +
+              handleTargetSize.height -
+              margin.top
+        : null;
+    final partMinHeight = closeMinHeight ?? handleMinHeight;
 
     // The surface paints through AnimatedStyledBox itself, the box under
     // every box layout, for its box builder: the mark there wraps the
@@ -606,13 +676,14 @@ class ModalLayout extends StatelessWidget {
       builder: (mark) => AnimatedStyledBox(
         style: surface
             .copyWith(
+              margin: margin,
               padding: padding,
-              minHeight: closeMinHeight == null
+              minHeight: partMinHeight == null
                   ? surface.minHeight
-                  : math.max(surface.minHeight ?? 0, closeMinHeight),
+                  : math.max(surface.minHeight ?? 0, partMinHeight),
             )
             .resolvedIn(context),
-        boxBuilder: (style, box) => mark(style.borderRadius, box),
+        boxBuilder: (boxStyle, box) => mark(boxStyle.borderRadius, box),
         child: DefaultTextStyle.merge(
           style: TextStyle(color: theme.color.text.defaults.primary),
           child: IconTheme.merge(
@@ -628,12 +699,20 @@ class ModalLayout extends StatelessWidget {
                   child: LayoutBuilder(
                     builder: (context, constraints) => _slotMedia(
                       context,
-                      type,
+                      style,
                       reachesTop: reachesTop,
                       child: _slots(
-                        style,
+                        partStyles,
                         pageTop: pageTop,
-                        handle: handleLine,
+                        // The gap between the handle and the first slot.
+                        handleGap: hasHandle && !hidesSpace
+                            ? theme.space.xs4
+                            : null,
+                        pushedPageTop: hidesSpace
+                            ? theme.space.lg + insets.top + theme.space.xs4
+                            : 0,
+                        isSheet: hasHandle,
+                        picture: picture,
                         bounded: constraints.hasBoundedHeight,
                         inRoute: scope != null,
                       ),
@@ -664,14 +743,31 @@ class ModalLayout extends StatelessWidget {
         child: StackLayout(
           clipBehavior: Clip.none,
           children: [
-            surfaceBox(),
+            Semantics(
+              container: readsCloseLast,
+              explicitChildNodes: readsCloseLast,
+              sortKey: readsCloseLast ? const OrdinalSortKey(0) : null,
+              child: surfaceBox(),
+            ),
             pullFill ?? const SizedBox.shrink(),
-            ?handleTarget,
+            ?handle,
+            if (hidesSpace)
+              Positioned(
+                top: margin.top,
+                left: margin.left,
+                right: margin.right,
+                height: window.safeArea.top,
+                child: ModalPictureBarFill(picture: picture),
+              ),
             if (close != null)
               PositionedDirectional(
                 top: margin.top + insets.top - closeReach.dy,
                 end: closeEnd - closeReach.dx,
-                child: close,
+                child: Semantics(
+                  container: readsCloseLast,
+                  sortKey: readsCloseLast ? const OrdinalSortKey(1) : null,
+                  child: close,
+                ),
               ),
           ],
         ),
@@ -717,77 +813,42 @@ class ModalLayout extends StatelessWidget {
     );
   }
 
-  /// The close button's fill and glyph for [state]: a light hover or press
-  /// fill in the close part's [radius] behind the glyph, which darkens with
-  /// it.
-  Widget _closeFace(
+  /// The part of [style] that shapes and fills the close button's box.
+  static WidgetStyle? _closeBoxOf(
+    StratumModalCloseButtonCustomStyle? style,
     StratumTheme theme,
-    InteractionState state,
-    BorderRadiusGeometry? radius,
   ) {
-    final active = state.hovered || state.pressed;
-    final fill = state.pressed
-        ? theme.color.state.pressLight
-        : state.hovered
-        ? theme.color.state.hoverLight
-        : null;
-    final icon = theme.color.icon.defaults;
-    return ContainerLayout(
-      style: WidgetStyle(
-        padding: EdgeInsets.all(theme.space.xs2),
-        borderRadius: radius,
-        backgroundColor: fill,
-      ),
-      child: Icon(
-        PhosphorIconsRegular.x,
-        size: _closeIconSize,
-        color: active ? icon.secondary : icon.tertiary,
-      ),
+    if (style == null) return null;
+    final borderColor = style.borderColor;
+    return WidgetStyle(
+      width: style.side,
+      height: style.side,
+      borderRadius: style.borderRadius,
+      backgroundColor: style.background,
+      border: borderColor == null
+          ? null
+          : Border.all(color: borderColor, width: theme.border.md),
     );
   }
 
-  /// The handle's layout line, as tall as the gap above the first slot, with
-  /// [pill] painted centered on the line's top edge.
-  Widget _handleLine(StratumTheme theme, WidgetStyle pill) {
-    final height = pill.height ?? 0;
-    return ContainerLayout(
-      style: WidgetStyle(height: theme.space.xs4),
-      child: StackLayout(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            top: -height / 2,
-            left: 0,
-            right: 0,
-            height: height,
-            child: ContainerLayout(
-              style: const WidgetStyle(alignment: Alignment.center),
-              child: ContainerLayout(style: pill),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// [style] with each part resolved for the window size.
+  /// [partStyles] with each part resolved for the window size.
   ///
   /// Resolved before any part's field is read: the surface adds the
   /// safe-area insets to its padding and declares its fill to the system
   /// bars, and an override replaces the whole field.
-  static ModalLayoutStyle _resolved(
+  static ModalLayoutCustomStyle _resolved(
     BuildContext context,
-    ModalLayoutStyle style,
+    ModalLayoutCustomStyle partStyles,
   ) {
     WidgetStyle? resolved(WidgetStyle? part) => part?.resolvedIn(context);
-    return style.copyWith(
-      surface: resolved(style.surface),
-      top: resolved(style.top),
-      pageTop: resolved(style.pageTop),
-      tab: resolved(style.tab),
-      body: resolved(style.body),
-      handle: resolved(style.handle),
-      close: resolved(style.close),
+    return partStyles.copyWith(
+      surface: resolved(partStyles.surface),
+      top: resolved(partStyles.top),
+      pageTop: resolved(partStyles.pageTop),
+      tab: resolved(partStyles.tab),
+      body: resolved(partStyles.body),
+      handle: resolved(partStyles.handle),
+      close: resolved(partStyles.close),
     );
   }
 
@@ -797,11 +858,11 @@ class ModalLayout extends StatelessWidget {
   double _sheetWidth(
     BuildContext context,
     double themeWidth,
-    ModalLayoutType type,
-    List<ModalLayoutStyle?> overrides,
+    ModalLayoutStyle style,
+    List<ModalLayoutCustomStyle?> overrides,
   ) {
     var width = themeWidth;
-    var margin = type == ModalLayoutType.floating
+    var margin = style == ModalLayoutStyle.float
         ? const EdgeInsets.all(_floatingMargin)
         : EdgeInsets.zero;
     for (final layer in overrides) {
@@ -816,33 +877,33 @@ class ModalLayout extends StatelessWidget {
   }
 
   /// The theme layer of every part.
-  ModalLayoutStyle _themeStyle(
+  ModalLayoutCustomStyle _themeStyle(
     BuildContext context,
     StratumTheme theme,
-    ModalLayoutType type,
+    ModalLayoutStyle style,
     bool reachesTop,
     ModalLayoutScope? scope,
-    List<ModalLayoutStyle?> overrides,
+    List<ModalLayoutCustomStyle?> overrides,
   ) {
     final window = context.deviceWindow;
     final space = theme.space;
     final width = modalContentWidth(
-      type: type,
+      style: style,
       size: size,
       window: window.windowSize,
       windowWidth: window.width,
       edgeMargin: space.lg,
       modalMargin: space.xl4,
     );
-    return ModalLayoutStyle(
+    return ModalLayoutCustomStyle(
       surface: WidgetStyle(
         width: width,
-        margin: type == ModalLayoutType.floating
+        margin: style == ModalLayoutStyle.float
             ? const EdgeInsets.all(_floatingMargin)
             : null,
-        padding: type == ModalLayoutType.modal
+        padding: style == ModalLayoutStyle.modal
             ? EdgeInsets.zero
-            : EdgeInsets.symmetric(vertical: space.lg),
+            : EdgeInsets.only(top: showIndicatorSpace ? space.lg : 0),
         backgroundColor: theme.color.background.defaults.normal,
         border: scope?.showBackground ?? true
             ? null
@@ -851,13 +912,13 @@ class ModalLayout extends StatelessWidget {
                 width: theme.border.sm,
               ),
         borderRadius: modalCorners(
-          type: type,
+          style: style,
           screen: window.radius,
           sheetTop: theme.radius.sheet,
           cardLarge: theme.radius.cardLarge,
           reachesTop: reachesTop,
           touchesScreenSides:
-              _sheetWidth(context, width, type, overrides) >= window.width,
+              _sheetWidth(context, width, style, overrides) >= window.width,
         ),
         dropShadow: theme.shadow.level4,
       ),
@@ -873,22 +934,33 @@ class ModalLayout extends StatelessWidget {
       close: WidgetStyle(
         width: _closeSide,
         height: _closeSide,
-        borderRadius: BorderRadius.circular(theme.radius.md),
+        borderRadius: ModalCloseLook(theme).borderRadius,
         margin: EdgeInsetsDirectional.only(top: space.sm, end: space.sm),
       ),
     );
   }
 
   /// The system insets the content keeps clear of.
-  EdgeInsets _insets(EdgeInsets system, ModalLayoutType type, bool reachesTop) {
-    final isModal = type == ModalLayoutType.modal;
+  EdgeInsets _insets(
+    EdgeInsets system,
+    ModalLayoutStyle style,
+    bool reachesTop,
+  ) {
+    final isModal = style == ModalLayoutStyle.modal;
     if (!(safeArea ?? !isModal)) return EdgeInsets.zero;
     if (isModal) return system;
     return EdgeInsets.only(
       top: reachesTop ? system.top : 0,
-      bottom: system.bottom,
+      bottom: style == ModalLayoutStyle.float ? 0 : system.bottom,
     );
   }
+
+  /// The room a floating sheet leaves under its card for the home
+  /// indicator; the other styles keep clear of it inside the surface.
+  EdgeInsets _floatClearance(EdgeInsets system, ModalLayoutStyle style) =>
+      style == ModalLayoutStyle.float && (safeArea ?? true)
+      ? EdgeInsets.only(bottom: system.bottom)
+      : EdgeInsets.zero;
 
   /// [child] under media data without the insets the surface pads by, as
   /// [_insets] picks them, nor a sheet's top inset while its top edge sits
@@ -896,12 +968,12 @@ class ModalLayout extends StatelessWidget {
   /// again; an inset the surface leaves to its content stays.
   Widget _slotMedia(
     BuildContext context,
-    ModalLayoutType type, {
+    ModalLayoutStyle style, {
     required bool reachesTop,
     required Widget child,
   }) {
     if (MediaQuery.maybeOf(context) == null) return child;
-    final isModal = type == ModalLayoutType.modal;
+    final isModal = style == ModalLayoutStyle.modal;
     final safe = safeArea ?? !isModal;
     return MediaQuery.removePadding(
       context: context,
@@ -913,25 +985,31 @@ class ModalLayout extends StatelessWidget {
     );
   }
 
-  /// The handle, then the shown page's slots, top to bottom. When
+  /// The [handleGap], then the shown page's slots, top to bottom. When
   /// [bounded], the body takes the height left and, under [scrollBody],
   /// scrolls on the route's primary scroll controller when [inRoute] and on
   /// its own otherwise; unbounded, it sizes to its content. A page past the
-  /// first draws its top slot in [pageTop].
+  /// first draws its top slot in [pageTop], [pushedPageTop] down.
   Widget _slots(
-    ModalLayoutStyle style, {
+    ModalLayoutCustomStyle partStyles, {
     required WidgetStyle pageTop,
-    required Widget? handle,
+    required double? handleGap,
+    required double pushedPageTop,
+    required bool isSheet,
+    required MediaGroundPictureLink picture,
     required bool bounded,
     required bool inRoute,
   }) {
     final pages = _ModalPagesHost(
+      isSheet: isSheet,
+      picture: picture,
       first: _PageParts(top: top, tab: tab, body: body, scrollBody: scrollBody),
       pageBuilder: (context, parts, onBack) => _pageSlots(
         context,
-        style,
+        partStyles,
         parts,
         pageTop: pageTop,
+        pushedPageTop: pushedPageTop,
         onBack: onBack,
         bounded: bounded,
         inRoute: inRoute,
@@ -941,7 +1019,7 @@ class ModalLayout extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ?handle,
+        if (handleGap != null) SizedBox(height: handleGap),
         Flexible(flex: bounded ? 1 : 0, child: pages),
       ],
     );
@@ -951,9 +1029,10 @@ class ModalLayout extends StatelessWidget {
   /// tab, and body.
   Widget _pageSlots(
     BuildContext context,
-    ModalLayoutStyle style,
+    ModalLayoutCustomStyle partStyles,
     _PageParts parts, {
     required WidgetStyle pageTop,
+    required double pushedPageTop,
     required VoidCallback? onBack,
     required bool bounded,
     required bool inRoute,
@@ -967,7 +1046,7 @@ class ModalLayout extends StatelessWidget {
     final bodyBox = FocusTraversalOrder(
       order: const NumericFocusOrder(3),
       child: ContainerLayout(
-        style: style.body ?? const WidgetStyle(),
+        style: partStyles.body ?? const WidgetStyle(),
         scroll: bounded && parts.scrollBody ? Scroll(primary: inRoute) : null,
         child: parts.body,
       ),
@@ -976,6 +1055,8 @@ class ModalLayout extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (onBack != null && pushedPageTop > 0)
+          SizedBox(height: pushedPageTop),
         if (onBack != null)
           FocusTraversalOrder(
             order: const NumericFocusOrder(1),
@@ -992,7 +1073,7 @@ class ModalLayout extends StatelessWidget {
           FocusTraversalOrder(
             order: const NumericFocusOrder(1),
             child: ContainerLayout(
-              style: style.top ?? const WidgetStyle(),
+              style: partStyles.top ?? const WidgetStyle(),
               child: top,
             ),
           ),
@@ -1000,7 +1081,7 @@ class ModalLayout extends StatelessWidget {
           FocusTraversalOrder(
             order: const NumericFocusOrder(2),
             child: ContainerLayout(
-              style: style.tab ?? const WidgetStyle(),
+              style: partStyles.tab ?? const WidgetStyle(),
               child: tab,
             ),
           ),
@@ -1043,6 +1124,9 @@ class _PageParts {
   final Widget? tab;
   final Widget body;
   final bool scrollBody;
+
+  /// Whether nothing of the page lies above [body].
+  bool get isBodyAtTop => entry == null && top == null && tab == null;
 }
 
 /// Shows the last page of a modal layout's stack and keeps the pages below
@@ -1052,8 +1136,17 @@ class _PageParts {
 /// parent rebuild keeps the pushed pages, a new key on the layout drops
 /// them, and leaving the tree completes every open push with null.
 class _ModalPagesHost extends StatefulWidget {
-  const new({required this.first, required this.pageBuilder});
+  const new({
+    required this.isSheet,
+    required this.picture,
+    required this.first,
+    required this.pageBuilder,
+  });
 
+  final bool isSheet;
+
+  /// The link the first page's body gets while it shows at the top edge.
+  final MediaGroundPictureLink picture;
   final _PageParts first;
 
   /// Builds one page's slots; `onBack` is null for the first page.
@@ -1108,7 +1201,7 @@ class _ModalPagesHostState extends State<_ModalPagesHost> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final scope = ModalLayoutScope.maybeOf(context);
+    final scope = ModalLayoutScope.ofOwnRoute(context);
     final next = scope?.pages ?? (_owned ??= ModalPagesController());
     if (!_listening || !identical(next, _controller)) {
       if (_listening) _controller.removeListener(_onStackChanged);
@@ -1308,6 +1401,7 @@ class _ModalPagesHostState extends State<_ModalPagesHost> {
     // page sets no property, so the first page's labels keep merging as
     // they did with no stack.
     final named = onBack != null && shown;
+    final isAtTop = shown && parts.isBodyAtTop;
     return KeyedSubtree(
       key: key,
       child: ModalPageMotion(
@@ -1331,9 +1425,13 @@ class _ModalPagesHostState extends State<_ModalPagesHost> {
             child: ModalPageEntryScope(
               pages: _controller,
               entry: parts.entry,
-              child: Builder(
-                builder: (context) =>
-                    widget.pageBuilder(context, parts, onBack),
+              child: ModalPartsScope(
+                isSheet: widget.isSheet,
+                picture: isAtTop ? widget.picture : null,
+                child: Builder(
+                  builder: (context) =>
+                      widget.pageBuilder(context, parts, onBack),
+                ),
               ),
             ),
           ),

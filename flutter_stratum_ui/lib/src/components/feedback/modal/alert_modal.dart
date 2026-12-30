@@ -9,11 +9,11 @@ import 'package:flutter_stratum_ui/src/components/common/layout/modal_content.da
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_align.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_content_spec.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -86,7 +86,7 @@ class StratumAlertModal extends StratumStatefulWidget {
     this.actions,
     this.loadingLabel,
     this.showLoadingLabel = true,
-    this.actionsPosition = StratumAlertModalActionsPosition.fullWidth,
+    this.actionsPosition = StratumBottomActionsPosition.horizontal,
     this.showClose = true,
     this.dismissOnTapOutside = false,
     this.layoutSize = ModalLayoutSize.medium,
@@ -147,8 +147,9 @@ class StratumAlertModal extends StratumStatefulWidget {
   /// Whether the loading layer draws its label; it is read either way.
   final bool showLoadingLabel;
 
-  /// Where the buttons sit; a row too narrow for them stacks them.
-  final StratumAlertModalActionsPosition actionsPosition;
+  /// Where the buttons sit; [StratumBottomActionsPosition] says what each
+  /// does with buttons that do not fit one row.
+  final StratumBottomActionsPosition actionsPosition;
 
   /// Whether the centered modal shows its close button.
   final bool showClose;
@@ -161,7 +162,7 @@ class StratumAlertModal extends StratumStatefulWidget {
 
   /// The styles of the modal layout's parts, over the theme's; they draw
   /// nothing when the alert sits inside another modal layout.
-  final ModalLayoutStyle? customStyle;
+  final ModalLayoutCustomStyle? customStyle;
 
   @override
   State<StratumAlertModal> createState() => _StratumAlertModalState();
@@ -385,10 +386,10 @@ class _AlertContent extends StatelessWidget {
       key: const ValueKey('alertBody'),
       style: WidgetStyle(
         padding: SpaceDirectional.insetOnly(
-          start: space.xl,
+          start: space.modalSpace,
           top: content != null || drawsIllustration ? space.xl3 : space.xl4,
-          end: space.xl,
-          bottom: space.xl,
+          end: space.modalSpace,
+          bottom: space.modalSpace,
         ),
       ),
       child: content == null
@@ -397,7 +398,7 @@ class _AlertContent extends StatelessWidget {
     );
     final actions = alert.actions ?? _buttonRowOf(theme);
     final floating =
-        ModalLayoutScope.maybeOf(context)?.type == ModalLayoutType.floating;
+        ModalLayoutScope.maybeOf(context)?.style == ModalLayoutStyle.float;
     // A column even with no actions, so the body keeps its state when they
     // come or go.
     return ColumnLayout(
@@ -430,9 +431,9 @@ class _AlertContent extends StatelessWidget {
             key: const ValueKey('actionsSlot'),
             style: WidgetStyle(
               padding: SpaceDirectional.insetOnly(
-                start: space.xl,
-                end: space.xl,
-                bottom: floating ? space.xl3 : space.xl,
+                start: space.modalSpace,
+                end: space.modalSpace,
+                bottom: floating ? space.xl3 : space.modalSpace,
               ),
             ),
             child: actions,
@@ -450,17 +451,9 @@ class _AlertContent extends StatelessWidget {
       primaryFocus: primaryFocus,
       secondaryFocus: secondaryFocus,
       tertiaryFocus: tertiaryFocus,
-      flow: switch (position) {
-        StratumAlertModalActionsPosition.start => ModalActionsFlow.start,
-        StratumAlertModalActionsPosition.end => ModalActionsFlow.end,
-        StratumAlertModalActionsPosition.center => ModalActionsFlow.center,
-        StratumAlertModalActionsPosition.fullWidth => ModalActionsFlow.fill,
-        StratumAlertModalActionsPosition.fullWidthStacked =>
-          ModalActionsFlow.stack,
-      },
-      primaryLast: position != StratumAlertModalActionsPosition.start,
-      gap: theme.space.md,
-      stackGap: theme.space.sm,
+      position: position,
+      primaryLast: position != StratumBottomActionsPosition.start,
+      space: theme.space,
     );
   }
 
@@ -544,7 +537,7 @@ class _AlertContent extends StatelessWidget {
         reachesTop &&
         !nested &&
         alert.showClose &&
-        ModalLayoutScope.maybeOf(context)?.type == ModalLayoutType.modal;
+        ModalLayoutScope.maybeOf(context)?.style == ModalLayoutStyle.modal;
     return ColumnLayout(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,

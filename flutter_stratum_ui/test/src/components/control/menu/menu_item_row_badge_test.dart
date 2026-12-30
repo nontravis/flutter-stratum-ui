@@ -16,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dar
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_row_badge_line.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart'
@@ -578,50 +579,53 @@ void main() {
       StratumMenuItemBadge.count(120, max: 999),
       StratumMenuItemBadge.count(120),
     ]) {
-      testWidgets('a count with no room beside key caps scales down whole '
-          '(${badge.shownText})', (tester) async {
-        final handle = tester.ensureSemantics();
-        await tester.pumpWidget(_hostWithKeyCaps(badge, width: 320));
-        final alone = tester.getRect(_badgeOf(badge));
-        final value = _node(tester).value;
+      testWidgets(
+        'a count with no room left once the key caps hide scales down '
+        'whole (${badge.shownText})',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(_hostWithKeyCaps(badge, width: 320));
+          final alone = tester.getRect(_badgeOf(badge));
+          final value = _node(tester).value;
 
-        await tester.pumpWidget(_hostWithKeyCaps(badge, width: 150));
+          await tester.pumpWidget(_hostWithKeyCaps(badge, width: 60));
 
-        expect(tester.takeException(), isNull);
-        final drawn = tester.getRect(_badgeOf(badge));
-        final line = tester.getRect(find.byType(MenuRowBadgeLine));
-        expect(drawn.width, lessThan(alone.width));
-        expect(
-          drawn.width / drawn.height,
-          moreOrLessEquals(alone.width / alone.height, epsilon: 0.01),
-        );
-        expect(drawn.left, greaterThanOrEqualTo(line.left));
-        expect(drawn.right, lessThanOrEqualTo(line.right));
-        final text = _paragraphOf(tester, badge);
-        expect(text.text.toPlainText(), badge.shownText);
-        expect(
-          text.size.width,
-          greaterThanOrEqualTo(text.getMaxIntrinsicWidth(double.infinity)),
-        );
-        expect(value, badge.shownText);
-        expect(_node(tester).value, value);
-        handle.dispose();
-      });
+          expect(tester.takeException(), isNull);
+          final drawn = tester.getRect(_badgeOf(badge));
+          final line = tester.getRect(find.byType(MenuRowBadgeLine));
+          expect(drawn.width, lessThan(alone.width));
+          expect(
+            drawn.width / drawn.height,
+            moreOrLessEquals(alone.width / alone.height, epsilon: 0.01),
+          );
+          expect(drawn.left, greaterThanOrEqualTo(line.left));
+          expect(drawn.right, lessThanOrEqualTo(line.right));
+          final text = _paragraphOf(tester, badge);
+          expect(text.text.toPlainText(), badge.shownText);
+          expect(
+            text.size.width,
+            greaterThanOrEqualTo(text.getMaxIntrinsicWidth(double.infinity)),
+          );
+          expect(value, badge.shownText);
+          expect(_node(tester).value, value);
+          handle.dispose();
+        },
+      );
     }
 
-    testWidgets('a badge under half the row shrinks to an ellipsis beside key '
-        'caps', (tester) async {
+    testWidgets('a badge under half the row shows whole once the key caps that '
+        'crowded it hide', (tester) async {
       const badge = StratumMenuItemBadge.text('Updated');
       await tester.pumpWidget(_host(_item(_Kind.action, badge), width: 200));
       final alone = tester.getSize(_badgeOf(badge)).width;
       expect(alone, lessThan(100));
-      expect(_isCut(tester, badge), isFalse);
 
       await tester.pumpWidget(_hostWithKeyCaps(badge, width: 200));
 
       expect(tester.takeException(), isNull);
-      expect(tester.getSize(_badgeOf(badge)).width, lessThan(alone));
-      expect(_isCut(tester, badge), isTrue);
+      expect(find.byType(StratumShortcutGroup).hitTestable(), findsNothing);
+      expect(tester.getSize(_badgeOf(badge)).width, alone);
+      expect(_isCut(tester, badge), isFalse);
     });
   });
 }

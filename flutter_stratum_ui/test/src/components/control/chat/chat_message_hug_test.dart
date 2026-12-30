@@ -367,10 +367,13 @@ void main() {
 
       final bubble = _bubble(tester, find.text('Ok'));
       expect(bubble.width, lessThan(_rowWidth * _reach));
+      final needed = tester
+          .renderObject<RenderBox>(find.byWidget(track))
+          .getMaxIntrinsicWidth(double.infinity);
       expect(
         bubble.width,
-        closeTo(100 + 2 * _sm(tester), 0.5),
-        reason: 'the bar is no narrower than one least-width button',
+        closeTo(math.max(80, needed) + 2 * _sm(tester), 0.5),
+        reason: 'the bar is no narrower than its button or the least width',
       );
     });
 

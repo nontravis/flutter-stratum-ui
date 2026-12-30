@@ -16,7 +16,7 @@ void main() {
     (ThemeMode.light, defaultThemeSet.light),
     (ThemeMode.dark, defaultThemeSet.dark!),
   ]) {
-    for (final type in ModalLayoutType.values) {
+    for (final type in ModalLayoutStyle.values) {
       testWidgets('a plain $type keeps the default background fill in '
           '${mode.name}', (tester) async {
         tester.view.physicalSize = const Size(390, 844);

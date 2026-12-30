@@ -12,10 +12,13 @@ import 'package:flutter/rendering.dart'
         RenderFlex,
         RenderPositionedBox;
 import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions_run.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button_focus_node.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// A tolerance for the fit check, so a row that fills the width to the last
@@ -27,22 +30,18 @@ const double _kFitSlack = 0.01;
 /// stacks.
 const double _kFieldMinWidth = 200;
 
-/// How the buttons of a modal sit: in one row at its start, end, or center,
-/// sharing its width, or stacked at full width.
-enum ModalActionsFlow { start, end, center, fill, stack }
-
 /// The primary, secondary, and tertiary buttons of a modal, or a field with
 /// its primary button.
 ///
 /// A button that sets no style or size takes its slot's: filled brand,
-/// outline, and ghost, all large. A row whose buttons do not fit stacks them
-/// at full width, the primary one first.
+/// outline, and ghost, all large. The buttons lie as [position] says for any
+/// row of actions, the primary one on top of a stack or a column.
 ///
 /// With a field, the row draws the field, which takes the width left, then
 /// the primary button, centered on the field's box; a field that sets no size
-/// is large. When the two do not fit, or the flow is stack, the button goes
-/// below at full width.
-class ModalActionRow extends StatelessWidget {
+/// is large. When the two do not fit, the button goes below at full width. A
+/// vertical position puts it below too, in a centred column of at most 400 px.
+class ModalActionRow extends StatefulWidget {
   const new _({
     required this.field,
     required this.primary,
@@ -51,10 +50,9 @@ class ModalActionRow extends StatelessWidget {
     required this.primaryFocus,
     required this.secondaryFocus,
     required this.tertiaryFocus,
-    required this.flow,
+    required this.position,
     required this.primaryLast,
-    required this.gap,
-    required this.stackGap,
+    required this.space,
   });
 
   /// The row of the passed field and buttons, or null when none is passed.
@@ -67,10 +65,9 @@ class ModalActionRow extends StatelessWidget {
     FocusNode? primaryFocus,
     FocusNode? secondaryFocus,
     FocusNode? tertiaryFocus,
-    required ModalActionsFlow flow,
+    required StratumBottomActionsPosition position,
     required bool primaryLast,
-    required double gap,
-    required double stackGap,
+    required StratumSpaceTokens space,
   }) {
     final others = field == null ? (secondary, tertiary) : (null, null);
     if ([field, primary, others.$1, others.$2].nonNulls.isEmpty) return null;
@@ -82,10 +79,9 @@ class ModalActionRow extends StatelessWidget {
       primaryFocus: primaryFocus,
       secondaryFocus: secondaryFocus,
       tertiaryFocus: tertiaryFocus,
-      flow: flow,
+      position: position,
       primaryLast: primaryLast,
-      gap: gap,
-      stackGap: stackGap,
+      space: space,
     );
   }
 
@@ -98,53 +94,85 @@ class ModalActionRow extends StatelessWidget {
   final FocusNode? primaryFocus;
   final FocusNode? secondaryFocus;
   final FocusNode? tertiaryFocus;
-  final ModalActionsFlow flow;
+  final StratumBottomActionsPosition position;
 
   /// Whether one row draws tertiary, secondary, primary from its start; a row
   /// with a field ignores it.
   final bool primaryLast;
 
-  /// The space between the buttons of one row.
-  final double gap;
+  /// The tokens the gaps come from.
+  final StratumSpaceTokens space;
 
-  /// The space between stacked buttons.
-  final double stackGap;
+  @override
+  State<ModalActionRow> createState() => _ModalActionRowState();
+}
+
+class _ModalActionRowState extends State<ModalActionRow> {
+  /// Keeps the primary button's state when a field comes or goes.
+  final GlobalKey _primaryKey = GlobalKey(debugLabel: 'ModalPrimary');
 
   @override
   Widget build(BuildContext context) {
-    final field = this.field;
+    final field = widget.field;
+    final primary = _slot(
+      widget.primary,
+      StratumButtonStyle.filledBrand,
+      widget.primaryFocus,
+      key: _primaryKey,
+    );
+    if (field != null) {
+      return _FieldLayout(
+        columnWidth: widget.position == StratumBottomActionsPosition.vertical
+            ? bottomActionsColumnWidth
+            : null,
+        gap: widget.space.md,
+        stackGap: widget.space.sm,
+        textDirection: Directionality.of(context),
+        children: [
+          FeedbackSlotScope(
+            key: const ValueKey('field'),
+            fieldSize: WidgetSize.large,
+            child: field,
+          ),
+          ?primary,
+        ],
+      );
+    }
+    // Each button with whether it shares a horizontal responsive row.
     final slots = [
-      if (field != null)
-        FeedbackSlotScope(
-          key: const ValueKey('field'),
-          fieldSize: WidgetSize.large,
-          child: field,
-        ),
-      _slot(primary, StratumButtonStyle.filledBrand, primaryFocus),
-      _slot(secondary, StratumButtonStyle.outline, secondaryFocus),
-      _slot(tertiary, StratumButtonStyle.ghost, tertiaryFocus),
-    ].nonNulls.toList();
-    return _ActionLayout(
-      flow: flow,
-      hasField: field != null,
-      primaryLast: primaryLast,
-      gap: gap,
-      stackGap: stackGap,
-      textDirection: Directionality.of(context),
-      // In drawn order, so focus and semantics meet them as they read.
-      children: primaryLast && field == null ? slots.reversed.toList() : slots,
+      if (primary != null) (primary, true),
+      if (_slot(
+            widget.secondary,
+            StratumButtonStyle.outline,
+            widget.secondaryFocus,
+          )
+          case final secondary?)
+        (secondary, true),
+      if (_slot(widget.tertiary, StratumButtonStyle.ghost, widget.tertiaryFocus)
+          case final tertiary?)
+        (tertiary, false),
+    ];
+    // In drawn order, so focus and semantics meet them as they read.
+    final drawn = widget.primaryLast ? slots.reversed.toList() : slots;
+    return BottomActionsRun.positioned(
+      position: widget.position,
+      fills: [for (final (_, fills) in drawn) fills],
+      space: widget.space,
+      lastOnTop: widget.primaryLast,
+      children: [for (final (button, _) in drawn) button],
     );
   }
 
   Widget? _slot(
     StratumButton? button,
     StratumButtonStyle style,
-    FocusNode? focusNode,
-  ) {
+    FocusNode? focusNode, {
+    Key? key,
+  }) {
     if (button == null) return null;
     return FeedbackSlotScope(
       // Keeps a button's state when a neighbour comes or goes.
-      key: ValueKey(style),
+      key: key ?? ValueKey(style),
       buttonStyle: style,
       buttonSize: WidgetSize.large,
       child: focusNode == null
@@ -154,49 +182,41 @@ class ModalActionRow extends StatelessWidget {
   }
 }
 
-class _ActionLayout extends MultiChildRenderObjectWidget {
+class _FieldLayout extends MultiChildRenderObjectWidget {
   const new({
-    required this.flow,
-    required this.hasField,
-    required this.primaryLast,
+    required this.columnWidth,
     required this.gap,
     required this.stackGap,
     required this.textDirection,
     required super.children,
   });
 
-  final ModalActionsFlow flow;
-
-  /// Whether the first child is a field.
-  final bool hasField;
-  final bool primaryLast;
+  /// The greatest width in px of the centred column of a vertical position;
+  /// null lays the button beside the field.
+  final double? columnWidth;
   final double gap;
   final double stackGap;
   final TextDirection textDirection;
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderActions(
-    flow: flow,
-    hasField: hasField,
-    primaryLast: primaryLast,
+  RenderObject createRenderObject(BuildContext context) => _RenderFieldRow(
+    columnWidth: columnWidth,
     gap: gap,
     stackGap: stackGap,
     textDirection: textDirection,
   );
 
   @override
-  void updateRenderObject(BuildContext context, _RenderActions renderObject) {
+  void updateRenderObject(BuildContext context, _RenderFieldRow renderObject) {
     renderObject
-      ..flow = flow
-      ..hasField = hasField
-      ..primaryLast = primaryLast
+      ..columnWidth = columnWidth
       ..gap = gap
       ..stackGap = stackGap
       ..textDirection = textDirection;
   }
 }
 
-/// How a [_RenderActions] sizes and places its children for one constraint.
+/// How a [_RenderFieldRow] sizes and places its children for one constraint.
 class _Fit {
   const new({
     required this.size,
@@ -213,11 +233,11 @@ class _Fit {
   final List<Offset> offsets;
 }
 
-/// The parent data of each child of a [_RenderActions].
+/// The parent data of each child of a [_RenderFieldRow].
 class _ActionParentData extends ContainerBoxParentData<RenderBox>;
 
-/// The render object of [ModalActionRow].
-class _RenderActions extends RenderBox
+/// The render object of a [ModalActionRow] with a field.
+class _RenderFieldRow extends RenderBox
     with
         ContainerRenderObjectMixin<
           RenderBox,
@@ -228,37 +248,19 @@ class _RenderActions extends RenderBox
           ContainerBoxParentData<RenderBox>
         > {
   new({
-    required ModalActionsFlow flow,
-    required bool hasField,
-    required bool primaryLast,
+    required double? columnWidth,
     required double gap,
     required double stackGap,
     required TextDirection textDirection,
-  }) : _flow = flow,
-       _hasField = hasField,
-       _primaryLast = primaryLast,
+  }) : _columnWidth = columnWidth,
        _gap = gap,
        _stackGap = stackGap,
        _textDirection = textDirection;
 
-  ModalActionsFlow _flow;
-  set flow(ModalActionsFlow value) {
-    if (_flow == value) return;
-    _flow = value;
-    markNeedsLayout();
-  }
-
-  bool _hasField;
-  set hasField(bool value) {
-    if (_hasField == value) return;
-    _hasField = value;
-    markNeedsLayout();
-  }
-
-  bool _primaryLast;
-  set primaryLast(bool value) {
-    if (_primaryLast == value) return;
-    _primaryLast = value;
+  double? _columnWidth;
+  set columnWidth(double? value) {
+    if (_columnWidth == value) return;
+    _columnWidth = value;
     markNeedsLayout();
   }
 
@@ -292,41 +294,8 @@ class _RenderActions extends RenderBox
 
   List<RenderBox> get _buttons => getChildrenAsList();
 
-  double _sumOf(Iterable<double> widths) =>
-      widths.reduce((a, b) => a + b) + _gap * (widths.length - 1);
-
-  /// The least width that keeps the buttons of [widths] in one row.
-  double _rowWidthOf(List<double> widths) => _flow == ModalActionsFlow.fill
-      ? _sumOf(List.filled(widths.length, widths.reduce(math.max)))
-      : _sumOf(widths);
-
-  _Fit _fit(
-    BoxConstraints constraints,
-    Size Function(RenderBox child, BoxConstraints constraints) measure,
-  ) {
-    if (_hasField) return _fieldFit(constraints, measure);
-    final buttons = _buttons;
-    final natural = [
-      for (final button in buttons) button.getDryLayout(const BoxConstraints()),
-    ];
-    final widths = [for (final size in natural) size.width];
-    final width = constraints.hasBoundedWidth
-        ? constraints.maxWidth
-        : constraints.constrainWidth(
-            _flow == ModalActionsFlow.stack
-                ? widths.reduce(math.max)
-                : _rowWidthOf(widths),
-          );
-    final stacked =
-        _flow == ModalActionsFlow.stack ||
-        _rowWidthOf(widths) > width + _kFitSlack;
-    return stacked
-        ? _stacked(constraints, width, measure)
-        : _row(constraints, width, widths, measure);
-  }
-
   /// The field, then the primary button beside it or below it.
-  _Fit _fieldFit(
+  _Fit _fit(
     BoxConstraints constraints,
     Size Function(RenderBox child, BoxConstraints constraints) measure,
   ) {
@@ -346,7 +315,7 @@ class _RenderActions extends RenderBox
       );
     }
     final stacked =
-        _flow == ModalActionsFlow.stack ||
+        _columnWidth != null ||
         _fieldRowWidthOf(buttonWidth) > width + _kFitSlack;
     if (stacked) return _stacked(constraints, width, measure);
 
@@ -374,7 +343,7 @@ class _RenderActions extends RenderBox
   /// or of the field alone.
   double _fieldRowWidthOf(double? buttonWidth) => buttonWidth == null
       ? _kFieldMinWidth
-      : _sumOf([_kFieldMinWidth, buttonWidth]);
+      : _kFieldMinWidth + _gap + buttonWidth;
 
   /// Where the box of [field], laid out with [constraints] at [size], sits in
   /// it: below its label and above its message, or all of it when it draws no
@@ -438,64 +407,25 @@ class _RenderActions extends RenderBox
     return holds;
   }
 
-  /// One child per line, each as wide as the row: the field or else the
-  /// primary button first.
+  /// The field over the button, both as wide as the row or as the centred
+  /// column of a vertical position.
   _Fit _stacked(
     BoxConstraints constraints,
     double width,
     Size Function(RenderBox child, BoxConstraints constraints) measure,
   ) {
-    final buttons = _buttons;
-    final childConstraints = BoxConstraints.tightFor(width: width);
-    final offsets = List.filled(buttons.length, Offset.zero);
+    final part = math.min(width, _columnWidth ?? double.infinity);
+    final childConstraints = BoxConstraints.tightFor(width: part);
+    final offsets = <Offset>[];
     var bottom = -_stackGap;
-    for (var line = 0; line < buttons.length; line++) {
-      final index = _primaryLast && !_hasField
-          ? buttons.length - 1 - line
-          : line;
+    for (final child in _buttons) {
       final top = bottom + _stackGap;
-      offsets[index] = Offset(0, top);
-      bottom = top + measure(buttons[index], childConstraints).height;
+      offsets.add(Offset((width - part) / 2, top));
+      bottom = top + measure(child, childConstraints).height;
     }
     return _Fit(
       size: constraints.constrain(Size(width, bottom)),
-      constraints: List.filled(buttons.length, childConstraints),
-      offsets: offsets,
-    );
-  }
-
-  /// The buttons side by side, their tops level.
-  _Fit _row(
-    BoxConstraints constraints,
-    double width,
-    List<double> widths,
-    Size Function(RenderBox child, BoxConstraints constraints) measure,
-  ) {
-    final buttons = _buttons;
-    final share = (width - _gap * (buttons.length - 1)) / buttons.length;
-    final childConstraints = _flow == ModalActionsFlow.fill
-        ? BoxConstraints.tightFor(width: share)
-        : const BoxConstraints();
-    final sizes = [
-      for (final button in buttons) measure(button, childConstraints),
-    ];
-    final free = width - _sumOf([for (final size in sizes) size.width]);
-    var start = switch (_flow) {
-      ModalActionsFlow.end => free,
-      ModalActionsFlow.center => free / 2,
-      ModalActionsFlow.start ||
-      ModalActionsFlow.fill ||
-      ModalActionsFlow.stack => 0.0,
-    };
-    final offsets = <Offset>[];
-    for (final size in sizes) {
-      offsets.add(Offset(start, 0));
-      start += size.width + _gap;
-    }
-    final height = sizes.map((size) => size.height).reduce(math.max);
-    return _Fit(
-      size: constraints.constrain(Size(width, height)),
-      constraints: List.filled(buttons.length, childConstraints),
+      constraints: List.filled(offsets.length, childConstraints),
       offsets: offsets,
     );
   }
@@ -537,29 +467,20 @@ class _RenderActions extends RenderBox
 
   /// The widest child, which a stack needs.
   @override
-  double computeMinIntrinsicWidth(double height) {
-    final [first, ...rest] = _buttons;
-    return [
-      if (_hasField) _kFieldMinWidth else first.getMinIntrinsicWidth(height),
-      for (final button in rest) button.getMinIntrinsicWidth(height),
-    ].reduce(math.max);
-  }
+  double computeMinIntrinsicWidth(double height) => [
+    _kFieldMinWidth,
+    for (final button in _buttons.skip(1)) button.getMinIntrinsicWidth(height),
+  ].reduce(math.max);
 
   @override
   double computeMaxIntrinsicWidth(double height) {
-    if (_hasField) {
-      final button = _buttons.skip(1).firstOrNull;
-      final buttonWidth = button?.getMaxIntrinsicWidth(height);
-      return _flow == ModalActionsFlow.stack
-          ? math.max(_kFieldMinWidth, buttonWidth ?? 0)
-          : _fieldRowWidthOf(buttonWidth);
-    }
-    final widths = [
-      for (final button in _buttons) button.getMaxIntrinsicWidth(height),
-    ];
-    return _flow == ModalActionsFlow.stack
-        ? widths.reduce(math.max)
-        : _rowWidthOf(widths);
+    final buttonWidth = _buttons
+        .skip(1)
+        .firstOrNull
+        ?.getMaxIntrinsicWidth(height);
+    return _columnWidth != null
+        ? math.max(_kFieldMinWidth, buttonWidth ?? 0)
+        : _fieldRowWidthOf(buttonWidth);
   }
 
   @override

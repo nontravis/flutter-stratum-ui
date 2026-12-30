@@ -1,36 +1,54 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal_parts/modal_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../message_look_helpers.dart';
 
-const _gap = 12.0;
-const _stackGap = 6.0;
+/// The gaps of the theme the last [_pump] drew with.
+double _gap = 0;
+double _stackGap = 0;
+const _columnWidth = 400.0;
+const StratumBottomActionsPosition _vertical =
+    StratumBottomActionsPosition.vertical;
+const StratumBottomActionsPosition _horizontal =
+    StratumBottomActionsPosition.horizontal;
+const StratumBottomActionsPosition _start = StratumBottomActionsPosition.start;
+const StratumBottomActionsPosition _center =
+    StratumBottomActionsPosition.center;
+const StratumBottomActionsPosition _end = StratumBottomActionsPosition.end;
+const StratumBottomActionsPosition _responsive =
+    StratumBottomActionsPosition.horizontalResponsive;
 const _labels = ['Delete everything', 'Cancel', 'Help'];
 const _fieldMinWidth = 200.0;
 
 StratumButton _button(String label) =>
     StratumButton(label: label, onPressed: () {});
 
-ModalActionRow _row(
-  ModalActionsFlow flow, {
+Widget _row(
+  StratumBottomActionsPosition position, {
   bool primaryLast = false,
   List<String> labels = _labels,
-}) => ModalActionRow.maybe(
-  primary: _button(labels[0]),
-  secondary: _button(labels[1]),
-  tertiary: _button(labels[2]),
-  flow: flow,
-  primaryLast: primaryLast,
-  gap: _gap,
-  stackGap: _stackGap,
-)!;
+}) => Builder(
+  builder: (context) => ModalActionRow.maybe(
+    primary: _button(labels[0]),
+    secondary: _button(labels[1]),
+    tertiary: _button(labels[2]),
+    position: position,
+    primaryLast: primaryLast,
+    space: StratumTheme.of(context).space,
+  )!,
+);
 
 Future<void> _pump(
   WidgetTester tester,
@@ -38,11 +56,11 @@ Future<void> _pump(
   required double width,
   TextDirection direction = TextDirection.ltr,
   double textScale = 1,
-}) {
+}) async {
   tester.view.physicalSize = const Size(3200, 900);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  return tester.pumpWidget(
+  await tester.pumpWidget(
     MediaQuery(
       data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
       child: themedHost(
@@ -51,6 +69,10 @@ Future<void> _pump(
       ),
     ),
   );
+  final space = StratumTheme.of(tester.element(find.byType(ModalActionRow)))
+      .space;
+  _gap = space.md;
+  _stackGap = space.sm;
 }
 
 /// The rects of the buttons, primary first.
@@ -59,19 +81,20 @@ List<Rect> _rects(WidgetTester tester) => [
     tester.getRect(find.widgetWithText(StratumButton, label)),
 ];
 
-ModalActionRow _fieldRow({
-  ModalActionsFlow flow = ModalActionsFlow.start,
+Widget _fieldRow({
+  StratumBottomActionsPosition position = _start,
   StratumTextInput field = const StratumTextInput(),
-}) => ModalActionRow.maybe(
-  field: field,
-  primary: _button(_labels[0]),
-  secondary: _button(_labels[1]),
-  tertiary: _button(_labels[2]),
-  flow: flow,
-  primaryLast: true,
-  gap: _gap,
-  stackGap: _stackGap,
-)!;
+}) => Builder(
+  builder: (context) => ModalActionRow.maybe(
+    field: field,
+    primary: _button(_labels[0]),
+    secondary: _button(_labels[1]),
+    tertiary: _button(_labels[2]),
+    position: position,
+    primaryLast: true,
+    space: StratumTheme.of(context).space,
+  )!,
+);
 
 Finder get _field => find.byType(StratumTextInput);
 Finder get _primary => find.widgetWithText(StratumButton, _labels[0]);
@@ -81,40 +104,48 @@ Finder get _fieldBox =>
     find.descendant(of: _field, matching: find.byType(StratumFocusBorder));
 
 void main() {
-  test('builds nothing when no button is passed', () {
-    expect(
-      ModalActionRow.maybe(
-        flow: ModalActionsFlow.start,
-        primaryLast: false,
-        gap: _gap,
-        stackGap: _stackGap,
+  testWidgets('builds nothing when no button is passed', (tester) async {
+    late final ModalActionRow? row;
+    await tester.pumpWidget(
+      themedHost(
+        Builder(
+          builder: (context) {
+            row = ModalActionRow.maybe(
+              position: _start,
+              primaryLast: false,
+              space: StratumTheme.of(context).space,
+            );
+            return const SizedBox.shrink();
+          },
+        ),
       ),
-      isNull,
     );
+    expect(row, isNull);
   });
 
-  testWidgets('places the buttons of each flow in the drawn order', (
+  testWidgets('places the buttons of each position in the drawn order', (
     tester,
   ) async {
     const width = 1500.0;
     for (final direction in TextDirection.values) {
-      for (final flow in ModalActionsFlow.values) {
+      for (final position in StratumBottomActionsPosition.values) {
         for (final primaryLast in [false, true]) {
-          final reason = '$direction $flow primaryLast: $primaryLast';
+          final reason = '$direction $position primaryLast: $primaryLast';
           await _pump(
             tester,
-            _row(flow, primaryLast: primaryLast),
+            _row(position, primaryLast: primaryLast),
             width: width,
             direction: direction,
           );
           final box = tester.getRect(find.byType(ModalActionRow));
           final rects = _rects(tester);
-          if (flow == ModalActionsFlow.stack) {
+          if (position == _vertical) {
             expect(rects[0].top, box.top, reason: reason);
             expect(rects[1].top, rects[0].bottom + _stackGap, reason: reason);
             expect(rects[2].top, rects[1].bottom + _stackGap, reason: reason);
             for (final rect in rects) {
-              expect(rect.width, width, reason: reason);
+              expect(rect.width, _columnWidth, reason: reason);
+              expect(rect.center.dx, box.center.dx, reason: reason);
             }
             continue;
           }
@@ -132,98 +163,175 @@ void main() {
           final left = fromLeft.first.left - box.left;
           final right = box.right - fromLeft.last.right;
           final (start, end) = ltr ? (left, right) : (right, left);
-          switch (flow) {
-            case ModalActionsFlow.start:
+          switch (position) {
+            case StratumBottomActionsPosition.start:
               expect(start, moreOrLessEquals(0), reason: reason);
               expect(end, greaterThan(1), reason: reason);
-            case ModalActionsFlow.end:
+            case StratumBottomActionsPosition.end:
               expect(end, moreOrLessEquals(0), reason: reason);
               expect(start, greaterThan(1), reason: reason);
-            case ModalActionsFlow.center:
+            case StratumBottomActionsPosition.center:
               expect(start, moreOrLessEquals(end), reason: reason);
               expect(start, greaterThan(1), reason: reason);
-            case ModalActionsFlow.fill:
+            case StratumBottomActionsPosition.horizontal ||
+                StratumBottomActionsPosition.horizontalResponsive:
               expect(start, moreOrLessEquals(0), reason: reason);
               expect(end, moreOrLessEquals(0), reason: reason);
-            case ModalActionsFlow.stack:
+            case StratumBottomActionsPosition.vertical:
           }
         }
       }
     }
   });
 
-  testWidgets('shares the width evenly in the fill flow', (tester) async {
+  testWidgets('shares the width evenly in the horizontal position', (
+    tester,
+  ) async {
     const labels = ['A', 'B', 'C'];
-    await _pump(
-      tester,
-      _row(ModalActionsFlow.fill, labels: labels),
-      width: 420,
-    );
+    await _pump(tester, _row(_horizontal, labels: labels), width: 420);
 
     for (final label in labels) {
       final button = find.widgetWithText(StratumButton, label);
       final box = find
           .descendant(of: button, matching: find.byType(DecoratedBox))
           .first;
-      const share = (420 - 2 * _gap) / 3;
+      final share = (420 - 2 * _gap) / 3;
       expect(tester.getSize(button).width, moreOrLessEquals(share));
       expect(tester.getSize(box).width, moreOrLessEquals(share));
     }
   });
 
-  testWidgets('turns into a stack, primary first, when one row is too narrow', (
-    tester,
-  ) async {
-    for (final textScale in [1.0, 2.0]) {
-      for (final flow in [ModalActionsFlow.end, ModalActionsFlow.fill]) {
-        Future<void> pumpAt(double width) => _pump(
-          tester,
-          _row(flow, primaryLast: true),
-          width: width,
-          textScale: textScale,
-        );
+  testWidgets('shares what the tertiary button leaves in the horizontal '
+      'responsive position', (tester) async {
+    const labels = ['A', 'B', 'C'];
+    await _pump(tester, _row(_responsive, labels: labels), width: 600);
+
+    final [primary, secondary, tertiary] = [
+      for (final label in labels)
+        tester.getSize(find.widgetWithText(StratumButton, label)).width,
+    ];
+    expect(primary, moreOrLessEquals(secondary));
+    expect(primary, greaterThan(tertiary));
+    expect(primary + secondary + tertiary + 2 * _gap, moreOrLessEquals(600));
+  });
+
+  for (final direction in TextDirection.values) {
+    for (final (position, share) in [
+      (_start, 0.0),
+      (_center, 0.5),
+      (_end, 1.0),
+    ]) {
+      testWidgets('wraps the ${position.name} buttons that do not fit one row '
+          'with that alignment, ${direction.name}', (tester) async {
+        await _pump(tester, _row(_start), width: 3000);
+        final widths = [for (final rect in _rects(tester)) rect.width];
+        final width = widths[0] + _gap + widths[1];
+
         await _pump(
           tester,
-          _row(ModalActionsFlow.start),
-          width: 3000,
-          textScale: textScale,
+          _row(position),
+          width: width + 10,
+          direction: direction,
         );
-        final widths = [for (final rect in _rects(tester)) rect.width];
-        final widest = widths.reduce((a, b) => a > b ? a : b);
-        final fitting = flow == ModalActionsFlow.fill
-            ? 3 * widest + 2 * _gap
-            : widths.reduce((a, b) => a + b) + 2 * _gap;
-        final reason = '$flow at $textScale';
-
-        await pumpAt(fitting);
-        expect(
-          {for (final rect in _rects(tester)) rect.top},
-          hasLength(1),
-          reason: reason,
-        );
-
-        await pumpAt(fitting - 1);
+        final box = tester.getRect(find.byType(ModalActionRow));
         final rects = _rects(tester);
-        expect(rects[0].top, lessThan(rects[1].top), reason: reason);
-        expect(rects[1].top, lessThan(rects[2].top), reason: reason);
-        for (final rect in rects) {
-          expect(rect.width, moreOrLessEquals(fitting - 1), reason: reason);
-        }
-        expect(tester.takeException(), isNull, reason: reason);
-      }
+        expect(rects[1].top, rects[0].top);
+        expect(rects[2].top, rects[0].bottom + _stackGap);
+        expect(rects[2].width, widths[2]);
+        final leading = direction == TextDirection.ltr
+            ? rects[2].left - box.left
+            : box.right - rects[2].right;
+        expect(leading, moreOrLessEquals((box.width - widths[2]) * share));
+      });
     }
+  }
+
+  testWidgets('turns into a stack, primary first, when one horizontal row is '
+      'too narrow', (tester) async {
+    for (final textScale in [1.0, 2.0]) {
+      await _pump(tester, _row(_start), width: 3000, textScale: textScale);
+      final widest = [for (final rect in _rects(tester)) rect.width]
+          .reduce(math.max);
+      final fitting = 3 * widest + 2 * _gap;
+      Future<void> pumpAt(double width) => _pump(
+        tester,
+        _row(_horizontal, primaryLast: true),
+        width: width,
+        textScale: textScale,
+      );
+
+      await pumpAt(fitting);
+      expect(
+        {for (final rect in _rects(tester)) rect.top},
+        hasLength(1),
+        reason: '$textScale',
+      );
+
+      await pumpAt(fitting - 1);
+      final rects = _rects(tester);
+      expect(rects[0].top, lessThan(rects[1].top), reason: '$textScale');
+      expect(rects[1].top, lessThan(rects[2].top), reason: '$textScale');
+      for (final rect in rects) {
+        expect(rect.width, moreOrLessEquals(fitting - 1), reason: '$textScale');
+      }
+      expect(tester.takeException(), isNull, reason: '$textScale');
+    }
+  });
+
+  for (final position in StratumBottomActionsPosition.values) {
+    testWidgets('text scale: a ${position.name} modal row at twice the text '
+        'size cuts off no label', (tester) async {
+      const labels = ['Confirm transfer', 'Not now', 'Go back'];
+      await _pump(
+        tester,
+        _row(position, primaryLast: true, labels: labels),
+        width: 360,
+        textScale: 2,
+      );
+
+      expect(tester.takeException(), isNull);
+      for (final label in labels) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.text(label),
+        );
+        expect(paragraph.didExceedMaxLines, isFalse, reason: label);
+        expect(
+          paragraph.size.width,
+          greaterThanOrEqualTo(paragraph.getMinIntrinsicWidth(double.infinity)),
+          reason: label,
+        );
+      }
+    });
+  }
+
+  testWidgets('keyboard and focus: a modal row that stacks keeps the focus', (
+    tester,
+  ) async {
+    Widget host(double width) =>
+        keyboardHost(SizedBox(width: width, child: _row(_horizontal)));
+    await tester.pumpWidget(host(700));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    final focused = FocusManager.instance.primaryFocus;
+    expect(focused?.context, isNotNull);
+
+    await tester.pumpWidget(host(300));
+
+    final rects = _rects(tester);
+    expect(rects[1].top, greaterThan(rects[0].top));
+    expect(FocusManager.instance.primaryFocus, same(focused));
   });
 
   testWidgets(
     'answers dry layout and intrinsic height with its laid-out size',
     (tester) async {
-      for (final flow in ModalActionsFlow.values) {
+      for (final position in StratumBottomActionsPosition.values) {
         for (final width in [1500.0, 200.0]) {
-          await _pump(tester, _row(flow), width: width);
+          await _pump(tester, _row(position), width: width);
           final box = tester.renderObject<RenderBox>(
             find.byType(ModalActionRow),
           );
-          final reason = '$flow at $width';
+          final reason = '$position at $width';
 
           expect(box.getDryLayout(box.constraints), box.size, reason: reason);
           expect(
@@ -245,12 +353,12 @@ void main() {
       'buttons', (tester) async {
     const width = 600.0;
     for (final direction in TextDirection.values) {
-      for (final flow in ModalActionsFlow.values) {
-        if (flow == ModalActionsFlow.stack) continue;
-        final reason = '$direction $flow';
+      for (final position in StratumBottomActionsPosition.values) {
+        if (position == _vertical) continue;
+        final reason = '$direction $position';
         await _pump(
           tester,
-          _fieldRow(flow: flow),
+          _fieldRow(position: position),
           width: width,
           direction: direction,
         );
@@ -287,16 +395,21 @@ void main() {
       tester.getRect(_field).center.dy,
     );
 
-    for (final (flow, width) in [
-      (ModalActionsFlow.start, fitting - 1),
-      (ModalActionsFlow.stack, 600.0),
+    for (final (position, width, part) in [
+      (_start, fitting - 1, fitting - 1),
+      (_vertical, 350.0, 350.0),
+      (_vertical, 600.0, _columnWidth),
     ]) {
-      await _pump(tester, _fieldRow(flow: flow), width: width);
+      final reason = '${position.name} at $width';
+      await _pump(tester, _fieldRow(position: position), width: width);
+      final box = tester.getRect(find.byType(ModalActionRow));
       final field = tester.getRect(_field);
       final button = tester.getRect(_primary);
-      expect(button.top, field.bottom + _stackGap, reason: '$flow');
-      expect(field.width, width, reason: '$flow');
-      expect(button.width, width, reason: '$flow');
+      expect(button.top, field.bottom + _stackGap, reason: reason);
+      expect(field.width, part, reason: reason);
+      expect(button.width, part, reason: reason);
+      expect(field.center.dx, box.center.dx, reason: reason);
+      expect(button.center.dx, box.center.dx, reason: reason);
     }
   });
 
@@ -417,11 +530,11 @@ void main() {
   testWidgets('answers intrinsic widths and the dry baseline around a field', (
     tester,
   ) async {
-    for (final flow in [ModalActionsFlow.start, ModalActionsFlow.stack]) {
+    for (final position in [_start, _vertical]) {
       await _pump(
         tester,
         _fieldRow(
-          flow: flow,
+          position: position,
           field: const StratumTextInput(label: 'Email'),
         ),
         width: 600,
@@ -432,12 +545,12 @@ void main() {
         tester.renderObject<RenderBox>(_primary),
       ];
       final button = children.last;
-      final stacks = flow == ModalActionsFlow.stack;
+      final stacks = position == _vertical;
 
       expect(
         box.getMinIntrinsicWidth(double.infinity),
         math.max(_fieldMinWidth, button.getMinIntrinsicWidth(double.infinity)),
-        reason: '$flow',
+        reason: position.name,
       );
       final buttonWidth = button.getMaxIntrinsicWidth(double.infinity);
       expect(
@@ -445,7 +558,7 @@ void main() {
         stacks
             ? math.max(_fieldMinWidth, buttonWidth)
             : _fieldMinWidth + _gap + buttonWidth,
-        reason: '$flow',
+        reason: position.name,
       );
       final rowTop = box.localToGlobal(Offset.zero).dy;
       final highest = [
@@ -457,7 +570,7 @@ void main() {
       expect(
         box.getDryBaseline(box.constraints, TextBaseline.alphabetic),
         moreOrLessEquals(highest),
-        reason: '$flow',
+        reason: position.name,
       );
     }
   });

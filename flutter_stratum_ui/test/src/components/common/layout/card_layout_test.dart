@@ -2,7 +2,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/card_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/card_layout/card_layout_type.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/card_layout/card_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -18,7 +18,7 @@ Widget _card({
   Widget? top,
   Widget? tab,
   Widget body = const Text('Body'),
-  CardLayoutType? type,
+  CardLayoutStyle? type,
   WidgetStyle? style,
 }) => type == null
     ? CardLayout(top: top, tab: tab, body: body, customStyle: style)
@@ -26,7 +26,7 @@ Widget _card({
         top: top,
         tab: tab,
         body: body,
-        type: type,
+        style: type,
         customStyle: style,
       );
 
@@ -170,7 +170,7 @@ void main() {
       (tester) async {
         final theme = defaultThemeSet.light;
         await tester.pumpWidget(
-          themedHost(_card(type: CardLayoutType.round), theme: theme),
+          themedHost(_card(type: CardLayoutStyle.round), theme: theme),
         );
         expect(
           _fill(tester),
@@ -194,7 +194,7 @@ void main() {
     ) async {
       final theme = defaultThemeSet.light;
       await tester.pumpWidget(
-        themedHost(_card(type: CardLayoutType.rectangle), theme: theme),
+        themedHost(_card(type: CardLayoutStyle.rectangle), theme: theme),
       );
       expect(
         _fill(tester),

@@ -16,7 +16,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stra
 import 'package:flutter_stratum_ui/src/components/common/model/image_blur_filter.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/ink_well/stratum_ink_well_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
@@ -152,11 +152,11 @@ Widget _inModal(
     child: themedHost(
       textDirection: textDirection,
       ModalLayout(
-        type: ModalLayoutType.modal,
+        style: ModalLayoutStyle.modal,
         showClose: false,
         scrollBody: false,
         borderRadius: corners,
-        customStyle: ModalLayoutStyle(
+        customStyle: ModalLayoutCustomStyle(
           surface: WidgetStyle(
             height: surfaceHeight,
             padding: EdgeInsets.all(padding),

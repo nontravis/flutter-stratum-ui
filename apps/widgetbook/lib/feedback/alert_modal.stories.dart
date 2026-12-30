@@ -8,15 +8,23 @@ import 'package:flutter_stratum_ui/src/components/common/layout/custom_scroll_vi
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_align.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/illustration/stratum_illustration_name.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_step_status.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_step_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/toggle/left_toggle.dart';
+import 'package:flutter_stratum_ui/src/components/control/toggle/toggle_group.dart';
+import 'package:flutter_stratum_ui/src/components/display/illustration/stratum_illustration.dart';
 import 'package:flutter_stratum_ui/src/components/display/step/step.dart';
 import 'package:flutter_stratum_ui/src/components/display/step/steps.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal/alert_modal.dart';
@@ -26,14 +34,6 @@ import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dar
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/illustration/stratum_illustration_name.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_step_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
-import 'package:flutter_stratum_ui/src/components/control/toggle/left_toggle.dart';
-import 'package:flutter_stratum_ui/src/components/control/toggle/toggle_group.dart';
-import 'package:flutter_stratum_ui/src/components/display/illustration/stratum_illustration.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
@@ -211,11 +211,11 @@ final _loadingLabels = <Preset<String>>[
   Preset('Deleting', (context) => _busyLabel.of(context)),
 ];
 
-final _customStyles = <Preset<ModalLayoutStyle>>[
+final _customStyles = <Preset<ModalLayoutCustomStyle>>[
   const Preset.none(),
   Preset('Card', (context) {
     final card = stylePreset('Card').build(context);
-    return ModalLayoutStyle(body: card);
+    return ModalLayoutCustomStyle(body: card);
   }),
 ];
 
@@ -399,7 +399,7 @@ class _RouteStageState extends State<_RouteStage> with WidgetsBindingObserver {
   }
 }
 
-/// The inline alert, centered on the stage as a layout of the window's type,
+/// The inline alert, centered on the stage as a layout of the window's style,
 /// with the close button the route would give it.
 Widget _playgroundPreview(
   BuildContext context,
@@ -408,7 +408,7 @@ Widget _playgroundPreview(
 ) => PlaygroundFrame(
   keepsOutsideRoom: false,
   child: ModalLayoutScope(
-    type: resolveModalLayoutType(
+    style: resolveModalLayoutStyle(
       null,
       context.windowSize,
       screen: context.deviceWindow.radius,
@@ -476,15 +476,17 @@ final $Playground = _Story(
   builder: _playgroundAlert,
 );
 
-/// [alert] inline as a layout of [type], with the close button a route draws.
+/// [alert] inline as a layout of [style], with the close button a route draws.
 ///
 /// The width is loose, so the close button stays on the card.
-Widget _inline(Widget alert, {ModalLayoutType type = ModalLayoutType.modal}) =>
-    Align(
-      alignment: Alignment.topCenter,
-      heightFactor: 1,
-      child: ModalLayoutScope(type: type, onDismiss: () {}, child: alert),
-    );
+Widget _inline(
+  Widget alert, {
+  ModalLayoutStyle style = ModalLayoutStyle.modal,
+}) => Align(
+  alignment: Alignment.topCenter,
+  heightFactor: 1,
+  child: ModalLayoutScope(style: style, onDismiss: () {}, child: alert),
+);
 
 Widget _illustrationSlot() => StratumSlot(
   name: 'illustration',
@@ -499,8 +501,8 @@ StratumAlertModal _figmaAlert(
   Widget? content,
   Widget? illustration,
   StratumAlertModalAlign align = StratumAlertModalAlign.center,
-  StratumAlertModalActionsPosition actionsPosition =
-      StratumAlertModalActionsPosition.fullWidth,
+  StratumBottomActionsPosition actionsPosition =
+      StratumBottomActionsPosition.horizontal,
   Widget? actions,
 }) => StratumAlertModal(
   title: blockFigmaText.title.of(context),
@@ -530,17 +532,22 @@ Widget _framed(double width, Widget child) => Builder(
 VariantCell _cell(
   String caption,
   StratumAlertModal alert, {
-  ModalLayoutType type = ModalLayoutType.modal,
+  ModalLayoutStyle style = ModalLayoutStyle.modal,
   double width = _cellWidth,
 }) => VariantCell(
   caption: caption,
-  child: _framed(width, _inline(alert, type: type)),
+  child: _framed(width, _inline(alert, style: style)),
 );
 
 const _styles = [
-  ('CENTER', '40002547:381038', ModalLayoutType.modal, _centerWidth),
-  ('FLOAT', '40002547:381024', ModalLayoutType.floating, _sheetWidth),
-  ('BOTTOM_SHEET', '40002547:381027', ModalLayoutType.bottomSheet, _sheetWidth),
+  ('CENTER', '40002547:381038', ModalLayoutStyle.modal, _centerWidth),
+  ('FLOAT', '40002547:381024', ModalLayoutStyle.float, _sheetWidth),
+  (
+    'BOTTOM_SHEET',
+    '40002547:381027',
+    ModalLayoutStyle.bottomSheet,
+    _sheetWidth,
+  ),
 ];
 
 /// The node id of each content variant, by kind, graphic, and align.
@@ -576,15 +583,11 @@ const _contentLooks = [
 ];
 
 const _positions = [
-  ('← LEFT', '55955:97067', StratumAlertModalActionsPosition.start),
-  ('→ RIGHT', '55955:97066', StratumAlertModalActionsPosition.end),
-  ('CENTER', '56656:3215', StratumAlertModalActionsPosition.center),
-  ('HORIZONTAL', '55955:97065', StratumAlertModalActionsPosition.fullWidth),
-  (
-    'VERTICAL',
-    '55955:97064',
-    StratumAlertModalActionsPosition.fullWidthStacked,
-  ),
+  ('← LEFT', '55955:97067', StratumBottomActionsPosition.start),
+  ('→ RIGHT', '55955:97066', StratumBottomActionsPosition.end),
+  ('CENTER', '56656:3215', StratumBottomActionsPosition.center),
+  ('HORIZONTAL', '55955:97065', StratumBottomActionsPosition.horizontal),
+  ('VERTICAL', '55955:97064', StratumBottomActionsPosition.vertical),
 ];
 
 /// One cell per Figma variant: the styles, the content, and the actions.
@@ -593,11 +596,11 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
     VariantSection(
       title: 'style',
       cells: [
-        for (final (name, node, type, width) in _styles)
+        for (final (name, node, style, width) in _styles)
           _cell(
             '🕶️ style=$name · $node',
             _figmaAlert(context),
-            type: type,
+            style: style,
             width: width,
           ),
       ],
@@ -632,6 +635,13 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
             '📍 position=$name · $node',
             _figmaAlert(context, actionsPosition: position),
           ),
+        _cell(
+          '📍 position=HORIZONTAL_RESPONSIVE',
+          _figmaAlert(
+            context,
+            actionsPosition: StratumBottomActionsPosition.horizontalResponsive,
+          ),
+        ),
         _cell(
           '📍 position=SLOT · 55959:96768',
           _figmaAlert(context, actions: const StratumSlot(name: 'actions')),
@@ -947,7 +957,7 @@ StratumAlertModal _addedExample(BuildContext context) => StratumAlertModal(
     width: _illustrationSize.width,
     height: _illustrationSize.height,
   ),
-  actionsPosition: StratumAlertModalActionsPosition.fullWidthStacked,
+  actionsPosition: StratumBottomActionsPosition.vertical,
   primaryButton: _button(context, _checklist),
   secondaryButton: _button(context, _addCompany),
 );
@@ -975,7 +985,7 @@ StratumAlertModal _accessExample(BuildContext context) => StratumAlertModal(
     _accessBody,
     child: const _Accounts(),
   ),
-  actionsPosition: StratumAlertModalActionsPosition.start,
+  actionsPosition: StratumBottomActionsPosition.start,
   primaryButton: _button(context, _connect, style: StratumButtonStyle.filled),
   secondaryButton: _button(context, _secondaryLabel),
 );

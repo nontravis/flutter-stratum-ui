@@ -265,11 +265,16 @@ Widget _bankScene(BuildContext context) => Align(
         borderRadius: BorderRadius.circular(context.theme.radius.lg),
         backgroundColor: context.theme.color.background.color.gray,
       ),
-      child: RowLayout(
-        gap: context.theme.space.sm,
+      child: ColumnLayout(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Flexible(child: Text(_promoText.of(context))),
-          const StratumSlot(name: 'offer art', width: 72),
+          RowLayout(
+            gap: context.theme.space.sm,
+            children: [
+              Flexible(child: Text(_promoText.of(context))),
+              const StratumSlot(name: 'offer art', width: 72),
+            ],
+          ),
         ],
       ),
     ),
@@ -289,6 +294,7 @@ Widget _chatScene(BuildContext context) => Align(
       backgroundColor: context.theme.color.background.color.gray,
     ),
     child: ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       gap: context.theme.space.sm,
       children: [
@@ -304,12 +310,12 @@ Widget _chatScene(BuildContext context) => Align(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _musicScenario, scene: _musicScene),
     ExampleScenario(name: _bankScenario, scene: _bankScene),
     ExampleScenario(name: _chatScenario, scene: _chatScene),
-    ...recipeScenarios(),
-  ],
+    ...recipeScenarios(wholeStage: wholeStageRecipes),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

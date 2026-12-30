@@ -9,7 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layou
 /// testing the public functions.
 Future<T?> showModalByType<T>(
   BuildContext context,
-  ModalLayoutType? type, {
+  ModalLayoutStyle? type, {
   required WidgetBuilder builder,
   String? semanticsLabel,
   bool showBackground = true,
@@ -28,7 +28,7 @@ Future<T?> showModalByType<T>(
     dismissOnTapOutside: dismissOnTapOutside,
     useRootNavigator: useRootNavigator,
   ),
-  ModalLayoutType.bottomSheet => showSheetModal<T>(
+  ModalLayoutStyle.bottomSheet => showSheetModal<T>(
     context,
     builder: builder,
     semanticsLabel: semanticsLabel,
@@ -38,7 +38,7 @@ Future<T?> showModalByType<T>(
     dismissOnTapOutside: dismissOnTapOutside,
     useRootNavigator: useRootNavigator,
   ),
-  ModalLayoutType.floating => showFloatModal<T>(
+  ModalLayoutStyle.float => showFloatModal<T>(
     context,
     builder: builder,
     semanticsLabel: semanticsLabel,
@@ -48,7 +48,7 @@ Future<T?> showModalByType<T>(
     dismissOnTapOutside: dismissOnTapOutside,
     useRootNavigator: useRootNavigator,
   ),
-  ModalLayoutType.modal => showCenterModal<T>(
+  ModalLayoutStyle.modal => showCenterModal<T>(
     context,
     builder: builder,
     semanticsLabel: semanticsLabel,

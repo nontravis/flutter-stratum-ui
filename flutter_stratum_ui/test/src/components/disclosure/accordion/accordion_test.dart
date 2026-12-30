@@ -12,7 +12,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
@@ -2148,11 +2148,11 @@ void main() {
         await tester.pumpWidget(
           themedHost(
             const ModalLayout(
-              type: ModalLayoutType.modal,
+              style: ModalLayoutStyle.modal,
               showClose: false,
               scrollBody: false,
               borderRadius: modalRadius,
-              customStyle: ModalLayoutStyle(
+              customStyle: ModalLayoutCustomStyle(
                 surface: WidgetStyle(padding: EdgeInsets.all(4)),
               ),
               body: Align(

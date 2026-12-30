@@ -2,17 +2,17 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-part 'generated/modal_layout_style.freezed.dart';
+part 'generated/modal_layout_custom_style.freezed.dart';
 
 /// One `WidgetStyle` per part of a `ModalLayout`, each merged field by
 /// field over the theme defaults.
 ///
 /// Register one app-wide through `StratumThemeApplication(
-/// componentPartDefaults: (theme) => {ModalLayout: ModalLayoutStyle(...)})`;
-/// it has value equality, so an equal map from a new builder call rebuilds
-/// no modal layout.
+/// componentPartDefaults: (theme) =>
+/// {ModalLayout: ModalLayoutCustomStyle(...)})`; it has value equality, so an
+/// equal map from a new builder call rebuilds no modal layout.
 @valueModel
-class ModalLayoutStyle with _$ModalLayoutStyle {
+class ModalLayoutCustomStyle with _$ModalLayoutCustomStyle {
   const new({
     this.surface,
     this.top,
@@ -48,9 +48,9 @@ class ModalLayoutStyle with _$ModalLayoutStyle {
 
   /// Returns a copy where each part merges [other]'s part over this one
   /// through [WidgetStyle.merge].
-  ModalLayoutStyle merge(ModalLayoutStyle? other) {
+  ModalLayoutCustomStyle merge(ModalLayoutCustomStyle? other) {
     if (other == null) return this;
-    return ModalLayoutStyle(
+    return ModalLayoutCustomStyle(
       surface: _mergePart(surface, other.surface),
       top: _mergePart(top, other.top),
       pageTop: _mergePart(pageTop, other.pageTop),

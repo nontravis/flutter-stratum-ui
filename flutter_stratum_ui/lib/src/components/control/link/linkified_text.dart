@@ -20,6 +20,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// wider than a line wraps its words inside its own box. The package never
 /// opens an address: [onLinkPressed] does.
 ///
+/// On a `MediaPlate`, the running text and the links take the plate's color.
+///
 /// ## Use when
 ///
 /// - A sentence or paragraph comes from text you do not lay out yourself,
@@ -92,9 +94,10 @@ class LinkifiedText extends StratumStatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mode = themeMode;
+    // Names no color, so a media plate gives the running text its own.
     final body = mode == null
-        ? StratumTextStyle.body.colorPrimary
-        : StratumTextStyle.body.colorPrimary.themeMode(mode);
+        ? StratumTextStyle.body
+        : StratumTextStyle.body.themeMode(mode);
     final base = body.build(context).merge(style);
     final external = isExternal ?? _isWebUri;
     final linkStyle = StratumComponentDefaults.partsOf<StratumLinkTextStyle>(

@@ -124,6 +124,21 @@ void main() {
       }
     });
 
+    test('keeps the ITF-14 frame apart from its data bars', () {
+      final line = barLineOf('12345678901231', StratumBarcodeType.itf14)!;
+
+      expect(line.frameUnits, closeTo(2.44, 0.01));
+      for (final (start, width) in line.bars) {
+        expect(start, greaterThan(line.frameUnits));
+        expect(start + width, lessThan(line.totalUnits - line.frameUnits));
+        expect(width, greaterThanOrEqualTo(1 - 1e-6));
+      }
+      expect(
+        barLineOf('5901234123457', StratumBarcodeType.ean13)!.frameUnits,
+        0,
+      );
+    });
+
     test('evicts the least recently used result past its capacity', () {
       final kept = barLineOf('kept', StratumBarcodeType.code128);
       final evicted = barLineOf('evicted', StratumBarcodeType.code128);

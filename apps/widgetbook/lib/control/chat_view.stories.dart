@@ -475,11 +475,23 @@ Widget _orderScene(BuildContext context) => _LiveChat(
 );
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _supportScenario, scene: _supportScene),
-    ExampleScenario(name: _marketScenario, scene: _marketScene),
-    ExampleScenario(name: _orderScenario, scene: _orderScene),
-  ],
+  scenarios: exampleScenarios([
+    ExampleScenario(
+      name: _supportScenario,
+      scene: _supportScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _marketScenario,
+      scene: _marketScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _orderScenario,
+      scene: _orderScene,
+      needsWholeStage: true,
+    ),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

@@ -366,43 +366,51 @@ Widget _articleScene(BuildContext context) => SingleChildScrollView(
   ),
 );
 
-Widget _recipeScene(BuildContext context) => Padding(
-  padding: EdgeInsets.all(context.theme.space.md),
-  child: StratumComment(
-    comment: _scene(
-      context,
-      id: 'r1',
-      author: _recipeAuthor,
-      body: _recipeBody,
-      likeCount: 17,
-      ownReaction: StratumCommentReaction.like,
+Widget _recipeScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    StratumComment(
+      comment: _scene(
+        context,
+        id: 'r1',
+        author: _recipeAuthor,
+        body: _recipeBody,
+        likeCount: 17,
+        ownReaction: StratumCommentReaction.like,
+      ),
+      onLikePressed: () {},
+      onDislikePressed: () {},
+      onReplyPressed: () {},
     ),
-    onLikePressed: () {},
-    onDislikePressed: () {},
-    onReplyPressed: () {},
-  ),
+  ],
 );
 
-Widget _notificationScene(BuildContext context) => Padding(
-  padding: EdgeInsets.all(context.theme.space.md),
-  child: StratumComment(
-    comment: _scene(
-      context,
-      id: 'n1',
-      author: _previewAuthor,
-      body: _previewBody,
-      highlighted: true,
+Widget _notificationScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+  children: [
+    StratumComment(
+      comment: _scene(
+        context,
+        id: 'n1',
+        author: _previewAuthor,
+        body: _previewBody,
+        highlighted: true,
+      ),
+      showActions: false,
     ),
-    showActions: false,
-  ),
+  ],
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _articleScenario, scene: _articleScene),
     ExampleScenario(name: _recipeScenario, scene: _recipeScene),
     ExampleScenario(name: _notificationScenario, scene: _notificationScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

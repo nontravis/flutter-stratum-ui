@@ -680,12 +680,24 @@ Widget _bankScene(BuildContext context) => _titled(
 );
 
 final $Example = _BuilderStory(
-  scenarios: [
-    ExampleScenario(name: _chatScenario, scene: _chatScene),
-    ExampleScenario(name: _newsScenario, scene: _newsScene),
-    ExampleScenario(name: _bankScenario, scene: _bankScene),
-    ...recipeScenarios(),
-  ],
+  scenarios: exampleScenarios([
+    ExampleScenario(
+      name: _chatScenario,
+      scene: _chatScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _newsScenario,
+      scene: _newsScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _bankScenario,
+      scene: _bankScene,
+      needsWholeStage: true,
+    ),
+    ...recipeScenarios(wholeStage: wholeStageRecipes),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
@@ -68,10 +68,10 @@ Widget _layout(
     child: Text('first top'),
   ),
   Widget body = const Text('first body'),
-  ModalLayoutStyle? customStyle,
+  ModalLayoutCustomStyle? customStyle,
 }) => ModalLayout(
   key: key,
-  type: ModalLayoutType.modal,
+  style: ModalLayoutStyle.modal,
   top: top,
   body: _Opener(onPages: onPages, child: body),
   customStyle: customStyle,
@@ -348,7 +348,7 @@ void main() {
         _layout(
           (p) => pages = p,
           top: null,
-          customStyle: const ModalLayoutStyle(
+          customStyle: const ModalLayoutCustomStyle(
             top: WidgetStyle(padding: EdgeInsets.only(left: 7)),
             pageTop: WidgetStyle(padding: pageTopPadding),
           ),
@@ -431,7 +431,7 @@ void main() {
           child: PrimaryScrollController(
             controller: controller,
             child: ModalLayoutScope(
-              type: ModalLayoutType.modal,
+              style: ModalLayoutStyle.modal,
               onDismiss: () {},
               child: _layout((p) => pages = p),
             ),
@@ -459,7 +459,7 @@ void main() {
     await tester.pumpWidget(
       _harness(
         ModalLayout(
-          type: ModalLayoutType.modal,
+          style: ModalLayoutStyle.modal,
           body: _InitReader(onPages: (p) => pages = p),
         ),
       ),

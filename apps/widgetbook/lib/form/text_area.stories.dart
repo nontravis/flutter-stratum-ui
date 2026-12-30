@@ -379,6 +379,7 @@ Widget _scene(
   required SampleText line,
   required Widget area,
 }) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.sm,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -454,7 +455,7 @@ final $Accessibility = _Story(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(
       name: _chatScenario,
       scene: (context) => _scene(
@@ -494,7 +495,7 @@ final $Example = _Story(
         ),
       ),
     ),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

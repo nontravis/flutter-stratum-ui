@@ -316,6 +316,7 @@ class _SingleSelectState extends State<_SingleSelect> {
     ];
     return switch (widget.axis) {
       Axis.vertical => ColumnLayout(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         gap: space.xs,
         style: WidgetStyle(padding: EdgeInsets.all(space.md)),
@@ -363,11 +364,11 @@ Widget _menuScene(BuildContext context) => _SingleSelect(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _planScenario, scene: _planScene),
     ExampleScenario(name: _gridScenario, scene: _gridScene),
     ExampleScenario(name: _menuScenario, scene: _menuScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

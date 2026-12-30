@@ -23,6 +23,7 @@ import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_key_icon.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/overlay_bubble_border.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/select_tooltip.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -278,7 +279,7 @@ List<String> _drawnLabels(WidgetTester tester) {
   return [for (final button in sorted) button.label];
 }
 
-/// The contrast of every key-cap glyph, read from the drawn pixels; the
+/// The contrast of every key-cap letter, read from the drawn pixels; the
 /// text contrast guideline reads only text in the semantics tree, which a
 /// cap hides its glyph from.
 final _keyCapContrast = CustomMinimumContrastGuideline(
@@ -288,6 +289,24 @@ final _keyCapContrast = CustomMinimumContrastGuideline(
   ),
   description: 'Key-cap glyphs meet the text contrast minimum',
 );
+
+/// A key icon is too thin a stroke for a pixel guideline to read, so it
+/// carries the contrast of the letters only by painting in their color.
+void _expectIconsInLetterColor(WidgetTester tester) {
+  final caps = find.byType(StratumShortcutGroup);
+  final letters = tester.widgetList<RichText>(
+    find.descendant(of: caps, matching: find.byType(RichText)),
+  );
+  final icons = tester.widgetList<ShortcutKeyIcon>(
+    find.descendant(of: caps, matching: find.byType(ShortcutKeyIcon)),
+  );
+  expect(letters, hasLength(4));
+  expect(icons, hasLength(4));
+  expect(
+    {for (final icon in icons) icon.style.color},
+    {for (final letter in letters) letter.text.style!.color},
+  );
+}
 
 /// The least contrast text keeps against its fill.
 const _textContrast = 4.5;
@@ -1069,6 +1088,7 @@ void main() {
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       expect(find.byType(StratumShortcutGroup), findsWidgets);
       await expectLater(tester, meetsGuideline(_keyCapContrast));
+      _expectIconsInLetterColor(tester);
       handle.dispose();
     });
 
@@ -1088,6 +1108,7 @@ void main() {
         await expectLater(tester, meetsGuideline(textContrastGuideline));
         expect(find.byType(StratumShortcutGroup), findsWidgets);
         await expectLater(tester, meetsGuideline(_keyCapContrast));
+        _expectIconsInLetterColor(tester);
       }
       handle.dispose();
     });
@@ -1125,7 +1146,7 @@ void main() {
           of: find.byType(StratumShortcutGroup),
           matching: find.byType(RichText),
         ),
-        findsNWidgets(4 * 2),
+        findsNWidgets(4),
       );
     });
 

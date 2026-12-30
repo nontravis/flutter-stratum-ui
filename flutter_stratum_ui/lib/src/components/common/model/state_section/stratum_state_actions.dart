@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_actions_position.dart';
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -18,7 +18,7 @@ sealed class StratumStateActions with _$StratumStateActions {
 
     /// Null seats the buttons at the center of a centered section, else at
     /// the start.
-    StratumStateActionsPosition? position,
+    StratumBottomActionsPosition? position,
   }) = StratumStateButtons;
 
   /// The caller's [child] in place of the buttons, unwrapped; it keeps its

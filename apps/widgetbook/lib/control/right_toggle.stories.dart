@@ -609,6 +609,7 @@ class _NotificationSettingsState extends State<_NotificationSettings> {
 
   @override
   Widget build(BuildContext context) => ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     gap: context.theme.space.md,
     style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -637,6 +638,7 @@ class _NotificationSettingsState extends State<_NotificationSettings> {
 }
 
 Widget _adminScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.md,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -672,11 +674,11 @@ Widget _homeScene(BuildContext context) => Padding(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _settingsScenario, scene: _settingsScene),
     ExampleScenario(name: _adminScenario, scene: _adminScene),
     ExampleScenario(name: _homeScenario, scene: _homeScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
