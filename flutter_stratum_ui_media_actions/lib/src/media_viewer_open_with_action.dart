@@ -18,29 +18,34 @@ import 'package:url_launcher/url_launcher.dart';
 ///
 /// In an app it hides for a file that would run as a program, for one whose
 /// name has no extension, and on Linux for one that is no known document,
-/// picture, video, or sound. On the web it shows for a picture, a PDF, video,
-/// audio, and text only, never for HTML or SVG.
+/// picture, video, or sound. On the web it shows for a picture, a PDF, text,
+/// and a video or audio file of a type the browser may play, never for HTML or
+/// SVG.
 class MediaViewerOpenWithAction extends MediaViewerReadyAction {
   /// Creates the Open with action; [openOnPhone] and [launch] replace the
   /// plugin calls, [markDownloaded] the write that marks the copy as come from
-  /// the internet on Windows and macOS, and [openTab] the browser's new tab.
+  /// the internet on Windows and macOS, [openTab] the browser's new tab, and
+  /// [canPlay] the browser's word on a type it may play.
   const new({
     super.label,
     Future<OpenResult> Function(String path, {String? type})? openOnPhone,
     Future<bool> Function(Uri file)? launch,
     Future<void> Function(String path)? markDownloaded,
     MediaViewerBrowserTab? Function()? openTab,
+    bool Function(String mimeType)? canPlay,
     this.iosAnswerLimit = const Duration(seconds: 2),
     this.platform = const MediaViewerPlatform(),
   }) : _openOnPhone = openOnPhone,
        _launch = launch,
        _markDownloaded = markDownloaded,
-       _openTab = openTab;
+       _openTab = openTab,
+       _canPlay = canPlay;
 
   final Future<OpenResult> Function(String path, {String? type})? _openOnPhone;
   final Future<bool> Function(Uri file)? _launch;
   final Future<void> Function(String path)? _markDownloaded;
   final MediaViewerBrowserTab? Function()? _openTab;
+  final bool Function(String mimeType)? _canPlay;
 
   /// How long the action waits for the iOS plugin to answer.
   final Duration iosAnswerLimit;
@@ -63,7 +68,9 @@ class MediaViewerOpenWithAction extends MediaViewerReadyAction {
   bool canRun(MediaViewerItem item) {
     final file = item.file;
     if (file == null) return false;
-    if (platform.isWeb) return canShowInTab(file);
+    if (platform.isWeb) {
+      return canShowInTab(file, canPlay: _canPlay ?? canPlayInBrowser);
+    }
     final name = safeFullName(file);
     return _isSafeToOpen(name) &&
         (platform.targetPlatform != TargetPlatform.linux ||

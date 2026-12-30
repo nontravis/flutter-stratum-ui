@@ -94,6 +94,25 @@ void main() {
     },
   );
 
+  test('the browser is asked once per type whether it may play it', () {
+    final element = globalContext['HTMLMediaElement']! as JSObject;
+    final prototype = element['prototype']! as JSObject;
+    final canPlayType = prototype['canPlayType']! as JSFunction;
+    final asked = <String>[];
+    prototype['canPlayType'] = (web.HTMLMediaElement media, JSString type) {
+      asked.add(type.toDart);
+      return canPlayType.callAsFunction(media, type);
+    }.toJSCaptureThis;
+    addTearDown(() => prototype['canPlayType'] = canPlayType);
+
+    for (var i = 0; i < 2; i++) {
+      expect(canPlayInBrowser('video/webm'), isTrue);
+      expect(canPlayInBrowser('video/x-flv'), isFalse);
+    }
+
+    expect(asked, ['video/webm', 'video/x-flv']);
+  });
+
   group('with a tab that stands in', _withStandIns);
 }
 

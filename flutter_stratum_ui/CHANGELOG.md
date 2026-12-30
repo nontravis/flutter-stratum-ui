@@ -8,7 +8,8 @@
   `removeOpenedCopies()` now removes the copied file too.
 - On the web, `MediaViewerActions.openWith()` now shows for a picture, a PDF, video, audio, and text, and opens the
   file in a new tab. It reads "Open in new tab", a new built-in label `mediaViewerOpenInNewTab`; the app's own `label`
-  or `openWithLabel` still comes first. HTML and SVG never open there.
+  or `openWithLabel` still comes first. HTML and SVG never open there, and a video or audio type the browser cannot
+  play hides the action.
 - `flutter_stratum_ui_media_actions` takes `pasteboard` from its repository until a release holds file support on iOS and
   Android. An app with a `pasteboard` from pub.dev of its own needs a `dependency_overrides` line; see the package README.
 - A picture whose header declares more than 256 MiB decoded now shows the failed look in every component that draws

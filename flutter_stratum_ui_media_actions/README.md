@@ -282,8 +282,12 @@ It shows for these files only:
 |-------------|---------------------------------------------------------------------------------------------------|
 | Picture     | JPEG, PNG, GIF, or WebP, by the bytes the file starts with; HEIC and HEIF hide                    |
 | PDF         | `application/pdf`, when the file starts as a PDF                                                  |
-| Video, audio | The type its extension names, else `video/mp4` or `audio/mpeg`                                   |
+| Video, audio | The type its extension names, else `video/mp4` or `audio/mpeg`, when the browser may play it     |
 | Text        | `text/plain; charset=utf-8`, whatever the text is: XML, JSON, or code                             |
+
+A video or audio file of a type the browser says it cannot play hides the action, since the browser would download it
+and leave the tab empty: in Chrome that is `.mov`, `.avi`, and `.opus`, among others. A file of a type the browser says
+it may play, and then cannot, shows the browser's own message.
 
 HTML and SVG never open, since their scripts would run in your app's own origin. The type never comes from your
 `mimeType`. The programs that hide in an app, such as `.js` and `.py`, open here as plain text, which runs nothing.
@@ -291,9 +295,10 @@ HTML and SVG never open, since their scripts would run in your app's own origin.
 The tab opens at the press, before the file is read, since a browser blocks a later one. It stays empty until the file
 is ready, and has no way back to your app's page. It closes when the file does not load, and when a picture or a PDF does
 not start as one, which ends in the "Open in new tab doesn't work with this file." Toast. A blocked tab ends in an error
-Toast with Retry. A tab the reader closed while the file loaded ends with no Toast. A clip in a format the browser does
-not play shows the browser's own message. The file's address is released at the next open once its tab is closed, else
-with your app's page.
+Toast with Retry. A tab the reader closed while the file loaded ends with no Toast. The file's address is released at
+the next open once its tab is closed, else with your app's page. A tab that goes on to a site sending
+`Cross-Origin-Opener-Policy`, or to any other site when your app sends that header, counts as closed, so going Back in
+it then shows the browser's error page.
 
 ## Share
 

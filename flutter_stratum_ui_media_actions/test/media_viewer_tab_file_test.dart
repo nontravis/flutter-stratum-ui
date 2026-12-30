@@ -39,7 +39,11 @@ void main() {
       'a.js',
       'a.py',
     ]) {
-      expect(canShowInTab(_file(name)), isTrue, reason: name);
+      expect(
+        canShowInTab(_file(name), canPlay: (_) => true),
+        isTrue,
+        reason: name,
+      );
     }
     for (final file in [
       _file('a.html'),
@@ -54,7 +58,7 @@ void main() {
       _file('a', mimeType: 'image/heif'),
     ]) {
       expect(
-        canShowInTab(file),
+        canShowInTab(file, canPlay: (_) => true),
         isFalse,
         reason: '${file.name} ${file.mimeType}',
       );

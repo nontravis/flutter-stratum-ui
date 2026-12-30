@@ -128,6 +128,7 @@ void main() {
       if (markError case final error?) throw error;
     },
     iosAnswerLimit: _answerLimit,
+    canPlay: (_) => true,
     platform: MediaViewerPlatform(isWeb: isWeb, targetPlatform: platform),
   );
 
@@ -206,6 +207,7 @@ void main() {
 
     MediaViewerOpenWithAction web({String? label}) => MediaViewerOpenWithAction(
       label: label,
+      canPlay: (_) => true,
       openTab: () {
         opened++;
         return tab;
@@ -244,6 +246,32 @@ void main() {
           expect(action.canRun(_item(name)), isFalse, reason: name);
         }
       }
+    });
+
+    test('Open with hides for a clip or a sound of a type the browser cannot '
+        'play, asked by the type the tab would get', () {
+      final asked = <String>[];
+      final action = MediaViewerOpenWithAction(
+        canPlay: (mimeType) {
+          asked.add(mimeType);
+          return mimeType == 'video/mp4';
+        },
+        platform: const MediaViewerPlatform(isWeb: true),
+      );
+
+      expect(
+        [
+          'a.mp4',
+          'a.mov',
+          'a.opus',
+          'a.pdf',
+          'a.png',
+          'a.txt',
+          'a.zip',
+        ].where((name) => action.canRun(_item(name))),
+        ['a.mp4', 'a.pdf', 'a.png', 'a.txt'],
+      );
+      expect(asked, ['video/mp4', 'video/quicktime', 'audio/opus']);
     });
 
     test('the tab opens before the file is read, then shows it', () async {

@@ -51,3 +51,10 @@ final class _BrowserTab implements MediaViewerBrowserTab {
   @override
   void close() => _window.close();
 }
+
+/// Each answer of [canPlayInBrowser], which every build of the bar asks for.
+final Map<String, bool> _playable = {};
+
+/// Whether the browser says it may play [mimeType].
+bool canPlayInBrowser(String mimeType) => _playable[mimeType] ??=
+    web.HTMLVideoElement().canPlayType(mimeType).isNotEmpty;
