@@ -812,6 +812,38 @@ void main() {
       expect(File(files[1]).existsSync(), isTrue);
     });
 
+    test('that is gone once the clipboard has it fails the copy', () async {
+      collectReports();
+      onWriteFiles = () async {
+        File(files.last).parent.deleteSync(recursive: true);
+        return true;
+      };
+
+      expect(
+        await run(copy(), _item('a.zip', _gif), _gif),
+        isA<MediaViewerActionFailed>(),
+      );
+    });
+
+    test('of another process stays while it is young, since it may still be '
+        'filled, and goes at a later copy', () async {
+      await run(copy(), _item('a.zip', _gif), _gif);
+      final other = Directory('${File(files.single).parent.path}other')
+        ..createSync();
+
+      await run(copy(), _item('b.zip', _gif), _gif);
+      expect(other.existsSync(), isTrue);
+
+      await clipPrivateCopy(
+        name: 'c.zip',
+        path: null,
+        bytes: _gif,
+        put: (_) async {},
+        now: DateTime.now().add(const Duration(minutes: 10)),
+      );
+      expect(other.existsSync(), isFalse);
+    });
+
     test('goes when the app asks for its copies to be removed', () async {
       await run(copy(), _item('a.zip', _gif), _gif);
 

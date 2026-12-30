@@ -59,6 +59,9 @@ const String _copyFolderPrefix = 'stratum_media_actions_';
 /// How long a copy is left alone, since another window may still be saving it.
 const Duration _leftoverAge = Duration(days: 1);
 
+/// How long another process of this app may still be filling a copy.
+const Duration _fillingAge = Duration(minutes: 5);
+
 /// Runs [use] on a private copy of the file at [path], removed when [use] ends.
 ///
 /// A save dialog may empty its target before it reads the source, which
@@ -184,6 +187,9 @@ String get _clippedFolderPrefix => 'media_viewer_copy_${_appName}_';
 /// second viewer's must not remove.
 final Set<String> _runningCopies = {};
 
+/// The names of the folders this process made.
+final Set<String> _madeFolders = {};
+
 String _nameOf(Directory folder) =>
     folder.path.split(Platform.pathSeparator).last;
 
@@ -249,7 +255,9 @@ Future<T> sharePrivateCopy<T>({
 /// file called [name], and runs [put], which names it on the clipboard.
 ///
 /// The file goes when [put] throws. Else it stays, since the clipboard only
-/// points at it, and the files copied before this call go.
+/// points at it, and the files copied before this call go, but for one another
+/// process made a short while before [now], which it may still be filling. It
+/// throws too when the file is gone once [put] ends.
 ///
 /// [isAndroid] replaces the running system. An Android app's file sits in its
 /// cache folder, which the clipboard's file provider maps.
@@ -259,12 +267,17 @@ Future<void> clipPrivateCopy({
   required Uint8List? bytes,
   required Future<void> Function(String copyPath) put,
   bool? isAndroid,
+  DateTime? now,
 }) async {
   final onAndroid = isAndroid ?? Platform.isAndroid;
   final prefix = _clippedFolderPrefix;
+  final time = now ?? DateTime.now();
   // Found before this copy exists, so a later one is never among them.
   final earlier = await _findFolders(
-    (_, name) => name.startsWith(prefix),
+    (folder, name) =>
+        name.startsWith(prefix) &&
+        (_madeFolders.contains(name) ||
+            time.difference(folder.statSync().modified) >= _fillingAge),
     action: 'Copy',
     isAndroid: onAndroid,
   );
@@ -275,7 +288,14 @@ Future<void> clipPrivateCopy({
     name: name,
     path: path,
     bytes: bytes,
-    use: put,
+    use: (copyPath) async {
+      await put(copyPath);
+      // Another process of this app may have removed it, and the clipboard
+      // only points at it.
+      if (!File(copyPath).existsSync()) {
+        throw StateError('The copy is gone.');
+      }
+    },
     isKept: (_) => true,
   );
   for (final folder in earlier) {
@@ -296,6 +316,7 @@ Future<T> _lendPrivateCopy<T>({
   // Made and noted in one step, so no other run sees it in between.
   final folder = root.createTempSync(folderPrefix);
   _runningCopies.add(_nameOf(folder));
+  _madeFolders.add(_nameOf(folder));
   var isStaying = false;
   try {
     final copy = File('${folder.path}${Platform.pathSeparator}$name');
