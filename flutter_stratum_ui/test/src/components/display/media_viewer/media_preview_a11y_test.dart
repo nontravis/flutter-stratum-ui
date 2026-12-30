@@ -332,10 +332,8 @@ void main() {
     expect(measured['dark cannot preview'], closeTo(2.19, 0.05));
   });
 
-  testWidgets('contrast in every theme: an audio name takes a file name color '
-      'on its own short fade only in light under high contrast', (
-    tester,
-  ) async {
+  testWidgets('contrast in every theme: an audio name takes the color and the '
+      'strip of a file name only in light under high contrast', (tester) async {
     Future<(Color, List<Color>, Rect)> drawn(
       String file,
       ThemeMode mode,
@@ -353,11 +351,9 @@ void main() {
     const off = StratumHighContrastMode.off;
     final fileName = await drawn('report.pdf', ThemeMode.light, on);
     final audioName = await drawn('song.mp3', ThemeMode.light, on);
-    final plainName = await drawn('song.mp3', ThemeMode.light, off);
     expect(audioName.$1, fileName.$1);
-    expect(audioName.$2.first.a, 0);
-    expect(audioName.$2.last, fileName.$2.last);
-    expect(audioName.$3, plainName.$3);
+    expect(audioName.$2, fileName.$2);
+    expect(audioName.$3, fileName.$3);
 
     for (final (mode, highContrast) in [
       (ThemeMode.dark, on),

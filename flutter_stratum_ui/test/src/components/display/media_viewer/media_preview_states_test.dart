@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -322,6 +323,37 @@ void main() {
         tester.getRect(find.textContaining('Title')).bottom,
         lessThanOrEqualTo(tester.getRect(find.byType(MiddleEllipsisText)).top),
         reason: '$width px at text scale $scale',
+      );
+    }
+  });
+
+  testWidgets('the strip behind a name hugs it, and over a text file it '
+      'fades the lines above in a box with room', (tester) async {
+    final text = _file('notes.txt', 'Title\n${'line\n' * 40}');
+    for (final (item, width, height) in [
+      (_file('report.pdf'), 100.0, 28.0),
+      (_file('report.pdf'), 160.0, 28.0),
+      (_broken, 100.0, 28.0),
+      (text, 48.0, 22.0),
+      (text, 100.0, 52.0),
+      (text, 160.0, 52.0),
+    ]) {
+      await _pump(
+        tester,
+        StratumMediaPreview(item: item, fileName: 'a.bin'),
+        width: width,
+      );
+
+      final strip = find.byWidgetPredicate(
+        (widget) =>
+            widget is ContainerLayout &&
+            widget.style?.backgroundGradient != null,
+      );
+      final box = tester.getRect(_subject);
+      expect(
+        tester.getRect(strip),
+        Rect.fromLTRB(box.left, box.bottom - height, box.right, box.bottom),
+        reason: '$item at $width px',
       );
     }
   });
