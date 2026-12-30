@@ -1,3 +1,5 @@
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/l10n/media_duration_words.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_track_custom_style.dart';
@@ -61,8 +63,13 @@ final _docs = CatalogDocs(
     'Each handle is one slider with a name, a value, and actions to raise '
         'and lower it.',
     'Tab reaches each handle as one stop, the start handle first; the arrow '
-        'keys move it by a step, Page Up and Page Down by ten, and Home and '
-        'End to the ends.',
+        'keys move it by a step, or `keyStep`, Page Up and Page Down by ten '
+        'of them, and Home and End to the ends.',
+    '`semanticValueText` gives a screen reader other words than the tooltip '
+        'shows, such as minutes and seconds.',
+    'With `showHandleOnlyInUse` the handles show on hover, on keyboard focus, '
+        'and in a drag; hidden, each stays a Tab stop and a slider to a screen '
+        'reader.',
     'A tap on the rail moves the nearest handle there, so a drag is never '
         'the only way; the touch area reaches past the drawn track.',
     'A disabled slider fades as a whole, takes no input and no Tab stop, '
@@ -90,6 +97,7 @@ final componentMeta = ComponentMeta(
 TrackHorizontalKnobsArgs _knobs() => TrackHorizontalKnobsArgs(
   value: handleArg('value', 50),
   valueText: presetKnob('valueText', sliderValueTexts),
+  semanticValueText: presetKnob('semanticValueText', sliderSpokenTexts),
   semanticLabel: presetKnob('semanticLabel', sliderSemanticLabels),
   size: NullableEnumArg<WidgetSize>(null, name: 'size', values: sliderSizes),
   customWidth: presetKnob('customWidth', sliderLengthPresets),
@@ -105,6 +113,7 @@ TrackHorizontalKnobsArgs _knobs() => TrackHorizontalKnobsArgs(
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 TrackHorizontalKnobsArgs _fixedKnobs() => TrackHorizontalKnobsArgs.fixed(
   valueText: sliderValueTexts.first,
+  semanticValueText: sliderSpokenTexts.first,
   semanticLabel: sliderSemanticLabels.first,
   customWidth: sliderLengthPresets.first,
   customHeight: sliderThicknessPresets.first,
@@ -140,11 +149,14 @@ StratumTrackHorizontal _playgroundSlider(
       minimum: scale.minimum,
       maximum: scale.maximum,
       step: scale.step,
+      keyStep: heldSliderStep(args.keyStep),
       colored: args.colored,
       valueText: args.valueText.build(context),
+      semanticValueText: args.semanticValueText.build(context),
       minimumName: args.minimumName.build(context),
       maximumName: args.maximumName.build(context),
       showTooltip: args.showTooltip,
+      showHandleOnlyInUse: args.showHandleOnlyInUse,
       semanticLabel: name,
       size: args.size,
       customWidth: args.customWidth.build(context),
@@ -162,9 +174,12 @@ StratumTrackHorizontal _playgroundSlider(
     minimum: scale.minimum,
     maximum: scale.maximum,
     step: scale.step,
+    keyStep: heldSliderStep(args.keyStep),
     colored: args.colored,
     valueText: args.valueText.build(context),
+    semanticValueText: args.semanticValueText.build(context),
     showTooltip: args.showTooltip,
+    showHandleOnlyInUse: args.showHandleOnlyInUse,
     semanticLabel: name,
     size: args.size,
     customWidth: args.customWidth.build(context),
@@ -370,6 +385,10 @@ final $Accessibility = _Story(
 
 const _position = SampleText(th: 'ตำแหน่งการเล่น', en: 'Playback position');
 const _secondsOf = SampleText(th: 'วินาทีจาก', en: 'seconds of');
+const _of = SampleText(th: 'จาก', en: 'of');
+
+/// The length of the example's song, in seconds.
+const _songSeconds = 51;
 const _clip = SampleText(th: 'คลิป', en: 'Clip');
 
 /// The two Figma examples, in the order of the component's examples table.
@@ -381,11 +400,21 @@ final List<GalleryExample> _figmaExamples = [
       (context, value, onChanged) => withHandleRoom(
         StratumTrackHorizontal(
           value: value,
-          maximum: 51,
+          maximum: _songSeconds.toDouble(),
           size: WidgetSize.small,
           colored: false,
           semanticLabel: _position.of(context),
-          valueText: (value) => '${value.round()} ${_secondsOf.of(context)} 51',
+          valueText: (value) =>
+              '${value.round()} ${_secondsOf.of(context)} $_songSeconds',
+          keyStep: 5,
+          semanticValueText: (value) {
+            final labels = builtInLabelsOf(context);
+            String words(int seconds) =>
+                mediaDurationWords(labels, Duration(seconds: seconds));
+            return '${words(value.round())} ${_of.of(context)} '
+                '${words(_songSeconds)}';
+          },
+          showHandleOnlyInUse: true,
           onChanged: onChanged,
         ),
       ),

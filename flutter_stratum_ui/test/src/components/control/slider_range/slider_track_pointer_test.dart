@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stra
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_lengths.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_track.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/track_drag_scope.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -276,28 +277,36 @@ void main() {
       ]);
     });
 
-    testWidgets("a second finger leaves the first one's drag alone", (
-      tester,
-    ) async {
-      final app = _App(end: 20);
-      await tester.pumpWidget(_host(app.track()));
+    for (final (where, around) in <(String, Widget Function(Widget))>[
+      ('', _host),
+      (
+        ', in a scope that takes every drag',
+        (track) => _host(TrackDragScope(child: track)),
+      ),
+    ]) {
+      testWidgets("a second finger leaves the first one's drag alone$where", (
+        tester,
+      ) async {
+        final app = _App(end: 20);
+        await tester.pumpWidget(around(app.track()));
 
-      final first = await tester.startGesture(_at(tester, 20));
-      await first.moveTo(_at(tester, 40));
-      await tester.pump();
-      final second = await tester.startGesture(_at(tester, 80));
-      await second.moveTo(_at(tester, 95));
-      await tester.pump();
-      await second.up();
-      final tap = await tester.startGesture(_at(tester, 90));
-      await tap.up();
-      await first.moveTo(_at(tester, 60));
-      await tester.pump();
-      await first.up();
-      await tester.pumpAndSettle();
+        final first = await tester.startGesture(_at(tester, 20));
+        await first.moveTo(_at(tester, 40));
+        await tester.pump();
+        final second = await tester.startGesture(_at(tester, 80));
+        await second.moveTo(_at(tester, 95));
+        await tester.pump();
+        await second.up();
+        final tap = await tester.startGesture(_at(tester, 90));
+        await tap.up();
+        await first.moveTo(_at(tester, 60));
+        await tester.pump();
+        await first.up();
+        await tester.pumpAndSettle();
 
-      expect(app.log, ['change 40.0', 'change 60.0', 'end 60.0']);
-    });
+        expect(app.log, ['change 40.0', 'change 60.0', 'end 60.0']);
+      });
+    }
   });
 
   group('tap', () {
@@ -433,6 +442,23 @@ void main() {
           expect(page.offset, greaterThan(0), reason: 'beside $beside');
           expect(app.log, isEmpty, reason: 'beside $beside');
         }
+      });
+
+      testWidgets('a swipe that starts on the ${axis.name} track with no input '
+          'scrolls the page', (tester) async {
+        final app = _App()..hasCallbacks = false;
+        final page = ScrollController();
+        addTearDown(page.dispose);
+        await tester.pumpWidget(_page(axis, page, app.track(axis: axis)));
+        final along = axis == Axis.horizontal
+            ? const Offset(1, 0)
+            : const Offset(0, 1);
+        final across = Offset(along.dy, along.dx);
+
+        await tester.dragFrom(_at(tester, 80, axis: axis), across * -80);
+        await tester.pumpAndSettle();
+
+        expect(page.offset, greaterThan(0));
       });
     }
   });

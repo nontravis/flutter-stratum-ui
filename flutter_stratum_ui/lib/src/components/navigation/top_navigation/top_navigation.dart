@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_clip_focus.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_fill.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_height.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_parts.dart';
@@ -259,7 +260,9 @@ class StratumTopNavigation extends StratumStatelessWidget {
           container: true,
           child: ContainerLayout(
             style: WidgetStyle(
-              backgroundColor: theme.color.background.defaults.normal,
+              backgroundColor:
+                  TopNavigationFill.maybeOf(context) ??
+                  theme.color.background.defaults.normal,
               minHeight: _floorOf(isTall),
               padding: minimizeBeside == null
                   ? barPadding

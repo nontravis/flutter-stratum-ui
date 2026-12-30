@@ -47,6 +47,7 @@ import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'layout_page.dart';
 import 'page_layout_knobs.dart';
+import '../kit/sideways_sample.dart';
 
 part 'page_layout.stories.g.dart';
 part 'page_layout.stories.usage.g.dart';
@@ -450,10 +451,14 @@ PageLayout _modalPage() => const PageLayout(
 /// sideways and never shrinks.
 Widget _variantFrame(_Variant variant) => ContainerLayout(
   style: WidgetStyle(maxWidth: variant.size.width),
-  scroll: const Scroll(direction: Axis.horizontal),
-  child: ContainerLayout(
-    style: WidgetStyle(width: variant.size.width, height: variant.size.height),
-    child: variant.page,
+  child: SidewaysSample(
+    child: ContainerLayout(
+      style: WidgetStyle(
+        width: variant.size.width,
+        height: variant.size.height,
+      ),
+      child: variant.page,
+    ),
   ),
 );
 

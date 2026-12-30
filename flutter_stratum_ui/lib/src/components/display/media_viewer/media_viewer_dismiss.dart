@@ -157,7 +157,7 @@ class MediaViewerDismissState extends State<MediaViewerDismiss> {
       velocity: velocityY,
       height: _height,
     );
-    if (shouldClose) {
+    if (shouldClose && widget.isEnabled()) {
       unawaited(_close());
     } else {
       _settle();

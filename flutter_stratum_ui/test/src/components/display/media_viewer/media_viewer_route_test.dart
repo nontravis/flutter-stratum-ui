@@ -8,6 +8,11 @@ import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_flight.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_playback/video_playback_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_factory.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_source.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -289,6 +294,46 @@ void main() {
         () => showMediaViewer(context, items: items(), initialIndex: -1),
         throwsAssertionError,
       );
+    });
+  });
+
+  group('the clip inputs', () {
+    testWidgets('the viewer gets the playback factory, the first clip flag, '
+        'and the player words it was opened with', (tester) async {
+      await pumpApp(tester);
+      const factory = _UnusedFactory();
+      const labels = MediaPlayerLabels(play: 'Start');
+      run.start(
+        showMediaViewer(
+          tester.element(find.byKey(_openerKey)),
+          items: items(),
+          playbackFactory: factory,
+          startFirstClip: true,
+          playerLabels: labels,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final viewer = tester.widget<MediaViewer>(find.byType(MediaViewer));
+      expect(viewer.playbackFactory, same(factory));
+      expect(viewer.startFirstClip, isTrue);
+      expect(viewer.playerLabels, labels);
+    });
+
+    test('a viewer built on its own starts no clip unless it is asked to', () {
+      expect(MediaViewer(items: items()).startFirstClip, isFalse);
+    });
+
+    testWidgets('a viewer opened with none of them has no factory and starts '
+        'no clip', (tester) async {
+      await pumpApp(tester);
+      await show(tester, items());
+      await tester.pumpAndSettle();
+
+      final viewer = tester.widget<MediaViewer>(find.byType(MediaViewer));
+      expect(viewer.playbackFactory, isNull);
+      expect(viewer.startFirstClip, isFalse);
+      expect(viewer.playerLabels, isNull);
     });
   });
 
@@ -3062,6 +3107,19 @@ class _Look {
 
   @override
   String toString() => '$source clip $clip picture $picture';
+}
+
+/// A factory that the viewer only holds, so it makes no controller.
+class _UnusedFactory implements MediaPlaybackFactory {
+  const new();
+
+  @override
+  MediaPlaybackController createAudio(MediaSource source) =>
+      throw UnimplementedError();
+
+  @override
+  VideoPlaybackController createVideo(MediaSource source) =>
+      throw UnimplementedError();
 }
 
 /// Tracks whether the open call has completed.

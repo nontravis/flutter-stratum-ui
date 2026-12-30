@@ -7,6 +7,7 @@ environment:
 workspace:
   - flutter_stratum_ui
   - flutter_stratum_ui_media_actions
+  - flutter_stratum_ui_media
   - apps/example
   - apps/test_app
   - apps/test_perf

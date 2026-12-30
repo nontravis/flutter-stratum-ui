@@ -3,7 +3,12 @@ import 'dart:ui' show CheckedState, Tristate;
 import 'package:flutter/foundation.dart'
     show TargetPlatform, ValueListenable, debugDefaultTargetPlatformOverride;
 import 'package:flutter/rendering.dart'
-    show RenderAnimatedOpacity, RenderClipRRect, RenderObject, RenderOpacity;
+    show
+        RenderAnimatedOpacity,
+        RenderClipRRect,
+        RenderObject,
+        RenderOpacity,
+        RenderParagraph;
 import 'package:flutter/semantics.dart'
     show SemanticsAction, SemanticsNode, SemanticsRole;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
@@ -38,6 +43,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_b
 import 'package:flutter_stratum_ui/src/components/common/style/bent_radius.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
+import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/modal_page_header.dart'
     show buildModalPageHeader;
 import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
@@ -49,6 +55,7 @@ import 'package:flutter_stratum_ui/src/components/control/menu/menu_presentation
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover_container.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/stratum_text.dart';
@@ -163,7 +170,10 @@ Widget _app(
           disableAnimations: reducedMotion ? true : null,
           textScaler: textScale == 1 ? null : TextScaler.linear(textScale),
         ),
-        child: _declaring(declared, child!),
+        child: ModalPageHeaderScope(
+          builder: buildModalPageHeader,
+          child: _declaring(declared, child!),
+        ),
       ),
     ),
   ),
@@ -278,6 +288,14 @@ FocusNode _handleNode(WidgetTester tester) {
       .map((focus) => focus.focusNode)
       .whereType<FocusNode>()
       .firstWhere((node) => node.canRequestFocus);
+}
+
+/// The WCAG contrast ratio of [front], composited over [back], against it.
+double _contrast(Color front, Color back) {
+  final over = Color.alphaBlend(front, back).computeLuminance();
+  final under = back.computeLuminance();
+  final (high, low) = over > under ? (over, under) : (under, over);
+  return (high + 0.05) / (low + 0.05);
 }
 
 /// The first semantics node under the root that [test] accepts.
@@ -1232,6 +1250,105 @@ void main() {
     }
   });
 
+  group('PopupMenu sheet one fill', () {
+    for (final (name, themeMode, highContrast, set) in [
+      (
+        'dark',
+        ThemeMode.dark,
+        StratumHighContrastMode.off,
+        defaultThemeSet.dark!,
+      ),
+      (
+        'high contrast dark',
+        ThemeMode.dark,
+        StratumHighContrastMode.on,
+        defaultThemeSet.highContrastDark!,
+      ),
+      (
+        'high contrast light',
+        ThemeMode.light,
+        StratumHighContrastMode.on,
+        defaultThemeSet.highContrastLight!,
+      ),
+    ]) {
+      testWidgets('the title row, a pushed page header, and the sheet show '
+          'one fill that keeps their contrast in $name', (tester) async {
+        _phone(tester);
+        final controller = StratumOverlayController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _app(
+            controller,
+            sheetTitle: 'Settings',
+            themeMode: themeMode,
+            highContrast: highContrast,
+            liveItems: ValueNotifier(const [
+              StratumMenuItem.action(
+                label: 'Speed',
+                submenu: [StratumMenuItem.action(label: 'Normal')],
+              ),
+            ]),
+          ),
+        );
+        await tester.tap(_trigger);
+        await tester.pumpAndSettle();
+
+        final fill = set.color.background.control.popover;
+        final title = find.descendant(
+          of: find.byType(ModalLayout),
+          matching: find.byType(StratumText),
+        );
+        final titleRow = find.ancestor(
+          of: title.first,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is ContainerLayout && widget.style?.minHeight == 64,
+          ),
+        );
+        expect(_sheetFill(tester), fill);
+        expect(
+          tester.widget<ContainerLayout>(titleRow).style!.backgroundColor,
+          fill,
+        );
+        expect(
+          _contrast(
+            tester.widget<StratumText>(title.first).style!.color!,
+            fill,
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+
+        await tester.tap(find.text('Speed'));
+        await tester.pumpAndSettle();
+
+        final bar = find.byType(StratumTopNavigation);
+        final barBox = find
+            .descendant(of: bar, matching: find.byType(ContainerLayout))
+            .first;
+        expect(
+          tester.widget<ContainerLayout>(barBox).style!.backgroundColor,
+          fill,
+        );
+        final heading = find.descendant(of: bar, matching: find.text('Speed'));
+        expect(
+          _contrast(
+            tester.renderObject<RenderParagraph>(heading).text.style!.color!,
+            fill,
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+        final back = find.descendant(
+          of: find.byType(StratumBackButton),
+          matching: find.byType(Icon),
+        );
+        expect(
+          _contrast(IconTheme.of(tester.element(back)).color!, fill),
+          greaterThanOrEqualTo(3),
+        );
+      });
+    }
+  });
+
   group('PopupMenu sheet theme mode', () {
     final dark = defaultThemeSet.dark!.color.background.control.popover;
     final light = defaultThemeSet.light.color.background.control.popover;
@@ -1392,7 +1509,7 @@ void main() {
     for (final menuStyle in StratumMenuStyle.values) {
       testWidgets('a ${menuStyle.name} sheet draws a 64 high title row padded '
           '12 at the top and 20 at the sides, with the title centred below '
-          'the padding, in the page fill', (tester) async {
+          'the padding, in the sheet fill', (tester) async {
         _phone(tester);
         final controller = StratumOverlayController();
         addTearDown(controller.dispose);
@@ -1410,7 +1527,7 @@ void main() {
         expect(text.left - box.left, theme.space.lg);
         expect(
           tester.widget<ContainerLayout>(row()).style!.backgroundColor,
-          theme.color.background.defaults.normal,
+          theme.color.background.control.popover,
         );
         expect(
           tester.widget<StratumText>(title()).style!.fontSize,

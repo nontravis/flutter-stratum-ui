@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_o
 import 'package:flutter_stratum_ui/src/components/common/overlay/enclosing_routes.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_fade.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_host_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_safe_area.dart';
@@ -52,9 +53,13 @@ class AnchoredOverlay extends StatefulWidget {
     this.matchTriggerWidth = false,
     this.anchorPoint,
     @internal this.isShownElsewhere,
+    @internal this.keepsTriggerTooltip = false,
     this.staysOpenUnderRoute = false,
     this.onEscape,
   });
+
+  /// Whether a tooltip of [child] stays open as this overlay opens.
+  final bool keepsTriggerTooltip;
 
   /// The control the overlay points at.
   final Widget child;
@@ -103,6 +108,9 @@ class _AnchoredOverlayState extends State<AnchoredOverlay>
   final OverlayPortalController _portal = OverlayPortalController();
   final ValueNotifier<bool> _isOpen = ValueNotifier<bool>(false);
   bool _isCloseQueued = false;
+
+  /// Whether the control shows, and so may its overlay.
+  bool _isHostShown = true;
   List<ModalRoute<Object?>> _routes = const [];
 
   /// Counts this host's builds, so the content builds again with the host
@@ -111,6 +119,9 @@ class _AnchoredOverlayState extends State<AnchoredOverlay>
 
   @override
   OverlayKind get kind => widget.kind;
+
+  @override
+  bool get keepsTriggerTooltip => widget.keepsTriggerTooltip;
 
   @override
   StratumOverlayController get controller => widget.controller;
@@ -138,6 +149,11 @@ class _AnchoredOverlayState extends State<AnchoredOverlay>
     super.didChangeDependencies();
     // Read here so Escape never looks up the tree.
     _routes = enclosingRoutesOf(context);
+    final isHostShown = OverlayHostVisibility.of(context);
+    if (isHostShown != _isHostShown) {
+      _isHostShown = isHostShown;
+      _syncAfterFrame();
+    }
     if (widget.kind == OverlayKind.menu &&
         widget.controller.isOpen &&
         !_isShownElsewhere &&
@@ -193,15 +209,16 @@ class _AnchoredOverlayState extends State<AnchoredOverlay>
   bool get _isShownElsewhere => widget.isShownElsewhere?.call() ?? false;
 
   void _sync() {
-    final isOpen = widget.controller.isOpen;
+    final registry = OverlayRegistry.instance;
+    final isHidden = widget.controller.isOpen && !_isHostShown;
+    final isOpen = widget.controller.isOpen && _isHostShown;
+    // Also where nothing shows yet, as one that closes while it is hidden.
+    if (!isOpen) isHidden ? registry.hid(this) : registry.closed(this);
     if (isOpen == _isOpen.value || (isOpen && _isShownElsewhere)) return;
     _isOpen.value = isOpen;
-    if (isOpen) {
-      if (!_portal.isShowing) _portal.show();
-      OverlayRegistry.instance.opened(this);
-    } else {
-      OverlayRegistry.instance.closed(this);
-    }
+    if (!isOpen) return;
+    if (!_portal.isShowing) _portal.show();
+    registry.opened(this);
   }
 
   void _hideWhenGone() {

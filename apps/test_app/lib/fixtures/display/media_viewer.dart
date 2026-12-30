@@ -2,6 +2,8 @@ import 'dart:async' show unawaited;
 import 'dart:convert';
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui_media/flutter_stratum_ui_media.dart';
+import 'package:stratum_ui_test_app/fixtures/control/media_player.dart';
 
 /// The name of the page button that opens the viewer.
 const mediaViewerFixtureOpenLabel = 'Open viewer';
@@ -23,6 +25,9 @@ const mediaViewerFixtureCardFile = 'backup.zip';
 /// The name of the page button that opens the viewer on files it can show.
 const mediaViewerFixtureOpenDocumentsLabel = 'Open documents';
 
+/// The name of the page button that opens the viewer on clips it plays.
+const mediaViewerFixtureOpenClipsLabel = 'Open clips';
+
 /// The words of the text file, which its loader hands over after a wait.
 const mediaViewerFixtureText = 'The boat leaves at nine';
 
@@ -40,14 +45,21 @@ const mediaFixturePixel =
 /// which opens it on a video file's mark and a cannot-preview card, with the
 /// actions `Keep`, which ends in the Toast `Kept`, and `Delete`, which asks
 /// first. Button `Open documents` opens it on a text file that loads for a
-/// moment and a document of two pages. The open viewer is one modal route named `Media viewer`; the page's
+/// moment and a document of two pages. Button `Open clips` opens it on a video
+/// clip, a sound, and a picture, and plays them with [MediaViewerFixture]'s
+/// factory, by default the ready one of the opt-in package. The open viewer is one modal route named `Media viewer`; the page's
 /// nodes leave the accessibility tree while it is open, and Tab never reaches
 /// them.
 ///
 /// The page has a navigator of its own under a Toast host, so the viewer sits
 /// under that host as a ready action needs.
 class MediaViewerFixture extends StatefulWidget {
-  const MediaViewerFixture({super.key});
+  const MediaViewerFixture({
+    super.key,
+    this.playbackFactory = const MediaFilePlaybackFactory(),
+  });
+
+  final MediaPlaybackFactory playbackFactory;
 
   @override
   State<MediaViewerFixture> createState() => _MediaViewerFixtureState();
@@ -95,6 +107,10 @@ class _MediaViewerFixtureState extends State<MediaViewerFixture> {
           onPressed: () => _openDocuments(context),
           child: const Text(mediaViewerFixtureOpenDocumentsLabel),
         ),
+        FilledButton(
+          onPressed: () => _openClips(context),
+          child: const Text(mediaViewerFixtureOpenClipsLabel),
+        ),
       ],
     );
   }
@@ -133,13 +149,34 @@ class _MediaViewerFixtureState extends State<MediaViewerFixture> {
     ),
   );
 
+  void _openClips(BuildContext context) {
+    final picture = MemoryImage(base64Decode(mediaFixturePixel));
+    unawaited(
+      showMediaViewer(
+        context,
+        items: [
+          MediaViewerItem.video(picture, source: mediaPlayerFixtureClip),
+          MediaViewerItem.file(
+            MediaViewerFile.bytes(Uint8List(4), name: 'tone.mp3'),
+            source: mediaPlayerFixtureTone,
+          ),
+          MediaViewerItem.image(picture, semanticLabel: 'Last'),
+        ],
+        playbackFactory: widget.playbackFactory,
+        useRootNavigator: false,
+      ),
+    );
+  }
+
   void _openDocuments(BuildContext context) => unawaited(
     showMediaViewer(
       context,
       items: [
         MediaViewerItem.file(
           MediaViewerFile.load((_) async {
-            await Future<void>.delayed(const Duration(milliseconds: 300));
+            // Well over the viewer's loading delay, so that the end of the
+            // load is one the viewer tells.
+            await Future<void>.delayed(const Duration(milliseconds: 900));
             return utf8.encode(mediaViewerFixtureText);
           }, name: 'notes.txt'),
         ),

@@ -5,7 +5,23 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'components/common/fakes/fake_stratum_theme.dart';
 
+/// An app's own factory, written with the public names alone.
+class _AppFactory implements MediaPlaybackFactory {
+  @override
+  VideoPlaybackController createVideo(MediaSource source) =>
+      throw UnimplementedError();
+
+  @override
+  MediaPlaybackController createAudio(MediaSource source) =>
+      throw UnimplementedError();
+}
+
 void main() {
+  test('an app can write a playback factory of its own from the package '
+      'barrel', () {
+    expect(_AppFactory(), isA<MediaPlaybackFactory>());
+  });
+
   testWidgets('tabs reached through the package barrel draw the label of '
       'every item', (tester) async {
     await tester.pumpWidget(

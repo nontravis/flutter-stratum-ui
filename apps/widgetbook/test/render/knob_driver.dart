@@ -206,14 +206,15 @@ final _heightOnlyPagePaths = {
 };
 
 /// The pages whose component takes a `customWidth` knob and no height: a
-/// field or a floating panel that grows to its content, a bar whose height
-/// follows its parent, or a line whose height follows its step.
+/// field, a floating panel, or a player bar that grows to its content, a bar
+/// whose height follows its parent, or a line whose height follows its step.
 final _widthOnlyPagePaths = {
   '${CatalogFolder.chartAndGraphs}/Chart bar item',
   '${CatalogFolder.chartAndGraphs}/Sparkline',
   '${CatalogFolder.popover}/Popover',
   '${CatalogFolder.popover}/Base popover',
   '${CatalogFolder.tooltip}/Rich tooltip',
+  '${CatalogFolder.mediaPlayer}/Floated audio player',
 };
 
 /// Every page path the custom size tables name.

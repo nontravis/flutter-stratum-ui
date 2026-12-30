@@ -17,6 +17,7 @@ import 'common/split_layout.dart';
 import 'common/web_view.dart';
 import 'control/chat_message_input.dart';
 import 'control/comment.dart';
+import 'control/media_player.dart';
 import 'control/slider.dart';
 import 'control/toggle.dart';
 import 'disclosure/accordion.dart';
@@ -132,6 +133,12 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
     builder: (context) => const ChatMessageInputFixture(),
   ),
   'control/comment': FixtureEntry(builder: (context) => const CommentFixture()),
+  'control/media_player': FixtureEntry(
+    builder: (context) => const MediaPlayerFixture(),
+  ),
+  'control/media_player_feed': FixtureEntry(
+    builder: (context) => const MediaPlayerFeedFixture(),
+  ),
   'control/slider': FixtureEntry(builder: (context) => const SliderFixture()),
   'control/toggle': FixtureEntry(builder: (context) => const ToggleFixture()),
   'disclosure/accordion': FixtureEntry(

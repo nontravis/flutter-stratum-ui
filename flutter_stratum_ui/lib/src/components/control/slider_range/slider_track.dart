@@ -4,7 +4,8 @@ import 'dart:ui' show SemanticsHitTestBehavior;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart';
+import 'package:flutter/rendering.dart'
+    show OrdinalSortKey, SemanticsProperties;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf, unitRange;
@@ -24,6 +25,8 @@ import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_ge
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_lengths.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_parts.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_tooltip.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/track_drag_scope.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/track_handle_scope.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -57,7 +60,8 @@ void Function(double? start, double end)? sliderReportOf(
 /// the [scale] draws at the nearer end, and every value on an unusable scale
 /// at the minimum. A [start] above [end] draws the lower of the two as the
 /// start. A new value or scale glides the handles there over the theme's
-/// `fast` level, and jumps when motion is reduced.
+/// `fast` level, and jumps when motion is reduced or a [TrackHandleScope] says
+/// so.
 ///
 /// While [onChanged] is set, the [scale] is usable, and nothing above disables
 /// it, the whole track takes a tap and a drag along the [axis], also in the
@@ -71,6 +75,12 @@ void Function(double? start, double end)? sliderReportOf(
 /// ten, and Home and End as far as it may go; only Left and Right swap, on a
 /// horizontal track under right-to-left text. A screen reader reads each
 /// handle as a slider, with no action on a track that takes no input.
+///
+/// With [keyStep], a key or a screen reader action moves by it, clamped to the
+/// scale and never snapped to its stops, while the pointer keeps to them.
+///
+/// With [showHandleOnlyInUse], the handles stay invisible until the mouse, the
+/// focus ring, or a drag is on the track.
 ///
 /// With [showTooltip], a track that takes input shows one value above the
 /// handle that a hover, the focus ring, or a drag came to last, and keeps it
@@ -93,8 +103,11 @@ class SliderTrack extends StatefulWidget {
     required this.semanticLabel,
     this.startWord,
     this.endWord,
+    this.keyStep,
     this.valueText,
+    this.semanticValueText,
     this.showTooltip = false,
+    this.showHandleOnlyInUse = false,
     this.themeMode,
     this.onChanged,
     this.onChangeEnd,
@@ -127,11 +140,21 @@ class SliderTrack extends StatefulWidget {
   /// The word a screen reader adds to the end handle of a range.
   final String? endWord;
 
+  /// The move of one arrow key or screen reader action; null keeps the steps
+  /// of the [scale].
+  final double? keyStep;
+
   /// The text of a value; null takes the text of the [scale].
   final String Function(double value)? valueText;
 
+  /// The text a screen reader gets in place of [valueText].
+  final String Function(double value)? semanticValueText;
+
   /// Whether a handle in use shows its value in a tooltip.
   final bool showTooltip;
+
+  /// Whether the handles are invisible while the track is not in use.
+  final bool showHandleOnlyInUse;
   final ThemeMode? themeMode;
 
   /// Called with each new value the EndUser picks; null draws the values only.
@@ -160,7 +183,7 @@ final class _Values {
 /// A drag in progress: where it was pressed, the track it is read against, the
 /// handle it moves once that is known, and the last values it reported.
 final class _Drag {
-  new(this.down, {required this.length});
+  new(this.down, {required this.length, required this.grip});
 
   /// The offset of the press along the axis.
   final double down;
@@ -168,6 +191,9 @@ final class _Drag {
   /// The length of the track at the press. The recognizer keeps the track's
   /// place from then, and a text that follows the value can change both.
   final double length;
+
+  /// How far the pointer stays off the middle of the handle.
+  final double grip;
 
   SliderHandle? handle;
   _Values? reported;
@@ -211,6 +237,56 @@ class _HorizontalDrag extends HorizontalDragGestureRecognizer
 class _VerticalDrag extends VerticalDragGestureRecognizer
     with _FirstPointerOnly;
 
+/// A drag in every direction. It wins at the slop of a drag along one axis,
+/// not the longer one of a pan, or a drag of the page's would win first.
+class _AnyDrag extends PanGestureRecognizer with _FirstPointerOnly {
+  /// Takes each later finger of a drag and moves nothing by it, so that what
+  /// lies around the track gets none of them.
+  final _later = EagerGestureRecognizer();
+
+  /// Hears the drag start and end; see [TrackDragScope.onDrag].
+  void Function(Object track, {required bool isOn})? onDrag;
+  bool _isDragging = false;
+
+  void _setDragging(bool value) {
+    if (value == _isDragging) return;
+    _isDragging = value;
+    onDrag?.call(this, isOn: value);
+  }
+
+  @override
+  void acceptGesture(int pointer) {
+    super.acceptGesture(pointer);
+    _setDragging(pointer == _first);
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {
+    super.didStopTrackingLastPointer(pointer);
+    _setDragging(false);
+  }
+
+  @override
+  void handleNonAllowedPointer(PointerDownEvent event) {
+    if (_first != null) _later.addPointer(event);
+  }
+
+  @override
+  void dispose() {
+    _setDragging(false);
+    _later.dispose();
+    super.dispose();
+  }
+
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind pointerDeviceKind,
+    double? deviceTouchSlop,
+  ) =>
+      globalDistanceMoved.abs() >
+      computeHitSlop(pointerDeviceKind, gestureSettings);
+}
+
 class _SliderTrackState extends State<SliderTrack>
     with SingleTickerProviderStateMixin {
   // MARK: - Properties
@@ -222,6 +298,14 @@ class _SliderTrackState extends State<SliderTrack>
   late SliderFractions _from;
   late SliderFractions _to;
   AnimationStyle _motion = AnimationStyle.noAnimation;
+
+  /// Whether a new value glides; see [TrackHandleScope.glides].
+  bool _glides = true;
+  bool _keepsGrip = false;
+
+  /// The spoken text of each value asked for since the widget or what it
+  /// depends on last changed, so a glide words no value twice.
+  final Map<double, String> _spoken = {};
 
   final FocusNode _startFocus = FocusNode(debugLabel: 'SliderTrack.start');
   final FocusNode _endFocus = FocusNode(debugLabel: 'SliderTrack.end');
@@ -241,6 +325,10 @@ class _SliderTrackState extends State<SliderTrack>
 
   /// The length of the track as the pointer of a tap or a drag came down.
   late double _pressedLength;
+
+  /// How far off the middle of the handle it came down; null beside the handle
+  /// and with no [TrackHandleScope.keepsGrip].
+  double? _grip;
 
   final SliderTooltipUse _tooltip = SliderTooltipUse();
   bool _isTooltipSyncQueued = false;
@@ -280,10 +368,17 @@ class _SliderTrackState extends State<SliderTrack>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // An app words a value in its language, which a track of one handle would
+    // not otherwise depend on.
+    Localizations.maybeLocaleOf(context);
+    _spoken.clear();
     _motion = context.reducesMotion
         ? AnimationStyle.noAnimation
         : context.theme.animation.fast;
-    if (durationOf(_motion) == Duration.zero) _glide.value = 1;
+    final scope = TrackHandleScope.maybeOf(context);
+    _glides = scope?.glides ?? true;
+    _keepsGrip = scope?.keepsGrip ?? false;
+    if (!_glides || durationOf(_motion) == Duration.zero) _glide.value = 1;
     // The pointer block above hides the release and the exit.
     if (StratumDisabledScope.of(context)) _dropPointer();
   }
@@ -291,6 +386,8 @@ class _SliderTrackState extends State<SliderTrack>
   @override
   void didUpdateWidget(SliderTrack oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // Also with the same callback, which can read what the app has changed.
+    _spoken.clear();
     final target = _target();
     final changesForm = (oldWidget.start == null) != (widget.start == null);
     final changesAxis = oldWidget.axis != widget.axis;
@@ -306,8 +403,8 @@ class _SliderTrackState extends State<SliderTrack>
     _from = _shown();
     _to = target;
     // A dragged handle stays under the pointer.
-    final follows = _drag != null || justLifted;
-    final duration = follows ? Duration.zero : durationOf(_motion);
+    final jumps = !_glides || _drag != null || justLifted;
+    final duration = jumps ? Duration.zero : durationOf(_motion);
     if (changesForm || duration == Duration.zero) {
       _from = target;
       _glide.value = 1;
@@ -358,7 +455,11 @@ class _SliderTrackState extends State<SliderTrack>
           child: RawGestureDetector(
             behavior: HitTestBehavior.opaque,
             excludeFromSemantics: true,
-            gestures: takes ? _gestures() : const {},
+            gestures: takes
+                ? _gestures()
+                : TrackDragScope.maybeOf(context) != null
+                ? _claim()
+                : const {},
             child: AnimatedBuilder(
               animation: _redraws,
               builder: (context, _) => _buildParts(context),
@@ -387,6 +488,7 @@ class _SliderTrackState extends State<SliderTrack>
     final disabled = StratumDisabledScope.of(context);
     final takes = !disabled && _canChange;
     final hovered = takes ? _lit() : null;
+    final showsHandles = !widget.showHandleOnlyInUse || _isInUse(hovered);
     if (widget.showTooltip || _tooltip.isInUse) _queueTooltipSync();
     final rail = WidgetStyle(
       backgroundColor: look.rail,
@@ -404,35 +506,53 @@ class _SliderTrackState extends State<SliderTrack>
           )
         : box;
 
+    // Invisible, not removed: it holds the Tab stop, the semantics node, and
+    // the tooltip's anchor.
+    Widget hideable(Widget box) => widget.showHandleOnlyInUse
+        ? AnimatedOpacity(
+            opacity: showsHandles ? 1 : 0,
+            duration: durationOf(_motion),
+            curve: curveOf(_motion),
+            child: box,
+          )
+        : box;
+
     Widget handle(SliderHandle which) => _buildSlider(
       context,
       which,
       takes: takes,
       child: tooltipped(
         which,
-        SliderHandleBox(
-          key: Key('slider_track.handle.${which.name}'),
-          color: which == _pressed
-              ? look.handlePressed
-              : which == hovered
-              ? look.handleHovered
-              : look.handle,
-          ring: look.ring,
-          ringWidth: isRange ? lengths.rangeRingWidth : lengths.ringWidth,
-          radius: isRange
-              ? _outerCorners(which, isReversed)
-              : BorderRadius.circular(lengths.handleRadius),
-          isFocusRinged: _isRinged(which),
-          duration: durationOf(_motion),
-          curve: curveOf(_motion),
+        hideable(
+          SliderHandleBox(
+            key: Key('slider_track.handle.${which.name}'),
+            color: which == _pressed
+                ? look.handlePressed
+                : which == hovered
+                ? look.handleHovered
+                : look.handle,
+            ring: look.ring,
+            ringWidth: isRange ? lengths.rangeRingWidth : lengths.ringWidth,
+            radius: isRange
+                ? _outerCorners(which, isReversed)
+                : BorderRadius.circular(lengths.handleRadius),
+            isFocusRinged: _isRinged(which),
+            duration: durationOf(_motion),
+            curve: curveOf(_motion),
+          ),
         ),
       ),
     );
 
+    final touchAcross = widget.axis == Axis.horizontal
+        ? _reach.height
+        : _reach.width;
+
     // Its own node, so the sort keys order the two handles alone.
-    return Semantics(
-      container: true,
-      explicitChildNodes: true,
+    return SliderTrackNode(
+      axis: widget.axis,
+      lengths: lengths,
+      touchAcross: touchAcross,
       child: FocusTraversalGroup(
         policy: _traversal,
         child: SliderParts(
@@ -443,6 +563,7 @@ class _SliderTrackState extends State<SliderTrack>
           isReversed: isReversed,
           fractions: _shown(),
           isStartOnTop: isRange && _isRinged(SliderHandle.start),
+          touchAcross: touchAcross,
           children: [
             ContainerLayout(key: const Key('slider_track.rail'), style: rail),
             ContainerLayout(
@@ -470,25 +591,25 @@ class _SliderTrackState extends State<SliderTrack>
     final order = which == SliderHandle.start ? 0.0 : 1.0;
     final raised = takes ? _nudgedValue(which, 1) : null;
     final lowered = takes ? _nudgedValue(which, -1) : null;
-    return Semantics(
+    return SliderHandleNode(
       key: ValueKey(which),
-      // The web slider input would otherwise take the pointer.
-      hitTestBehavior: SemanticsHitTestBehavior.transparent,
-      container: true,
-      slider: true,
-      enabled: !StratumDisabledScope.of(context),
-      focusable: takes,
-      focused: takes ? focus.hasPrimaryFocus : null,
-      onFocus: takes && defaultTargetPlatform != TargetPlatform.iOS
-          ? focus.requestFocus
-          : null,
-      sortKey: OrdinalSortKey(order),
-      label: _nameOf(context, which),
-      value: _spokenOf(_shownValue(which)),
-      increasedValue: raised == null ? null : _spokenOf(raised),
-      decreasedValue: lowered == null ? null : _spokenOf(lowered),
-      onIncrease: raised == null ? null : () => _nudge(which, 1),
-      onDecrease: lowered == null ? null : () => _nudge(which, -1),
+      properties: SemanticsProperties(
+        // The web slider input would otherwise take the pointer.
+        hitTestBehavior: SemanticsHitTestBehavior.transparent,
+        slider: true,
+        enabled: !StratumDisabledScope.of(context),
+        focused: takes ? focus.hasPrimaryFocus : null,
+        onFocus: takes && defaultTargetPlatform != TargetPlatform.iOS
+            ? focus.requestFocus
+            : null,
+        sortKey: OrdinalSortKey(order),
+        label: _nameOf(context, which),
+        value: _spokenOf(_shownValue(which)),
+        increasedValue: raised == null ? null : _spokenOf(raised),
+        decreasedValue: lowered == null ? null : _spokenOf(lowered),
+        onIncrease: raised == null ? null : () => _nudge(which, 1),
+        onDecrease: lowered == null ? null : () => _nudge(which, -1),
+      ),
       child: FocusTraversalOrder(
         order: NumericFocusOrder(order),
         child: Focus(
@@ -511,12 +632,27 @@ class _SliderTrackState extends State<SliderTrack>
       _focusOf(which).hasPrimaryFocus &&
       FocusVisibility.instance.showsRing(FocusType.focusedVisible);
 
+  /// Whether the mouse, the focus ring, or a drag is on the track, the mouse
+  /// on an open tooltip of it included.
+  bool _isInUse(SliderHandle? hovered) {
+    final onTooltip = _tooltipHover;
+    return hovered != null ||
+        _drag != null ||
+        _handles.any(_isRinged) ||
+        (onTooltip != null && _tooltip.controllerOf(onTooltip).isOpen);
+  }
+
   String _textOf(double value) =>
       (widget.valueText ?? widget.scale.textOf)(value);
 
-  /// The text a screen reader gets: the scale's own where [_textOf] is empty,
-  /// since a slider with an action must have a value.
-  String _spokenOf(double value) {
+  String _spokenOf(double value) =>
+      _spoken.putIfAbsent(value, () => _wordsOf(value));
+
+  /// The text a screen reader gets: its own, else that of [_textOf], else the
+  /// scale's, since a slider with an action must have a value.
+  String _wordsOf(double value) {
+    final spoken = widget.semanticValueText?.call(value) ?? '';
+    if (spoken.isNotEmpty) return spoken;
     final text = _textOf(value);
     return text.isEmpty ? widget.scale.textOf(value) : text;
   }
@@ -540,10 +676,42 @@ class _SliderTrackState extends State<SliderTrack>
     return math.min(held, scale.max);
   }
 
-  /// The values that moving [which] to [moved] gives; null when that does not
-  /// take the handle past its shown value in [direction], 1 up or -1 down.
+  /// The key step of the track; null also for one that cannot move a handle,
+  /// which a release build lets through.
+  double? get _keyStep {
+    final keyStep = widget.keyStep;
+    return keyStep != null && keyStep.isFinite && keyStep > 0 ? keyStep : null;
+  }
+
+  /// The value [steps] keys send [which] to.
+  double _keyed(SliderHandle which, int steps) {
+    final scale = widget.scale;
+    final keyStep = _keyStep;
+    if (keyStep == null) return scale.moved(_held().of(which), steps);
+    // A scale that starts at the value and steps by the key step, so the move
+    // rounds as a stop does and ten steps of 0.1 are 1. A move down is the
+    // same move up with every number negated.
+    final sign = steps.sign;
+    final from = sign * _shownValue(which);
+    final ahead = SliderScale(
+      min: from,
+      max: sign > 0 ? scale.max : -scale.min,
+      step: keyStep,
+    ).moved(from, steps.abs());
+    // Adding 0 turns -0.0 into 0.0.
+    return sign * ahead + 0;
+  }
+
+  /// The value one screen reader action in [direction] sends [which] to.
+  double _actionTarget(SliderHandle which, int direction) => _keyStep == null
+      ? widget.scale.nudged(_held().of(which), direction)
+      : _keyed(which, direction);
+
+  /// The values that moving [which] to [moved] by a key or a screen reader
+  /// gives; null when that does not take the handle past its shown value in
+  /// [direction], 1 up or -1 down.
   _Values? _moveOf(SliderHandle which, double moved, int direction) {
-    final values = _withMoved(which, moved);
+    final values = _withMoved(which, moved, snaps: _keyStep == null);
     final travel = values.of(which) - _shownValue(which);
     return travel * direction > 0 ? values : null;
   }
@@ -551,15 +719,12 @@ class _SliderTrackState extends State<SliderTrack>
   /// The value of [which] one screen reader action in [direction] away; null
   /// when the action would not move the handle that way.
   double? _nudgedValue(SliderHandle which, int direction) {
-    final nudged = widget.scale.nudged(_held().of(which), direction);
-    return _moveOf(which, nudged, direction)?.of(which);
+    final target = _actionTarget(which, direction);
+    return _moveOf(which, target, direction)?.of(which);
   }
 
-  void _nudge(SliderHandle which, int direction) => _pick(
-    which,
-    widget.scale.nudged(_held().of(which), direction),
-    direction,
-  );
+  void _nudge(SliderHandle which, int direction) =>
+      _pick(which, _actionTarget(which, direction), direction);
 
   /// Takes a key of the slider also when it changes nothing, so the app's
   /// directional focus never leaves it at an end.
@@ -584,12 +749,11 @@ class _SliderTrackState extends State<SliderTrack>
     LogicalKeyboardKey key,
   ) {
     final scale = widget.scale;
-    final held = _held().of(which);
     final isMirrored =
         _isHorizontal && Directionality.of(context) == TextDirection.rtl;
     final rightward = isMirrored ? -1 : 1;
     ({double value, int direction}) by(int steps) =>
-        (value: scale.moved(held, steps), direction: steps.sign);
+        (value: _keyed(which, steps), direction: steps.sign);
     if (key == LogicalKeyboardKey.arrowUp) return by(1);
     if (key == LogicalKeyboardKey.arrowDown) return by(-1);
     if (key == LogicalKeyboardKey.arrowRight) return by(rightward);
@@ -656,6 +820,9 @@ class _SliderTrackState extends State<SliderTrack>
   void _holdTooltipClosed() {
     final ways = _tooltipWays();
     _tooltip.holdClosed(hover: ways.hover, focus: ways.focus, drag: ways.drag);
+    // The removed tooltip reports no exit of the mouse, and closing it
+    // rebuilds nothing.
+    setState(() => _tooltipHover = null);
   }
 
   /// The handle each way into the tooltip is on; none while the tooltip is off
@@ -683,7 +850,30 @@ class _SliderTrackState extends State<SliderTrack>
 
   // MARK: - Pointer
 
-  /// One tap and one drag along the axis, so a swipe across it is the page's.
+  /// A drag that reports nothing, for a track with no input in a
+  /// [TrackDragScope]: it still keeps the drags that start on it.
+  Map<Type, GestureRecognizerFactory> _claim() {
+    final settings = MediaQuery.maybeGestureSettingsOf(context);
+    return {
+      _AnyDrag: GestureRecognizerFactoryWithHandlers<_AnyDrag>(
+        _AnyDrag.new,
+        // The recognizer may be the one the track took input with, so each
+        // callback is set. A drag with none takes no pointer.
+        (drag) => drag
+          ..onDrag = TrackDragScope.maybeOf(context)?.onDrag
+          ..supportedDevices = _dragDevices
+          ..gestureSettings = settings
+          ..onDown = null
+          ..onStart = (_) {}
+          ..onUpdate = null
+          ..onEnd = null
+          ..onCancel = null,
+      ),
+    };
+  }
+
+  /// One tap and one drag along the axis, so a swipe across it is the page's,
+  /// but in a [TrackDragScope].
   Map<Type, GestureRecognizerFactory> _gestures() {
     final settings = MediaQuery.maybeGestureSettingsOf(context);
     void setUp(DragGestureRecognizer drag) => drag
@@ -698,6 +888,7 @@ class _SliderTrackState extends State<SliderTrack>
       // A cancel before the drag won, so nothing was reported.
       ..onCancel = null;
 
+    final scope = TrackDragScope.maybeOf(context);
     return {
       TapGestureRecognizer:
           GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
@@ -706,7 +897,12 @@ class _SliderTrackState extends State<SliderTrack>
               ..gestureSettings = settings
               ..onTapUp = _handleTapUp,
           ),
-      if (_isHorizontal)
+      if (scope != null)
+        _AnyDrag: GestureRecognizerFactoryWithHandlers<_AnyDrag>(
+          _AnyDrag.new,
+          (drag) => setUp(drag..onDrag = scope.onDrag),
+        )
+      else if (_isHorizontal)
         _HorizontalDrag: GestureRecognizerFactoryWithHandlers<_HorizontalDrag>(
           _HorizontalDrag.new,
           setUp,
@@ -771,20 +967,22 @@ class _SliderTrackState extends State<SliderTrack>
   }
 
   /// The values the app holds with [handle] moved to [moved], on the scale of
-  /// now.
-  _Values _withMoved(SliderHandle handle, double moved) {
+  /// now: each at a stop when [snaps], else only clamped.
+  _Values _withMoved(SliderHandle handle, double moved, {bool snaps = true}) {
     final scale = widget.scale;
+    double within(double value, double low, double high) =>
+        snaps ? scale.valueWithin(value, low, high) : value.clamp(low, high);
     final held = _held();
     final start = held.start;
     if (start == null) {
-      return _Values(end: scale.valueWithin(moved, scale.min, scale.max));
+      return _Values(end: within(moved, scale.min, scale.max));
     }
     if (handle == SliderHandle.start) {
-      final end = scale.valueWithin(held.end, scale.min, scale.max);
-      return _Values(start: scale.valueWithin(moved, scale.min, end), end: end);
+      final end = within(held.end, scale.min, scale.max);
+      return _Values(start: within(moved, scale.min, end), end: end);
     }
-    final low = scale.valueWithin(start, scale.min, scale.max);
-    return _Values(start: low, end: scale.valueWithin(moved, low, scale.max));
+    final low = within(start, scale.min, scale.max);
+    return _Values(start: low, end: within(moved, low, scale.max));
   }
 
   void _handleTapUp(TapUpDetails details) {
@@ -793,17 +991,35 @@ class _SliderTrackState extends State<SliderTrack>
     final offset = _along(details.localPosition);
     final handle = _nearest(offset, length: _pressedLength);
     _focusOf(handle).requestFocus();
+    if (_grip != null) return;
     final values = _valuesAt(handle, offset, length: _pressedLength);
     if (values.of(handle) != _held().of(handle)) _run(values);
   }
 
   // Comes with the press, before the app can rebuild in answer to it. The tap
   // takes the same pointers, so it reads this length too.
-  void _handleDragDown(DragDownDetails details) => _pressedLength = _length;
+  void _handleDragDown(DragDownDetails details) {
+    _pressedLength = _length;
+    _grip = _keepsGrip ? _gripAt(_along(details.localPosition)) : null;
+  }
+
+  /// How far [offset] lies off the middle of the handle it is on; null beside
+  /// the handles.
+  double? _gripAt(double offset) {
+    final geometry = _geometry(_pressedLength);
+    final handle = _nearest(offset, length: _pressedLength);
+    final fraction = handle == SliderHandle.start ? _to.start : _to.end;
+    final grip = offset - geometry.centerOf(fraction, handle);
+    return grip.abs() <= geometry.handleExtent / 2 ? grip : null;
+  }
 
   void _handleDragStart(DragStartDetails details) {
     _glide.value = 1;
-    _drag = _Drag(_along(details.localPosition), length: _pressedLength);
+    _drag = _Drag(
+      _along(details.localPosition),
+      length: _pressedLength,
+      grip: _grip ?? 0,
+    );
   }
 
   void _handleDragUpdate(DragUpdateDetails details) {
@@ -820,7 +1036,7 @@ class _SliderTrackState extends State<SliderTrack>
       direction: offset - drag.down,
     );
     if (isNewHandle || _pressed != handle) setState(() => _pressed = handle);
-    final values = _valuesAt(handle, offset, length: drag.length);
+    final values = _valuesAt(handle, offset - drag.grip, length: drag.length);
     if (values.of(handle) == (drag.reported ?? _held()).of(handle)) return;
     drag.reported = values;
     widget.onChanged?.call(values.start, values.end);

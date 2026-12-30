@@ -39,6 +39,13 @@ const _placeholders = <String, Object>{
   'action': 'Download',
   'length': 6,
   'reference': 'A1B2',
+  'past': '25 seconds',
+};
+
+/// The values of an entry whose placeholder shares a name with another
+/// entry's but takes a different type.
+const _ownPlaceholders = <String, Map<String, Object>>{
+  'mediaSeekReading': {'total': '51 seconds'},
 };
 
 /// Each built-in string kind's ARB key and the generated getter that
@@ -409,6 +416,31 @@ final _getters = <String, String Function(StratumLabels)>{
       labels.pinCodeLengthLabel(_placeholders['length']! as int),
   'pinReferenceLabel': (labels) =>
       labels.pinReferenceLabel(_placeholders['reference']! as String),
+  'playLabel': (labels) => labels.playLabel,
+  'pauseLabel': (labels) => labels.pauseLabel,
+  'replayLabel': (labels) => labels.replayLabel,
+  'muteLabel': (labels) => labels.muteLabel,
+  'unmuteLabel': (labels) => labels.unmuteLabel,
+  'volumeLabel': (labels) => labels.volumeLabel,
+  'playbackPositionLabel': (labels) => labels.playbackPositionLabel,
+  'mediaSeekReading': (labels) => labels.mediaSeekReading(
+    _placeholders['past']! as String,
+    _ownPlaceholders['mediaSeekReading']!['total']! as String,
+  ),
+  'durationHours': (labels) =>
+      labels.durationHours(_placeholders['count']! as int),
+  'durationMinutes': (labels) =>
+      labels.durationMinutes(_placeholders['count']! as int),
+  'durationSeconds': (labels) =>
+      labels.durationSeconds(_placeholders['count']! as int),
+  'settingsLabel': (labels) => labels.settingsLabel,
+  'speedLabel': (labels) => labels.speedLabel,
+  'normalSpeedLabel': (labels) => labels.normalSpeedLabel,
+  'captionsLabel': (labels) => labels.captionsLabel,
+  'captionsOffLabel': (labels) => labels.captionsOffLabel,
+  'fullScreenLabel': (labels) => labels.fullScreenLabel,
+  'exitFullScreenLabel': (labels) => labels.exitFullScreenLabel,
+  'audioUnavailableLabel': (labels) => labels.audioUnavailableLabel,
   'unsavedChangesTitle': (labels) => labels.unsavedChangesTitle,
   'unsavedChangesDescription': (labels) => labels.unsavedChangesDescription,
   'unsavedChangesLeaveLabel': (labels) => labels.unsavedChangesLeaveLabel,
@@ -446,13 +478,18 @@ String _pluralBranch(String text) {
   return branches['=$value'] ?? branches['other']!;
 }
 
-/// [arbText] with each `{name}` placeholder filled from [_placeholders],
-/// after a plural takes its branch; any other value, such as a missing
-/// entry's null, passes unchanged.
-Object? _filled(Object? arbText) => switch (arbText) {
+/// [arbText] with each `{name}` placeholder filled from the value
+/// [_ownPlaceholders] holds for [key], else from [_placeholders], after a
+/// plural takes its branch; any other value, such as a missing entry's null,
+/// passes unchanged.
+Object? _filled(Object? arbText, {String? key}) => switch (arbText) {
   final String text => _pluralBranch(text).replaceAllMapped(
     RegExp(r'\{(\w+)\}'),
-    (match) => '${_placeholders[match[1]] ?? match[0]}',
+    (match) {
+      final name = match[1];
+      final own = _ownPlaceholders[key]?[name];
+      return '${own ?? _placeholders[name] ?? match[0]}';
+    },
   ),
   _ => arbText,
 };
@@ -461,9 +498,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 254 built-in string kinds', () {
+  test('the table holds exactly the 273 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(254));
+    expect(_getters, hasLength(273));
   });
 
   test('the back label reads in English and Thai', () {
@@ -789,6 +826,64 @@ void main() {
     expect(th.ratingNotRatedLabel, 'ยังไม่ได้ให้คะแนน');
   });
 
+  test('the media player words read in English', () {
+    final en = lookupStratumLabels(const Locale('en'));
+    expect(en.playLabel, 'Play');
+    expect(en.pauseLabel, 'Pause');
+    expect(en.replayLabel, 'Replay');
+    expect(en.muteLabel, 'Mute');
+    expect(en.unmuteLabel, 'Unmute');
+    expect(en.volumeLabel, 'Volume');
+    expect(en.playbackPositionLabel, 'Playback position');
+    expect(
+      en.mediaSeekReading('25 seconds', '51 seconds'),
+      '25 seconds of 51 seconds',
+    );
+    expect(en.durationHours(1), '1 hour');
+    expect(en.durationHours(2), '2 hours');
+    expect(en.durationMinutes(1), '1 minute');
+    expect(en.durationMinutes(2), '2 minutes');
+    expect(en.durationSeconds(1), '1 second');
+    expect(en.durationSeconds(2), '2 seconds');
+    expect(en.settingsLabel, 'Settings');
+    expect(en.speedLabel, 'Speed');
+    expect(en.normalSpeedLabel, 'Normal');
+    expect(en.captionsLabel, 'Captions');
+    expect(en.captionsOffLabel, 'Off');
+    expect(en.fullScreenLabel, 'Full screen');
+    expect(en.exitFullScreenLabel, 'Exit full screen');
+    expect(en.audioUnavailableLabel, 'Audio unavailable');
+  });
+
+  test('the media player words read in Thai', () {
+    final th = lookupStratumLabels(const Locale('th'));
+    expect(th.playLabel, 'เล่น');
+    expect(th.pauseLabel, 'หยุดชั่วคราว');
+    expect(th.replayLabel, 'เล่นอีกครั้ง');
+    expect(th.muteLabel, 'ปิดเสียง');
+    expect(th.unmuteLabel, 'เปิดเสียง');
+    expect(th.volumeLabel, 'ระดับเสียง');
+    expect(th.playbackPositionLabel, 'ตำแหน่งการเล่น');
+    expect(
+      th.mediaSeekReading('25 วินาที', '51 วินาที'),
+      '25 วินาที จาก 51 วินาที',
+    );
+    expect(th.durationHours(1), '1 ชั่วโมง');
+    expect(th.durationHours(2), '2 ชั่วโมง');
+    expect(th.durationMinutes(1), '1 นาที');
+    expect(th.durationMinutes(2), '2 นาที');
+    expect(th.durationSeconds(1), '1 วินาที');
+    expect(th.durationSeconds(2), '2 วินาที');
+    expect(th.settingsLabel, 'การตั้งค่า');
+    expect(th.speedLabel, 'ความเร็ว');
+    expect(th.normalSpeedLabel, 'ปกติ');
+    expect(th.captionsLabel, 'คำบรรยาย');
+    expect(th.captionsOffLabel, 'ปิด');
+    expect(th.fullScreenLabel, 'เต็มจอ');
+    expect(th.exitFullScreenLabel, 'ออกจากเต็มจอ');
+    expect(th.audioUnavailableLabel, 'เล่นเสียงไม่ได้');
+  });
+
   test('every English entry is non-empty', () {
     for (final MapEntry(:key, :value) in en.entries) {
       expect(value, isA<String>().having((s) => s, key, isNotEmpty));
@@ -818,7 +913,7 @@ void main() {
       for (final MapEntry(:key, value: read) in _getters.entries) {
         // A plural entry has its own test: its forms are not one filled text.
         if ('${entries[key]}'.contains(', plural,')) continue;
-        expect(read(labels), _filled(entries[key]), reason: key);
+        expect(read(labels), _filled(entries[key], key: key), reason: key);
       }
     });
   }

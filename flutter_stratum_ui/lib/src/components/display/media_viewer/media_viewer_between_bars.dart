@@ -9,6 +9,14 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scroll_gestures.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+/// Builds a page's content for [room], the height between the viewer's bars;
+/// [middle] is how far under the top bar the side buttons' middle lies.
+typedef MediaViewerFittedBuilder = Widget Function(
+  BuildContext context, {
+  required double room,
+  required double middle,
+});
+
 /// Centers [child] between the viewer's bars, shown or hidden, and scrolls one
 /// that does not fit there over the whole window.
 ///
@@ -17,13 +25,23 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// scrolls out from under them on its own. A downward drag that started at the
 /// top pulls the viewer's [MediaViewerDismiss], as on a text page.
 class MediaViewerBetweenBars extends StatefulWidget {
-  const new({super.key, required this.isInView, required this.child});
+  const new({super.key, required this.isInView, required Widget this.child})
+    : builder = null;
+
+  /// Builds a child that fits itself to what the viewer's controls leave.
+  const new fitted({
+    super.key,
+    required this.isInView,
+    required MediaViewerFittedBuilder this.builder,
+  }) : child = null;
 
   /// Whether the page is the item in view; another one keeps the room it had,
   /// so a neighbor's caption never moves it.
   final bool isInView;
 
-  final Widget child;
+  final Widget? child;
+
+  final MediaViewerFittedBuilder? builder;
 
   @override
   State<MediaViewerBetweenBars> createState() => _MediaViewerBetweenBarsState();
@@ -180,7 +198,27 @@ class _MediaViewerBetweenBarsState extends State<MediaViewerBetweenBars> {
                 onPointerDown: _onContentDown,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: Padding(padding: _padding, child: child),
+                  child: Padding(
+                    padding: _padding,
+                    child: switch (widget.builder) {
+                      final builder? => Center(
+                        child: builder(
+                          context,
+                          room: math.max(
+                            0,
+                            constraints.maxHeight - _padding.vertical,
+                          ),
+                          middle:
+                              (constraints.maxHeight +
+                                      insets.top -
+                                      insets.bottom) /
+                                  2 -
+                              _padding.top,
+                        ),
+                      ),
+                      null => child,
+                    },
+                  ),
                 ),
               ),
             ),

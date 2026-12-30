@@ -1,0 +1,33 @@
+name: flutter_stratum_ui_media
+description: "Opt-in audio and video engines for the media players of Stratum UI."
+version: 1.0.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.3"
+
+dependencies:
+  audio_session: ^0.2.4
+  audioplayers: 6.8.1
+  flutter:
+    sdk: flutter
+  flutter_stratum_ui:
+    path: ../flutter_stratum_ui
+  video_player: 2.14.1
+  video_player_platform_interface: ^6.9.0
+  video_player_win: 3.3.2
+  wakelock_plus: 1.8.2
+  wakelock_plus_platform_interface: ^1.7.0
+  web: ^1.1.2
+
+dev_dependencies:
+  audioplayers_platform_interface: ^7.2.0
+  elek: ^0.1.1
+  flutter_test:
+    sdk: flutter
+  very_good_analysis: ^11.1.0
+
+flutter:
+  uses-material-design: true

@@ -1,6 +1,6 @@
 ---
 name: flutter-stratum-ui-usage
-description: Use when working on a Stratum UI app (screen, layout, taps, hover, keyboard, focus, theme, app start, deep links, any Stratum* widget). For layout, *Layout primitives (ColumnLayout, ContainerLayout), show{Auto,Sheet,Float,Center}Modal, reorderable lists, Space. For interaction, Interaction, HoverBuilder, FocusBuilder, focus rings (StratumFocusBorder). For theme, StratumThemeController, StratumThemeApplication, remote and preloaded themes, StratumSplashScreen, theme.yaml tokens, context.* reads. For widgets, StratumText (cut-label tooltip), StratumWebView, StratumWebZoom, page and shared element transitions (StratumTransitionPage, SharedElement, ContainerTransformRoute, ContainerTransformPage for a card, row, FAB, or field opening a page, DragToClose), StratumCaret, ColorEnum, Thai labels, supportedLocales, Show, Swap, disabled dimming, StratumPlaceholderPage, updates (StratumUpdateGate, UpdateChecker), icons (PhosphorIconsRegular), flag and bank logos (StratumCircleFlags, StratumBankLogos, byCode).
+description: Use when working on a Stratum UI app (screen, layout, taps, hover, keyboard, focus, theme, app start, deep links, any Stratum* widget). For layout, *Layout primitives (ColumnLayout, ContainerLayout), show{Auto,Sheet,Float,Center}Modal, reorderable lists. For interaction, Interaction, HoverBuilder, FocusBuilder, focus rings (StratumFocusBorder). For theme, StratumThemeController, StratumThemeApplication, remote and preloaded themes, StratumSplashScreen, theme.yaml tokens, context.* reads. For widgets, StratumText (cut-label tooltip), StratumWebView, StratumWebZoom, page and shared element transitions (StratumTransitionPage, SharedElement, ContainerTransformRoute, ContainerTransformPage for a card, row, FAB, or field opening a page, DragToClose), StratumCaret, StratumVideoPlayer, audio players, media viewer clips, Thai labels, Show, Swap, disabled dimming, StratumPlaceholderPage, updates (StratumUpdateGate, UpdateChecker), icons (PhosphorIconsRegular), flag and bank logos (byCode).
 ---
 
 # Stratum Flutter UI
@@ -12,7 +12,8 @@ shortcuts, and scrolls through one `scroll: Scroll` model — never a raw `Conta
 
 Names: screen-building blocks carry no `Stratum` prefix (`Interaction`, `Scroll`, `TapTargetSize`, `FocusGroup`,
 `ReorderableItemsController`, `Show`, `ShowTransition`, `ShowSlideDirection`, `Swap`, `SwapTransition`,
-`MediaGround`, `MediaPlate`, `MediaGroundEnd`, `MediaGroundLook`), while
+`MediaGround`, `MediaPlate`, `MediaGroundEnd`, `MediaGroundLook`), as do the media players' controllers and
+values (`MediaSource`, `MediaPlaybackController`, `VideoPlaybackController`, `MediaPlayerLabels`, `MediaCaptionTrack`), while
 design-drawn components and theme or app-setup types keep it (`StratumSlot`, `StratumHighContrastMode`). The old names `StratumInteraction`,
 `StratumScroll`, `StratumTapTargetSize`, `StratumFocusGroup`, `StratumReorderableItemsController`, `StratumShow`,
 `StratumShowTransition`, `StratumShowSlideDirection`, `Slot`, and `HighContrastMode` are gone: write the new names.
@@ -46,6 +47,7 @@ Open only the reference your task needs.
 | Built-in labels: Thai labels and supportedLocales | [references/accessibility.md](references/accessibility.md) |
 | Disabled components, Named colors | [references/customize.md](references/customize.md) |
 | Control components | [references/control.md](references/control.md) |
+| Playing audio or video: `StratumVideoPlayer`, `StratumInlineAudioPlayer`, `StratumFloatedAudioPlayer`, their controllers, captions, and live streams | [references/control.md](references/control.md), its Media player section |
 | Disclosure components | [references/disclosure.md](references/disclosure.md) |
 | Icons: `PhosphorIcons<Weight>`, the default icon look, `StratumArtworkImage` for flags and bank logos | [references/display.md](references/display.md) |
 | Display components | [references/display.md](references/display.md) |
@@ -72,7 +74,6 @@ Open only the reference your task needs.
 | Class                        | Figma name          | Status  |
 |------------------------------|---------------------|---------|
 | `StratumAppStoreButton`      | AppStoreButton      | built   |
-| `StratumAudioPlayer`         | Audio player        | planned |
 | `StratumBackButton`          | BackButton          | built   |
 | `StratumBackForwardButton`   | BackForwardButton   | built   |
 | `StratumBottomActions`       | BottomActions       | built   |
@@ -84,6 +85,8 @@ Open only the reference your task needs.
 | `StratumEmojiButton`         | EmojiButton         | built   |
 | `StratumFilterButton`        | FilterButton        | built   |
 | `StratumIconButton`          | IconButton          | built   |
+| `StratumInlineAudioPlayer`   | InlineAudioPlayer   | built   |
+| `StratumFloatedAudioPlayer`  | FloatedAudioPlayer  | built   |
 | `StratumModalCloseButton`    | ModalCloseButton    | built   |
 | `StratumSocialButton`        | SocialButton        | built   |
 | `StratumSortButton`          | SortButton          | built   |
@@ -134,7 +137,7 @@ Open only the reference your task needs.
 | `StratumCardToggle`          | CardToggle          | built   |
 | `StratumTileToggle`          | TileToggle          | built   |
 | `StratumToggleGroup`         | ToggleGroup         | built   |
-| `StratumVideoPlayer`         | Video player        | planned |
+| `StratumVideoPlayer`         | Video player        | built   |
 
 ### Disclosure: [references/disclosure.md](references/disclosure.md)
 

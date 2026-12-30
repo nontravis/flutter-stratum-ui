@@ -179,7 +179,11 @@ class MediaViewerPdfEngine {
 
   /// Completes when the call given up on ends; null when none runs.
   Completer<void>? _busy;
-  Future<void> _last = Future.value();
+
+  /// Completes when the calls queued so far end; null when none waits or runs.
+  /// A finished one is dropped: a later wait on it would run in the zone that
+  /// made it, which may have ended, as a test's fake time does.
+  Future<void>? _last;
 
   /// Runs [call] after the calls before it; fails with a [MediaViewerRefusal]
   /// past [limit], and at once with a [MediaViewerPdfBusy] while a call given
@@ -192,11 +196,12 @@ class MediaViewerPdfEngine {
     final turn = _last;
     final ended = Completer<void>();
     _last = ended.future;
-    await turn;
+    if (turn != null) await turn;
     try {
       if (_busy != null) throw const MediaViewerPdfBusy();
       return await _limited(call(), onLate);
     } finally {
+      if (identical(_last, ended.future)) _last = null;
       ended.complete();
     }
   }

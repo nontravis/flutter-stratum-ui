@@ -1,6 +1,4 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_horizontal_slider_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_min_max_position.dart';
@@ -25,6 +23,7 @@ import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'horizontal_slider_knobs.dart';
 import 'slider_presets.dart';
+import '../kit/sideways_sample.dart';
 
 part 'horizontal_slider.stories.g.dart';
 part 'horizontal_slider.stories.usage.g.dart';
@@ -422,7 +421,7 @@ VariantCell _cell(SliderVariant variant) {
   );
   return VariantCell(
     caption: variant.caption,
-    child: side ? RowLayout(scroll: const Scroll(), children: [sized]) : sized,
+    child: side ? SidewaysSample(child: sized) : sized,
   );
 }
 

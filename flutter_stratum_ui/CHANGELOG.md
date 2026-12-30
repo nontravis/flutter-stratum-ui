@@ -91,6 +91,82 @@
   its place from the box it lies in, so it clears the page footer and centers in the page body there, where it could
   show 0 px wide or cover the footer. It also clears the footer of a page under a nested `StratumToastHost`, and a
   change of its content in an empty box throws nothing.
+- On iOS 16 and later, an iPhone that lies flat, or is held upside down, now turns back to the way the app stood before
+  a page locked its rotation, once that page closes: upright after a wide video in full screen, and sideways after an
+  upright-only page opened from a sideways app. It stayed as the page had turned it until the phone was picked up. An
+  app that locks itself one way keeps that way.
+- A slider handle's screen reader node is now at least 24 px along the track and as tall as the touch area, on every
+  slider and range slider.
+- The row of text actions of a select tooltip gives a finger the whole 48 px node of each button.
+- A `SharedElement` flight now ends before it moves when the page leaves its destination no place.
+- `MediaSource.network` takes `isLive`, and `MediaPlaybackValue` has `isLive`. Set it for a live stream: the players
+  show no times and take no seek, and the video settings menu offers no speed.
+- New `MediaFilePlaybackFactory` in `flutter_stratum_ui_media`: the ready `MediaPlaybackFactory`, so
+  `showMediaViewer(context, items: items, playbackFactory: const MediaFilePlaybackFactory())` plays the video and audio
+  items.
+- `showMediaViewer` and `MediaViewer` take `playbackFactory`, a new `MediaPlaybackFactory` that makes a clip's
+  controller; `startFirstClip`; and `playerLabels`. `MediaViewerItem.video` and `MediaViewerItem.file` take `source`,
+  `captionTracks`, and `initialCaptionTrack`.
+- With a `playbackFactory`, the media viewer plays a video or audio item in its place, on a press of play. A video keeps
+  its poster and one play button until the clip moves, then shows the large faded bar over the caption and the
+  thumbnails; an audio file shows its cover or its file mark over a small inline player. The clip stops as the viewer
+  pages away, deletes it, or closes. With no factory every item looks as before.
+- While a video plays in the media viewer, the viewer's controls and the clip's bar hide and show as one, after 3 s with
+  no use. Zoom, paging, and drag to close work as on a picture. Space, K, M, C, F, Up, and Down drive the clip, Left and
+  Right still page, and the bar has a full screen button.
+- New members of `StratumLabels` for media players, in English and Thai: the play, sound, position, settings, caption,
+  and full screen words, the reading of a seek position and of a length of time, and "Audio unavailable".
+- `StratumTrackHorizontal` and `StratumTrackVertical` take `keyStep`, the move of one arrow key or screen reader action
+  apart from the drag's `step`; `semanticValueText`, the words a screen reader reads in place of `valueText`; and
+  `showHandleOnlyInUse`, which hides the handles until a hover, the keyboard's focus, or a drag.
+- New `MediaPlaybackController` and `VideoPlaybackController`, the controllers every media player takes its playback
+  from. Extend one to bring an engine of your own; the package holds none. Both take a `source`; `pausesOthers`, by
+  default true, so a start pauses the controller that plays; `captionTrack`; and `onCaptionChanged`. Their `value` is a
+  `MediaPlaybackValue`, with a `MediaPlaybackPhase` and, after a failure, a `MediaPlaybackFailure`.
+- New `AudioFileController` in the opt-in package `flutter_stratum_ui_media`: it plays an audio `MediaSource` on all
+  six platforms, and on Android and iOS pauses for the background, a call, another app's sound, and disconnected
+  headphones. The package now also depends on `audio_session` and `web`.
+- New `VideoFileController` in `flutter_stratum_ui_media`: it plays a video `MediaSource` on Android, iOS, macOS,
+  Windows, and the web, keeps the screen on while it plays, and on Android and iOS pauses as the audio controller does.
+  A muted video takes no audio from another app there.
+  With no video engine, as on Linux, it is failed with no retry. The package now also depends on
+  `video_player_platform_interface` and `wakelock_plus_platform_interface`.
+- New `MediaSource`, what a controller plays: `.network`, `.file`, `.asset`, or `.bytes`. A `switch` reads it by its
+  cases `MediaNetworkSource`, `MediaFileSource`, `MediaAssetSource`, and `MediaBytesSource`.
+- New `MediaCaptionTrack` and `MediaCaptionCue`, the captions an app gives a video.
+- New `readCaptionTrack` in `flutter_stratum_ui_media`: it reads the text of an SRT or a WebVTT file into a
+  `MediaCaptionTrack`.
+- New `StratumInlineAudioPlayer`, one row that plays the audio of an article: a play button, a seek track, and the
+  time, with loading, stall, failed, ended, and disabled looks. It takes `controller` and `semanticLabel`, and `labels`,
+  `style`, `size`, `customStyle`, and `metrics`. A volume button mutes and, on a desktop or the web, opens a volume
+  slider on hover or keyboard focus. With the focus inside, Space, K, M, and the arrows drive playback, and a screen
+  reader reads the player as one group and hears the load and a failure once.
+- New `StratumFloatedAudioPlayer`, a bar the app places over its pages for a long track: title and artist, back and
+  next, play, a seek track with the time, and close. It takes `controller` and `semanticLabel`, and `track`, `artist`,
+  `cover`, `thumbHash`, `showVolume`, `platform`, `labels`, `customWidth`, `disabled`, `themeMode`, `onBack`, `onNext`,
+  `onClose`, `customStyle`, and `metrics`. At its own width of 840 px or more it draws one row with the cover and the
+  volume, else a narrow layout with neither. A new title is told to a screen reader once.
+- New `MediaPlayerLabels`, one value that replaces words of the media players; each word it leaves out stays the
+  built-in one.
+- New `StratumInlineAudioPlayerMetrics` and `StratumInlineAudioPlayerCustomStyle`, the inline audio player's lengths
+  per size and its own look.
+- New `StratumFloatedAudioPlayerPlatform`, `StratumFloatedAudioPlayerMetrics`, and
+  `StratumFloatedAudioPlayerCustomStyle`, the floated audio player's two layouts, their lengths, and its own look.
+- New `StratumVideoPlayer`, a video in a box of its own, whole on black, with the faded bar, the floating bar, or no
+  controls. It takes `controller` and `semanticLabel`, and `poster`, `thumbHash`, `ratio`, `portrait`, `labels`,
+  `style`, `size`, `customWidth`, `customHeight`, `disabled`, `themeMode`, `customStyle`, and `metrics`, with
+  `captionTracks` and `speeds` for its settings menu. Its full screen button, or F, opens it over the whole app window
+  with the same controller. Before its first play the picture has one play button in its middle and no bar; the bar
+  comes as the clip moves, and full screen has it from the start. With the bar, a tap by finger shows or hides it and a
+  click by mouse plays or pauses; with none both play or pause. While the clip plays, the controls hide after 3 s with
+  no pointer move, tap, or key, or at once as the mouse leaves, and stay while it does not play, while the volume slider
+  or the settings menu is open, while the keyboard's focus is on one, and while a screen reader runs. The scrubber takes
+  the platform's minimum target above and below its rail. A narrow player drops the volume button first, then the
+  settings button, then the duration; play, the scrubber, and the full screen button stay.
+- New `StratumVideoPlayer.captionTracks`, `speeds`, and `defaultSpeeds`: a settings button opens a menu of speeds and
+  captions, the current cue shows above the controls, and C turns captions on or off.
+- New `StratumVideoPlayerStyle`, `StratumVideoPlayerMetrics`, and `StratumVideoPlayerCustomStyle`, the video
+  player's three control styles, its lengths per size, and its own look.
 - New `StratumShareBar`: one whole split into parts by share, in one low bar as wide as its parent. It takes 2 to 6
   `StratumShare`s, each with a `label`, a `value`, and a `color`, and is 8, 16, or 32 px high (`size`). A tiny part
   keeps 8 px while there is room, and a screen reader hears each part's true share. `StratumShareBarMetrics.of(size)`
@@ -312,12 +388,17 @@
   does nothing.
 - The `outline` mark of `StratumFile` and `StratumFileIcon` is a white page in every theme, with the light theme's
   border, label, and glyph colors. A dark theme drew it on the page color. The media viewer's file mark follows.
+- Fixed: the name of a button no longer comes up over the menu or panel a press on it just opened, as on the web with a
+  screen reader. Escape there did nothing more; it now closes the menu, then the name that returns with the focus, and
+  then reaches the page.
 - Changed: a file with no cover flies its mark into and out of the media viewer only while the viewer's page shows
   that mark, as on the cannot-preview card and on a video or audio file's page. A text file, a previewed PDF, a picture
   file with no cover, and a preview of an audio file fade instead, and a text preview or an audio preview no longer
   sends a mark or glyph across the screen. A file page that no mark flies to, and that has no cover, now fades in with
   the black ground instead of showing at full strength from the first frame.
 - Fixed: the plain glyph of a file whose kind is unknown was drawn at half its color's opacity.
+- When an action in the media viewer succeeds, "Copied", "Saved", or the action's own success text shows as the compact
+  notice. Every other outcome shows as the inline row.
 - Changed: the marks and glyphs of video and document files (`MP4`, `DOCX`) take the theme's blue, not its brand
   color, so an app's own brand color no longer changes what they say.
 - Fixed: a loading `StratumFile` draws the page with its cut corner and bars of the name's and details' own text
@@ -325,8 +406,6 @@
 - Fixed: a sideways trackpad swipe or mouse wheel in the media viewer that began on a page with no zoom, such as a file
   that cannot preview or one still loading, moved any number of pages and then came back. It moves one page, as it does
   on a picture.
-- When an action in the media viewer succeeds, "Copied", "Saved", or the action's own success text shows as the compact
-  notice. Every other outcome shows as the inline row.
 - New `StratumToastLayout.compact`: a short notice drawn as a pill as wide as its icon and message. With a title, a
   button, a link, or a solid placement it draws as the inline row. A compact notice that is not busy draws no close
   button and takes no swipe. Your own `StratumToastHost.builder` look now gets `compact` too, from the media viewer's

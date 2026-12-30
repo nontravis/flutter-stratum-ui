@@ -81,9 +81,19 @@ void registerBothFaces(String font) {
 /// Registers a real font under [family], whose text drew in the test font
 /// until now, and tells the theme.
 ///
-/// The engine keeps the font for the rest of the test file, so each test
-/// takes a [family] of its own.
+/// The engine keeps the font for every later test file of the shard, so a
+/// family the default theme draws in throws an [ArgumentError].
 Future<void> registerRealFace(WidgetTester tester, String family) async {
+  final themed = defaultThemeSet.light.typography.fonts.values;
+  if (themed.any((font) => font.family == family)) {
+    throw ArgumentError.value(
+      family,
+      'family',
+      'a theme draws in it, so every later test would measure this font; '
+          'call registerInter and pass inInter(theme) of inter_theme.dart, '
+          'or pass a family no theme names',
+    );
+  }
   final bytes = File('test/fixtures/fonts/Inter-Regular.ttf').readAsBytesSync();
   await tester.runAsync(
     () => (FontLoader(

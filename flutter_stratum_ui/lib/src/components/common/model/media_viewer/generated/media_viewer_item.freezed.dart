@@ -196,7 +196,7 @@ $MediaViewerFileCopyWith<$Res>? get file {
 
 
 class _MediaViewerVideo extends MediaViewerItem {
-  const _MediaViewerVideo(this.poster, {this.preview, this.caption, this.title, this.subtitle, this.semanticLabel, this.tag, this.pictureSize, this.file}): super._();
+  const _MediaViewerVideo(this.poster, {this.preview, this.caption, this.title, this.subtitle, this.semanticLabel, this.tag, this.pictureSize, this.file, this.source,  List<MediaCaptionTrack> captionTracks = const <MediaCaptionTrack>[], this.initialCaptionTrack}): _captionTracks = captionTracks,super._();
   
 
  final  ImageProvider<Object> poster;
@@ -208,6 +208,15 @@ class _MediaViewerVideo extends MediaViewerItem {
 @override final  Object? tag;
 @override final  Size? pictureSize;
 @override final  MediaViewerFile? file;
+ final  MediaSource? source;
+ final  List<MediaCaptionTrack> _captionTracks;
+@JsonKey() List<MediaCaptionTrack> get captionTracks {
+  if (_captionTracks is EqualUnmodifiableListView) return _captionTracks;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_captionTracks);
+}
+
+ final  MediaCaptionTrack? initialCaptionTrack;
 
 /// Create a copy of MediaViewerItem
 /// with the given fields replaced by the non-null parameter values.
@@ -219,18 +228,18 @@ _$MediaViewerVideoCopyWith<_MediaViewerVideo> get copyWith => __$MediaViewerVide
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MediaViewerVideo&&(identical(other.poster, poster) || other.poster == poster)&&(identical(other.preview, preview) || other.preview == preview)&&(identical(other.caption, caption) || other.caption == caption)&&(identical(other.title, title) || other.title == title)&&(identical(other.subtitle, subtitle) || other.subtitle == subtitle)&&(identical(other.semanticLabel, semanticLabel) || other.semanticLabel == semanticLabel)&&const DeepCollectionEquality().equals(other.tag, tag)&&(identical(other.pictureSize, pictureSize) || other.pictureSize == pictureSize)&&(identical(other.file, file) || other.file == file));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MediaViewerVideo&&(identical(other.poster, poster) || other.poster == poster)&&(identical(other.preview, preview) || other.preview == preview)&&(identical(other.caption, caption) || other.caption == caption)&&(identical(other.title, title) || other.title == title)&&(identical(other.subtitle, subtitle) || other.subtitle == subtitle)&&(identical(other.semanticLabel, semanticLabel) || other.semanticLabel == semanticLabel)&&const DeepCollectionEquality().equals(other.tag, tag)&&(identical(other.pictureSize, pictureSize) || other.pictureSize == pictureSize)&&(identical(other.file, file) || other.file == file)&&(identical(other.source, source) || other.source == source)&&const DeepCollectionEquality().equals(other.captionTracks, _captionTracks)&&(identical(other.initialCaptionTrack, initialCaptionTrack) || other.initialCaptionTrack == initialCaptionTrack));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,poster,preview,caption,title,subtitle,semanticLabel,const DeepCollectionEquality().hash(tag),pictureSize,file);
+    return Object.hash(runtimeType,poster,preview,caption,title,subtitle,semanticLabel,const DeepCollectionEquality().hash(tag),pictureSize,file,source,const DeepCollectionEquality().hash(_captionTracks),initialCaptionTrack);
 }
 
 @override
 String toString() {
-    return 'MediaViewerItem.video(poster: $poster, preview: $preview, caption: $caption, title: $title, subtitle: $subtitle, semanticLabel: $semanticLabel, tag: $tag, pictureSize: $pictureSize, file: $file)';
+    return 'MediaViewerItem.video(poster: $poster, preview: $preview, caption: $caption, title: $title, subtitle: $subtitle, semanticLabel: $semanticLabel, tag: $tag, pictureSize: $pictureSize, file: $file, source: $source, captionTracks: $captionTracks, initialCaptionTrack: $initialCaptionTrack)';
 }
 
 
@@ -241,11 +250,11 @@ abstract mixin class _$MediaViewerVideoCopyWith<$Res> implements $MediaViewerIte
   factory _$MediaViewerVideoCopyWith(_MediaViewerVideo value, $Res Function(_MediaViewerVideo) _then) = __$MediaViewerVideoCopyWithImpl;
 @override @useResult
 $Res call({
- ImageProvider<Object> poster, ImageProvider<Object>? preview, String? caption, String? title, String? subtitle, String? semanticLabel, Object? tag, Size? pictureSize, MediaViewerFile? file
+ ImageProvider<Object> poster, ImageProvider<Object>? preview, String? caption, String? title, String? subtitle, String? semanticLabel, Object? tag, Size? pictureSize, MediaViewerFile? file, MediaSource? source, List<MediaCaptionTrack> captionTracks, MediaCaptionTrack? initialCaptionTrack
 });
 
 
-@override $MediaViewerFileCopyWith<$Res>? get file;
+@override $MediaViewerFileCopyWith<$Res>? get file;$MediaSourceCopyWith<$Res>? get source;$MediaCaptionTrackCopyWith<$Res>? get initialCaptionTrack;
 
 }
 /// @nodoc
@@ -258,7 +267,7 @@ class __$MediaViewerVideoCopyWithImpl<$Res>
 
 /// Create a copy of MediaViewerItem
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? poster = null,Object? preview = freezed,Object? caption = freezed,Object? title = freezed,Object? subtitle = freezed,Object? semanticLabel = freezed,Object? tag = freezed,Object? pictureSize = freezed,Object? file = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? poster = null,Object? preview = freezed,Object? caption = freezed,Object? title = freezed,Object? subtitle = freezed,Object? semanticLabel = freezed,Object? tag = freezed,Object? pictureSize = freezed,Object? file = freezed,Object? source = freezed,Object? captionTracks = null,Object? initialCaptionTrack = freezed,}) {
   return _then(_MediaViewerVideo(
 null == poster ? _self.poster : poster // ignore: cast_nullable_to_non_nullable
 as ImageProvider<Object>,preview: freezed == preview ? _self.preview : preview // ignore: cast_nullable_to_non_nullable
@@ -268,7 +277,10 @@ as String?,subtitle: freezed == subtitle ? _self.subtitle : subtitle // ignore: 
 as String?,semanticLabel: freezed == semanticLabel ? _self.semanticLabel : semanticLabel // ignore: cast_nullable_to_non_nullable
 as String?,tag: freezed == tag ? _self.tag : tag ,pictureSize: freezed == pictureSize ? _self.pictureSize : pictureSize // ignore: cast_nullable_to_non_nullable
 as Size?,file: freezed == file ? _self.file : file // ignore: cast_nullable_to_non_nullable
-as MediaViewerFile?,
+as MediaViewerFile?,source: freezed == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
+as MediaSource?,captionTracks: null == captionTracks ? _self._captionTracks : captionTracks // ignore: cast_nullable_to_non_nullable
+as List<MediaCaptionTrack>,initialCaptionTrack: freezed == initialCaptionTrack ? _self.initialCaptionTrack : initialCaptionTrack // ignore: cast_nullable_to_non_nullable
+as MediaCaptionTrack?,
   ));
 }
 
@@ -284,6 +296,30 @@ $MediaViewerFileCopyWith<$Res>? get file {
   return $MediaViewerFileCopyWith<$Res>(_self.file!, (value) {
     return _then(_self.copyWith(file: value));
   });
+}/// Create a copy of MediaViewerItem
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$MediaSourceCopyWith<$Res>? get source {
+    if (_self.source == null) {
+    return null;
+  }
+
+  return $MediaSourceCopyWith<$Res>(_self.source!, (value) {
+    return _then(_self.copyWith(source: value));
+  });
+}/// Create a copy of MediaViewerItem
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$MediaCaptionTrackCopyWith<$Res>? get initialCaptionTrack {
+    if (_self.initialCaptionTrack == null) {
+    return null;
+  }
+
+  return $MediaCaptionTrackCopyWith<$Res>(_self.initialCaptionTrack!, (value) {
+    return _then(_self.copyWith(initialCaptionTrack: value));
+  });
 }
 }
 
@@ -291,7 +327,7 @@ $MediaViewerFileCopyWith<$Res>? get file {
 
 
 class _MediaViewerFileItem extends MediaViewerItem {
-  const _MediaViewerFileItem(this.file, {this.cover, this.preview, this.caption, this.title, this.subtitle, this.semanticLabel, this.tag, this.pictureSize}): super._();
+  const _MediaViewerFileItem(this.file, {this.cover, this.preview, this.caption, this.title, this.subtitle, this.semanticLabel, this.tag, this.pictureSize, this.source,  List<MediaCaptionTrack> captionTracks = const <MediaCaptionTrack>[], this.initialCaptionTrack}): _captionTracks = captionTracks,super._();
   
 
 @override final  MediaViewerFile file;
@@ -303,6 +339,15 @@ class _MediaViewerFileItem extends MediaViewerItem {
 @override final  String? semanticLabel;
 @override final  Object? tag;
 @override final  Size? pictureSize;
+ final  MediaSource? source;
+ final  List<MediaCaptionTrack> _captionTracks;
+@JsonKey() List<MediaCaptionTrack> get captionTracks {
+  if (_captionTracks is EqualUnmodifiableListView) return _captionTracks;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_captionTracks);
+}
+
+ final  MediaCaptionTrack? initialCaptionTrack;
 
 /// Create a copy of MediaViewerItem
 /// with the given fields replaced by the non-null parameter values.
@@ -314,18 +359,18 @@ _$MediaViewerFileItemCopyWith<_MediaViewerFileItem> get copyWith => __$MediaView
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MediaViewerFileItem&&(identical(other.file, file) || other.file == file)&&(identical(other.cover, cover) || other.cover == cover)&&(identical(other.preview, preview) || other.preview == preview)&&(identical(other.caption, caption) || other.caption == caption)&&(identical(other.title, title) || other.title == title)&&(identical(other.subtitle, subtitle) || other.subtitle == subtitle)&&(identical(other.semanticLabel, semanticLabel) || other.semanticLabel == semanticLabel)&&const DeepCollectionEquality().equals(other.tag, tag)&&(identical(other.pictureSize, pictureSize) || other.pictureSize == pictureSize));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MediaViewerFileItem&&(identical(other.file, file) || other.file == file)&&(identical(other.cover, cover) || other.cover == cover)&&(identical(other.preview, preview) || other.preview == preview)&&(identical(other.caption, caption) || other.caption == caption)&&(identical(other.title, title) || other.title == title)&&(identical(other.subtitle, subtitle) || other.subtitle == subtitle)&&(identical(other.semanticLabel, semanticLabel) || other.semanticLabel == semanticLabel)&&const DeepCollectionEquality().equals(other.tag, tag)&&(identical(other.pictureSize, pictureSize) || other.pictureSize == pictureSize)&&(identical(other.source, source) || other.source == source)&&const DeepCollectionEquality().equals(other.captionTracks, _captionTracks)&&(identical(other.initialCaptionTrack, initialCaptionTrack) || other.initialCaptionTrack == initialCaptionTrack));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,file,cover,preview,caption,title,subtitle,semanticLabel,const DeepCollectionEquality().hash(tag),pictureSize);
+    return Object.hash(runtimeType,file,cover,preview,caption,title,subtitle,semanticLabel,const DeepCollectionEquality().hash(tag),pictureSize,source,const DeepCollectionEquality().hash(_captionTracks),initialCaptionTrack);
 }
 
 @override
 String toString() {
-    return 'MediaViewerItem.file(file: $file, cover: $cover, preview: $preview, caption: $caption, title: $title, subtitle: $subtitle, semanticLabel: $semanticLabel, tag: $tag, pictureSize: $pictureSize)';
+    return 'MediaViewerItem.file(file: $file, cover: $cover, preview: $preview, caption: $caption, title: $title, subtitle: $subtitle, semanticLabel: $semanticLabel, tag: $tag, pictureSize: $pictureSize, source: $source, captionTracks: $captionTracks, initialCaptionTrack: $initialCaptionTrack)';
 }
 
 
@@ -336,11 +381,11 @@ abstract mixin class _$MediaViewerFileItemCopyWith<$Res> implements $MediaViewer
   factory _$MediaViewerFileItemCopyWith(_MediaViewerFileItem value, $Res Function(_MediaViewerFileItem) _then) = __$MediaViewerFileItemCopyWithImpl;
 @override @useResult
 $Res call({
- MediaViewerFile file, ImageProvider<Object>? cover, ImageProvider<Object>? preview, String? caption, String? title, String? subtitle, String? semanticLabel, Object? tag, Size? pictureSize
+ MediaViewerFile file, ImageProvider<Object>? cover, ImageProvider<Object>? preview, String? caption, String? title, String? subtitle, String? semanticLabel, Object? tag, Size? pictureSize, MediaSource? source, List<MediaCaptionTrack> captionTracks, MediaCaptionTrack? initialCaptionTrack
 });
 
 
-@override $MediaViewerFileCopyWith<$Res> get file;
+@override $MediaViewerFileCopyWith<$Res> get file;$MediaSourceCopyWith<$Res>? get source;$MediaCaptionTrackCopyWith<$Res>? get initialCaptionTrack;
 
 }
 /// @nodoc
@@ -353,7 +398,7 @@ class __$MediaViewerFileItemCopyWithImpl<$Res>
 
 /// Create a copy of MediaViewerItem
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? file = null,Object? cover = freezed,Object? preview = freezed,Object? caption = freezed,Object? title = freezed,Object? subtitle = freezed,Object? semanticLabel = freezed,Object? tag = freezed,Object? pictureSize = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? file = null,Object? cover = freezed,Object? preview = freezed,Object? caption = freezed,Object? title = freezed,Object? subtitle = freezed,Object? semanticLabel = freezed,Object? tag = freezed,Object? pictureSize = freezed,Object? source = freezed,Object? captionTracks = null,Object? initialCaptionTrack = freezed,}) {
   return _then(_MediaViewerFileItem(
 null == file ? _self.file : file // ignore: cast_nullable_to_non_nullable
 as MediaViewerFile,cover: freezed == cover ? _self.cover : cover // ignore: cast_nullable_to_non_nullable
@@ -363,7 +408,10 @@ as String?,title: freezed == title ? _self.title : title // ignore: cast_nullabl
 as String?,subtitle: freezed == subtitle ? _self.subtitle : subtitle // ignore: cast_nullable_to_non_nullable
 as String?,semanticLabel: freezed == semanticLabel ? _self.semanticLabel : semanticLabel // ignore: cast_nullable_to_non_nullable
 as String?,tag: freezed == tag ? _self.tag : tag ,pictureSize: freezed == pictureSize ? _self.pictureSize : pictureSize // ignore: cast_nullable_to_non_nullable
-as Size?,
+as Size?,source: freezed == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
+as MediaSource?,captionTracks: null == captionTracks ? _self._captionTracks : captionTracks // ignore: cast_nullable_to_non_nullable
+as List<MediaCaptionTrack>,initialCaptionTrack: freezed == initialCaptionTrack ? _self.initialCaptionTrack : initialCaptionTrack // ignore: cast_nullable_to_non_nullable
+as MediaCaptionTrack?,
   ));
 }
 
@@ -375,6 +423,30 @@ $MediaViewerFileCopyWith<$Res> get file {
   
   return $MediaViewerFileCopyWith<$Res>(_self.file, (value) {
     return _then(_self.copyWith(file: value));
+  });
+}/// Create a copy of MediaViewerItem
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$MediaSourceCopyWith<$Res>? get source {
+    if (_self.source == null) {
+    return null;
+  }
+
+  return $MediaSourceCopyWith<$Res>(_self.source!, (value) {
+    return _then(_self.copyWith(source: value));
+  });
+}/// Create a copy of MediaViewerItem
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$MediaCaptionTrackCopyWith<$Res>? get initialCaptionTrack {
+    if (_self.initialCaptionTrack == null) {
+    return null;
+  }
+
+  return $MediaCaptionTrackCopyWith<$Res>(_self.initialCaptionTrack!, (value) {
+    return _then(_self.copyWith(initialCaptionTrack: value));
   });
 }
 }

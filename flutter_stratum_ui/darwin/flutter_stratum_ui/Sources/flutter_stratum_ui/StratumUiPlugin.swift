@@ -22,7 +22,7 @@ import WebKit
 /// is still installed on before an id can be reused.
 ///
 /// The plugin also holds the screen radius probe, on iOS the hardware keyboard
-/// probe, and on macOS the window probe.
+/// probe and the window turn, and on macOS the window probe.
 public final class StratumUiPlugin: NSObject, FlutterPlugin {
   private static let channelName = "stratum_ui/web_view_bridge"
   private static let bridgeName = "StratumBridge"
@@ -35,6 +35,7 @@ public final class StratumUiPlugin: NSObject, FlutterPlugin {
   private var radiusProbe: StratumRadiusProbe?
   #if os(iOS)
     private var keyboardProbe: StratumKeyboardProbe?
+    private var windowTurn: StratumWindowTurn?
   #elseif os(macOS)
     private var windowProbe: StratumWindowProbe?
   #endif
@@ -56,6 +57,7 @@ public final class StratumUiPlugin: NSObject, FlutterPlugin {
     instance.radiusProbe = StratumRadiusProbe.register(with: messenger, registrar: registrar)
     #if os(iOS)
       instance.keyboardProbe = StratumKeyboardProbe.register(with: messenger)
+      instance.windowTurn = StratumWindowTurn.register(with: messenger, registrar: registrar)
     #elseif os(macOS)
       instance.windowProbe = StratumWindowProbe.register(with: messenger, registrar: registrar)
     #endif

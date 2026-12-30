@@ -5,6 +5,7 @@ import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/slider_fractions.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_room.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/premultiplied_color_tween.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_geometry.dart';
@@ -28,6 +29,7 @@ class SliderParts extends MultiChildRenderObjectWidget {
     required this.isReversed,
     required this.fractions,
     required this.isStartOnTop,
+    required this.touchAcross,
     required super.children,
   });
 
@@ -41,6 +43,9 @@ class SliderParts extends MultiChildRenderObjectWidget {
   /// Whether the start handle of a range paints over the end one.
   final bool isStartOnTop;
 
+  /// The extent across the axis of the area a press takes.
+  final double touchAcross;
+
   @override
   RenderSliderParts createRenderObject(BuildContext context) =>
       RenderSliderParts(this);
@@ -53,6 +58,9 @@ class SliderParts extends MultiChildRenderObjectWidget {
     renderObject.parts = this;
   }
 }
+
+/// The least extent of a handle's screen reader node along the track.
+const double _kLeastNodeExtent = 24;
 
 class _SliderPartData extends ContainerBoxParentData<RenderBox>;
 
@@ -77,7 +85,8 @@ class RenderSliderParts extends RenderBox
       markNeedsLayoutForSizedByParentChange();
     } else if (value.isRange != old.isRange ||
         value.isReversed != old.isReversed ||
-        value.fractions != old.fractions) {
+        value.fractions != old.fractions ||
+        value.touchAcross != old.touchAcross) {
       markNeedsLayout();
     }
     if (value.isStartOnTop != old.isStartOnTop) markNeedsPaint();
@@ -170,13 +179,43 @@ class RenderSliderParts extends RenderBox
       if (data.nextSibling case final next?) child = next;
     }
 
-    void placeHandle(double center) =>
-        place(center - extent / 2, center + extent / 2, lengths.handle);
+    void placeHandle(double center, {double? other}) {
+      final handle = child as _RenderHandleNode;
+      place(center - extent / 2, center + extent / 2, lengths.handle);
+      handle.node = _nodeOf(center, extent, other);
+    }
 
     place(0, along, lengths.thickness);
     place(fillLow, fillHigh, lengths.thickness);
-    if (_parts.isRange) placeHandle(startCenter);
-    placeHandle(endCenter);
+    if (_parts.isRange) {
+      placeHandle(startCenter, other: endCenter);
+      placeHandle(endCenter, other: startCenter);
+    } else {
+      placeHandle(endCenter);
+    }
+  }
+
+  /// The screen reader node of the handle [drawn] long around [center], in
+  /// that handle's space: along the axis at least [_kLeastNodeExtent] around
+  /// [center], across it the touch area. A node that would reach past the
+  /// middle to the [other] handle of a range stops there, as a press on that
+  /// side takes the other one.
+  Rect _nodeOf(double center, double drawn, double? other) {
+    final extent = math.max(_kLeastNodeExtent, drawn);
+    var from = center - extent / 2;
+    if (other != null && other != center) {
+      final middle = (center + other) / 2;
+      from = center < other
+          ? math.min(from, middle - extent)
+          : math.max(from, middle);
+    }
+    final start = from - (center - drawn / 2);
+    final lengths = _parts.lengths;
+    final across = math.max(lengths.thickness, _parts.touchAcross);
+    final acrossStart = (lengths.handle - across) / 2;
+    return _isHorizontal
+        ? Rect.fromLTWH(start, acrossStart, extent, across)
+        : Rect.fromLTWH(acrossStart, start, across, extent);
   }
 
   // MARK: - Painting and Hit Testing
@@ -260,4 +299,115 @@ class _SliderHandleBoxState extends AnimatedWidgetBaseState<SliderHandleBox> {
       ),
     ),
   );
+}
+
+/// The screen reader node of a handle, described by [properties], which
+/// [RenderSliderParts] makes larger than the handle it draws. It changes no
+/// layout, paint, or pointer target.
+@internal
+class SliderHandleNode extends SingleChildRenderObjectWidget {
+  const new({super.key, required this.properties, required super.child});
+
+  final SemanticsProperties properties;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderHandleNode(
+    properties: properties,
+    textDirection: Directionality.of(context),
+  );
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant RenderSemanticsAnnotations renderObject,
+  ) => renderObject
+    ..properties = properties
+    ..textDirection = Directionality.of(context);
+}
+
+class _RenderHandleNode extends RenderSemanticsAnnotations {
+  new({required super.properties, required super.textDirection})
+    : super(container: true);
+
+  Rect? _node;
+
+  set node(Rect value) {
+    if (value == _node) return;
+    _node = value;
+    markNeedsSemanticsUpdate();
+  }
+
+  @override
+  Rect get semanticBounds => _node ?? super.semanticBounds;
+}
+
+/// The node around the handles of a track, which keeps their sort order to
+/// themselves. A screen reader that explores by touch drops each point outside
+/// a parent's node, so this one reaches as far as a handle's node can, however
+/// thin the track that [child] draws.
+@internal
+class SliderTrackNode extends SingleChildRenderObjectWidget {
+  const new({
+    super.key,
+    required this.axis,
+    required this.lengths,
+    required this.touchAcross,
+    required super.child,
+  });
+
+  final Axis axis;
+  final SliderTrackLengths lengths;
+
+  /// The extent across the axis of the area a press takes.
+  final double touchAcross;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderTrackNode(this);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderTrackNode).track = this;
+}
+
+class _RenderTrackNode extends RenderSemanticsAnnotations
+    implements ReachesPastBox {
+  new(this._track)
+    : super(
+        properties: const SemanticsProperties(),
+        container: true,
+        explicitChildNodes: true,
+      );
+
+  SliderTrackNode _track;
+
+  set track(SliderTrackNode value) {
+    final old = _track;
+    _track = value;
+    if (value.axis != old.axis ||
+        value.lengths != old.lengths ||
+        value.touchAcross != old.touchAcross) {
+      markNeedsSemanticsUpdate();
+    }
+  }
+
+  @override
+  Rect get semanticBounds {
+    final lengths = _track.lengths;
+    // A handle's node ends at most its own length past an end of the track.
+    final along = math.max(
+      _kLeastNodeExtent,
+      math.max(lengths.handle, lengths.rangeHandle),
+    );
+    final isHorizontal = _track.axis == Axis.horizontal;
+    final drawnAcross = isHorizontal ? size.height : size.width;
+    final across = math.max(
+      0.0,
+      (math.max(lengths.thickness, _track.touchAcross) - drawnAcross) / 2,
+    );
+    return EdgeInsets.symmetric(
+      horizontal: isHorizontal ? along : across,
+      vertical: isHorizontal ? across : along,
+    ).inflateRect(Offset.zero & size);
+  }
 }

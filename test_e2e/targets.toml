@@ -98,7 +98,9 @@ integration = false                                     # flutter drive has no g
 
 [targets.linux]
 platform = "linux"                                      # image built from the host flutter version
-apt = ["libsecret-1-dev", "libwebkit2gtk-4.1-dev"]      # flutter_secure_storage_linux, webview_all_linux
+# flutter_secure_storage_linux, webview_all_linux, and the two GStreamer ones audioplayers_linux
+# of the media package asks for at configure.
+apt = ["libsecret-1-dev", "libwebkit2gtk-4.1-dev", "libgstreamer1.0-dev", "libgstreamer-plugins-base1.0-dev"]
 e2e = false
 
 [targets.windows]

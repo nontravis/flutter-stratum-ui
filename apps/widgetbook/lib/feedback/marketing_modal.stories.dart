@@ -4,7 +4,6 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/custom_scroll_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
@@ -40,6 +39,7 @@ import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
+import '../kit/sideways_sample.dart';
 import '../kit/slot_preset.dart';
 import '../kit/style_presets.dart';
 import '../kit/variants_grid.dart';
@@ -541,21 +541,16 @@ VariantCell _pairCell(
       : _besideMarkWidth;
   return VariantCell(
     caption: '📍 position=$positionName, 🏞️ graphic=$graphic · $_setNode',
-    child: RowLayout(
-      scroll: const Scroll(),
-      children: [
-        ContainerLayout(
-          style: WidgetStyle(width: width),
-          child: _figmaModal(
-            context,
-            position: position,
-            illustration: graphic == 'ILLUSTRATION'
-                ? _illustrationSlot()
-                : null,
-            media: graphic == 'IMAGE_VIDEO' ? _picture(context) : null,
-          ),
+    child: SidewaysSample(
+      child: ContainerLayout(
+        style: WidgetStyle(width: width),
+        child: _figmaModal(
+          context,
+          position: position,
+          illustration: graphic == 'ILLUSTRATION' ? _illustrationSlot() : null,
+          media: graphic == 'IMAGE_VIDEO' ? _picture(context) : null,
         ),
-      ],
+      ),
     ),
   );
 }

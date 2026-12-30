@@ -421,6 +421,22 @@ void main() {
     });
   });
 
+  group('a queue that is done', () {
+    // The engine outlives a test, as the app's one does; each test has a fake
+    // time of its own, which runs nothing once the test ends.
+    late final engine = MediaViewerPdfEngine(const Duration(seconds: 15));
+    Future<void> runsOne(WidgetTester tester) async {
+      int? result;
+      unawaited(engine.run(() async => 1).then((value) => result = value));
+      await tester.pump();
+
+      expect(result, 1);
+    }
+
+    testWidgets('runs a call', runsOne);
+    testWidgets('holds up no call of a later test', runsOne);
+  });
+
   group('a call that does not end', () {
     testWidgets('is given up at the limit, and until it ends each later call '
         'fails at once', (tester) async {

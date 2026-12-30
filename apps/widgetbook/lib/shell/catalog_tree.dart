@@ -29,6 +29,11 @@ const _folderPageOrder = <String, List<String>>{
   CatalogFolder.avatar: ['Circle avatar', 'Squared avatar'],
   CatalogFolder.iconsAndLogos: ['Icons', 'Icon', 'Country flags', 'Payment'],
   CatalogFolder.link: ['Link text', 'Linkified text'],
+  CatalogFolder.mediaPlayer: [
+    'Video player',
+    'Inline audio player',
+    'Floated audio player',
+  ],
   CatalogFolder.menu: ['Menu item', 'Popup menu'],
   CatalogFolder.checkbox: [
     'Checkbox',

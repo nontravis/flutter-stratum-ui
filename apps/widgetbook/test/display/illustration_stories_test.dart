@@ -273,7 +273,7 @@ void main() {
   });
 
   test('the catalog assets hold only the placeholder art and the generated '
-      'sample pictures', () {
+      'sample pictures and media', () {
     final assets = [
       for (final entity in Directory('assets').listSync(recursive: true))
         if (entity is File && !entity.uri.pathSegments.last.startsWith('.'))
@@ -283,6 +283,8 @@ void main() {
     expect(
       assets,
       [
+        'assets/sample_audio.mp3',
+        'assets/sample_clip.mp4',
         'assets/sample_image.png',
         'assets/sample_ocean.png',
         'assets/sample_shop_mark.png',

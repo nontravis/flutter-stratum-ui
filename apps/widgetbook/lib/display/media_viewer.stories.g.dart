@@ -54,6 +54,9 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
     Arg<int>? initialIndex,
     required Arg<Preset<List<MediaViewerAction>>> actions,
     required Arg<Preset<List<MediaViewerPreviewer>>> previewers,
+    required Arg<Preset<MediaPlaybackFactory>> playbackFactory,
+    Arg<bool>? startFirstClip,
+    required Arg<Preset<MediaPlayerLabels>> playerLabels,
     required Arg<Preset<String>> semanticLabel,
     required Arg<Preset<String>> zoomInLabel,
     required Arg<Preset<String>> zoomOutLabel,
@@ -84,6 +87,17 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
        )!,
        this.actionsArg = $initArg('actions', actions, null)!,
        this.previewersArg = $initArg('previewers', previewers, null)!,
+       this.playbackFactoryArg = $initArg(
+         'playbackFactory',
+         playbackFactory,
+         null,
+       )!,
+       this.startFirstClipArg = $initArg(
+         'startFirstClip',
+         startFirstClip,
+         BoolArg(false),
+       )!,
+       this.playerLabelsArg = $initArg('playerLabels', playerLabels, null)!,
        this.semanticLabelArg = $initArg('semanticLabel', semanticLabel, null)!,
        this.zoomInLabelArg = $initArg('zoomInLabel', zoomInLabel, null)!,
        this.zoomOutLabelArg = $initArg('zoomOutLabel', zoomOutLabel, null)!,
@@ -147,6 +161,9 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
     int initialIndex = 0,
     required Preset<List<MediaViewerAction>> actions,
     required Preset<List<MediaViewerPreviewer>> previewers,
+    required Preset<MediaPlaybackFactory> playbackFactory,
+    bool startFirstClip = false,
+    required Preset<MediaPlayerLabels> playerLabels,
     required Preset<String> semanticLabel,
     required Preset<String> zoomInLabel,
     required Preset<String> zoomOutLabel,
@@ -179,6 +196,21 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
        this.previewersArg = $initArg(
          'previewers',
          Arg.fixed(previewers),
+         null,
+       )!,
+       this.playbackFactoryArg = $initArg(
+         'playbackFactory',
+         Arg.fixed(playbackFactory),
+         null,
+       )!,
+       this.startFirstClipArg = $initArg(
+         'startFirstClip',
+         Arg.fixed(startFirstClip),
+         null,
+       )!,
+       this.playerLabelsArg = $initArg(
+         'playerLabels',
+         Arg.fixed(playerLabels),
          null,
        )!,
        this.semanticLabelArg = $initArg(
@@ -287,6 +319,12 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
 
   final Arg<Preset<List<MediaViewerPreviewer>>> previewersArg;
 
+  final Arg<Preset<MediaPlaybackFactory>> playbackFactoryArg;
+
+  final Arg<bool> startFirstClipArg;
+
+  final Arg<Preset<MediaPlayerLabels>> playerLabelsArg;
+
   final Arg<Preset<String>> semanticLabelArg;
 
   final Arg<Preset<String>> zoomInLabelArg;
@@ -337,6 +375,12 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
   Preset<List<MediaViewerAction>> get actions => actionsArg.value;
 
   Preset<List<MediaViewerPreviewer>> get previewers => previewersArg.value;
+
+  Preset<MediaPlaybackFactory> get playbackFactory => playbackFactoryArg.value;
+
+  bool get startFirstClip => startFirstClipArg.value;
+
+  Preset<MediaPlayerLabels> get playerLabels => playerLabelsArg.value;
 
   Preset<String> get semanticLabel => semanticLabelArg.value;
 
@@ -390,6 +434,9 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
     initialIndexArg,
     actionsArg,
     previewersArg,
+    playbackFactoryArg,
+    startFirstClipArg,
+    playerLabelsArg,
     semanticLabelArg,
     zoomInLabelArg,
     zoomOutLabelArg,

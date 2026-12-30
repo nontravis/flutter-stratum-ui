@@ -228,6 +228,19 @@ class MediaViewerOpenWithButton extends StatelessWidget {
     required this.item,
   });
 
+  /// The button for [item] on the page at [context]; null when the viewer lists
+  /// no such action for it.
+  static Widget? of(BuildContext context, MediaViewerItem item) {
+    final viewer = context.findAncestorStateOfType<MediaViewerState>();
+    final action = viewer?.openWithFor(item);
+    if (viewer == null || action == null) return null;
+    return MediaViewerOpenWithButton(
+      viewer: viewer,
+      action: action,
+      item: item,
+    );
+  }
+
   /// The viewer that lists [action] and runs it.
   final MediaViewerState viewer;
 

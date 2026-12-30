@@ -52,6 +52,19 @@ class MediaViewerSideButtons extends StatefulWidget {
   /// The next button's name; null reads the built-in label.
   final String? nextLabel;
 
+  /// The height and width of the largest platform's target of a button.
+  static const double targetSize = 48;
+
+  /// How far a button's target reaches in from its side of the viewer.
+  static double reachOf(BuildContext context) =>
+      _insetOf(context) + (_targetSize + targetSize) / 2;
+
+  // One inset for every item, so a button never moves as the item changes.
+  static double _insetOf(BuildContext context) => math.max(
+    StratumTheme.of(context).space.pageSpaceHalf,
+    StratumScrollbarMetrics.of(mediaViewerScrollbarLook).barThickness,
+  );
+
   @override
   State<MediaViewerSideButtons> createState() => _MediaViewerSideButtonsState();
 }
@@ -111,11 +124,7 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
   @override
   Widget build(BuildContext context) {
     final labels = builtInLabelsOf(context);
-    // One inset for every item, so a button never moves as the item changes.
-    final inset = math.max(
-      StratumTheme.of(context).space.pageSpaceHalf,
-      StratumScrollbarMetrics.of(mediaViewerScrollbarLook).barThickness,
-    );
+    final inset = MediaViewerSideButtons._insetOf(context);
     // The ink well pads a button to the platform's tap target; the padding
     // comes out of the inset so the drawn box sits on it.
     final extra =
