@@ -49,8 +49,12 @@ const double _minGlyphSize = 16;
 /// The space around a text file's first lines, from the top, left, and right.
 const double _textInset = 6;
 
-/// How far from the top the fade behind a name on a page starts.
-const double _pageFadeTop = 48;
+/// The height of the fade behind a name on a text page, whose top part veils
+/// the last lines above the name.
+const double _textFadeHeight = 52;
+
+/// The part of a text page that its fade leaves clear in a small box.
+const double _textClearTop = 48;
 
 /// The space above the name over a picture, whose fade starts above the text.
 const double _overlayNameTop = 10;
@@ -149,9 +153,9 @@ class MediaPreviewSurface extends StatelessWidget {
   bool get _isOnPage =>
       look == MediaPreviewLook.file || look == MediaPreviewLook.text;
 
-  /// Whether an audio name takes a page's colors on its own short fade. No
-  /// picture lies under it, so white on black reads poorly in a light theme
-  /// under high contrast, and a page's tall fade would wash out the glyph.
+  /// Whether an audio name takes a file name's colors and strip. No picture
+  /// lies under it, so white on black reads poorly in a light theme under
+  /// high contrast.
   bool _isLightAudio(BuildContext context, StratumTheme theme) =>
       look == MediaPreviewLook.audio &&
       theme.themeMode == ThemeMode.light &&
@@ -307,7 +311,9 @@ class MediaPreviewSurface extends StatelessWidget {
         theme.color.icon.defaults.tertiary,
       ),
       MediaPreviewLook.text =>
-        isLoading ? const SizedBox.shrink() : _textLines(context, text ?? ''),
+        isLoading
+            ? const SizedBox.shrink()
+            : _textLines(context, theme, text ?? ''),
       MediaPreviewLook.file =>
         file == null
             ? const SizedBox.shrink()
@@ -413,7 +419,7 @@ class MediaPreviewSurface extends StatelessWidget {
   }
 
   /// The cannot-preview text, else the broken-picture glyph where the whole
-  /// text has no room, and the name under it with no fade behind it. A box too
+  /// text has no room, and the name under it on a page's strip. A box too
   /// small for both draws the glyph alone.
   Widget _failedLook(BuildContext context, StratumTheme theme, String? name) {
     final labelStyle = StratumTextStyle.body.s14.medium.colorTertiary.build(
@@ -439,11 +445,25 @@ class MediaPreviewSurface extends StatelessWidget {
     );
   }
 
-  /// The space around the name. Over a file or text page the fade has its own
-  /// height, so the name needs none above it.
+  /// The space around the name. The fade over a text page has its own height,
+  /// so the name needs none above it.
   EdgeInsets _namePadding(StratumTheme theme, {double top = 0}) {
     final side = theme.space.xs3;
     return EdgeInsets.fromLTRB(side, top, side, side);
+  }
+
+  /// The height the name takes at the bottom of a text page, 0 with no name.
+  double _nameSpace(BuildContext context, StratumTheme theme) {
+    final name = fileName;
+    if (name == null) return 0;
+    return chartTextHeight(
+          context,
+          text: name,
+          style: _nameStyle(context, theme),
+          maxWidth: double.infinity,
+          maxLines: 1,
+        ) +
+        _namePadding(theme).vertical;
   }
 
   /// Whether [name] leaves the glyph its smallest side above it in [box].
@@ -497,12 +517,9 @@ class MediaPreviewSurface extends StatelessWidget {
         if (name != null)
           LayoutId(
             id: _FailedPart.name,
-            child: Padding(
-              padding: _namePadding(theme, top: _overlayNameTop),
-              child: Center(
-                heightFactor: 1,
-                child: MiddleEllipsisText(name, style: nameStyle),
-              ),
+            child: _pageStrip(
+              theme,
+              child: MiddleEllipsisText(name, style: nameStyle),
             ),
           ),
       ],
@@ -561,15 +578,20 @@ class MediaPreviewSurface extends StatelessWidget {
     ),
   );
 
-  /// As many whole lines of the text as the box holds, the first one bold.
-  Widget _textLines(BuildContext context, String content) {
+  /// As many whole lines of the text as fit above the name, the first one bold.
+  Widget _textLines(BuildContext context, StratumTheme theme, String content) {
     final style = StratumTextStyle.body.s12.medium.colorPrimary.build(context);
     final firstEnd = content.indexOf('\n');
     final split = firstEnd < 0 ? content.length : firstEnd;
     final direction =
         MediaViewerTextPage.directionOf(content) ?? Directionality.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(_textInset, _textInset, _textInset, 0),
+      padding: EdgeInsets.fromLTRB(
+        _textInset,
+        _textInset,
+        _textInset,
+        _nameSpace(context, theme),
+      ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final lines = _linesThatFit(
@@ -612,7 +634,6 @@ class MediaPreviewSurface extends StatelessWidget {
   /// The fade behind [name] over a picture, as tall as the name on it.
   Widget _pictureFade(BuildContext context, StratumTheme theme, String name) =>
       _overlayFade(
-        context,
         theme,
         child: SizedBox(
           height: chartTextHeight(
@@ -625,31 +646,36 @@ class MediaPreviewSurface extends StatelessWidget {
         ),
       );
 
-  Widget _overlayFade(
-    BuildContext context,
-    StratumTheme theme, {
-    required Widget child,
-  }) {
+  Widget _overlayFade(StratumTheme theme, {required Widget child}) {
     final black = theme.transparent.black;
     return Positioned(
       left: 0,
       right: 0,
       bottom: 0,
       child: _fade(
-        colors: _isLightAudio(context, theme)
-            ? _pageFadeColors(theme)
-            : [black.p0, black.p25, black.p50, black.p60],
+        colors: [black.p0, black.p25, black.p50, black.p60],
         padding: _namePadding(theme, top: _overlayNameTop),
         child: child,
       ),
     );
   }
 
-  /// From see-through to the full page color.
-  List<Color> _pageFadeColors(StratumTheme theme) {
-    final page = theme.color.transparent;
-    return [page.p0, page.p100];
-  }
+  /// The strip behind a name on the preview's own surface, which it reaches
+  /// halfway down. [top] is the space above the name.
+  Widget _pageStrip(
+    StratumTheme theme, {
+    required Widget child,
+    double? top,
+  }) => _fade(
+    colors: [
+      // Clear in the surface's own color, so no lighter or darker band shows.
+      theme.color.background.defaults.surfaceLight.withValues(alpha: 0),
+      theme.color.background.defaults.surfaceLight,
+    ],
+    stops: const [0, 0.5],
+    padding: _namePadding(theme, top: top ?? theme.space.xs3),
+    child: child,
+  );
 
   /// The name at the bottom, on its fade where [_picturePart] draws none.
   Widget _nameLayer(BuildContext context, StratumTheme theme, String name) {
@@ -665,21 +691,28 @@ class MediaPreviewSurface extends StatelessWidget {
         ),
       );
     }
-    if (!_isOnPage) return _overlayFade(context, theme, child: label);
+    if (look == MediaPreviewLook.file || _isLightAudio(context, theme)) {
+      return Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        child: _pageStrip(theme, child: label),
+      );
+    }
+    if (!_isOnPage) return _overlayFade(theme, child: label);
     return Positioned.fill(
       child: LayoutBuilder(
-        // At least from the fade's top, and taller for a name that needs it.
+        // Taller for a name that needs it, and shorter in a small box.
         builder: (context, constraints) => Align(
           alignment: Alignment.bottomCenter,
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              minHeight: math.max(0, constraints.maxHeight - _pageFadeTop),
+              minHeight: (constraints.maxHeight - _textClearTop).clamp(
+                0,
+                _textFadeHeight,
+              ),
             ),
-            child: _fade(
-              colors: _pageFadeColors(theme),
-              padding: _namePadding(theme),
-              child: label,
-            ),
+            child: _pageStrip(theme, top: 0, child: label),
           ),
         ),
       ),
@@ -690,12 +723,14 @@ class MediaPreviewSurface extends StatelessWidget {
     required List<Color> colors,
     required EdgeInsets padding,
     required Widget child,
+    List<double>? stops,
   }) => ContainerLayout(
     style: WidgetStyle(
       backgroundGradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: colors,
+        stops: stops,
       ),
       padding: padding,
     ),
