@@ -189,6 +189,28 @@ void main() {
     expect(failure, isA<StateError>());
   });
 
+  testWidgets('an in-memory picture whose header only the engine reads shows', (
+    tester,
+  ) async {
+    Object? failure;
+
+    await tester.pumpWidget(
+      boxed(
+        CoverPicture(
+          image: MemoryImage(oddGif()),
+          errorBuilder: (_, error, _) {
+            failure = error;
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    await letPicturesLoad(tester);
+
+    expect(failure, isNull);
+    expect(tester.widget<RawImage>(find.byType(RawImage)).image, isNotNull);
+  });
+
   testWidgets('a moving picture far larger than its box, within the decode '
       'budget, still shows', (tester) async {
     Object? failure;

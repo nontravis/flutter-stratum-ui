@@ -2,10 +2,11 @@
 
 ## Unreleased
 
-- A picture whose header declares more than 256 MiB decoded, or cannot be read, now shows the failed look in every
-  component that draws one, not only the media viewer and preview, and is left out of a `StratumQrCode` logo. So does
-  an in-memory animated PNG, such as a file, with a frame bigger than its canvas or outside it, or whose frames
-  together hold more than 256 MiB.
+- A picture whose header declares more than 256 MiB decoded now shows the failed look in every component that draws
+  one, not only the media viewer and preview, and is left out of a `StratumQrCode` logo. So does an in-memory animated
+  PNG, such as a file, with a frame bigger than its canvas or outside it, or whose frames together hold more than
+  256 MiB. An in-memory picture whose header the package cannot read is left to the engine, but refused on the web, for
+  HEIF on Android, and for a file the media viewer holds.
 - `StratumFile` shows and reads its `name` without hidden and text-direction characters, so a file name cannot pass for
   another type; a name with nothing visible left shows the kind word. The file marks of `StratumFileIcon`, the media
   viewer, the media preview, and the chat follow the cleaned name too.

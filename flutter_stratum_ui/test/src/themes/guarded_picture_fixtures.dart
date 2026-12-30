@@ -134,6 +134,24 @@ Uint8List animatedGif(int width, int height, {bool loops = false}) =>
       0x3B,
     ]);
 
+/// A 1 by 1 GIF whose graphic control block is 3 bytes, not 4: the engine
+/// decodes it, and the header reader cannot say what each browser would read.
+Uint8List oddGif() => Uint8List.fromList([
+  ...'GIF89a'.codeUnits,
+  ..._le16(1),
+  ..._le16(1),
+  0x80, 0, 0, // two-color table, background, aspect
+  0, 0, 0, 255, 255, 255, // the color table
+  0x21, 0xF9, 3, 0, 10, 0, 0, // graphic control, a byte short
+  0x2C, 0, 0, 0, 0, 1, 0, 1, 0, 0, // image descriptor
+  2, 2, 0x44, 1, 0, // LZW data: one pixel
+  0x3B,
+]);
+
+/// A still HEIC with a movie box, a layout the header reader cannot read.
+Uint8List movingHeic() =>
+    Uint8List.fromList([...plainHeic(64, 48), ...isoBox('moov', const [])]);
+
 List<int> _be16(int value) => [(value >> 8) & 0xFF, value & 0xFF];
 
 /// A box of an ISO base media file: its length, [type], then [body].

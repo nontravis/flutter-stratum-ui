@@ -1738,11 +1738,13 @@ when it closes.
 - **Picture size limit** — a picture whose header declares a decoded size over 256 MiB (width × height × 4 bytes), or
   whose header the engine cannot read, decodes nothing: an image item shows the failed look, and a file shows the
   cannot-preview card with no Retry. An in-memory picture, such as a file, is checked first by reading its PNG, JPEG,
-  GIF (up to its first frame), WebP, BMP, or HEIF still header; a file in any other format, AVIF and HEIF image
-  sequences included, shows the cannot-preview card on every platform; a GIF whose graphic control or loop count block
-  has a length browsers read apart is refused on every platform, as is an animated PNG with a frame bigger than its
-  canvas or outside it, or whose frames together hold more than 256 MiB. On the web that is the only check: any other picture decodes
-  unchecked there. A picture of more than one frame, such as an animated GIF, whose header is wider or taller than
+  GIF (up to its first frame), WebP, BMP, or HEIF still header. A file whose header that read cannot make out, or in
+  any other format, AVIF and HEIF image sequences included, shows the cannot-preview card on every platform, as does a
+  GIF whose graphic control or loop count block has a length browsers read apart. A `MemoryImage` of a known format
+  whose header that read cannot make out is left to the engine, except on the web and for HEIF on Android, where
+  nothing checks the size before the decode. An animated PNG with a frame bigger than its canvas or outside it, or
+  whose frames together hold more than 256 MiB, is refused everywhere the header is read. On the web that is the only
+  check: any other picture decodes unchecked there. A picture of more than one frame, such as an animated GIF, whose header is wider or taller than
   the zoom range needs also shows the failed look or the card, since shrinking it would still hold every frame; on
   the web that rule applies only to an in-memory picture in a format the header reader knows.
 - **`tag`** — a widget on the opener's screen wrapped in a `SharedElement` with the same tag makes the

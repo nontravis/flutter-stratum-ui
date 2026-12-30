@@ -50,6 +50,9 @@ bool isRefusedHeader(PictureHeader header) => switch (header) {
   PictureUnknown() => false,
 };
 
+/// Whether [bytes] are an ISO base media file, the container of HEIF and AVIF.
+bool isIsoMediaFile(Uint8List bytes) => _startsWith(bytes, _isoFileType, 4);
+
 /// Reads the pixel size [bytes] declare, without decoding any pixel.
 ///
 /// Reads PNG (APNG too), JPEG, GIF, WebP (lossy, lossless, and extended), BMP,
@@ -61,7 +64,7 @@ bool isRefusedHeader(PictureHeader header) => switch (header) {
 /// [kMaxDecodedPicturePixels], gives [PictureRejected]. Never throws.
 PictureHeader readPictureHeader(Uint8List bytes) {
   final view = ByteData.sublistView(bytes);
-  if (_startsWith(bytes, _isoFileType, 4)) return _readHeif(view);
+  if (isIsoMediaFile(bytes)) return _readHeif(view);
   if (_startsWith(bytes, _pngSignature)) return _readPng(view);
   if (_startsWith(bytes, _jpegSignature)) return _readJpeg(view);
   if (_startsWith(bytes, _gifSignature)) return _readGif(view);

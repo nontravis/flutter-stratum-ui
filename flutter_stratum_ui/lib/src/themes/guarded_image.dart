@@ -16,6 +16,18 @@ import 'package:flutter_stratum_ui/src/themes/picture_header.dart';
 /// unguarded.
 bool engineReadsHeader({required bool isWeb}) => !isWeb;
 
+/// Whether the guard refuses an in-memory picture whose header the Dart reader
+/// cannot read: only where nothing reads its size before the decode, which is
+/// the web, and Android for a HEIF picture, which it decodes in full to read
+/// the header. Elsewhere the engine's own header read decides.
+bool refusesUnreadableHeader(
+  Uint8List bytes, {
+  required bool isWeb,
+  required TargetPlatform platform,
+}) =>
+    !engineReadsHeader(isWeb: isWeb) ||
+    (platform == TargetPlatform.android && isIsoMediaFile(bytes));
+
 /// The error a [GuardedImage] ends a load with when it refuses the picture,
 /// apart from one that fails to decode: the bytes are what their source sent.
 class PictureRefusedError extends StateError {
@@ -24,8 +36,8 @@ class PictureRefusedError extends StateError {
 }
 
 /// Refuses to decode a picture whose header declares more than
-/// [kMaxDecodedPictureBytes] decoded bytes, and one whose header it
-/// cannot read.
+/// [kMaxDecodedPictureBytes] decoded bytes, one the Dart reader refuses for
+/// what else it declares, and held bytes whose header it cannot read.
 ///
 /// The header is read before any pixel is allocated: in Dart from the bytes
 /// of a [MemoryImage] or a [HeldImage], then, off the web, where the decode
@@ -33,8 +45,10 @@ class PictureRefusedError extends StateError {
 /// stays the authority and reads each picture once. The Dart read comes first
 /// since some platforms decode a HEIF picture in full to read its header. Held
 /// bytes of a format the Dart reader does not know, such as AVIF, are refused;
-/// a [MemoryImage] of one goes on to the engine. A refusal ends the load with a
-/// [PictureRefusedError], the error path a picture that fails to decode takes.
+/// a [MemoryImage] of one goes on to the engine, as does one of a known format
+/// whose header the reader cannot read, unless [refusesUnreadableHeader]. A
+/// refusal ends the load with a [PictureRefusedError], the error path a picture
+/// that fails to decode takes.
 ///
 /// With a [maxAnimatedSize], a picture of more than one frame whose header
 /// is wider or taller than it is refused too, since a shrunk decode of it
@@ -177,6 +191,15 @@ class GuardedImage extends ImageProvider<Object> {
       _ => null,
     };
     if (header == null) return null;
+    if (source case MemoryImage(:final bytes)
+        when header is PictureUnreadable &&
+            !refusesUnreadableHeader(
+              bytes,
+              isWeb: kIsWeb,
+              platform: defaultTargetPlatform,
+            )) {
+      return null;
+    }
     final isUnknownFile = source is HeldImage && header is PictureUnknown;
     if (isUnknownFile || isRefusedHeader(header)) throw _overBudget();
     return header is PictureSize ? header : null;

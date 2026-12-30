@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:typed_data' show Uint8List;
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride, kIsWeb;
 import 'package:flutter/painting.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
 import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
@@ -133,15 +134,52 @@ void main() {
   });
 
   testWidgets('a header cut short fails the load', (tester) async {
-    final (decode, calls) = countingDecode();
     final bytes = hostilePng(10, 10).sublist(0, 20);
 
     final outcome = await tester.runAsync(
-      () => loadOutcome(GuardedImage(MemoryImage(bytes)), decode),
+      () => loadOutcome(GuardedImage(MemoryImage(bytes)), _engineDecode),
     );
 
-    expect(calls(), 0);
-    expect(outcome, isA<StateError>());
+    expect(outcome, isNotNull);
+  });
+
+  test('an unreadable header is refused only where nothing reads the size '
+      'before the decode', () {
+    final heic = movingHeic();
+    final gif = oddGif();
+    bool refuses(
+      Uint8List bytes,
+      TargetPlatform platform, {
+      bool isWeb = false,
+    }) => refusesUnreadableHeader(bytes, isWeb: isWeb, platform: platform);
+
+    for (final platform in TargetPlatform.values) {
+      expect(refuses(gif, platform, isWeb: true), isTrue, reason: '$platform');
+      expect(refuses(heic, platform, isWeb: true), isTrue, reason: '$platform');
+      expect(refuses(gif, platform), isFalse, reason: '$platform');
+      expect(
+        refuses(heic, platform),
+        platform == TargetPlatform.android,
+        reason: '$platform',
+      );
+    }
+  });
+
+  testWidgets('an unreadable in-memory picture goes on to the engine, but not '
+      'a HEIF one on Android', (tester) async {
+    Future<int> decodesOf(Uint8List bytes, TargetPlatform platform) async {
+      debugDefaultTargetPlatformOverride = platform;
+      final (decode, calls) = countingDecode();
+      await tester.runAsync(
+        () => loadOutcome(GuardedImage(MemoryImage(bytes)), decode),
+      );
+      debugDefaultTargetPlatformOverride = null;
+      return calls();
+    }
+
+    expect(await decodesOf(oddGif(), TargetPlatform.android), kIsWeb ? 0 : 1);
+    expect(await decodesOf(movingHeic(), TargetPlatform.iOS), kIsWeb ? 0 : 1);
+    expect(await decodesOf(movingHeic(), TargetPlatform.android), 0);
   });
 
   testWidgets(
