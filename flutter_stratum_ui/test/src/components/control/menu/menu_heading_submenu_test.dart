@@ -275,7 +275,7 @@ void main() {
       await hoverOver(tester, _heading);
       expect(_openMenus, 1);
 
-      await tester.pump(menuSubmenuOpenDelay);
+      await tester.pump(menuHoverRest);
       await tester.pumpAndSettle();
 
       expect(_openMenus, 2);

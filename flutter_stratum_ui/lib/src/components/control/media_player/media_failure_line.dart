@@ -119,7 +119,7 @@ class MediaFailureLine extends StatelessWidget {
     final buttonWidth = label.width + sides;
     final buttonHeight = math.max(
       button.height,
-      label.height + 2 * (size == WidgetSize.large ? space.sm : space.xs2),
+      label.height + 2 * _verticalPadding(space, size),
     );
     final text = measureMediaText(context, message, messageStyle);
     return space.xs2 + text.width + space.xs2 + buttonWidth <= width
@@ -164,7 +164,16 @@ class MediaFailureLine extends StatelessWidget {
       switch (size) {
         WidgetSize.large => space.md,
         WidgetSize.medium => space.sm,
+        WidgetSize.tiny || WidgetSize.extraTiny => space.xs3,
         _ => space.xs,
+      };
+
+  /// The padding the button takes above and below its label at [size].
+  static double _verticalPadding(StratumSpaceTokens space, WidgetSize size) =>
+      switch (size) {
+        WidgetSize.large => space.sm,
+        WidgetSize.tiny || WidgetSize.extraTiny => space.xs4,
+        _ => space.xs2,
       };
 
   // MARK: - Build

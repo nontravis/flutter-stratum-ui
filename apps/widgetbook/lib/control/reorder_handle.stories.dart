@@ -409,7 +409,7 @@ WidgetBuilder _scene(SampleText title, List<_Entry> entries) =>
     );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _todoScenario, scene: _scene(_todoTitle, _todo)),
     ExampleScenario(
       name: _playlistScenario,
@@ -419,7 +419,7 @@ final $Example = _Story(
       name: _actionsScenario,
       scene: _scene(_actionsTitle, _quickActions),
     ),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

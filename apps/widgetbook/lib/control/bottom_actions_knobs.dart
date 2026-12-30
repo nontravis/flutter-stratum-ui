@@ -28,7 +28,7 @@ class BottomActionsKnobs {
     required this.tertiaryButton,
     required this.negativeButton,
     required this.slot,
-    this.position = StratumBottomActionsPosition.horizontal,
+    this.position = StratumBottomActionsPosition.horizontalResponsive,
     this.reverse = false,
     this.safeArea = false,
     this.windowSize,

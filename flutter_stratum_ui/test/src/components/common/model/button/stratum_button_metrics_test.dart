@@ -6,8 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('StratumButtonMetrics', () {
     final steps = {
-      WidgetSize.extraTiny: WidgetSize.small,
-      WidgetSize.tiny: WidgetSize.small,
+      WidgetSize.extraTiny: WidgetSize.tiny,
+      WidgetSize.tiny: WidgetSize.tiny,
       WidgetSize.small: WidgetSize.small,
       WidgetSize.medium: WidgetSize.medium,
       WidgetSize.large: WidgetSize.large,
@@ -15,30 +15,35 @@ void main() {
       WidgetSize.extraHuge: WidgetSize.huge,
     };
     final heights = {
+      WidgetSize.tiny: 24.0,
       WidgetSize.small: 32.0,
       WidgetSize.medium: 40.0,
       WidgetSize.large: 48.0,
       WidgetSize.huge: 56.0,
     };
     final iconSides = {
+      WidgetSize.tiny: 16.0,
       WidgetSize.small: 16.0,
       WidgetSize.medium: 20.0,
       WidgetSize.large: 24.0,
       WidgetSize.huge: 24.0,
     };
     final labelPaddings = {
+      WidgetSize.tiny: 4.0,
       WidgetSize.small: 4.0,
       WidgetSize.medium: 6.0,
       WidgetSize.large: 8.0,
       WidgetSize.huge: 8.0,
     };
     final spinnerSides = {
+      WidgetSize.tiny: 16.0,
       WidgetSize.small: 16.0,
       WidgetSize.medium: 24.0,
       WidgetSize.large: 24.0,
       WidgetSize.huge: 28.0,
     };
     final labelSizes = {
+      WidgetSize.tiny: FontSize.s12,
       WidgetSize.small: FontSize.s12,
       WidgetSize.medium: FontSize.s14,
       WidgetSize.large: FontSize.s16,

@@ -92,6 +92,7 @@ final componentMeta = ComponentMeta(
 
 /// The sizes the Figma Button set draws; the button has no other step.
 const _buttonSizes = [
+  WidgetSize.tiny,
   WidgetSize.small,
   WidgetSize.medium,
   WidgetSize.large,

@@ -22,6 +22,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import 'flick_rig.dart';
+import 'media_viewer_clip_host.dart' show showSides;
 import 'recorded_flick_streams.dart';
 
 const _macOS = TargetPlatformVariant({TargetPlatform.macOS});
@@ -66,6 +67,10 @@ Future<void> _dragSlider(WidgetTester tester, PointerDeviceKind kind) async {
   await gesture.up();
   await tester.pump(const Duration(milliseconds: 500));
 }
+
+final Finder _nextButton = find.byWidgetPredicate(
+  (widget) => widget is StratumIconButton && widget.semanticLabel == 'Next',
+);
 
 void main() {
   /// The text of the counter.
@@ -493,12 +498,7 @@ void main() {
       tester,
     ) async {
       final rig = await FlickRig.pump(tester);
-      final next = tester.getCenter(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget is StratumIconButton && widget.semanticLabel == 'Next',
-        ),
-      );
+      final next = tester.getCenter(_nextButton);
       final left = [for (final move in largeFlick) -move];
       for (final over in [
         next,
@@ -511,6 +511,7 @@ void main() {
           rig.pan(left, over: over),
           [rig.wheel(0, const Offset(60, 0), over: over)],
         ]) {
+          if (over == next) await showSides(tester, _nextButton);
           await rig.play(flick);
           expect(rig.moved, 1, reason: 'over $over');
           await rig.goHome();
@@ -523,12 +524,7 @@ void main() {
       tester,
     ) async {
       final rig = await FlickRig.pump(tester);
-      final next = tester.getCenter(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget is StratumIconButton && widget.semanticLabel == 'Next',
-        ),
-      );
+      final next = tester.getCenter(_nextButton);
       Future<void> press(
         Offset at,
         PointerDeviceKind kind, {
@@ -545,6 +541,7 @@ void main() {
 
       for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
         for (final slip in const [Offset(4, 0), Offset(0, 4)]) {
+          await showSides(tester, _nextButton);
           await press(next, kind, slip: slip);
           expect(rig.moved, 1, reason: '${kind.name} $slip');
           await rig.goHome();

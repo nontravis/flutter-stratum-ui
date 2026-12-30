@@ -313,11 +313,11 @@ Widget _shopScene(BuildContext context) => _card(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _foodScenario, scene: _foodScene),
     ExampleScenario(name: _travelScenario, scene: _travelScene),
     ExampleScenario(name: _shopScenario, scene: _shopScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

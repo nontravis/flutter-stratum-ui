@@ -182,19 +182,24 @@ not for it; one action that sits inline with the content takes `StratumButton`.
   parameters; a null one leaves its action out and takes no space. Put a filled brand button in `primaryButton`, keep
   `negativeButton` (the destructive action) out of the primary place, and show two or three actions in most cases. Each
   action must answer intrinsic width queries, as a button does; a `LayoutBuilder` cannot, and a debug build asserts.
-- **`position`** — a `StratumBottomActionsPosition`, default `horizontal`. `horizontal` orders the actions negative,
-  tertiary, secondary, primary from the leading edge; the secondary and primary actions share the width the others
-  leave, the others hug their content, none is narrower than 100 px, and actions that do not fit one row wrap onto the
-  next. `vertical` stacks them in the same order from the top, the theme's `space.sm` apart, in a column at most 400 px
-  wide centred in the bar, each action as wide as the column. `slot` shows `slot` alone at the full inner width and
-  ignores the role props; `slot` is ignored by the other two positions. Changing `position` rebuilds the actions, so
-  their state starts fresh.
+- **`position`** — a `StratumBottomActionsPosition`, default `horizontalResponsive`. The actions run negative, tertiary,
+  secondary, primary from the leading edge (the top in a column).
+  - `horizontalResponsive`: the secondary and primary actions share the width the others leave, the others hug their
+    content, each is at least 80, 100, 120, or 136 px wide at `small`, `medium`, `large`, or `huge` (120 with no `size`),
+    and actions that do not fit one row wrap onto the next.
+  - `horizontal`: one row in equal parts with no least width; when one action's content is wider than its part, every
+    action stacks at the full inner width, the primary at the bottom.
+  - `start`, `center`, `end`: each action is as wide as its content, the row sits at that edge or the center, and actions
+    that do not fit wrap with the same alignment. `start` and `end` follow the text direction.
+  - `vertical`: one column at most 400 px wide centred in the bar, each action as wide as the column.
+  - Changing `position` keeps each action's state.
+- **`slot`** — a widget shown alone at the full inner width. It wins over `position` and every role prop.
 - **`reverse`** — `true` flips the order, as Figma's reverse does; default `false`.
 - **`size`** — a `WidgetSize`: `huge`, `large`, `medium`, or `small`, as Figma's size. It sets the size of every
   `StratumButton` in the bar that sets none of its own (a button's own `size` wins), so the buttons are 56, 48, 40, or
   32 px tall, and the gaps of a row: `space.md` between actions and `space.sm` between wrapped rows at `huge` and `large`,
-  `space.sm` and `space.xs2` at `medium` and `small`; a column keeps `space.sm` at every size. Null (the default)
-  draws the `large` gaps and leaves each button to its own size, so a bar built before `size` existed looks the same.
+  `space.sm` and `space.xs2` at `medium` and `small`; a column or stack keeps `space.sm` at every size. Null (the default)
+  draws the `large` gaps and leaves each button to its own size.
 - **`customWidth`, `customHeight`** — `customWidth` (logical px) sets the width of the bar, its padding included, in place
   of its parent's. `customHeight` takes the place of `size` with the largest button size whose height fits it, so
   `customHeight: 44` sizes the unsized buttons `medium` (40 px) and draws the `medium` gaps.
@@ -225,7 +230,7 @@ layout on a narrow screen, add `position: StratumBottomActionsPosition.vertical`
 **Key props:** `primaryButton`, `secondaryButton`, `tertiaryButton`, `negativeButton`, `slot`, `position`, `reverse`,
 `safeArea`, `size`, `windowSize`, `disabled`, `themeMode`, and `customStyle`, each described above.
 
-**Variants:** `position` (three), each with `reverse` off and on; with one to four actions; `safeArea` off and on;
+**Variants:** `position` (six), each with `reverse` off and on; with a `slot`; with one to four actions; `safeArea` off and on;
 enabled and disabled.
 
 **Slots:** `primaryButton`, `secondaryButton`, `tertiaryButton`, `negativeButton`, and `slot` take any widget, none by
@@ -234,9 +239,8 @@ default.
 **Responsive props:** —
 
 **Accessibility:** The bar adds no screen-reader node of its own while enabled; each action reads as its own button, in
-the order it shows on screen. Tab moves through the actions in that on-screen order; a `horizontal` bar mirrors under
-right-to-left text and a `vertical` bar does not. At large text sizes the actions wrap onto further rows, so no label is
-cut off. While `disabled` the content fades, every action refuses input, and one disabled node reads above them. Target
+the order it shows on screen. Tab moves through the actions in that on-screen order; a row mirrors under
+right-to-left text and a column does not. At large text sizes the actions wrap or stack, so no label is cut off. While `disabled` the content fades, every action refuses input, and one disabled node reads above them. Target
 size, contrast, and motion are each action's own.
 
 **Related:** `StratumButton` is the usual action; `StratumIconButton` and `StratumVerticalButton` fit a slot.
@@ -251,10 +255,10 @@ alternatives beside it takes `StratumSplitButton`; an icon over a short label ta
 
 - **`StratumButton`** — add `StratumButton(label: 'Save changes', onPressed: <save the changes>)`. It draws the Figma
   Button: a `StratumButtonStyle` (`filledBrand`, `outline`, `ghost`, `shaded`, `filled`, or `destructive`; default
-  `filledBrand`, or the style of the feedback surface it sits in; the one style type every button shares) at one of four
-  steps held in code by `StratumButtonMetrics`: `small` 32 px high with a 16 px icon and 12 px type, `medium` 40 px with
-  20 px and 14 px, `large` 48 px with 24 px and 16 px, `huge` 56 px with 24 px and 18 px (the Figma HUGE). A size the
-  four lack takes its nearest step, the smaller one on a tie, so `tiny` draws `small` and `extraHuge` draws `huge`.
+  `filledBrand`, or the style of the feedback surface it sits in; the one style type every button shares) at one of five
+  steps held in code by `StratumButtonMetrics`: `tiny` 24 px high with a 16 px icon and 12 px type, `small` 32 px with a 16 px icon and 12 px type, `medium` 40 px with
+  20 px and 14 px, `large` 48 px with 24 px and 16 px, `huge` 56 px with 24 px and 18 px (the Figma HUGE).
+  `extraTiny` draws `tiny`, and `extraHuge` draws `huge`.
   `label` is required and must not be empty; a debug build asserts. `leadingIcon` and `trailingIcon` (an `IconData`, a
   `PhosphorIcons<Weight>` member) draw a glyph before and after the label, `badgeText` draws a small badge after it
   (`badgeIcon`, an `IconData`, draws a glyph before the badge text, hidden from the screen reader, and needs
@@ -304,7 +308,7 @@ alternatives beside it takes `StratumSplitButton`; an icon over a short label ta
 `badgeText`, `badgeIcon`, `shortcut`, `disabled`, `state`, `loading`, `progress`, `themeMode`, `onPressed`,
 `customStyle`, and `metrics`, each described above.
 
-**Variants:** `style` (six) at `size` small, medium, large, and huge; normal, hovered, pressed, disabled, loading, and
+**Variants:** `style` (six) at `size` tiny, small, medium, large, and huge; normal, hovered, pressed, disabled, loading, and
 progress; with a leading icon, a trailing icon, badge text, and a shortcut.
 
 **Slots:** `leadingIcon`, `trailingIcon`, `badgeText`, `badgeIcon`, and `shortcut` are optional parts, none by default.
@@ -331,15 +335,17 @@ user chooses to exit; closing saves or confirms nothing. A side drawer takes `St
 removes an item and its data is a delete, not a close.
 
 - **`StratumCloseButton`** — add `StratumCloseButton(semanticLabel: 'Close filters', onPressed: <close the filters>)`. It
-  draws the Figma CloseButton: the X glyph in a 40 px box (the `medium` step of `StratumIconButtonMetrics`) in one of
+  draws the Figma CloseButton: the X glyph in a 40 px box (`size: WidgetSize.medium`, the default) or a 24 px box with
+  a 16 px glyph (`size: WidgetSize.tiny`), the steps of `StratumIconButtonMetrics`, in one of
   four `StratumButtonStyle`s, `ghost` (the default), `outline`, `shaded`, or `destructive`; any other style asserts in
   debug builds. The glyph is pale at rest and darker while hovered or pressed, over the style's hover or press fill, and a
   hovered button draws the same inner bevel as `StratumIconButton`; `destructive` keeps its negative glyph in every
   state. A boxed style draws an 8 px space on the leading side (`showLeadingSpace`, default true) and on the trailing
   side when `showTrailingSpace` is true; `ghost` draws none, and both mirror under right-to-left text. A tap, Enter, or
   Space runs `onPressed`; a null `onPressed` leaves the button inert, and the surface it sits in owns Escape.
-  `semanticLabel` is required, and an empty one asserts in debug builds. It takes no `size`; `customSize` (logical px,
-  finite and above 0) sets the box side, `disabled` (half opacity, no input), `state` (forces the hovered or pressed
+  `semanticLabel` is required, and an empty one asserts in debug builds. The theme's default size never changes it; of
+  the other sizes, `extraTiny` and `small` draw `tiny`, and the larger ones `medium`. A `tiny` close button grows its tap target to the platform minimum, as a `medium` one
+  does. `customSize` (logical px, finite and above 0) sets the box side over `size` with the `medium` glyph, `disabled` (half opacity, no input), `state` (forces the hovered or pressed
   look for a preview), `themeMode`, `customStyle` (a `StratumIconButtonCustomStyle`; its `foreground` replaces the
   glyph color), and `metrics` (a `StratumIconButtonMetrics`) are its other parameters. The button shows `semanticLabel`
   as its tooltip with no change from you; `tooltip` (a `String`) shows a text of its own in place of it, read after the
@@ -1997,7 +2003,8 @@ takes a button; a move between top-level sections takes the navigation.
 
 - **`StratumLinkText`** — add `StratumLinkText(text: 'Terms and conditions', onPressed: <open the terms page>)`. It
   draws the Figma LinkText: the words in the theme's link color with an underline at 20% opacity that rises to 60% on
-  hover and full on press, and, when `isExternal` is true, the outside-link icon after them. A tap, a click, or Enter
+  hover and full on press (on a `MediaPlate`, the plate's color with a whole underline, twice as thick on hover and
+  press), and, when `isExternal` is true, the outside-link icon after them. A tap, a click, or Enter
   runs `onPressed` once; the package never opens an address, so the app does. A null `onPressed` disables the link.
   The mouse shows the hand cursor over an enabled link on every platform, desktop apps included, and never over a
   disabled one: the arrow when `onPressed` is null, the forbidden cursor when `disabled` or a disabled ancestor turns
@@ -2040,9 +2047,11 @@ takes a button; a move between top-level sections takes the navigation.
   links add no second fade, and under a disabled ancestor that does not fade they keep their normal look while still
   refusing input. A link that does not fit the rest of a line moves whole to the next one; a link wider than a line
   wraps inside its own box, and its icon stays with the last word, never alone on a line, with the underline running
-  under the icon too. Under right to left text the icon mirrors.
+  under the icon too. Under right to left text the icon mirrors. On a `MediaPlate`, the links and the running text
+  take the plate's color.
 - **`StratumLinkTextStyle`** — `StratumLinkTextStyle(color: brand)` sets this link's own `color` (text, underline, and
-  icon), and `underlineColor` draws the underline in that color as given in every state; a field left null keeps the themed value, and the same type registered under `StratumLinkText` in
+  icon), and `underlineColor` draws the underline in that color as given in every state; a field left null keeps the themed value (on a `MediaPlate`,
+  the plate's color and a whole underline), and the same type registered under `StratumLinkText` in
   `componentPartDefaults` recolors every link.
 
 **Short example:** `StratumLinkText(text: 'Terms and conditions', onPressed: <open the terms page>)`
@@ -2972,7 +2981,9 @@ acts on the shown bar.
   `leadStyle`,
   `badge` (a `StratumMenuItemBadge`), and `shortcut` (a `StratumKeyboardShortcut` that a `StratumShortcutScope`
   above the menu declares and runs; the row shows its resolved keys while the hint visibility shows them, ends its
-  screen reader name with the key names, and binds no key), where each null part is hidden. An action row with a
+  screen reader name with the key names, and binds no key), where each null part is hidden. Where the keys would cut the
+  label to less than half the row's width, the row hides them, keeps the key names in its name, and shows them again
+  once it grows; the shortcut still runs. An action row with a
   `shortcut` and no `onPressed` or `submenu` runs the shortcut on a press and closes the menu; one whose shortcut is off
   or disabled is dimmed, takes no focus, and runs nothing, unless it has a `morePopover` or is `loading`, which keep it
   from going inert. A checkbox, radio, or toggle row only shows
@@ -3054,7 +3065,7 @@ focus. A heading with a `submenu` takes focus as a row and reads as a menu item,
 A heading with a more button reads first, then the button, named by `moreButtonLabel`.
 A row or heading reads its badge once, as the value, and a loading row reads none. The lead is not read, so the label
 carries the meaning.
-A slot with `onPressed` and a text field are named by `semanticLabel`. A row whose shortcut caps show ends its name with
+A slot with `onPressed` and a text field are named by `semanticLabel`. A row that shows shortcut caps, or hides them for lack of room, ends its name with
 a comma and the key names, and the caps are not read again. A destructive row carries a verb label, so its red is not
 the only cue.
 

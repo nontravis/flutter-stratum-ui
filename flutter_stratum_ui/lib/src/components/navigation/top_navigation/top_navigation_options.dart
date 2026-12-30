@@ -24,6 +24,17 @@ enum StratumTopNavigationPosition {
   rightSide,
 }
 
+/// Where the middle part of a phone's base or title bar sits.
+enum StratumTopNavigationAlign {
+  /// The center slot fills the room between the sides, and the title follows
+  /// the back control.
+  start,
+
+  /// The center slot, or the icon, title, badge, and info control, sits in the
+  /// middle of the bar.
+  center,
+}
+
 /// The look a window gives the top navigation bar.
 enum TopNavigationPlatform {
   /// The look of a watch or phone window.

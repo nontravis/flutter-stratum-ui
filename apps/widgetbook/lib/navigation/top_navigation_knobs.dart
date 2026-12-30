@@ -43,6 +43,7 @@ class TopNavigationKnobs {
     this.backLabel,
     this.forwardLabel,
     this.position = StratumTopNavigationPosition.normal,
+    this.align = StratumTopNavigationAlign.start,
     this.fullWidth = false,
     this.windowSize,
     this.type = StratumTopNavigationType.base,
@@ -79,6 +80,9 @@ class TopNavigationKnobs {
   /// Changes the bar only on the desktop title look; every other look draws
   /// the one position its design has.
   final StratumTopNavigationPosition position;
+
+  /// Changes the bar only on a phone's base and title looks.
+  final StratumTopNavigationAlign align;
   final bool fullWidth;
 
   /// The window the bar draws for; empty follows the stage's window.

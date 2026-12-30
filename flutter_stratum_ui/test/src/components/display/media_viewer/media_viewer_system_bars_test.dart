@@ -87,8 +87,9 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    final theme = StratumTheme.of(tester.element(find.byType(MediaViewer)));
-    final band = mediaViewerBandColor(theme);
+    final context = tester.element(find.byType(MediaViewer));
+    final theme = StratumTheme.of(context);
+    final band = mediaViewerBandColor(context);
     final under = Color.alphaBlend(
       band.withValues(alpha: band.a / 2),
       Color.alphaBlend(

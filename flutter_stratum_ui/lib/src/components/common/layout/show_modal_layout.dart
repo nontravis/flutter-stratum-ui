@@ -6,13 +6,15 @@ import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/loading_keys.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/loading_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart'
-    show ModalPagesController, PagedModalRoute;
+    show ModalPagesController, ModalPagesScope, PagedModalRoute;
 import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart'
-    show PageAreasController, PageAreasRegistry;
+    show PageAreasRegistry;
+import 'package:flutter_stratum_ui/src/components/common/layout/page_areas_wake.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
     show Scrim;
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_key_layer.dart';
@@ -99,7 +101,7 @@ Future<T?> showSheetModal<T>(
   bool useRootNavigator = true,
 }) => pushModalLayoutRoute<T>(
   context,
-  type: ModalLayoutType.bottomSheet,
+  style: ModalLayoutStyle.bottomSheet,
   builder: builder,
   semanticsLabel: semanticsLabel,
   showBackground: showBackground,
@@ -126,7 +128,7 @@ Future<T?> showFloatModal<T>(
   bool useRootNavigator = true,
 }) => pushModalLayoutRoute<T>(
   context,
-  type: ModalLayoutType.floating,
+  style: ModalLayoutStyle.float,
   builder: builder,
   semanticsLabel: semanticsLabel,
   showBackground: showBackground,
@@ -152,7 +154,7 @@ Future<T?> showCenterModal<T>(
   bool useRootNavigator = true,
 }) => pushModalLayoutRoute<T>(
   context,
-  type: ModalLayoutType.modal,
+  style: ModalLayoutStyle.modal,
   builder: builder,
   semanticsLabel: semanticsLabel,
   showBackground: showBackground,
@@ -163,13 +165,14 @@ Future<T?> showCenterModal<T>(
 );
 
 /// The route behind every show function: pushes the [ModalLayout] that
-/// [builder] builds and shows [type], else the type the window and screen give.
+/// [builder] builds and shows [style], else the style the window and screen
+/// give.
 ///
 /// Internal: the layout barrel hides it. [caller] names the public function in
 /// the empty-label assert.
 Future<T?> pushModalLayoutRoute<T>(
   BuildContext context, {
-  ModalLayoutType? type,
+  ModalLayoutStyle? style,
   required WidgetBuilder builder,
   String? semanticsLabel,
   bool showBackground = true,
@@ -184,8 +187,8 @@ Future<T?> pushModalLayoutRoute<T>(
     '$caller semanticsLabel must not be empty; pass null for the '
     'built-in dialog or sheet label.',
   );
-  final shown = resolveModalLayoutType(
-    type,
+  final shown = resolveModalLayoutStyle(
+    style,
     context.deviceWindow.windowSize,
     screen: context.deviceWindow.radius,
   );
@@ -200,7 +203,7 @@ Future<T?> pushModalLayoutRoute<T>(
     from: context,
     to: navigator.context,
   ).wrap;
-  if (shown == ModalLayoutType.modal) {
+  if (shown == ModalLayoutStyle.modal) {
     return navigator.push(
       _ModalLayoutRoute<T>(
         builder: builder,
@@ -241,7 +244,7 @@ Future<T?> pushModalLayoutRoute<T>(
       carry: carry,
       builder: (context) => carry(
         _SheetContent(
-          type: shown,
+          style: shown,
           label: semanticsLabel,
           showBackground: showBackground,
           dismissOnDrag: dismissOnDrag,
@@ -251,35 +254,6 @@ Future<T?> pushModalLayoutRoute<T>(
       ),
     )..pageAreas = pageAreas,
   );
-}
-
-/// Tells the page-areas registry when its route is pushed, popped, and
-/// disposed, so a notice recomputes its margin against the screen while
-/// this route covers a page whose own route stays current.
-mixin _PageAreasWake<T> on ModalRoute<T> {
-  /// The registry above the opener; null with none.
-  PageAreasController? pageAreas;
-
-  @override
-  TickerFuture didPush() {
-    pageAreas?.modalOpened(this);
-    return super.didPush();
-  }
-
-  /// Forgets this route only once it pops, since a back that removes a
-  /// local history entry inside it leaves it open.
-  @override
-  bool didPop(T? result) {
-    final popped = super.didPop(result);
-    if (popped) pageAreas?.modalClosed(this);
-    return popped;
-  }
-
-  @override
-  void dispose() {
-    pageAreas?.modalClosed(this);
-    super.dispose();
-  }
 }
 
 /// Lets a route leave one page of its modal layout before the route itself.
@@ -471,7 +445,7 @@ mixin _PagedRoute<T> on ModalRoute<T> implements PagedModalRoute {
 /// layout centered above the keyboard, the `4xl` space in from the top and
 /// bottom insets.
 class _ModalLayoutRoute<T> extends PopupRoute<T>
-    with _PageAreasWake<T>, _PagedRoute<T> {
+    with PageAreasWake<T>, _PagedRoute<T> {
   new({
     required this.builder,
     required this.label,
@@ -563,7 +537,7 @@ class _ModalLayoutRoute<T> extends PopupRoute<T>
               removeTop: true,
               removeBottom: true,
               child: _RouteScope(
-                type: ModalLayoutType.modal,
+                style: ModalLayoutStyle.modal,
                 label: label,
                 showBackground: showBackground,
                 onDismiss: closeWhole,
@@ -596,7 +570,7 @@ class _ModalLayoutRoute<T> extends PopupRoute<T>
 /// animation, and the sheet dismisses by settling on its hidden resting
 /// height through [_SnapPhysics] instead.
 class _SheetLayoutRoute<T> extends ModalSheetRoute<T>
-    with _PageAreasWake<T>, _PagedRoute<T> {
+    with PageAreasWake<T>, _PagedRoute<T> {
   new({
     required super.builder,
     required super.transitionDuration,
@@ -641,7 +615,7 @@ class _SheetLayoutRoute<T> extends ModalSheetRoute<T>
 /// state the [ModalLayout] reads.
 class _SheetContent extends StatefulWidget {
   const new({
-    required this.type,
+    required this.style,
     required this.label,
     required this.showBackground,
     required this.dismissOnDrag,
@@ -649,7 +623,7 @@ class _SheetContent extends StatefulWidget {
     required this.builder,
   });
 
-  final ModalLayoutType type;
+  final ModalLayoutStyle style;
 
   /// The route's semantics label; null reads the built-in sheet label.
   final String? label;
@@ -911,7 +885,7 @@ class _SheetContentState extends State<_SheetContent> {
                   // what it attached itself.
                   child: widget.builder(context),
                   builder: (_, child) => _RouteScope(
-                    type: widget.type,
+                    style: widget.style,
                     label: widget.label,
                     showBackground: widget.showBackground,
                     reachesTop: _reachesTop,
@@ -1016,7 +990,7 @@ class _CurveSimulation extends Simulation {
 /// no key, focus, or screen reader reaches what is inside.
 class _RouteScope extends StatelessWidget {
   const new({
-    required this.type,
+    required this.style,
     required this.label,
     required this.showBackground,
     required this.onDismiss,
@@ -1033,7 +1007,7 @@ class _RouteScope extends StatelessWidget {
     required this.child,
   });
 
-  final ModalLayoutType type;
+  final ModalLayoutStyle style;
 
   /// The show call's label; null reads the name [content] attached, else the
   /// built-in dialog label for a modal and the sheet label for a sheet, in the
@@ -1056,46 +1030,12 @@ class _RouteScope extends StatelessWidget {
   final bool dragsSheet;
   final Widget child;
 
-  /// The keys the device itself acts on, which loading lets through.
-  static final Set<LogicalKeyboardKey> _deviceKeys = {
-    LogicalKeyboardKey.audioVolumeDown,
-    LogicalKeyboardKey.audioVolumeMute,
-    LogicalKeyboardKey.audioVolumeUp,
-    LogicalKeyboardKey.brightnessDown,
-    LogicalKeyboardKey.brightnessUp,
-    LogicalKeyboardKey.headsetHook,
-    LogicalKeyboardKey.mediaApps,
-    LogicalKeyboardKey.mediaAudioTrack,
-    LogicalKeyboardKey.mediaClose,
-    LogicalKeyboardKey.mediaFastForward,
-    LogicalKeyboardKey.mediaLast,
-    LogicalKeyboardKey.mediaPause,
-    LogicalKeyboardKey.mediaPlay,
-    LogicalKeyboardKey.mediaPlayPause,
-    LogicalKeyboardKey.mediaRecord,
-    LogicalKeyboardKey.mediaRewind,
-    LogicalKeyboardKey.mediaSkip,
-    LogicalKeyboardKey.mediaSkipBackward,
-    LogicalKeyboardKey.mediaSkipForward,
-    LogicalKeyboardKey.mediaStepBackward,
-    LogicalKeyboardKey.mediaStepForward,
-    LogicalKeyboardKey.mediaStop,
-    LogicalKeyboardKey.mediaTopMenu,
-    LogicalKeyboardKey.mediaTrackNext,
-    LogicalKeyboardKey.mediaTrackPrevious,
-    LogicalKeyboardKey.microphoneVolumeDown,
-    LogicalKeyboardKey.microphoneVolumeMute,
-    LogicalKeyboardKey.microphoneVolumeUp,
-    LogicalKeyboardKey.power,
-    LogicalKeyboardKey.powerOff,
-  };
-
   /// Takes every key while loading, so none reaches a control or a shortcut
   /// outside the focus path.
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    final blocked = content.spec?.loading ?? false;
-    return blocked && !_deviceKeys.contains(event.logicalKey)
-        ? KeyEventResult.handled
+  KeyEventResult _onKey(BuildContext context, KeyEvent event) {
+    bool isLoading() => context.mounted && (content.spec?.loading ?? false);
+    return isLoading()
+        ? handleKeyWhileLoading(context, event, isLoading: isLoading)
         : KeyEventResult.ignored;
   }
 
@@ -1103,8 +1043,8 @@ class _RouteScope extends StatelessWidget {
   Widget build(BuildContext context) => ScrollKeyLayer(
     child: ModalRouteSemantics(
       label: label,
-      fallbackLabel: switch (type) {
-        ModalLayoutType.modal => builtInLabelsOf(context).dialogLabel,
+      fallbackLabel: switch (style) {
+        ModalLayoutStyle.modal => builtInLabelsOf(context).dialogLabel,
         _ => builtInLabelsOf(context).sheetLabel,
       },
       content: content,
@@ -1127,7 +1067,7 @@ class _RouteScope extends StatelessWidget {
           },
           child: FocusScope(
             autofocus: true,
-            onKeyEvent: _onKey,
+            onKeyEvent: (_, event) => _onKey(context, event),
             onFocusChange: (hasFocus) {
               if (hasFocus) content.reopen();
             },
@@ -1136,7 +1076,7 @@ class _RouteScope extends StatelessWidget {
               child: Material(
                 type: MaterialType.transparency,
                 child: ModalLayoutScope(
-                  type: type,
+                  style: style,
                   onDismiss: onDismiss,
                   onPop: onPop,
                   onPageSwitched: onPageSwitched,
@@ -1155,7 +1095,7 @@ class _RouteScope extends StatelessWidget {
                       // or ends.
                       child: KeyedSubtree(
                         key: GlobalObjectKey(context),
-                        child: child,
+                        child: ModalPagesScope.end(child: child),
                       ),
                     ),
                   ),

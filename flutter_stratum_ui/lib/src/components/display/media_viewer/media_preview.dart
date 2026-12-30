@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/clipped_media_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
@@ -305,7 +306,9 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview> {
     final tints = opens && !inert;
     // The size sits inside the ink well, so its tap target can pass the box.
     final preview = StratumInkWell(
-      borderRadius: BorderRadius.circular(StratumTheme.of(context).radius.md),
+      borderRadius: ClippedMediaScope.isOn(context)
+          ? BorderRadius.zero
+          : BorderRadius.circular(StratumTheme.of(context).radius.md),
       tapTargetSize: opens ? TapTargetSize.platform : TapTargetSize.shrinkWrap,
       // The surface draws the tint, under a mark and over a picture.
       disabledPressAnimation: true,

@@ -217,9 +217,7 @@ void main() {
     expect(find.byType(Icon), findsNothing);
   });
 
-  testWidgets("Props shows its heading over its own table", (
-    tester,
-  ) async {
+  testWidgets("Props shows its heading over its own table", (tester) async {
     await tester.pumpWidget(
       _pane(PropsDocBlock(args: [StringArg('hello', name: 'label')])),
     );

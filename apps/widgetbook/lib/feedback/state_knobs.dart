@@ -1,7 +1,7 @@
+import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/illustration/stratum_illustration_name.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_actions.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/display/illustration/stratum_illustration.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -149,7 +149,7 @@ StratumStateActions _buttons(
   SampleText secondaryLabel = _learnMore,
   bool secondary = false,
   bool tertiary = false,
-  StratumStateActionsPosition? position,
+  StratumBottomActionsPosition? position,
 }) => StratumStateActions.buttons(
   primary: _action(context, primaryLabel, 'primary'),
   secondary: secondary ? _action(context, secondaryLabel, 'secondary') : null,
@@ -180,7 +180,7 @@ final stateActionPresets = <Preset<StratumStateActions>>[
     'Three buttons',
     (context) => _buttons(context, secondary: true, tertiary: true),
   ),
-  for (final position in StratumStateActionsPosition.values)
+  for (final position in StratumBottomActionsPosition.values)
     Preset(
       'Two buttons, ${position.name}',
       (context) => _buttons(context, secondary: true, position: position),
@@ -198,7 +198,7 @@ StratumStateActions quietButtons({
   required BuildContext context,
   required SampleText primary,
   SampleText? secondary,
-  StratumStateActionsPosition? position,
+  StratumBottomActionsPosition? position,
 }) => StratumStateActions.buttons(
   primary: StratumFeedbackAction(label: primary.of(context), onPressed: () {}),
   secondary: secondary == null

@@ -16,6 +16,7 @@ import 'package:yaml/yaml.dart';
 
 import '../support/open_story.dart';
 import '../support/variant_cells.dart';
+import '../support/story_examples.dart';
 
 final _page = '${CatalogSection.display.label}/Illustration';
 final _catalog = [StratumIllustrationComponent];
@@ -256,7 +257,7 @@ void main() {
       (story) => story.name == StoryNames.example,
     );
     final buttons = <int>[];
-    for (final scenario in story.scenarios) {
+    for (final scenario in storyExamples(story)) {
       await openScenario<StratumIllustration>(
         tester,
         '$_page/${StoryNames.example}',

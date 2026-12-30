@@ -84,7 +84,7 @@ void main() {
     ) async {
       await _openExample(tester, 'Files - one of each kind');
 
-      await tester.tap(find.bySemanticsLabel(RegExp('^Open $kind, ')));
+      await tester.tap(find.bySemanticsLabel(RegExp('^Play $kind, ')));
       await _pumpFrames(tester);
 
       final viewer = tester.widget<MediaViewer>(find.byType(MediaViewer));

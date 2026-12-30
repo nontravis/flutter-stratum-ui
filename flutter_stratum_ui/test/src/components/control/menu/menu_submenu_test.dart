@@ -115,7 +115,7 @@ Future<void> _hover(
   String label,
 ) async {
   await mouse.moveTo(tester.getCenter(_row(label)));
-  await tester.pump(menuSubmenuOpenDelay);
+  await tester.pump(menuHoverRest);
   await tester.pumpAndSettle();
 }
 
@@ -276,11 +276,9 @@ void main() {
         final mouse = await _mouse(tester);
 
         await mouse.moveTo(tester.getCenter(_row('Share')));
-        await tester.pump(
-          menuSubmenuOpenDelay - const Duration(milliseconds: 50),
-        );
+        await tester.pump(menuHoverRest - const Duration(milliseconds: 50));
         await mouse.moveTo(const Offset(700, 500));
-        await tester.pump(menuSubmenuOpenDelay * 2);
+        await tester.pump(menuHoverRest * 2);
         await tester.pumpAndSettle();
 
         expect(_openMenus, 1);

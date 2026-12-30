@@ -131,8 +131,8 @@ FocusNode _handleNode(WidgetTester tester) {
       .firstWhere((node) => node.canRequestFocus);
 }
 
-ModalLayoutType _openedType(WidgetTester tester) =>
-    ModalLayoutScope.maybeOf(tester.element(find.byType(MenuList)))!.type;
+ModalLayoutStyle _openedType(WidgetTester tester) =>
+    ModalLayoutScope.maybeOf(tester.element(find.byType(MenuList)))!.style;
 
 void main() {
   final dropdowns = <(String, Widget Function(StratumMenuStyle?))>[
@@ -178,7 +178,7 @@ void main() {
       ) async {
         await _openOnPhone(tester, build(StratumMenuStyle.floating));
 
-        expect(_openedType(tester), ModalLayoutType.floating);
+        expect(_openedType(tester), ModalLayoutStyle.float);
       });
 
       testWidgets('no menuStyle opens the default bottom sheet', (
@@ -186,7 +186,7 @@ void main() {
       ) async {
         await _openOnPhone(tester, build(null));
 
-        expect(_openedType(tester), ModalLayoutType.bottomSheet);
+        expect(_openedType(tester), ModalLayoutStyle.bottomSheet);
       });
 
       testWidgets('screen reader: the open sheet reads as a route named by the '

@@ -178,6 +178,7 @@ TabsKnobsArgs _tabsKnobs(BoolArg showLabel, BoolArg showIcon) => TabsKnobsArgs(
     values: StratumTabIconPosition.values,
   ),
   positionLabel: presetKnob('positionLabel', tabsPositionLabelPresets),
+  equalWidth: BoolArg(false),
   style: EnumArg<StratumTabsStyle>(
     StratumTabsStyle.filled,
     values: StratumTabsStyle.values,
@@ -216,6 +217,7 @@ final $Playground = _Story(
           iconPosition: args.iconPosition,
           closeButtonLabel: _textOrNull(args.closeButtonLabel),
           positionLabel: args.positionLabel.build(context),
+          equalWidth: args.equalWidth,
           style: args.style,
           size: args.size,
           customWidth: args.customWidth.build(context),
@@ -394,6 +396,7 @@ Widget _variantsGrid() => Builder(
     sections: [
       for (final row in _variantRows) _variantSection(context, row),
       _disabledSection(context),
+      _equalWidthSection(context),
     ],
   ),
 );
@@ -430,6 +433,45 @@ VariantSection _disabledSection(BuildContext context) => VariantSection(
             lastDisabled: true,
           ),
         ),
+  ],
+);
+
+/// The looks an equal width bar is shown in: each style with the icons before
+/// the labels, then one with the icons above them.
+const _equalWidthLooks = [
+  (StratumTabsStyle.filled, StratumTabIconPosition.start),
+  (StratumTabsStyle.underline, StratumTabIconPosition.start),
+  (StratumTabsStyle.outline, StratumTabIconPosition.start),
+  (StratumTabsStyle.shaded, StratumTabIconPosition.start),
+  (StratumTabsStyle.filled, StratumTabIconPosition.top),
+];
+
+VariantSection _equalWidthSection(BuildContext context) => VariantSection(
+  title: 'equal width',
+  cells: [
+    for (final (style, iconPosition) in _equalWidthLooks)
+      VariantCell(
+        caption: iconPosition == StratumTabIconPosition.top
+            ? '${style.name}, icon above: equal width'
+            : '${style.name}: equal width',
+        child: SidewaysSample(
+          child: StratumTabs(
+            equalWidth: true,
+            style: style,
+            iconPosition: iconPosition,
+            items: [
+              for (final label in const [_overview, _activity, _settings])
+                StratumTabItem(
+                  label: label.of(context),
+                  icon: iconPosition == StratumTabIconPosition.top
+                      ? const Icon(PhosphorIconsRegular.gear)
+                      : null,
+                ),
+            ],
+            selectedIndex: 0,
+          ),
+        ),
+      ),
   ],
 );
 
@@ -596,7 +638,11 @@ final $Accessibility = _Story(
 final $Example = _Story(
   scenarios: [
     ExampleGalleryScenario(
-      examples: [...horizontalTabsExamples, ...verticalTabsExamples],
+      examples: [
+        ...horizontalTabsExamples,
+        ...verticalTabsExamples,
+        ...equalWidthTabsExamples,
+      ],
       scrollsSideways: false,
     ),
   ],

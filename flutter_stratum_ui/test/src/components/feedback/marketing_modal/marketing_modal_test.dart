@@ -3,25 +3,31 @@ import 'dart:ui' show PictureRecorder;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_stratum_ui/src/components/common/button_bar_scope.dart';
-import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
-import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_controls.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_position.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_close_button/stratum_modal_close_button_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions_run.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
-import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/illustration/illustration_tint.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview.dart';
+import 'package:flutter_stratum_ui/src/components/display/video/video.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/marketing_modal/marketing_modal.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal_parts/modal_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
@@ -65,11 +71,9 @@ StratumMarketingModal _modal({
   StratumMarketingModalPosition position = StratumMarketingModalPosition.start,
   _Graphic graphic = _Graphic.icon,
   Widget? content,
-  double? customWidth,
-  double? customHeight,
-  WidgetStyle? customStyle,
+  ModalLayoutSize? layoutSize,
+  ModalLayoutCustomStyle? customStyle,
   VoidCallback? onClose,
-  String? closeLabel,
   Widget? media,
   StratumModalCloseButtonCustomStyle? closeButtonStyle,
 }) => StratumMarketingModal(
@@ -83,11 +87,9 @@ StratumMarketingModal _modal({
       ? media ?? const SizedBox.expand(key: _mediaKey)
       : null,
   content: content,
-  customWidth: customWidth,
-  customHeight: customHeight,
+  layoutSize: layoutSize,
   customStyle: customStyle,
   onClose: onClose,
-  closeLabel: closeLabel,
   closeButtonStyle: closeButtonStyle,
 );
 
@@ -130,7 +132,7 @@ StratumMarketingModal _actionModal({
   (StratumButton?, StratumButton?, StratumButton?) buttons = (null, null, null),
   Widget? actions,
   Widget? content,
-  StratumMarketingModalActionsPosition? position,
+  StratumBottomActionsPosition? position,
   VoidCallback? onClose,
 }) => StratumMarketingModal(
   title: _title,
@@ -157,7 +159,7 @@ StratumMarketingModal _fieldModal(StratumTextInput field) {
 }
 
 Finder get _card => find.byType(StratumMarketingModal);
-Finder get _close => find.byType(StratumModalCloseButton);
+Finder get _close => find.byType(ModalLayoutCloseButton);
 Finder get _closeGlyph =>
     find.descendant(of: _close, matching: find.byType(Icon));
 Finder get _bulb => find.byIcon(PhosphorIconsFill.lightbulbFilament);
@@ -171,6 +173,22 @@ Finder _graphicOf(_Graphic graphic) => switch (graphic) {
   _Graphic.illustration => find.byKey(_illustrationKey),
   _Graphic.media => find.byKey(_mediaKey),
 };
+
+/// The corner radius of the box [media] draws.
+BorderRadiusGeometry? _cornersOf(WidgetTester tester, Finder media) => tester
+    .widget<StackLayout>(
+      find
+          .descendant(
+            of: media,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is StackLayout && widget.style?.borderRadius != null,
+            ),
+          )
+          .first,
+    )
+    .style!
+    .borderRadius;
 
 void _useView(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
@@ -245,7 +263,7 @@ class _Cell {
 
 const Map<(StratumMarketingModalPosition, _Graphic), _Cell> _besideCells = {
   (StratumMarketingModalPosition.start, _Graphic.icon): _Cell(
-    maxWidth: 560,
+    maxWidth: 600,
     graphicSize: Size(72, 72),
     graphicTop: 48,
     graphicEdge: 48,
@@ -266,16 +284,16 @@ const Map<(StratumMarketingModalPosition, _Graphic), _Cell> _besideCells = {
     bottom: 40,
   ),
   (StratumMarketingModalPosition.start, _Graphic.media): _Cell(
-    maxWidth: 880,
-    graphicSize: Size(392, 392),
+    maxWidth: 800,
+    graphicSize: Size(352, 352),
     graphicTop: 0,
     gap: 48,
-    textStart: 440,
+    textStart: 400,
     textEnd: 48,
     bottom: 0,
   ),
   (StratumMarketingModalPosition.end, _Graphic.icon): _Cell(
-    maxWidth: 560,
+    maxWidth: 600,
     graphicSize: Size(72, 72),
     graphicTop: 48,
     graphicEdge: 56,
@@ -295,12 +313,12 @@ const Map<(StratumMarketingModalPosition, _Graphic), _Cell> _besideCells = {
     bottom: 40,
   ),
   (StratumMarketingModalPosition.end, _Graphic.media): _Cell(
-    maxWidth: 880,
-    graphicSize: Size(392, 392),
+    maxWidth: 800,
+    graphicSize: Size(352, 352),
     graphicTop: 0,
     gap: 48,
     textStart: 48,
-    textEnd: 440,
+    textEnd: 400,
     bottom: 0,
   ),
 };
@@ -310,7 +328,7 @@ const Map<(StratumMarketingModalPosition, _Graphic), _Cell> _besideCells = {
 const Map<_Graphic, (Size, double, double, double, double)> _topCells = {
   _Graphic.icon: (Size(72, 72), 56.0, 40.0, 40.0, 48.0),
   _Graphic.illustration: (Size(256, 194), 48.0, 20.0, 48.0, 48.0),
-  _Graphic.media: (Size(560, 350), 0.0, 32.0, 48.0, 48.0),
+  _Graphic.media: (Size(400, 250), 0.0, 32.0, 48.0, 48.0),
 };
 
 void _expectTextStyles(
@@ -536,7 +554,7 @@ void main() {
       final title = tester.getRect(find.text(_title));
       final description = tester.getRect(find.text(_longText));
 
-      expect(card.width, 560, reason: reason);
+      expect(card.width, 400, reason: reason);
       expect(art.size, size, reason: reason);
       expect(art.top - card.top, top, reason: reason);
       expect(art.center.dx, card.center.dx, reason: reason);
@@ -554,46 +572,15 @@ void main() {
     }
   });
 
-  testWidgets('centers an illustration or media on top down a taller card', (
-    tester,
-  ) async {
-    _useView(tester, const Size(1000, 2000));
-
-    for (final MapEntry(key: graphic, value: cell) in _topCells.entries) {
-      final (_, top, _, bottom, _) = cell;
-      await tester.pumpWidget(
-        themedHost(
-          _modal(
-            position: StratumMarketingModalPosition.top,
-            graphic: graphic,
-            customHeight: 900,
-          ),
-        ),
-      );
-      final card = tester.getRect(_card);
-      final above = tester.getRect(_graphicOf(graphic)).top - card.top - top;
-      final below =
-          card.bottom - tester.getRect(find.text(_description)).bottom - bottom;
-
-      expect(card.height, 900, reason: '$graphic');
-      if (graphic == _Graphic.icon) {
-        expect(above, 0, reason: '$graphic');
-      } else {
-        expect(above, greaterThan(0), reason: '$graphic');
-        expect(above, moreOrLessEquals(below), reason: '$graphic');
-      }
-    }
-  });
-
   testWidgets('clips media to its box', (tester) async {
     _useView(tester, const Size(1000, 2000));
 
     for (final (position, box) in [
       (
         StratumMarketingModalPosition.start,
-        const Rect.fromLTWH(0, 0, 392, 392),
+        const Rect.fromLTWH(0, 0, 352, 352),
       ),
-      (StratumMarketingModalPosition.top, const Rect.fromLTWH(0, 0, 560, 350)),
+      (StratumMarketingModalPosition.top, const Rect.fromLTWH(0, 0, 400, 250)),
     ]) {
       await tester.pumpWidget(
         themedHost(
@@ -612,8 +599,86 @@ void main() {
 
       expect(
         tester.renderObject(_card),
-        paints..clipRect(rect: box),
+        paints..something(
+          (method, arguments) => method == #clipRect && arguments.first == box,
+        ),
         reason: '$position',
+      );
+    }
+  });
+
+  testWidgets('a picture in the media slot of a card draws no corner of its '
+      'own', (tester) async {
+    _useView(tester, const Size(1000, 2000));
+
+    for (final position in StratumMarketingModalPosition.values) {
+      for (final media in const <Widget>[
+        StratumImage(image: null, semanticLabel: 'Art'),
+        StratumVideo(semanticLabel: 'Tour'),
+        StratumMediaPreview(
+          item: MediaViewerItem.file(
+            MediaViewerFile.path('tour.pdf', name: 'tour.pdf'),
+          ),
+        ),
+      ]) {
+        await tester.pumpWidget(
+          themedHost(
+            _modal(position: position, graphic: _Graphic.media, media: media),
+          ),
+        );
+
+        expect(
+          _cornersOf(tester, find.byWidget(media)),
+          BorderRadius.zero,
+          reason: '$position, $media',
+        );
+      }
+    }
+  });
+
+  testWidgets('a corner radius the app sets on the media picture wins', (
+    tester,
+  ) async {
+    const radius = BorderRadius.all(Radius.circular(3));
+
+    await tester.pumpWidget(
+      themedHost(
+        _modal(
+          graphic: _Graphic.media,
+          media: const StratumImage(
+            image: null,
+            semanticLabel: 'Art',
+            customStyle: StratumMediaStyle(borderRadius: radius),
+          ),
+        ),
+      ),
+    );
+
+    expect(_cornersOf(tester, find.byType(StratumImage)), radius);
+  });
+
+  testWidgets('a picture in the content, over the media, or outside a modal '
+      'keeps its corners', (tester) async {
+    const picture = StratumImage(image: null, semanticLabel: 'Art');
+
+    for (final (reason, child) in [
+      ('content', _modal(content: picture)),
+      (
+        'over the media',
+        _modal(
+          graphic: _Graphic.media,
+          media: const StratumVideo(semanticLabel: 'Tour', child: picture),
+        ),
+      ),
+      ('outside a modal', picture),
+    ]) {
+      await tester.pumpWidget(themedHost(child));
+      final theme = StratumTheme.of(tester.element(find.byType(StratumImage)));
+
+      expect(
+        _cornersOf(tester, find.byType(StratumImage)),
+        BorderRadius.circular(theme.radius.md),
+        reason: reason,
       );
     }
   });
@@ -722,31 +787,35 @@ void main() {
     final dark = defaultThemeSet.dark!.color;
     final (fill, _) = _surface(tester);
 
-    expect(fill, isSameColorAs(dark.background.control.popover));
+    expect(fill, isSameColorAs(dark.background.defaults.normal));
     expect(
       tester.widget<Text>(find.text(_title)).style!.color,
       isSameColorAs(dark.text.defaults.primary),
     );
   });
 
-  testWidgets('casts the shadow of the highest level', (tester) async {
+  testWidgets('casts the shadow of a centered modal', (tester) async {
     await tester.pumpWidget(themedHost(_modal()));
     final theme = StratumTheme.of(tester.element(find.text(_title)));
-    final painted = <int>[];
+    final painted = <(int, Offset)>[];
 
     expect(
       tester.renderObject(_card),
       paints..everything((method, arguments) {
         if (method == #drawRRect) {
-          painted.add((arguments.last as Paint).color.toARGB32());
+          final shape = arguments.first as RRect;
+          final color = (arguments.last as Paint).color;
+          painted.add((color.toARGB32(), shape.center));
         }
         return true;
       }),
     );
+    final surface = tester.getSize(_card).center(Offset.zero);
     expect(
       painted,
       containsAll([
-        for (final shadow in theme.shadow.level6) shadow.color.toARGB32(),
+        for (final shadow in theme.shadow.level4)
+          (shadow.color.toARGB32(), surface + shadow.offset),
       ]),
     );
   });
@@ -762,38 +831,63 @@ void main() {
         await tester.pumpWidget(themedHost(modal));
         expect(
           tester.getSize(_card).width,
-          _besideCells[(position, graphic)]?.maxWidth ?? 560,
+          _besideCells[(position, graphic)]?.maxWidth ?? 400,
           reason: reason,
         );
 
-        await tester.pumpWidget(themedHost(SizedBox(width: 400, child: modal)));
-        expect(tester.getSize(_card).width, 400, reason: reason);
+        await tester.pumpWidget(themedHost(SizedBox(width: 360, child: modal)));
+        expect(tester.getSize(_card).width, 360, reason: reason);
       }
     }
   });
 
-  testWidgets('takes a custom width and grows past a custom height', (
+  testWidgets('takes each size of the modal layout', (tester) async {
+    _useView(tester, const Size(1000, 2000));
+
+    for (final (size, width) in [
+      (ModalLayoutSize.medium, 400.0),
+      (ModalLayoutSize.large, 600.0),
+      (ModalLayoutSize.huge, 800.0),
+      (ModalLayoutSize.fillWidth, 1000.0),
+    ]) {
+      await tester.pumpWidget(themedHost(_modal(layoutSize: size)));
+
+      expect(tester.getSize(_card).width, width, reason: size.name);
+      expect(
+        tester.widget<Text>(find.text(_title)).textAlign,
+        width < 600 ? TextAlign.center : TextAlign.start,
+        reason: size.name,
+      );
+    }
+
+    // Media beside the text shares any width with it in equal parts.
+    await tester.pumpWidget(
+      themedHost(
+        _modal(graphic: _Graphic.media, layoutSize: ModalLayoutSize.fillWidth),
+      ),
+    );
+    expect(
+      tester.getSize(find.byKey(_mediaKey)),
+      const Size.square((1000 - 48 - 48) / 2),
+    );
+  });
+
+  testWidgets('keeps the width of its look in a parent that stretches it', (
     tester,
   ) async {
     _useView(tester, const Size(1000, 2000));
-
-    await tester.pumpWidget(themedHost(_modal(customWidth: 700)));
-    expect(tester.getSize(_card).width, 700);
-
-    await tester.pumpWidget(themedHost(_modal(description: _longText)));
-    final natural = tester.getSize(_card).height;
     await tester.pumpWidget(
-      themedHost(_modal(description: _longText, customHeight: 100)),
+      themedHost(SizedBox(width: 1000, child: _modal(onClose: () {}))),
     );
-    expect(natural, greaterThan(100));
-    expect(tester.getSize(_card).height, natural);
 
-    for (final graphic in _Graphic.values) {
-      await tester.pumpWidget(
-        themedHost(_modal(graphic: graphic, customHeight: 600)),
-      );
-      expect(tester.getSize(_card).height, 600, reason: '$graphic');
-    }
+    final surface = tester.getRect(
+      find.descendant(of: _card, matching: find.byType(DecoratedBox)).first,
+    );
+    expect(surface.width, 600);
+    expect(
+      surface.right - tester.getCenter(_closeGlyph).dx,
+      StratumTheme.of(tester.element(find.text(_title))).space.sm + 18,
+    );
   });
 
   testWidgets('grows with its text beside a picture', (tester) async {
@@ -804,7 +898,7 @@ void main() {
         data: const MediaQueryData(textScaler: TextScaler.linear(2)),
         child: themedHost(
           SizedBox(
-            width: 880,
+            width: 800,
             child: _modal(
               graphic: _Graphic.media,
               description: '$_longText $_longText',
@@ -815,7 +909,7 @@ void main() {
     );
 
     final height = tester.getSize(_card).height;
-    expect(height, greaterThan(392));
+    expect(height, greaterThan(352));
     expect(tester.getSize(find.byKey(_mediaKey)).height, height);
     expect(tester.takeException(), isNull);
   });
@@ -868,16 +962,12 @@ void main() {
   });
 
   testWidgets('text scale: twice the text size shows no overflow and no '
-      'clipped text, at a custom width or height too', (tester) async {
+      'clipped text, at a custom width too', (tester) async {
     _useView(tester, const Size(1000, 4000));
 
-    for (final (width, height) in <(double?, double?)>[
-      (null, null),
-      (360, null),
-      (null, 100),
-    ]) {
+    for (final width in [null, 360.0]) {
       for (final graphic in [_Graphic.icon, _Graphic.media]) {
-        final reason = '$width x $height $graphic';
+        final reason = '$width $graphic';
         await tester.pumpWidget(
           MediaQuery(
             data: const MediaQueryData(textScaler: TextScaler.linear(2)),
@@ -890,8 +980,9 @@ void main() {
                     : null,
                 primaryButton: _buttons().$1,
                 secondaryButton: _buttons().$2,
-                customWidth: width,
-                customHeight: height,
+                customStyle: ModalLayoutCustomStyle(
+                  surface: WidgetStyle(width: width),
+                ),
                 onClose: () {},
               ),
             ),
@@ -984,34 +1075,34 @@ void main() {
   ) async {
     const fill = Color(0xFF123456);
     await tester.pumpWidget(
-      themedHost(_modal(customStyle: const WidgetStyle(backgroundColor: fill))),
+      themedHost(
+        _modal(
+          customStyle: const ModalLayoutCustomStyle(
+            surface: WidgetStyle(backgroundColor: fill),
+          ),
+        ),
+      ),
     );
     final radius = StratumTheme.of(tester.element(find.text(_title))).radius;
     final (color, corner) = _surface(tester);
 
     expect(color, isSameColorAs(fill));
-    expect(corner, radius.xl3);
+    expect(corner, radius.cardLarge);
   });
 
   testWidgets('places the buttons by the actions position', (tester) async {
-    for (final position in [
-      null,
-      ...StratumMarketingModalActionsPosition.values,
-    ]) {
+    for (final position in [null, ...StratumBottomActionsPosition.values]) {
       await tester.pumpWidget(
         themedHost(_actionModal(buttons: _buttons(), position: position)),
       );
       final row = tester.widget<ModalActionRow>(find.byType(ModalActionRow));
 
       expect(row.primaryLast, isFalse);
-      expect(row.flow, switch (position) {
-        null ||
-        StratumMarketingModalActionsPosition.start => ModalActionsFlow.start,
-        StratumMarketingModalActionsPosition.center => ModalActionsFlow.center,
-        StratumMarketingModalActionsPosition.fullWidth => ModalActionsFlow.fill,
-        StratumMarketingModalActionsPosition.fullWidthStacked =>
-          ModalActionsFlow.stack,
-      }, reason: '$position');
+      expect(
+        row.position,
+        position ?? StratumBottomActionsPosition.start,
+        reason: '$position',
+      );
     }
   });
 
@@ -1020,12 +1111,12 @@ void main() {
   ) async {
     await tester.pumpWidget(themedHost(_actionModal(buttons: _buttons())));
     final space = StratumTheme.of(tester.element(find.text(_title))).space;
-    final row = tester.widget<ModalActionRow>(find.byType(ModalActionRow));
     Rect rect(Finder finder) => tester.getRect(finder);
     double gapUnder(Finder finder) =>
         rect(find.byType(ModalActionRow)).top - rect(finder).bottom;
 
-    expect((row.gap, row.stackGap), (space.md, space.sm));
+    final run = tester.widget<BottomActionsRun>(find.byType(BottomActionsRun));
+    expect((run.spacing, run.stackSpacing), (space.md, space.sm));
     expect(gapUnder(find.text(_description)), 24);
 
     await tester.pumpWidget(
@@ -1341,29 +1432,8 @@ void main() {
       expect(align(), TextAlign.start, reason: reason);
 
       await pump(modal, cell.maxWidth - 1);
-      expect(
-        tester.getSize(_card).width,
-        cell.maxWidth - 1 < 560 ? cell.maxWidth - 1 : 560,
-        reason: reason,
-      );
+      expect(tester.getSize(_card).width, 400, reason: reason);
       expectTopLook(graphic, reason);
-    }
-
-    // A custom width decides in the parent's place, as far as the parent lets
-    // the card take it.
-    for (final (customWidth, parentWidth) in [
-      (599.0, 1000.0),
-      (700.0, 400.0),
-    ]) {
-      await pump(
-        _modal(
-          graphic: _Graphic.illustration,
-          description: _longText,
-          customWidth: customWidth,
-        ),
-        parentWidth,
-      );
-      expectTopLook(_Graphic.illustration, 'custom width $customWidth');
     }
   });
 
@@ -1371,15 +1441,12 @@ void main() {
       'position', (tester) async {
     _useView(tester, const Size(1000, 2000));
 
-    for (final chosen in [
-      null,
-      ...StratumMarketingModalActionsPosition.values,
-    ]) {
+    for (final chosen in [null, ...StratumBottomActionsPosition.values]) {
       for (final (position, parentWidth, onTop) in [
-        (StratumMarketingModalPosition.start, 560.0, false),
-        (StratumMarketingModalPosition.end, 560.0, false),
-        (StratumMarketingModalPosition.start, 559.0, true),
-        (StratumMarketingModalPosition.end, 559.0, true),
+        (StratumMarketingModalPosition.start, 600.0, false),
+        (StratumMarketingModalPosition.end, 600.0, false),
+        (StratumMarketingModalPosition.start, 599.0, true),
+        (StratumMarketingModalPosition.end, 599.0, true),
         (StratumMarketingModalPosition.top, 1000.0, true),
       ]) {
         await tester.pumpWidget(
@@ -1398,18 +1465,11 @@ void main() {
         );
 
         expect(
-          tester.widget<ModalActionRow>(find.byType(ModalActionRow)).flow,
-          switch (chosen) {
-            null when onTop => ModalActionsFlow.center,
-            null || StratumMarketingModalActionsPosition.start =>
-              ModalActionsFlow.start,
-            StratumMarketingModalActionsPosition.center =>
-              ModalActionsFlow.center,
-            StratumMarketingModalActionsPosition.fullWidth =>
-              ModalActionsFlow.fill,
-            StratumMarketingModalActionsPosition.fullWidthStacked =>
-              ModalActionsFlow.stack,
-          },
+          tester.widget<ModalActionRow>(find.byType(ModalActionRow)).position,
+          chosen ??
+              (onTop
+                  ? StratumBottomActionsPosition.center
+                  : StratumBottomActionsPosition.start),
           reason: '$chosen $position $parentWidth',
         );
       }
@@ -1498,7 +1558,12 @@ void main() {
       ('margin', const WidgetStyle(margin: EdgeInsets.all(340))),
     ]) {
       await tester.pumpWidget(
-        themedHost(_modal(graphic: _Graphic.media, customStyle: style)),
+        themedHost(
+          _modal(
+            graphic: _Graphic.media,
+            customStyle: ModalLayoutCustomStyle(surface: style),
+          ),
+        ),
       );
 
       final title = tester.getRect(find.text(_title));
@@ -1509,17 +1574,6 @@ void main() {
       );
       expect(title.width, greaterThan(0), reason: name);
     }
-
-    await tester.pumpWidget(
-      themedHost(
-        _modal(
-          graphic: _Graphic.media,
-          customWidth: 320,
-          customStyle: const WidgetStyle(width: 900),
-        ),
-      ),
-    );
-    expect(tester.widget<Text>(find.text(_title)).textAlign, TextAlign.start);
   });
 
   testWidgets('keeps the state of its graphic when it changes look', (
@@ -1622,7 +1676,12 @@ void main() {
         ),
       ]) {
         await tester.pumpWidget(
-          themedHost(_modal(graphic: graphic, customStyle: style)),
+          themedHost(
+            _modal(
+              graphic: graphic,
+              customStyle: ModalLayoutCustomStyle(surface: style),
+            ),
+          ),
         );
 
         expect(tester.getSize(_card).width, width, reason: name);
@@ -1632,19 +1691,6 @@ void main() {
           reason: name,
         );
       }
-
-      // A minimum width wins over the narrower custom width.
-      await tester.pumpWidget(
-        themedHost(
-          _modal(
-            graphic: _Graphic.media,
-            customWidth: 320,
-            customStyle: const WidgetStyle(minWidth: 900),
-          ),
-        ),
-      );
-      expect(tester.getSize(_card).width, 900);
-      expect(tester.widget<Text>(find.text(_title)).textAlign, TextAlign.start);
     },
   );
 
@@ -1850,6 +1896,37 @@ void main() {
       onPicture: true,
       parentWidth: 500,
     );
+  });
+
+  testWidgets('in a parent too short for it, its close button leaves the look '
+      'as the media scrolls away', (tester) async {
+    await tester.pumpWidget(
+      themedHost(
+        SizedBox(
+          width: 400,
+          height: 260,
+          child: _modal(
+            description: _longText * 2,
+            graphic: _Graphic.media,
+            position: StratumMarketingModalPosition.top,
+            media: solidPicture(_white),
+            onClose: () {},
+          ),
+        ),
+      ),
+    );
+    await _settleLook(tester);
+    _expectCloseTone(tester, MediaTone.faint);
+
+    final scroll = tester
+        .state<ScrollableState>(
+          find.descendant(of: _card, matching: find.byType(Scrollable)).first,
+        )
+        .position;
+    scroll.jumpTo(scroll.maxScrollExtent);
+    await tester.pumpAndSettle();
+
+    _expectCloseOffPicture(tester);
   });
 
   testWidgets('over dark media, and over media that never settles, the close '
@@ -2093,12 +2170,12 @@ void main() {
     final pictures = {
       'white': solidPicture(_white),
       'black': solidPicture(_black),
-      // The colors meet under the middle of the button, 26 px from the end.
+      // The colors meet under the middle of the button, 30 px from the end.
       'half white, half black': const Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(flex: 534, child: ColoredBox(color: _white)),
-          Expanded(flex: 26, child: ColoredBox(color: _black)),
+          Expanded(flex: 370, child: ColoredBox(color: _white)),
+          Expanded(flex: 30, child: ColoredBox(color: _black)),
         ],
       ),
     };
@@ -2298,8 +2375,8 @@ void main() {
       themedHost(
         _modal(
           onClose: () {},
-          customStyle: const WidgetStyle(
-            margin: EdgeInsetsDirectional.only(top: 20, end: 30),
+          customStyle: const ModalLayoutCustomStyle(
+            surface: WidgetStyle(margin: EdgeInsets.only(top: 20, right: 30)),
           ),
         ),
       ),
@@ -2311,32 +2388,6 @@ void main() {
 
     expect(glyph.dy - outer.top, inset + 20);
     expect(outer.right - glyph.dx, inset + 30);
-  });
-
-  testWidgets('keeps the button at its inset when the tap target adds no '
-      'space', (tester) async {
-    _useView(tester, const Size(1000, 2000));
-
-    for (final tapTargetSize in TapTargetSize.values) {
-      await tester.pumpWidget(
-        themedHost(
-          // A hit-only target needs the region an app places.
-          HitOnlyRegion(
-            child: ButtonBarScope(
-              tapTargetSize: tapTargetSize,
-              child: _modal(onClose: () {}),
-            ),
-          ),
-        ),
-      );
-      final card = tester.getRect(_card);
-      final glyph = tester.getCenter(_closeGlyph);
-      final inset =
-          StratumTheme.of(tester.element(find.text(_title))).space.sm + 18;
-
-      expect(glyph.dy - card.top, inset, reason: '$tapTargetSize');
-      expect(card.right - glyph.dx, inset, reason: '$tapTargetSize');
-    }
   });
 
   testWidgets('tabs to the close button after content with its own order', (
@@ -2360,39 +2411,46 @@ void main() {
     expect(await tabStops(tester, 3), ['Terms', _buttonLabels.first, 'close']);
   });
 
-  testWidgets("hands the card's own theme mode to the close button", (
+  testWidgets("draws the close button in the card's own theme mode", (
     tester,
   ) async {
     await tester.pumpWidget(
-      themedHost(
-        StratumMarketingModal(
-          title: _title,
-          description: _description,
-          themeMode: ThemeMode.dark,
-          onClose: () {},
+      StratumThemeApplication(
+        themes: defaultThemeSet,
+        themeMode: ThemeMode.light,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(
+            child: StratumMarketingModal(
+              title: _title,
+              description: _description,
+              themeMode: ThemeMode.dark,
+              onClose: () {},
+            ),
+          ),
         ),
       ),
     );
 
     expect(
-      tester.widget<StratumModalCloseButton>(_close).themeMode,
-      ThemeMode.dark,
+      tester.widget<Icon>(_closeGlyph).color,
+      isSameColorAs(defaultThemeSet.dark!.color.icon.defaults.secondary),
     );
   });
 
-  testWidgets('reads the passed close label, else the built-in one', (
-    tester,
-  ) async {
-    final handle = tester.ensureSemantics();
-    await tester.pumpWidget(themedHost(_modal(onClose: () {})));
-    expect(find.bySemanticsLabel('Close'), findsOneWidget);
-
+  testWidgets('hides the close button when told so', (tester) async {
     await tester.pumpWidget(
-      themedHost(_modal(onClose: () {}, closeLabel: 'Dismiss this offer')),
+      themedHost(
+        StratumMarketingModal(
+          title: _title,
+          description: _description,
+          showClose: false,
+          onClose: () {},
+        ),
+      ),
     );
-    expect(find.bySemanticsLabel('Dismiss this offer'), findsOneWidget);
-    expect(find.bySemanticsLabel('Close'), findsNothing);
-    handle.dispose();
+
+    expect(_close, findsNothing);
   });
 
   testWidgets('keyboard and focus: Tab reaches the close button after the '
@@ -2460,6 +2518,67 @@ void main() {
         matchesSemantics(label: _title, isHeader: true),
       );
     }
+    handle.dispose();
+  });
+
+  testWidgets('puts the primary button on top of a stack or column', (
+    tester,
+  ) async {
+    for (final (position, width) in [
+      (StratumBottomActionsPosition.horizontal, 300.0),
+      (StratumBottomActionsPosition.vertical, 800.0),
+    ]) {
+      await tester.pumpWidget(
+        themedHost(
+          SizedBox(
+            width: width,
+            child: _actionModal(buttons: _buttons(), position: position),
+          ),
+        ),
+      );
+
+      final tops = [
+        for (final label in _buttonLabels)
+          tester.getRect(find.widgetWithText(StratumButton, label)).top,
+      ];
+      expect(tops[1], greaterThan(tops[0]), reason: position.name);
+      expect(tops[2], greaterThan(tops[1]), reason: position.name);
+    }
+  });
+
+  testWidgets('screen reader: wrapped buttons beside side media read row by '
+      'row', (tester) async {
+    _useView(tester, const Size(1200, 900));
+    final handle = tester.ensureSemantics();
+    final (primary, secondary, tertiary) = _buttons();
+
+    await tester.pumpWidget(
+      keyboardHost(
+        StratumMarketingModal(
+          title: _title,
+          description: _description,
+          media: Semantics(
+            label: 'The new editor',
+            child: const SizedBox.expand(),
+          ),
+          content: const Text('Offer ends Friday.'),
+          primaryButton: primary,
+          secondaryButton: secondary,
+          tertiaryButton: tertiary,
+        ),
+      ),
+    );
+
+    Rect rect(String label) =>
+        tester.getRect(find.widgetWithText(StratumButton, label));
+    expect(rect(_buttonLabels[1]).top, rect(_buttonLabels[0]).top);
+    expect(rect(_buttonLabels[2]).top, greaterThan(rect(_buttonLabels[0]).top));
+    expect(_readingOrder(tester).where((label) => label != 'The new editor'), [
+      _title,
+      _description,
+      'Offer ends Friday.',
+      ..._buttonLabels,
+    ]);
     handle.dispose();
   });
 

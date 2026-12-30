@@ -221,6 +221,44 @@ void main() {
       expectItemFocused();
     });
 
+    testWidgets('a mouse that rests on a side button', (tester) async {
+      await play(tester);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: _onClip);
+      await mouse.moveTo(_onClip + const Offset(5, 0));
+      await settleClips(tester);
+      await mouse.moveTo(tester.getCenter(iconButton('Next')));
+      await expectHeld(tester);
+
+      await mouse.moveTo(_onClip);
+      await settleClips(tester);
+      await rest(tester);
+      expectBoth(tester, shown: false, reason: 'off the button');
+    });
+
+    testWidgets('a mouse that rested on a side button before the clip began '
+        'to play', (tester) async {
+      final poster = await readyPicture(tester);
+      await openClips(tester, [
+        MediaViewerItem.video(poster, source: clipSource),
+        MediaViewerItem.image(poster),
+      ], factory: factory);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: _onClip);
+      await mouse.moveTo(_onClip + const Offset(5, 0));
+      await settleClips(tester);
+      await mouse.moveTo(tester.getCenter(iconButton('Next')));
+      await settleClips(tester);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+      await settleClips(tester);
+      await moveOn(tester, factory.videos.single);
+
+      await expectHeld(tester);
+    });
+
     testWidgets('an open settings menu and an open More menu', (tester) async {
       await play(tester, window: const Size(390, 844));
       for (final menu in ['Settings', 'More']) {

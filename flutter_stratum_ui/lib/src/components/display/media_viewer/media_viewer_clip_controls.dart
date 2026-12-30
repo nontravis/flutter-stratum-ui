@@ -145,9 +145,8 @@ class MediaViewerClipControls extends StatelessWidget {
     required double foot,
   }) {
     final sides = EdgeInsets.only(left: insets.left, right: insets.right);
-    // The side buttons sit at the middle of the room above the bottom inset.
-    final buttonFoot =
-        (height - insets.bottom) / 2 + MediaViewerSideButtons.targetSize / 2;
+    // The side buttons sit at the middle of the whole height.
+    final buttonFoot = height / 2 + MediaViewerSideButtons.targetSize / 2;
     final isClear = height - foot - _barReach >= buttonFoot;
     if (!hasSideButtons || isClear) return sides;
     return sides +

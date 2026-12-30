@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/link_text/stratum
 import 'package:flutter_stratum_ui/src/components/common/model/link_text/stratum_link_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_underline.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/media_plate_ink.dart';
@@ -25,11 +26,12 @@ const double _idleUnderline = 0.2;
 const double _hoveredUnderline = 0.6;
 const double _pressedUnderline = 1;
 
-/// The key of the underline under an external link's icon and its gap.
-const linkIconUnderlineKey = ValueKey<String>('LinkSurface.iconUnderline');
+/// How much thicker a hovered or pressed underline draws in a media plate,
+/// where its opacity says nothing: it is whole in every state.
+const double _plateThickening = 2;
 
-/// The text, underline, and icon colors of one look of a link.
-typedef _Look = ({Color text, Color underline});
+/// The colors of one look of a link, and whether its underline draws thick.
+typedef _Look = ({Color text, Color underline, bool isThick});
 
 /// The one link surface under `StratumLinkText` and the inline links of
 /// running text: it draws a link's words, underline, and outside-link icon,
@@ -154,6 +156,9 @@ class _LinkSurfaceState extends State<LinkSurface> {
     final duration = durationOf(motion);
     final curve = curveOf(motion);
     final wordsStyle = _wordsStyle(context, metrics);
+    final ink = MediaPlateInk.maybeOf(context);
+    // The ink fades and flips by itself; a second tween would trail it.
+    final colorDuration = ink == null ? duration : Duration.zero;
     final disabled = StratumDisabledScope.of(context);
     return StratumInkWell(
       onTap: widget.onPressed,
@@ -179,28 +184,44 @@ class _LinkSurfaceState extends State<LinkSurface> {
           child: ListenableBuilder(
             listenable: _states,
             builder: (context, _) {
-              final look = _look(_states.value, colors, disabled: disabled);
-              return TweenAnimationBuilder<Color?>(
-                tween: ColorTween(end: look.text),
+              final look = _look(
+                _states.value,
+                colors,
+                ink: ink,
+                disabled: disabled,
+              );
+              // Runs over the duration in a plate too: no ink drives it.
+              return TweenAnimationBuilder<double>(
+                tween: Tween(end: look.isThick ? _plateThickening : 1),
                 duration: duration,
                 curve: curve,
-                builder: (context, text, _) => TweenAnimationBuilder<Color?>(
-                  tween: ColorTween(end: look.underline),
-                  duration: duration,
-                  curve: curve,
-                  builder: (context, underline, _) => _content(
-                    theme: theme,
-                    metrics: metrics,
-                    iconColor: text,
-                    words: wordsStyle.copyWith(
-                      color: text,
-                      decoration: widget.underlined
-                          ? TextDecoration.underline
-                          : TextDecoration.none,
-                      decorationColor: underline,
+                builder: (context, thickening, _) =>
+                    TweenAnimationBuilder<Color?>(
+                      tween: ColorTween(end: look.text),
+                      duration: colorDuration,
+                      curve: curve,
+                      builder: (context, text, _) =>
+                          TweenAnimationBuilder<Color?>(
+                            tween: ColorTween(end: look.underline),
+                            duration: colorDuration,
+                            curve: curve,
+                            builder: (context, underline, _) => LinkUnderline(
+                              key: linkUnderlineKey,
+                              color: widget.underlined ? underline : null,
+                              thickening: thickening,
+                              child: _content(
+                                theme: theme,
+                                metrics: metrics,
+                                iconColor: text,
+                                // The box around draws the underline.
+                                words: wordsStyle.copyWith(
+                                  color: text,
+                                  decoration: TextDecoration.none,
+                                ),
+                              ),
+                            ),
+                          ),
                     ),
-                  ),
-                ),
               );
             },
           ),
@@ -219,7 +240,7 @@ class _LinkSurfaceState extends State<LinkSurface> {
     required TextStyle words,
     required Color? iconColor,
   }) {
-    if (!widget.isExternal) return Text(widget.text, style: words);
+    if (!widget.isExternal) return _underlinedWords(widget.text, words);
     final text = widget.text.trimRight();
     final cut = text.lastIndexOf(RegExp(r'\s')) + 1;
     final tail = _ExternalTail(
@@ -228,22 +249,24 @@ class _LinkSurfaceState extends State<LinkSurface> {
       gap: theme.space.xs5,
       iconSize: metrics.iconSize,
       iconColor: iconColor,
-      underlined: widget.underlined,
     );
     if (cut == 0) return tail;
-    return Text.rich(
-      style: words,
-      TextSpan(
-        children: [
-          TextSpan(text: text.substring(0, cut)),
-          WidgetSpan(
-            alignment: PlaceholderAlignment.baseline,
-            baseline: TextBaseline.alphabetic,
-            // The paragraph scales a placeholder by the text scale when it
-            // paints, so the unit reads no scale of its own.
-            child: MediaQuery.withNoTextScaling(child: tail),
-          ),
-        ],
+    return MetaData(
+      metaData: LinkUnderlinePart.words,
+      child: Text.rich(
+        style: words,
+        TextSpan(
+          children: [
+            TextSpan(text: text.substring(0, cut)),
+            WidgetSpan(
+              alignment: PlaceholderAlignment.baseline,
+              baseline: TextBaseline.alphabetic,
+              // The paragraph scales a placeholder by the text scale when it
+              // paints, so the unit reads no scale of its own.
+              child: MediaQuery.withNoTextScaling(child: tail),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -268,26 +291,33 @@ class _LinkSurfaceState extends State<LinkSurface> {
   }
 
   /// A disabled link keeps the idle underline, whatever state is forced.
+  ///
+  /// [ink] is the content color of the media plate around the link: it stands
+  /// in for the link color, and its underline is whole.
   _Look _look(
     Set<WidgetState> states,
     StratumColorTokens colors, {
+    required Color? ink,
     required bool disabled,
   }) {
     final custom = widget.style?.color;
-    final text = custom == null
-        ? colors.text.color.blue
-        : MediaPlateInk.named(custom);
-    final opacity = switch (states) {
-      _ when disabled => _idleUnderline,
-      _ when states.contains(WidgetState.pressed) => _pressedUnderline,
-      _ when states.contains(WidgetState.hovered) => _hoveredUnderline,
-      _ => _idleUnderline,
-    };
+    // Named, so the color tween holds no instance of the plate's own, which
+    // turns into the color around the plate once the plate's color ends.
+    final text = MediaPlateInk.named(custom ?? ink ?? colors.text.color.blue);
+    final isPressed = !disabled && states.contains(WidgetState.pressed);
+    final isHovered = !disabled && states.contains(WidgetState.hovered);
+    final double opacity;
+    if (ink != null || isPressed) {
+      opacity = _pressedUnderline;
+    } else {
+      opacity = isHovered ? _hoveredUnderline : _idleUnderline;
+    }
     return (
       text: text,
       underline:
           widget.style?.underlineColor ??
           text.withValues(alpha: text.a * opacity),
+      isThick: ink != null && (isPressed || isHovered),
     );
   }
 
@@ -353,12 +383,14 @@ List<Intent> _withoutActivation(Intent bound) {
   ];
 }
 
+/// [words] as text the underline runs under.
+Widget _underlinedWords(String words, TextStyle style) => MetaData(
+  metaData: LinkUnderlinePart.words,
+  child: Text(words, style: style),
+);
+
 /// The last word of an external link, the gap, and the outside-link icon, one
 /// unit that never breaks across lines.
-///
-/// The underline runs under the words, the gap, and the icon without a break:
-/// the part under the gap and the icon is a run of no-break spaces in the same
-/// text style, clipped to that part, so it sits where the text underline does.
 class _ExternalTail extends StatelessWidget {
   const new({
     required this.lastWord,
@@ -366,7 +398,6 @@ class _ExternalTail extends StatelessWidget {
     required this.gap,
     required this.iconSize,
     required this.iconColor,
-    required this.underlined,
   });
 
   final String lastWord;
@@ -374,88 +405,40 @@ class _ExternalTail extends StatelessWidget {
   final double gap;
   final double iconSize;
   final Color? iconColor;
-  final bool underlined;
 
   @override
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
-    final direction = Directionality.of(context);
     final line = TextPainter(
       text: TextSpan(text: lastWord, style: words),
-      textDirection: direction,
+      textDirection: Directionality.of(context),
       textScaler: scaler,
     )..layout();
     final height = line.height;
     line.dispose();
-    final icon = Icon(
-      PhosphorIconsRegular.arrowSquareOut,
-      size: iconSize,
-      applyTextScaling: true,
-      color: iconColor,
-    );
     return RowLayout(
       mainAxisSize: MainAxisSize.min,
-      // A last word that wraps leaves the icon and its underline on its last
-      // line.
+      // A last word that wraps leaves the icon on its last line.
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Flexible(child: Text(lastWord, style: words)),
-        SizedBox(
-          width: gap + scaler.scale(iconSize),
-          height: height,
-          child: Stack(
-            children: [
-              if (underlined)
-                Positioned.fill(
-                  child: CustomPaint(
-                    key: linkIconUnderlineKey,
-                    painter: _IconUnderline(
-                      style: words.copyWith(color: const Color(0x00000000)),
-                      direction: direction,
-                      scaler: scaler,
-                    ),
-                  ),
-                ),
-              Align(alignment: AlignmentDirectional.centerEnd, child: icon),
-            ],
+        Flexible(child: _underlinedWords(lastWord, words)),
+        MetaData(
+          metaData: LinkUnderlinePart.trailing,
+          child: SizedBox(
+            width: gap + scaler.scale(iconSize),
+            height: height,
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Icon(
+                PhosphorIconsRegular.arrowSquareOut,
+                size: iconSize,
+                applyTextScaling: true,
+                color: iconColor,
+              ),
+            ),
           ),
         ),
       ],
     );
   }
-}
-
-/// Paints the underline of [style] across its box, from a clipped run of
-/// no-break spaces.
-class _IconUnderline extends CustomPainter {
-  const new({
-    required this.style,
-    required this.direction,
-    required this.scaler,
-  });
-
-  final TextStyle style;
-  final TextDirection direction;
-  final TextScaler scaler;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final run = TextPainter(
-      text: TextSpan(text: '\u00A0' * 64, style: style),
-      textDirection: direction,
-      textScaler: scaler,
-    )..layout();
-    canvas
-      ..save()
-      ..clipRect(Offset.zero & size);
-    run.paint(canvas, Offset.zero);
-    canvas.restore();
-    run.dispose();
-  }
-
-  @override
-  bool shouldRepaint(_IconUnderline oldDelegate) =>
-      style != oldDelegate.style ||
-      direction != oldDelegate.direction ||
-      scaler != oldDelegate.scaler;
 }

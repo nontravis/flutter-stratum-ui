@@ -7,6 +7,9 @@ import 'package:flutter_stratum_ui/src/components/common/model/qr_code_and_barco
 
 const int _cacheCapacity = 64;
 
+/// How far a bar's edge may sit from the code's edge and still touch it.
+const double _edgeTolerance = 1e-9;
+
 final _Lru<(String, bool), QrMatrix?> _qrCache = _Lru();
 final _Lru<(String, StratumBarcodeType), BarLine?> _barCache = _Lru();
 
@@ -24,9 +27,9 @@ final class QrMatrix {
 
 /// Internal. Bars in narrow-bar units plus the text the type prints.
 final class BarLine {
-  new _(this.bars, this.totalUnits, this.text);
+  new _(this.bars, this.totalUnits, this.text, this.frameUnits);
 
-  /// Each dark bar's start and width, in narrow-bar units.
+  /// Each dark bar's start and width, in narrow-bar units, the frame left out.
   final List<(double start, double width)> bars;
 
   /// Full width of the code, in narrow-bar units.
@@ -34,6 +37,10 @@ final class BarLine {
 
   /// The human-readable text the type prints under the bars.
   final String text;
+
+  /// The thickness, in narrow-bar units, of the frame around the bars; 0 for a
+  /// type with none.
+  final double frameUnits;
 }
 
 /// Encodes [data] as a QR matrix, or returns `null` when it does not fit.
@@ -91,10 +98,22 @@ BarLine? _buildBars(String data, StratumBarcodeType type) {
   );
   if (elements == null || labelled == null) return null;
 
-  final bars = elements
+  final dark = elements
       .whereType<BarcodeBar>()
       .where((bar) => bar.black)
       .toList();
+  // A frame has a bar across the whole width at the top and bottom and one at
+  // each side edge; its height and width shares agree in a 1 by 1 code.
+  final across = dark.where((bar) => bar.width >= 1 - _edgeTolerance);
+  final thickness = across.isEmpty ? 0.0 : across.first.height;
+  final bars = across.isEmpty
+      ? dark
+      : dark
+            .where(
+              (bar) =>
+                  bar.left > _edgeTolerance && bar.right < 1 - _edgeTolerance,
+            )
+            .toList();
   if (bars.isEmpty) return null;
 
   final unit = bars.map((bar) => bar.width).reduce((a, b) => a < b ? a : b);
@@ -105,6 +124,7 @@ BarLine? _buildBars(String data, StratumBarcodeType type) {
     [for (final bar in bars) (bar.left / unit, bar.width / unit)],
     1 / unit,
     texts.map((text) => text.text).join(),
+    thickness / unit,
   );
 }
 

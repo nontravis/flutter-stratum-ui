@@ -232,6 +232,7 @@ class MediaViewerState extends State<MediaViewer>
     pageBy: _onWheelStep,
   );
   final _chrome = MediaViewerChromeVisibility();
+  final _sideButtons = MediaViewerSideButtonsVisibility();
   final _extents = MediaViewerChromeExtents();
 
   /// The heights of the top bar and, at the bottom, of the control bar of the
@@ -463,6 +464,7 @@ class MediaViewerState extends State<MediaViewer>
     _pager.addListener(_onPagerChanged);
     _chrome.onHiddenWhileFocused = _itemFocus.requestFocus;
     _moreMenu.addListener(_holdForMenu);
+    _sideButtons.onHoldChanged = _holdForSideButtons;
     HardwareKeyboard.instance.addHandler(_onKey);
     _keepAround(_current.value);
     _routeFade = MediaViewerRoute.fadeOf(context)
@@ -494,7 +496,9 @@ class MediaViewerState extends State<MediaViewer>
     super.didChangeDependencies();
     _pages.clear();
     _followStrip();
-    _chrome.isScreenReaderOn = MediaQuery.accessibleNavigationOf(context);
+    final isScreenReaderOn = MediaQuery.accessibleNavigationOf(context);
+    _chrome.isScreenReaderOn = isScreenReaderOn;
+    _sideButtons.isScreenReaderOn = isScreenReaderOn;
     final animation = StratumTheme.of(context).animation;
     final level = animation.normal;
     _pager.useMotion(
@@ -529,6 +533,7 @@ class MediaViewerState extends State<MediaViewer>
     _routeFade.removeStatusListener(_onRouteStatus);
     HardwareKeyboard.instance.removeHandler(_onKey);
     _chrome.dispose();
+    _sideButtons.dispose();
     _clip.value?.dispose();
     _clip.dispose();
     _controlledClip.dispose();
@@ -592,6 +597,7 @@ class MediaViewerState extends State<MediaViewer>
     _chrome.follow(bar);
     if (bar != null) {
       _holdForMenu();
+      _holdForSideButtons();
     } else if (!session.isLeaving) {
       _chrome.show();
     }
@@ -600,6 +606,10 @@ class MediaViewerState extends State<MediaViewer>
   /// Keeps the bar of a clip, and so the chrome, while the More menu is open.
   void _holdForMenu() =>
       _clip.value?.barVisibility?.hold(_moreMenu, isOn: _moreMenu.isOpen);
+
+  /// Keeps them while a mouse rests or presses on a side button.
+  void _holdForSideButtons() =>
+      _clip.value?.barVisibility?.hold(_sideButtons, isOn: _sideButtons.isHeld);
 
   /// Keeps them while [pointer] is down on the chrome.
   void _holdForPress(int pointer, {required bool isDown}) =>
@@ -1135,21 +1145,28 @@ class MediaViewerState extends State<MediaViewer>
   );
 
   /// Hears the mouse that moves over the viewer or leaves it, which shows or
-  /// hides the bar of a clip, and the chrome with it.
+  /// hides the side buttons, and the bar of a clip with the chrome; a press of
+  /// a finger or a stylus hides the side buttons.
   Widget _pointerWatch({required Widget child}) => MouseRegion(
     onHover: (event) {
+      _sideButtons.pointerUsed(event.kind);
       if (event.kind == PointerDeviceKind.mouse) {
         _clip.value?.barVisibility?.noteUse();
       }
     },
     onExit: (event) {
       // One that leaves with a button down is in a drag.
-      if (event.kind == PointerDeviceKind.mouse && event.buttons == 0) {
+      if (event.buttons != 0) return;
+      _sideButtons.pointerLeft();
+      if (event.kind == PointerDeviceKind.mouse) {
         _clip.value?.barVisibility?.leave();
       }
     },
     // The players' buttons take presses beside their boxes.
-    child: HitOnlyRegion(child: child),
+    child: Listener(
+      onPointerDown: (event) => _sideButtons.pointerUsed(event.kind),
+      child: HitOnlyRegion(child: child),
+    ),
   );
 
   /// The pages, which a screen reader scrolls one at a time, as no scroll of
@@ -1298,26 +1315,12 @@ class MediaViewerState extends State<MediaViewer>
 
   /// The controls inside the notch and bar [insets], each band reaching its
   /// screen edge: the top bar, the caption above the strip, and, with 2 or
-  /// more items, the side buttons and strip.
+  /// more items, the strip, and over them the side buttons, which center on
+  /// the whole height as the picture does.
   List<Widget> _controls(EdgeInsets insets) {
     final hasMany = _items.length > 1;
     final sides = EdgeInsets.only(left: insets.left, right: insets.right);
     return [
-      if (hasMany)
-        Padding(
-          padding: insets,
-          child: _part(
-            _sideOrder,
-            MediaViewerSideButtons(
-              index: _aimed,
-              count: _items.length,
-              previousLabel: widget.previousLabel,
-              nextLabel: widget.nextLabel,
-              onPrevious: () => _pageBy(-1),
-              onNext: () => _pageBy(1),
-            ),
-          ),
-        ),
       Align(
         alignment: Alignment.topCenter,
         child: MediaViewerChromeExtent(
@@ -1433,6 +1436,23 @@ class MediaViewerState extends State<MediaViewer>
           ),
         ),
       ),
+      // After both bands, so a button a short window puts over one stays whole.
+      if (hasMany)
+        Padding(
+          padding: sides,
+          child: _part(
+            _sideOrder,
+            MediaViewerSideButtons(
+              visibility: _sideButtons,
+              index: _aimed,
+              count: _items.length,
+              previousLabel: widget.previousLabel,
+              nextLabel: widget.nextLabel,
+              onPrevious: () => _pageBy(-1),
+              onNext: () => _pageBy(1),
+            ),
+          ),
+        ),
       if (_placeAfterRemoval case final words? when _items.isNotEmpty)
         MediaViewerAnnouncement(words, key: ValueKey('removal $_removals')),
       if (_closesOnceCurrent) _OnceCurrent(onCurrent: _close),

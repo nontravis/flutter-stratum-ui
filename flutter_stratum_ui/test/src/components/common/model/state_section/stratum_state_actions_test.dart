@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_actions.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_actions_position.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void _noop() {}
@@ -14,7 +14,7 @@ void main() {
     const buttons = StratumStateActions.buttons(
       primary: retry,
       tertiary: back,
-      position: StratumStateActionsPosition.end,
+      position: StratumBottomActionsPosition.end,
     );
     const slot = StratumStateActions.slot(SizedBox());
 
@@ -27,7 +27,7 @@ void main() {
           .having(
             (it) => it.position,
             'position',
-            StratumStateActionsPosition.end,
+            StratumBottomActionsPosition.end,
           ),
     );
     expect(

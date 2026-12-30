@@ -21,7 +21,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart
 import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
     show Scrim;
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -817,7 +817,7 @@ void main() {
         navigator.currentContext!,
         builder: (context) => const ModalLayout(
           body: SizedBox(height: 600),
-          customStyle: ModalLayoutStyle(
+          customStyle: ModalLayoutCustomStyle(
             surface: WidgetStyle(
               backgroundColor: _black,
               backgroundGradient: LinearGradient(colors: [_black, _white]),

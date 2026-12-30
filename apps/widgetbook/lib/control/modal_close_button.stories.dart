@@ -292,6 +292,7 @@ Widget _dialogHeader(
   children: [
     Expanded(
       child: ColumnLayout(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         gap: context.theme.space.xs2,
         children: [Text(title.of(context)), Text(subtitle.of(context))],
@@ -323,11 +324,11 @@ Widget _paymentScene(BuildContext context) => _dialogHeader(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _settingsScenario, scene: _settingsScene),
     ExampleScenario(name: _sizeGuideScenario, scene: _sizeGuideScene),
     ExampleScenario(name: _paymentScenario, scene: _paymentScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

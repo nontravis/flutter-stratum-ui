@@ -318,6 +318,7 @@ Widget _hotelScene(BuildContext context) => Align(
   child: SizedBox(
     width: _sceneWidth,
     child: ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       gap: context.theme.space.sm,
       children: [
@@ -355,6 +356,7 @@ Widget _jobScene(BuildContext context) => Align(
   child: SizedBox(
     width: _sceneWidth,
     child: ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       gap: context.theme.space.sm,
       children: [
@@ -420,12 +422,12 @@ Widget _foodScene(BuildContext context) => Align(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _hotelScenario, scene: _hotelScene),
     ExampleScenario(name: _jobScenario, scene: _jobScene),
     ExampleScenario(name: _foodScenario, scene: _foodScene),
-    ...recipeScenarios(),
-  ],
+    ...recipeScenarios(wholeStage: wholeStageRecipes),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

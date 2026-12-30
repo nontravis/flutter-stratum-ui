@@ -26,7 +26,9 @@ Slot content owns its padding: a component draws only its own frame around a slo
 so a list or an image runs edge to edge.
 
 `theme.space` gives the space tokens of the current window size; `theme.spaceAt(WindowSize.mobile)` gives them at one
-fixed window size, for a part that keeps a size's spacing at every window.
+fixed window size, for a part that keeps a size's spacing at every window. Pad the content of a page by
+`theme.space.pageSpace` (16 on a phone, 20 on a tablet, 32 on a desktop) and the content of a modal or a sheet by
+`theme.space.modalSpace` (24 on every window); `pageSpaceHalf` and `modalSpaceHalf` are half of each.
 
 ## Need X, open reference Y
 
@@ -50,7 +52,7 @@ Open only the reference your task needs.
 | Icons: `PhosphorIcons<Weight>`, the default icon look, `StratumArtworkImage` for flags and bank logos | [references/display.md](references/display.md) |
 | Display components | [references/display.md](references/display.md) |
 | A picture from a web address: `StratumNetworkImage(url, {cacheKey, headers})` | [references/display.md](references/display.md) |
-| Feedback components: Toast (Notices), Placeholder page, Update gate, Alert, Inline alert, Callout, Inline callout, State section, Empty state section, Alert modal, Unsaved changes guard | [references/feedback.md](references/feedback.md) |
+| Feedback components: Toast (Notices), Placeholder page, Update gate, Alert, Inline alert, Callout, Inline callout, State section, Empty state section, Alert modal, Marketing modal, Unsaved changes guard | [references/feedback.md](references/feedback.md) |
 | Form components | [references/form.md](references/form.md) |
 | Navigation components | [references/navigation.md](references/navigation.md) |
 | Overlay components; `StratumText` for a label cut short that shows its full text in a tooltip | [references/overlay.md](references/overlay.md) |
@@ -208,7 +210,7 @@ Open only the reference your task needs.
 | `StratumSkeleton`                 | Skeleton                   | built               |
 | `StratumLoadingMore`              | Loading more               | built               |
 | `StratumAlertModal`               | Alert modal                | built               |
-| `StratumMarketingModal`           | Marketing modal            | planned             |
+| `StratumMarketingModal`           | Marketing modal            | built               |
 | `StratumStateSection`             | State section              | built               |
 | `StratumToastHost`                | Toast                      | built               |
 | `StratumPlaceholderPage`          | Placeholder page           | built               |

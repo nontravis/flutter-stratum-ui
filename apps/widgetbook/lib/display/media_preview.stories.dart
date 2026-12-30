@@ -223,6 +223,24 @@ VoidCallback _playInStage(BuildContext context, MediaViewerItem item) =>
       ),
     );
 
+/// What a preview that plays through [_playInStage] reads, as one with its own
+/// `playbackFactory` does.
+///
+/// A video of these scenes has no file, and an audio item is one.
+String _playLabel(BuildContext context, MediaViewerItem item, String? name) {
+  final labels = builtInLabelsOf(context);
+  final shown = name ?? item.semanticLabel ?? item.file?.name;
+  final isVideo = item.file == null;
+  if (shown == null) {
+    return isVideo
+        ? labels.mediaPreviewPlayVideo
+        : labels.mediaPreviewPlayAudio;
+  }
+  return isVideo
+      ? labels.mediaPreviewPlayVideoNamed(shown)
+      : labels.mediaPreviewPlayAudioNamed(shown);
+}
+
 /// One preview of a [side] square that opens its viewer inside the story, and
 /// with [plays] starts its clip there.
 Widget _box(
@@ -246,6 +264,13 @@ Widget _box(
     state: state,
     loading: loading,
     progress: progress,
+    openLabel: plays
+        ? _playLabel(
+            context,
+            item,
+            semanticLabel ?? item.semanticLabel ?? fileName,
+          )
+        : null,
     onPressed: plays ? _playInStage(context, item) : openInStage(context, item),
     onRemove: onRemove,
   ),
@@ -601,6 +626,7 @@ Widget _launchScene(BuildContext context) {
           media: StratumMediaPreview(
             item: item,
             ratio: StratumMediaRatio.r16x10,
+            openLabel: _playLabel(context, item, null),
             onPressed: _playInStage(context, item),
           ),
         ),
@@ -730,13 +756,13 @@ Widget _filesScene(BuildContext context) => ColumnLayout(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _uploadScenario, scene: _uploadScene),
     ExampleScenario(name: _launchScenario, scene: _launchScene),
     ExampleScenario(name: _contractScenario, scene: _contractScene),
     ExampleScenario(name: _teamScenario, scene: _teamScene),
     ExampleScenario(name: _filesScenario, scene: _filesScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

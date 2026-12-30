@@ -320,8 +320,9 @@ reads; not for product numbers in bars, and not for a picture (use `StratumImage
 
 - **`data`** — the text to encode. Null, empty, or longer than a QR code holds shows the error look; it never throws.
   A rebuild with the same data does not encode it again.
-- **`logo`** — any `ImageProvider`, drawn at the center of the code. It takes at most 20% of the matrix width, the quiet
-  zone left out, so a larger image shrinks to that and a smaller one keeps its size. The code draws no module within one
+- **`logo`** — any `ImageProvider`, drawn at the center of the code. It takes at most 20% of the card's width, the quiet
+  zone included, 40 px on a 200 px card, so a larger image shrinks to that and a smaller one keeps its size. A short
+  text takes less: 10%, 15%, and 18.5% at QR versions 1 to 3, and 19% at version 13. The code draws no module within one
   module of that square, and a logo raises the error correction from level M to H so the code still scans. Null draws
   no logo. A logo that fails, or whose header declares over 256 MiB decoded, draws nothing and the code still
   scans.
@@ -982,7 +983,8 @@ for a team, `const StratumSquaredAvatar(name: 'Acme workspace', style: StratumAv
 `StratumSquaredAvatar`'s corner radius follows `size`; `StratumCircleAvatar` is round. The ring, dot, and badge sit
 outside the layout, mirror in right to left, and never take a tap: a tap on the dot or badge where it covers the box
 presses the avatar, and a tap on the ring, which lies outside the box, never does. On a circle the dot and badge
-rest on the circle at 45 degrees, on a squared box on its corner.
+rest on the circle at 45 degrees, on a squared box on its corner, each inside a 2 px cut-out in the theme's page
+background color.
 
 **Slots:** —
 
@@ -1583,7 +1585,8 @@ onPressed: openTeam)`.
   map, so one registered there throws in a debug build.
 
 **Variants:** `size` the six steps above; with or without the count button; pressable or plain; disabled. Each avatar
-and the count button sit in a ring of the theme's white border color, and each later one paints over the one before.
+and the count button sit in a ring of the theme's page background color, and each later one paints over the one
+before.
 
 **Slots:** —
 
@@ -1874,11 +1877,15 @@ and loses its bar and keys; the new item's file, clip, and spoken name wait unti
 wheel over it. The strip keeps the current thumbnail
 at the middle of the viewer; dragging it (a finger, a stylus, or the mouse's primary button), flinging it, or wheeling
 it makes the thumbnail under the middle the item in view at once, and on release it settles on the nearest thumbnail.
-Every gap between two thumbnails is 6 px, the current one's included. The previous and next buttons keep one inset and a
-dark round ground on every item, clear of a scrollbar. The pointer keeps the arrow over the item, whose tap hides or
-shows the chrome; the buttons and the thumbnails show the clickable pointer. The chrome draws in the dark theme on black
-whatever the app's theme mode, and reduced motion opens with the item in place as the ground and controls fade, and
-jumps paging, zoom, and the strip.
+Every gap between two thumbnails is 6 px, the current one's included. The previous and next buttons stay off the picture
+for a finger or a stylus. They show while a mouse or trackpad moves over the viewer and fade after 3 s of rest or when
+it leaves. They stay, and so do a playing clip's controls, while the pointer rests on one, show while focus that keys
+moved is on one, and always show with a screen reader on. A hidden button takes no tap, keeps its place in the Tab
+order, and still takes a press from assistive technology. They stand at half the height of
+the viewer, keep one inset and a dark round ground on every item, clear of a scrollbar. The pointer keeps the arrow over
+the item, whose tap hides or shows the chrome; the buttons and the thumbnails show the clickable pointer. The chrome
+draws in the dark theme on black whatever the app's theme mode, and reduced motion opens with the item in place as the
+ground and controls fade, and jumps paging, zoom, and the strip.
 
 **Related:** `StratumImage` and `StratumVideo` draw the thumbnails you open it from; `StratumMediaAttachment` is the
 chat tile whose `onMediaPressed` your app wires to `showMediaViewer`; the tile opens nothing on its own.

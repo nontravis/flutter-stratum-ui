@@ -48,6 +48,7 @@ import '../../common/fakes/rendered_pixels.dart';
 import '../media/fake_picture.dart';
 import 'fake_open_with_action.dart';
 import 'load_reports.dart';
+import 'media_viewer_clip_host.dart' show tapSide;
 
 const Size _phone = Size(390, 844);
 const Size _tablet = Size(800, 844);
@@ -203,7 +204,11 @@ void main() {
     ],
   );
 
-  void expectChromeContrast(WidgetTester tester, {String reason = ''}) {
+  void expectChromeContrast(
+    WidgetTester tester, {
+    StratumHighContrastMode highContrast = StratumHighContrastMode.off,
+    String reason = '',
+  }) {
     Color textColor(String text) =>
         tester.widget<Text>(find.text(text)).style!.color!;
     Color iconColor(Finder button) {
@@ -223,12 +228,18 @@ void main() {
       'more icon': iconColor(iconButton('More')),
     };
 
-    final theme = StratumTheme.of(tester.element(find.byType(MediaViewer)));
-    final backdrop = Color.alphaBlend(
-      mediaViewerBandColor(theme),
-      Colors.white,
-    );
+    final context = tester.element(find.byType(MediaViewer));
+    final band = mediaViewerBandColor(context);
+    final pill = mediaViewerPillColor(StratumTheme.of(context));
     for (final MapEntry(:key, :value) in colors.entries) {
+      // Figma draws the subtitle below 4.5:1 on the default band.
+      if (key == 'subtitle' && highContrast == StratumHighContrastMode.off) {
+        continue;
+      }
+      final backdrop = Color.alphaBlend(
+        key == 'counter' ? pill : band,
+        Colors.white,
+      );
       final ratio = _contrast(Color.alphaBlend(value, backdrop), backdrop);
       expect(ratio, greaterThanOrEqualTo(4.5), reason: '$reason$key');
     }
@@ -499,12 +510,12 @@ void main() {
       testWidgets('reduced motion: with $source reduced motion one frame '
           'after a next press $verb the next item at rest', (tester) async {
         await start(tester);
-        await tester.tap(iconButton('Next'));
+        await tapSide(tester, iconButton('Next'));
         await tester.pumpAndSettle();
         final target = pagerOffset(tester);
 
         await restart(tester);
-        await tester.tap(iconButton('Next'));
+        await tapSide(tester, iconButton('Next'));
         await tester.pump();
         final settled = closeTo(target, 0.5);
         expect(pagerOffset(tester), reduced ? settled : isNot(settled));
@@ -590,7 +601,7 @@ void main() {
     testWidgets('paging eases in and out on a sine', (tester) async {
       await open(tester);
       final start = pagerOffset(tester);
-      await tester.tap(iconButton('Next'));
+      await tapSide(tester, iconButton('Next'));
       await tester.pump();
       await tester.pump(_quarter);
       final mid = pagerOffset(tester);
@@ -822,6 +833,21 @@ void main() {
       expectChromeContrast(tester);
     });
 
+    testWidgets('contrast: under high contrast the bands keep 80% black and '
+        'every chrome text and icon color keeps 4.5:1', (tester) async {
+      await openWithFullChrome(
+        tester,
+        highContrast: StratumHighContrastMode.on,
+      );
+
+      final context = tester.element(find.byType(MediaViewer));
+      expect(
+        mediaViewerBandColor(context),
+        StratumTheme.of(context).transparent.black.p80,
+      );
+      expectChromeContrast(tester, highContrast: StratumHighContrastMode.on);
+    });
+
     testWidgets('contrast: the previous and next carets keep 3:1 over a '
         'white full-width picture and video, at rest, hovered, and pressed', (
       tester,
@@ -849,6 +875,10 @@ void main() {
       }
 
       Future<void> expectEveryState(String label, String item) async {
+        await mouse.moveTo(_tablet.center(Offset.zero));
+        await tester.pumpAndSettle();
+        await mouse.moveTo(_tablet.center(Offset.zero));
+        await tester.pumpAndSettle();
         final center = tester.getCenter(iconButton(label));
         // The picture reaches the window's side the button lies on.
         final side = await pixelsOf(tester, find.byKey(_screenKey));
@@ -1029,7 +1059,11 @@ void main() {
           await tester.pumpWidget(const SizedBox());
           await openWithFullChrome(tester, mode: mode, highContrast: contrast);
           await expectLater(tester, meetsGuideline(textContrastGuideline));
-          expectChromeContrast(tester, reason: '$mode $contrast ');
+          expectChromeContrast(
+            tester,
+            highContrast: contrast,
+            reason: '$mode $contrast ',
+          );
         }
       }
       handle.dispose();
@@ -1079,7 +1113,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(zoom.scale, closeTo(1, 1e-6));
 
-      await tester.tap(iconButton('Next'));
+      await tapSide(tester, iconButton('Next'));
       await tester.pumpAndSettle();
       expect(viewerOf(tester).index, 1);
       await tester.tap(

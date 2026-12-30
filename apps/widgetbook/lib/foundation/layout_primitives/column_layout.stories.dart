@@ -317,6 +317,7 @@ Widget _step(BuildContext context, IconData icon, SampleText text) => RowLayout(
 
 /// The steps of an order stacked in time order, over the rider's map.
 Widget _foodScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.md,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -330,6 +331,7 @@ Widget _foodScene(BuildContext context) => ColumnLayout(
 
 /// A receipt: the amount first, then who, which transfer, and when.
 Widget _bankScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.sm,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -346,6 +348,7 @@ Widget _bankScene(BuildContext context) => ColumnLayout(
 
 /// A boarding pass: the trip facts above the code to scan.
 Widget _travelScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.sm,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -358,12 +361,12 @@ Widget _travelScene(BuildContext context) => ColumnLayout(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _foodScenario, scene: _foodScene),
     ExampleScenario(name: _bankScenario, scene: _bankScene),
     ExampleScenario(name: _travelScenario, scene: _travelScene),
-    ...recipeScenarios(),
-  ],
+    ...recipeScenarios(wholeStage: wholeStageRecipes),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

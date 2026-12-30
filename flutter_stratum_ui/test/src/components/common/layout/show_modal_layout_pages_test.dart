@@ -18,13 +18,13 @@ const _phone = Size(390, 844);
 const _desktop = Size(1400, 900);
 
 /// The two route types a page pop must work in.
-const _types = <ModalLayoutType>[
-  ModalLayoutType.bottomSheet,
-  ModalLayoutType.modal,
+const _types = <ModalLayoutStyle>[
+  ModalLayoutStyle.bottomSheet,
+  ModalLayoutStyle.modal,
 ];
 
-Size _sizeOf(ModalLayoutType type) =>
-    type == ModalLayoutType.modal ? _desktop : _phone;
+Size _sizeOf(ModalLayoutStyle type) =>
+    type == ModalLayoutStyle.modal ? _desktop : _phone;
 
 /// The shown route and what its opener and its pages heard, in order.
 class _Shown {
@@ -90,7 +90,7 @@ Widget _app() => StratumThemeApplication(
 /// Opens a route of [type] and pushes one page over its first page.
 Future<_Shown> _open(
   WidgetTester tester,
-  ModalLayoutType type, {
+  ModalLayoutStyle type, {
   bool guarded = false,
   bool dismissOnTapOutside = true,
   bool push = true,
@@ -161,9 +161,85 @@ void _expectRouteGone(_Shown shown, Object? value) {
   expect(shown.events, ['push:null', 'outer:$value']);
 }
 
+/// Hands out the [ModalPages] of the layout it sits in.
+class _Inner extends StatelessWidget {
+  const new({required this.onPages});
+
+  final ValueSetter<ModalPages> onPages;
+
+  @override
+  Widget build(BuildContext context) {
+    onPages(ModalPages.of(context));
+    return const SizedBox(height: 40, child: Text('inner body'));
+  }
+}
+
 void main() {
   for (final type in _types) {
     group('$type', () {
+      testWidgets('a modal layout inside a page draws inline, with pages of '
+          'its own', (tester) async {
+        for (final onPushedPage in [false, true]) {
+          await tester.pumpWidget(const SizedBox());
+          final reason = 'on a pushed page: $onPushedPage';
+          var builds = 0;
+          late ModalPages inner;
+          final nested = Builder(
+            builder: (_) {
+              // A layout that shows its own page in itself never ends.
+              if (++builds > 20) return const SizedBox();
+              return ModalLayout(
+                body: _Inner(onPages: (pages) => inner = pages),
+              );
+            },
+          );
+          final shown = await _open(tester, type, push: false);
+          final events = <Object?>[];
+          if (onPushedPage) {
+            unawaited(
+              shown.pages
+                  .push<Object?>(ModalPage(title: 'Outer', body: nested))
+                  .then((value) => events.add('outer:$value')),
+            );
+          } else {
+            Navigator.pop(shown.opener);
+            await tester.pumpAndSettle();
+            unawaited(
+              showModalByType<void>(
+                shown.opener,
+                type,
+                builder: (_) => ModalLayout(body: nested),
+              ),
+            );
+          }
+          await tester.pumpAndSettle();
+          expect(builds, lessThan(20), reason: reason);
+          expect(find.byType(ModalLayout), findsNWidgets(2), reason: reason);
+          expect(find.text('inner body'), findsOneWidget, reason: reason);
+
+          unawaited(
+            inner
+                .push<Object?>(
+                  const ModalPage(title: 'Inner', body: Text('inner page')),
+                )
+                .then((value) => events.add('inner:$value')),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('inner page'), findsOneWidget, reason: reason);
+          expect(
+            find.text('Outer'),
+            onPushedPage ? findsOneWidget : findsNothing,
+            reason: reason,
+          );
+
+          inner.pop<Object?>('v');
+          await tester.pumpAndSettle();
+          expect(events, ['inner:v'], reason: reason);
+          expect(find.text('inner body'), findsOneWidget, reason: reason);
+          expect(find.byType(ModalLayout), findsNWidgets(2), reason: reason);
+        }
+      });
+
       testWidgets('Esc on the first page closes the route with null', (
         tester,
       ) async {
@@ -286,7 +362,7 @@ void main() {
   testWidgets('the close button closes the whole modal from a page past the '
       'first', (tester) async {
     final semantics = tester.ensureSemantics();
-    final shown = await _open(tester, ModalLayoutType.modal);
+    final shown = await _open(tester, ModalLayoutStyle.modal);
     await tester.tap(find.bySemanticsLabel('Close'));
     await tester.pumpAndSettle();
     _expectRouteGone(shown, null);
@@ -297,7 +373,7 @@ void main() {
       'whole sheet from a page past the first', (tester) async {
     final shown = await _open(
       tester,
-      ModalLayoutType.bottomSheet,
+      ModalLayoutStyle.bottomSheet,
       dismissOnTapOutside: false,
     );
     final top = tester.getTopLeft(find.byType(ModalLayout));
@@ -309,7 +385,7 @@ void main() {
 
   testWidgets('a drag that settles the sheet hidden closes the whole sheet '
       'from a page past the first', (tester) async {
-    final shown = await _open(tester, ModalLayoutType.bottomSheet);
+    final shown = await _open(tester, ModalLayoutStyle.bottomSheet);
     await tester.fling(find.byType(ModalLayout), const Offset(0, 400), 3000);
     await tester.pumpAndSettle();
     _expectRouteGone(shown, null);
@@ -319,7 +395,7 @@ void main() {
       'in the first page refuses, with the page still shown', (tester) async {
     final shown = await _open(
       tester,
-      ModalLayoutType.bottomSheet,
+      ModalLayoutStyle.bottomSheet,
       guarded: true,
     );
     final top = tester.getTopLeft(find.byType(ModalLayout)).dy;
@@ -336,7 +412,7 @@ void main() {
       'in the first page refuses', (tester) async {
     final shown = await _open(
       tester,
-      ModalLayoutType.bottomSheet,
+      ModalLayoutStyle.bottomSheet,
       guarded: true,
     );
     await tester.tapAt(const Offset(5, 5));
@@ -352,7 +428,7 @@ void main() {
     final answers = <Completer<bool>>[];
     final shown = await _open(
       tester,
-      ModalLayoutType.bottomSheet,
+      ModalLayoutStyle.bottomSheet,
       willPop: () {
         final answer = Completer<bool>();
         answers.add(answer);

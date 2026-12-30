@@ -122,6 +122,7 @@ import 'package:stratum_ui_widgetbook/feedback/inline_callout.stories.dart' as _
 import 'package:stratum_ui_widgetbook/feedback/inline_toast.stories.dart' as _stratum_ui_widgetbook_feedback_inline_toast_stories;
 import 'package:stratum_ui_widgetbook/feedback/list_skeleton.stories.dart' as _stratum_ui_widgetbook_feedback_list_skeleton_stories;
 import 'package:stratum_ui_widgetbook/feedback/loading_more.stories.dart' as _stratum_ui_widgetbook_feedback_loading_more_stories;
+import 'package:stratum_ui_widgetbook/feedback/marketing_modal.stories.dart' as _stratum_ui_widgetbook_feedback_marketing_modal_stories;
 import 'package:stratum_ui_widgetbook/feedback/oval_skeleton.stories.dart' as _stratum_ui_widgetbook_feedback_oval_skeleton_stories;
 import 'package:stratum_ui_widgetbook/feedback/placeholder_page.stories.dart' as _stratum_ui_widgetbook_feedback_placeholder_page_stories;
 import 'package:stratum_ui_widgetbook/feedback/progress_bar.stories.dart' as _stratum_ui_widgetbook_feedback_progress_bar_stories;
@@ -166,6 +167,7 @@ import 'package:stratum_ui_widgetbook/foundation/media_ground.stories.dart' as _
 import 'package:stratum_ui_widgetbook/foundation/tokens.stories.dart' as _stratum_ui_widgetbook_foundation_tokens_stories;
 import 'package:stratum_ui_widgetbook/foundation/widget_style.stories.dart' as _stratum_ui_widgetbook_foundation_widget_style_stories;
 import 'package:stratum_ui_widgetbook/layout/card_layout.stories.dart' as _stratum_ui_widgetbook_layout_card_layout_stories;
+import 'package:stratum_ui_widgetbook/layout/full_loading.stories.dart' as _stratum_ui_widgetbook_layout_full_loading_stories;
 import 'package:stratum_ui_widgetbook/layout/modal_layout.stories.dart' as _stratum_ui_widgetbook_layout_modal_layout_stories;
 import 'package:stratum_ui_widgetbook/layout/page_layout.stories.dart' as _stratum_ui_widgetbook_layout_page_layout_stories;
 import 'package:stratum_ui_widgetbook/layout/setting_layout_item.stories.dart' as _stratum_ui_widgetbook_layout_setting_layout_item_stories;
@@ -304,6 +306,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_feedback_inline_toast_stories.StratumToastHostComponent,
   _stratum_ui_widgetbook_feedback_list_skeleton_stories.StratumListSkeletonComponent,
   _stratum_ui_widgetbook_feedback_loading_more_stories.StratumLoadingMoreComponent,
+  _stratum_ui_widgetbook_feedback_marketing_modal_stories.StratumMarketingModalComponent,
   _stratum_ui_widgetbook_feedback_oval_skeleton_stories.StratumOvalSkeletonComponent,
   _stratum_ui_widgetbook_feedback_placeholder_page_stories.StratumPlaceholderPageComponent,
   _stratum_ui_widgetbook_feedback_progress_bar_stories.StratumProgressBarComponent,
@@ -348,6 +351,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_foundation_tokens_stories.TokensPageComponent,
   _stratum_ui_widgetbook_foundation_widget_style_stories.ContainerLayoutComponent,
   _stratum_ui_widgetbook_layout_card_layout_stories.CardLayoutComponent,
+  _stratum_ui_widgetbook_layout_full_loading_stories.FullLoadingPageComponent,
   _stratum_ui_widgetbook_layout_modal_layout_stories.ModalLayoutComponent,
   _stratum_ui_widgetbook_layout_page_layout_stories.PageLayoutComponent,
   _stratum_ui_widgetbook_layout_setting_layout_item_stories.SettingLayoutItemComponent,

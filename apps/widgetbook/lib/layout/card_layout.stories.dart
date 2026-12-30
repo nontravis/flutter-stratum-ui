@@ -1,7 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/card_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/card_layout/card_layout_type.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/card_layout/card_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -104,6 +104,7 @@ const _sampleCard = CardLayout(
 /// [card] on a bounded width, left aligned.
 Widget _frame(Widget card) => Align(
   alignment: AlignmentDirectional.topStart,
+  heightFactor: 1,
   child: ConstrainedBox(
     constraints: const BoxConstraints(maxWidth: _width),
     child: card,
@@ -131,7 +132,7 @@ final $Playground = _Story(
     top: slotFor(context, args.top, name: 'top navigation'),
     tab: slotFor(context, args.tab, name: 'tab'),
     body: slotFor(context, args.body, name: 'body') ?? const SizedBox.shrink(),
-    type: args.type,
+    style: args.style,
     customStyle: args.customStyle.build(context),
   ),
 );
@@ -145,22 +146,22 @@ const _emptyHeight = 272.0;
 /// The height of the title bar a Variants cell draws in its `top` slot.
 const _topHeight = 56.0;
 
-/// One Variants cell: a card of [type] at the Figma frame's width, with a
+/// One Variants cell: a card of [style] at the Figma frame's width, with a
 /// title bar and a body sized so the card is [height] tall, captioned with its
 /// [value], Figma variant name, and node.
 VariantCell _variantCell({
   required String value,
-  required String style,
+  required String figmaStyle,
   required String state,
   required String nodeId,
-  required CardLayoutType type,
+  required CardLayoutStyle style,
   required double height,
 }) => VariantCell(
-  caption: '$value (style=$style, state=$state, node $nodeId)',
+  caption: '$value (style=$figmaStyle, state=$state, node $nodeId)',
   child: ContainerLayout(
     style: WidgetStyle(width: _cellWidth),
     child: CardLayout(
-      type: type,
+      style: style,
       top: const StratumSlot(name: 'top navigation', height: _topHeight),
       body: StratumSlot(name: 'body', height: height - _topHeight),
     ),
@@ -176,18 +177,18 @@ Widget _variantsGrid() => VariantsGrid(
       cells: [
         _variantCell(
           value: 'ROUND',
-          style: 'ROUND',
+          figmaStyle: 'ROUND',
           state: 'NORMAL',
           nodeId: '3274:37714',
-          type: CardLayoutType.round,
+          style: CardLayoutStyle.round,
           height: _normalHeight,
         ),
         _variantCell(
           value: 'RECTANGLE',
-          style: 'RECTANGLE',
+          figmaStyle: 'RECTANGLE',
           state: 'NORMAL',
           nodeId: '3279:5252',
-          type: CardLayoutType.rectangle,
+          style: CardLayoutStyle.rectangle,
           height: _normalHeight,
         ),
       ],
@@ -197,18 +198,18 @@ Widget _variantsGrid() => VariantsGrid(
       cells: [
         _variantCell(
           value: 'NORMAL',
-          style: 'ROUND',
+          figmaStyle: 'ROUND',
           state: 'NORMAL',
           nodeId: '3274:37714',
-          type: CardLayoutType.round,
+          style: CardLayoutStyle.round,
           height: _normalHeight,
         ),
         _variantCell(
           value: 'EMPTY',
-          style: 'ROUND',
+          figmaStyle: 'ROUND',
           state: 'EMPTY',
           nodeId: '40000539:6590',
-          type: CardLayoutType.round,
+          style: CardLayoutStyle.round,
           height: _emptyHeight,
         ),
       ],
@@ -302,7 +303,7 @@ Widget _ordersScene(BuildContext context) => _frame(
 /// An edge-to-edge panel inside a page: a rectangle card with a chart.
 Widget _sprintScene(BuildContext context) => _frame(
   CardLayout(
-    type: CardLayoutType.rectangle,
+    style: CardLayoutStyle.rectangle,
     top: ContainerLayout(
       style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
       child: Text(_sprintTitle.of(context)),
@@ -319,11 +320,11 @@ Widget _sprintScene(BuildContext context) => _frame(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _accountScenario, scene: _accountScene),
     ExampleScenario(name: _ordersScenario, scene: _ordersScene),
     ExampleScenario(name: _sprintScenario, scene: _sprintScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

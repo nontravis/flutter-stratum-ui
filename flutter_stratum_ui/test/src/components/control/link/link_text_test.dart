@@ -1,8 +1,12 @@
+import 'dart:io';
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/rendering.dart'
     show
         ColorFilterLayer,
         RenderAnimatedOpacity,
+        RenderParagraph,
         RenderRepaintBoundary,
         RendererBinding;
 import 'package:flutter/semantics.dart';
@@ -18,6 +22,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratu
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_surface.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_underline.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -26,7 +31,10 @@ import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/typography.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:yaml/yaml.dart';
 
 import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/cursor_probe.dart'
@@ -126,12 +134,32 @@ TextStyle _wordsStyle(WidgetTester tester) =>
 /// The color the words are painted in.
 Color _foreground(WidgetTester tester) => _wordsStyle(tester).color!;
 
-/// The color of the underline the words are painted with, or null for none.
-Color? _underline(WidgetTester tester) {
-  final style = _wordsStyle(tester);
-  if (style.decoration != TextDecoration.underline) return null;
-  return style.decorationColor;
+/// The rectangles the underline boxes under [links] paint, in global
+/// coordinates, each with its color.
+List<(Rect, Color)> _underlines(WidgetTester tester, Finder links) {
+  final found = <(Rect, Color)>[];
+  final boxes = find.descendant(
+    of: links,
+    matching: find.byKey(linkUnderlineKey),
+  );
+  for (var index = 0; index < boxes.evaluate().length; index++) {
+    final box = tester.renderObject<RenderBox>(boxes.at(index));
+    final canvas = TestRecordingCanvas();
+    box.paint(TestRecordingPaintingContext(canvas), Offset.zero);
+    final origin = box.localToGlobal(Offset.zero);
+    for (final call in canvas.invocations) {
+      if (call.invocation.memberName != #drawRect) continue;
+      final [rect as Rect, paint as Paint] =
+          call.invocation.positionalArguments;
+      found.add((rect.shift(origin), paint.color));
+    }
+  }
+  return found;
 }
+
+/// The color the link's underline is painted in, or null for none.
+Color? _underline(WidgetTester tester) =>
+    _underlines(tester, _subject).firstOrNull?.$2;
 
 /// The color the outside-link icon is painted in.
 Color _iconColor(WidgetTester tester) => tester.widget<Icon>(_icon).color!;
@@ -204,12 +232,21 @@ int _disabledLabelledNodes(WidgetTester tester) {
 const _boundaryKey = ValueKey<String>('boundary');
 
 /// [child] centred on a white page inside a boundary the pixel test reads.
-Widget _pixelHost(Widget child) => themedHost(
+Widget _pixelHost(
+  Widget child, {
+  StratumThemeData? theme,
+  double height = 60,
+}) => themedHost(
+  theme: theme ?? fakeTheme,
   RepaintBoundary(
     key: _boundaryKey,
     child: ColoredBox(
       color: const Color(0xFFFFFFFF),
-      child: SizedBox(width: 200, height: 60, child: Center(child: child)),
+      child: SizedBox(
+        width: 200,
+        height: height,
+        child: Center(child: child),
+      ),
     ),
   ),
 );
@@ -227,6 +264,112 @@ Future<List<int>> _centerPixel(WidgetTester tester) async {
     channels = [for (var i = 0; i < 3; i++) data.getUint8(index + i)];
   });
   return channels;
+}
+
+/// Inter under a family of its own, so no other test draws with it: the test
+/// font's baseline sits too high for the underline to reach Figma's offset.
+const _inter = 'LinkTextInter';
+
+Future<void> _loadInter() {
+  final bytes = File('test/fixtures/fonts/InterVariable.ttf').readAsBytesSync();
+  return (FontLoader(
+    _inter,
+  )..addFont(Future.syncValue(ByteData.sublistView(bytes)))).load();
+}
+
+/// A font with no letters, so words under it draw in the fallback font, which
+/// reaches further under the baseline than it does.
+const _symbols = 'LinkTextSymbols';
+
+Future<void> _loadSymbols() {
+  final bytes = File('assets/fonts/icons/PhosphorRegular.otf')
+      .readAsBytesSync();
+  return (FontLoader(
+    _symbols,
+  )..addFont(Future.syncValue(ByteData.sublistView(bytes)))).load();
+}
+
+/// The fake theme with body text in [_inter], on the medium 24 px and the
+/// small 16 px lines.
+StratumThemeData _interTheme() {
+  const type =
+      '{ weight: 400, sizes: { s12: { spaceHeight: 4 }, '
+      's14: { spaceHeight: 10 } } }';
+  final document = loadYaml('''
+typography:
+  fonts:
+    real: { family: $_inter }
+  families:
+    default:
+      header: real
+      paragraph: real
+      body: real
+      table: real
+      number: real
+      code: real
+      mono: real
+  types:
+    header: $type
+    paragraph: $type
+    number: $type
+    code: $type
+    body: $type
+''') as YamlMap;
+  return fakeStratumTheme(
+    typography: StratumTypography.fromYaml(document['typography'] as YamlMap),
+  );
+}
+
+/// The horizontal extent of the characters [start] to [end] of the words, in
+/// global coordinates.
+(double, double) _extent(WidgetTester tester, int start, int end) {
+  final paragraph = tester.renderObject<RenderParagraph>(
+    find.descendant(of: _words, matching: find.byType(RichText)).first,
+  );
+  final box = paragraph
+      .getBoxesForSelection(TextSelection(baseOffset: start, extentOffset: end))
+      .single;
+  final origin = paragraph.localToGlobal(Offset.zero).dx;
+  return (origin + box.left, origin + box.right);
+}
+
+/// A page height that centres the words of an external link, one pixel taller
+/// than their line, on a whole pixel.
+const double _pixelAlignedHeight = 61;
+
+/// The rows of pixels, from the top of the words, that are not the white page
+/// in each column of [columns], read off a boundary.
+Future<List<Map<int, Color>>> _inkedRows(
+  WidgetTester tester,
+  List<double> columns,
+) async {
+  final words = tester.getRect(_words);
+  final origin = tester.getTopLeft(find.byKey(_boundaryKey));
+  final rows = <Map<int, Color>>[];
+  await tester.runAsync(() async {
+    final image = await tester
+        .renderObject<RenderRepaintBoundary>(find.byKey(_boundaryKey))
+        .toImage();
+    final data = (await image.toByteData())!;
+    for (final column in columns) {
+      final x = (column - origin.dx).floor();
+      final inked = <int, Color>{};
+      for (var row = 0; row < words.height.round() + 4; row++) {
+        final y = (words.top - origin.dy).round() + row;
+        final i = (y * image.width + x) * 4;
+        final color = Color.fromARGB(
+          255,
+          data.getUint8(i),
+          data.getUint8(i + 1),
+          data.getUint8(i + 2),
+        );
+        if (color != const Color(0xFFFFFFFF)) inked[row] = color;
+      }
+      rows.add(inked);
+    }
+    image.dispose();
+  });
+  return rows;
 }
 
 /// The state of every focus ring inside the link.
@@ -292,6 +435,11 @@ Future<MouseCursor?> _cursorOver(WidgetTester tester, Finder target) async {
 }
 
 void main() {
+  setUpAll(() async {
+    await _loadInter();
+    await _loadSymbols();
+  });
+
   group('StratumLinkText mouse cursor', () {
     testWidgets('mouse cursor: an enabled link shows the hand on desktop', (
       tester,
@@ -1020,6 +1168,340 @@ void main() {
   });
 
   group('StratumLinkText underline', () {
+    testWidgets('a link wrapped onto two lines draws one underline under '
+        'each, the last running on through the icon', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _widget(text: 'one two three', isExternal: true, customWidth: 80),
+          theme: _interTheme(),
+        ),
+      );
+      final words = tester.getRect(_words);
+      final lines = _underlines(tester, _subject);
+      expect(lines, hasLength(2));
+      expect(lines.first.$1.top, words.top + 23);
+      expect(lines.first.$1.left, words.left);
+      // "one two", without the space it wraps at.
+      final (start, end) = _extent(tester, 0, 7);
+      expect(lines.first.$1.width, closeTo(end - start, 0.5));
+      expect(lines.last.$1.top, tester.getRect(find.text('three')).top + 23);
+      expect(lines.last.$1.right, closeTo(tester.getRect(_icon).right, 0.5));
+    });
+
+    testWidgets('right to left draws one underline from the icon through the '
+        'last word', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          Directionality(
+            textDirection: TextDirection.rtl,
+            child: _widget(text: 'ab cd', isExternal: true),
+          ),
+        ),
+      );
+      final words = tester.getRect(_words);
+      final lines = _underlines(tester, _subject);
+      expect(lines, hasLength(1));
+      expect(lines.single.$1.left, closeTo(tester.getRect(_icon).left, 0.5));
+      expect(lines.single.$1.right, closeTo(words.right, 0.5));
+    });
+
+    testWidgets('twice the text size draws the one underline twice as thick, '
+        'on the bottom of the taller line', (tester) async {
+      Widget host(Widget child) => MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+        child: themedHost(child, theme: _interTheme()),
+      );
+      await tester.pumpWidget(host(_widget(text: 'ab cd')));
+      // The height of one line: an icon-free link holds nothing else.
+      final line = tester.getSize(_words).height;
+      await tester.pumpWidget(host(_widget(text: 'ab cd', isExternal: true)));
+      final words = tester.getRect(_words);
+      final lines = _underlines(tester, _subject);
+      expect(lines, hasLength(1));
+      expect(lines.single.$1.top, closeTo(words.top + line - 2, 0.5));
+      expect(lines.single.$1.height, closeTo(2, 0.01));
+      expect(lines.single.$1.left, closeTo(words.left, 0.5));
+      expect(lines.single.$1.right, closeTo(words.right, 0.5));
+    });
+
+    for (final (name, isExternal) in [
+      ('a one-word external link', true),
+      ('a link with no icon', false),
+    ]) {
+      testWidgets('$name draws one underline across the whole link', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          themedHost(
+            _widget(text: 'terms', isExternal: isExternal),
+            theme: _interTheme(),
+          ),
+        );
+        final word = tester.getRect(find.text('terms'));
+        final end = isExternal ? tester.getRect(_icon).right : word.right;
+        final lines = _underlines(tester, _subject);
+        expect(lines, hasLength(1));
+        expect(lines.single.$1.top, word.top + 23);
+        expect(lines.single.$1.left, closeTo(word.left, 0.5));
+        expect(lines.single.$1.right, closeTo(end, 0.5));
+      });
+    }
+
+    for (final (name, text, width, count) in [
+      ('a line of Thai and Latin words', 'ข้อกำหนด & terms', null, 1),
+      ('each wrapped line', 'terms terms', 400.0, 2),
+    ]) {
+      testWidgets('with words from a fallback font of other metrics, $name '
+          'has one underline under its own baseline', (tester) async {
+        // Large enough that the two fonts' depths differ by whole pixels.
+        const style = TextStyle(
+          fontFamily: _symbols,
+          fontFamilyFallback: [_inter],
+          fontSize: 120,
+        );
+        await tester.pumpWidget(
+          themedHost(
+            LinkSurface(
+              text: text,
+              onPressed: _noop,
+              isExternal: false,
+              width: width,
+              inlineStyle: style,
+            ),
+          ),
+        );
+        final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
+        List<LineMetrics> measure(InlineSpan span) {
+          final painter = TextPainter(
+            text: span,
+            textDirection: TextDirection.ltr,
+          )..layout(maxWidth: paragraph.constraints.maxWidth);
+          final metrics = painter.computeLineMetrics();
+          painter.dispose();
+          return metrics;
+        }
+
+        final descent = measure(
+          TextSpan(text: ' ', style: paragraph.text.style),
+        ).single.descent;
+        final top = tester.getTopLeft(find.text(text)).dy;
+        final lines = _underlines(tester, find.byType(LinkSurface));
+        expect(lines, hasLength(count));
+        for (final (index, metrics) in measure(paragraph.text).indexed) {
+          expect(
+            lines[index].$1.top,
+            closeTo(
+              top + metrics.baseline + math.min(0.42 * 120, descent - 1),
+              1,
+            ),
+          );
+        }
+      });
+    }
+
+    testWidgets('a link in text with a tall line keeps its underline 0.42 em '
+        'under the baseline', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          const LinkSurface(
+            text: 'terms',
+            onPressed: _noop,
+            isExternal: false,
+            inlineStyle: TextStyle(fontSize: 20, height: 3),
+          ),
+        ),
+      );
+      final words = tester.getRect(find.text('terms'));
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.text('terms'),
+      );
+      final baseline = paragraph.getDryBaseline(
+        paragraph.constraints,
+        TextBaseline.alphabetic,
+      )!;
+      final line = _underlines(tester, find.byType(LinkSurface)).single.$1;
+      expect(line.top, closeTo(words.top + baseline + 8.4, 0.5));
+      expect(line.bottom, lessThan(words.bottom));
+    });
+
+    testWidgets('a hovered external link draws one shade from its first word '
+        'through its icon', (tester) async {
+      await tester.pumpWidget(
+        _pixelHost(
+          _widget(
+            text: 'ab cd',
+            isExternal: true,
+            state: FullWidgetState.hovered,
+          ),
+          theme: _interTheme(),
+          height: _pixelAlignedHeight,
+        ),
+      );
+      await tester.pumpAndSettle();
+      // Inside the antialiased ends of the line.
+      final left = tester.getRect(_words).left.ceil() + 1;
+      final right = tester.getRect(_icon).right.floor() - 1;
+      final rows = await _inkedRows(tester, [
+        for (var x = left; x < right; x++) x.toDouble(),
+      ]);
+      final shades = {for (final column in rows) column[23]};
+      expect(shades, hasLength(1));
+      expect(shades.single, isNotNull);
+    });
+
+    for (final (size, top) in [
+      (WidgetSize.medium, 23),
+      (WidgetSize.small, 15),
+    ]) {
+      testWidgets('the ${size.name} underline is one pixel thick with its top '
+          '$top pixels under the top of the line', (tester) async {
+        await tester.pumpWidget(
+          _pixelHost(
+            _widget(text: 'ab cd', isExternal: true, size: size),
+            theme: _interTheme(),
+            height: _pixelAlignedHeight,
+          ),
+        );
+        await tester.pumpAndSettle();
+        // The middle of the space, where no glyph draws.
+        final (left, right) = _extent(tester, 2, 3);
+        final rows = await _inkedRows(tester, [(left + right) / 2]);
+        expect(rows.single.keys, [top]);
+      });
+    }
+
+    for (final (name, text, rows) in [
+      ('a leading newline', '\nterms', [1]),
+      ('a leading line separator', '\u2028terms', [1]),
+      ('a line of only a zero-width space', 'ab\n\u200B\ncd', [0, 2]),
+    ]) {
+      testWidgets('a link with $name underlines only the lines that draw', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          themedHost(_widget(text: text), theme: _interTheme()),
+        );
+        expect(tester.takeException(), isNull);
+        final top = tester.getRect(_words).top;
+        expect(
+          [
+            for (final (line, _) in _underlines(tester, _subject))
+              if (line.width > 0) line.top - top,
+          ],
+          // One underline, 23 pixels down, per 24 pixel line.
+          [for (final row in rows) row * 24 + 23],
+        );
+      });
+    }
+
+    testWidgets('a link in a box shorter than its text underlines only the '
+        'lines that start inside the box', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          SizedBox(
+            width: 100,
+            height: 24,
+            child: _widget(text: 'one two three four five six seven eight'),
+          ),
+          theme: _interTheme(),
+        ),
+      );
+      final top = tester.getRect(_words).top;
+      expect(_underlines(tester, _subject).map((line) => line.$1.top), [
+        top + 23,
+      ]);
+    });
+
+    // The external width wraps the last word and the icon under the rest.
+    for (final (name, isExternal, width) in [
+      ('a link', false, null),
+      ('an external link', true, 90.0),
+    ]) {
+      testWidgets('an object replacement character in the words of $name does '
+          'not end the underline', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            _widget(
+              text: 'ab \uFFFC cdefgh ij',
+              isExternal: isExternal,
+              customWidth: width,
+            ),
+            theme: _interTheme(),
+          ),
+        );
+        final (_, end) = _extent(tester, 5, 11);
+        expect(
+          _underlines(tester, _subject).first.$1.right,
+          greaterThanOrEqualTo(end - 0.5),
+        );
+      });
+    }
+
+    for (final (size, scale) in [
+      (WidgetSize.small, 1.5),
+      (WidgetSize.medium, 1.3),
+    ]) {
+      testWidgets('the ${size.name} underline at a text scale of $scale stays '
+          'inside the line box', (tester) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: themedHost(
+              _widget(text: 'ab cd', size: size),
+              theme: _interTheme(),
+            ),
+          ),
+        );
+        expect(
+          _underlines(tester, _subject).single.$1.bottom,
+          lessThanOrEqualTo(tester.getRect(_words).bottom + 0.01),
+        );
+      });
+    }
+
+    testWidgets('a line height under half the height of its glyphs keeps one '
+        'underline per line', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          const LinkSurface(
+            text: 'aaaa bbbb',
+            onPressed: _noop,
+            isExternal: false,
+            width: 40,
+            inlineStyle: TextStyle(
+              fontFamily: _inter,
+              fontSize: 14,
+              height: 0.55,
+            ),
+          ),
+        ),
+      );
+      expect(_underlines(tester, find.byType(LinkSurface)), hasLength(2));
+    });
+
+    testWidgets('the hovered look darkens the underline on screen once its '
+        'fade ends', (tester) async {
+      // A forced state, and no icon: a pointer's ink highlight, or the span
+      // that holds an icon, would repaint the line for the painter.
+      Widget host(FullWidgetState state) => _pixelHost(
+        _widget(text: 'ab cd', state: state),
+        theme: _interTheme(),
+      );
+      await tester.pumpWidget(host(FullWidgetState.normal));
+      await tester.pumpAndSettle();
+      // The middle of the space, where no glyph draws.
+      final (left, right) = _extent(tester, 2, 3);
+      Future<double> shade() async {
+        final rows = await _inkedRows(tester, [(left + right) / 2]);
+        return rows.single.values.single.computeLuminance();
+      }
+
+      final idle = await shade();
+      await tester.pumpWidget(host(FullWidgetState.hovered));
+      await tester.pumpAndSettle();
+      expect(await shade(), lessThan(idle));
+    });
+
     testWidgets('underlined false paints no underline in any state and the '
         'default paints one', (tester) async {
       await tester.pumpWidget(_keyboardHost(_widget(underlined: false)));
@@ -1320,27 +1802,13 @@ void main() {
       );
       final word = tester.getRect(find.byType(Text).first);
       final icon = tester.getRect(_icon);
-      final bar = tester.getRect(find.byKey(linkIconUnderlineKey));
+      final lines = _underlines(tester, _subject);
       expect(word.height, greaterThan(line));
       expect(icon.center.dy, inInclusiveRange(word.bottom - line, word.bottom));
-      expect(bar.bottom, closeTo(word.bottom, 1));
-    });
-
-    testWidgets('an external link underlines its icon and the gap before it', (
-      tester,
-    ) async {
-      await tester.pumpWidget(themedHost(_widget(isExternal: true)));
-      final gap = StratumTheme.of(tester.element(_subject)).space.xs5;
-      final icon = tester.getRect(_icon);
-      final bar = tester.getRect(find.byKey(linkIconUnderlineKey));
-      expect(bar.left, closeTo(icon.left - gap, 1));
-      expect(bar.right, closeTo(icon.right, 1));
-      await tester.pumpWidget(
-        themedHost(_widget(isExternal: true, underlined: false)),
-      );
-      expect(find.byKey(linkIconUnderlineKey), findsNothing);
-      await tester.pumpWidget(themedHost(_widget()));
-      expect(find.byKey(linkIconUnderlineKey), findsNothing);
+      // One underline per line of the medium size's 24 px.
+      expect(lines, hasLength(word.height ~/ 24));
+      expect(lines.last.$1.bottom, closeTo(word.bottom, 2));
+      expect(lines.last.$1.right, closeTo(icon.right, 1));
     });
 
     for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
@@ -1369,6 +1837,13 @@ void main() {
         );
       }
     }
+
+    testWidgets('pointer and drag: a tap alone runs the link', (tester) async {
+      final calls = <int>[];
+      await tester.pumpWidget(themedHost(_widget(onPressed: _count(calls))));
+      await tester.tap(_words);
+      expect(calls, [1]);
+    });
 
     testWidgets('screen reader: the node reads as a link labelled by its '
         'text', (tester) async {
@@ -1455,6 +1930,38 @@ void main() {
   });
 
   group('LinkSurface inline', () {
+    testWidgets(
+      "an underline of the surrounding style never reaches the link's "
+      'words, which the one line under them draws',
+      (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            const LinkSurface(
+              text: 'one two',
+              onPressed: _noop,
+              isExternal: true,
+              inlineStyle: TextStyle(
+                fontSize: 20,
+                decoration: TextDecoration.underline,
+              ),
+            ),
+          ),
+        );
+        for (final words in tester.widgetList<RichText>(
+          find.descendant(
+            of: find.byType(LinkSurface),
+            matching: find.byType(RichText),
+          ),
+        )) {
+          words.text.visitChildren((span) {
+            expect(span.style?.decoration, isNot(TextDecoration.underline));
+            return true;
+          });
+        }
+        expect(_underlines(tester, find.byType(LinkSurface)), hasLength(1));
+      },
+    );
+
     testWidgets('an inline link takes the surrounding font, size, and weight, '
         'wraps inside its own box, and keeps the size of its words', (
       tester,

@@ -6,6 +6,7 @@ library;
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_close_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_close_button/stratum_modal_close_button_custom_style.dart';
@@ -143,16 +144,16 @@ class _StratumModalCloseButtonState extends State<StratumModalCloseButton> {
   @override
   Widget build(BuildContext context) {
     final tokens = StratumTheme.of(context, themeMode: widget.themeMode);
-    final icon = tokens.color.icon.defaults;
+    final close = ModalCloseLook(tokens);
     final style = widget.customStyle;
     final StratumButtonLook look = (
       // Transparent, not null: a null fill makes the frame draw the ghost
       // look's backdrop blur, which this set does not draw.
       fill: Colors.transparent,
       border: null,
-      foreground: icon.secondary,
-      hoverFill: tokens.color.state.hoverLight,
-      pressFill: tokens.color.state.pressLight,
+      foreground: close.rest,
+      hoverFill: close.hoverFill,
+      pressFill: close.pressFill,
       hoverBevel: const [],
       busyFill: null,
     );
@@ -166,9 +167,9 @@ class _StratumModalCloseButtonState extends State<StratumModalCloseButton> {
       tooltip: widget.tooltip,
       look: look,
       isShaded: false,
-      restForeground: icon.secondary,
-      activeForeground: icon.primary,
-      borderRadius: BorderRadius.circular(tokens.radius.md),
+      restForeground: close.rest,
+      activeForeground: close.active,
+      borderRadius: close.borderRadius,
       content: _content,
       onPressed: widget.onPressed,
       customStyle: style == null

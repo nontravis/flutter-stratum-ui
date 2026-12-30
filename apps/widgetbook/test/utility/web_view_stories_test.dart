@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/kit/callback_report.dart';
 import 'package:stratum_ui_widgetbook/kit/preset.dart';
 import 'package:stratum_ui_widgetbook/kit/variants_grid.dart';
@@ -21,6 +22,7 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/knob_probe.dart';
 import 'web_view_theme_yaml.g.dart';
+import '../support/story_examples.dart';
 
 /// Each Example scenario with the Thai text its scene draws once.
 const _exampleScenes = {
@@ -163,14 +165,14 @@ void main() {
       in _exampleScenes.entries.indexed) {
     testWidgets('each Example scenario draws its own scene in '
         'Thai: $name', (tester) async {
-      final scenario = $Example.scenarios[index];
-      expect(scenario.name, name);
+      final example = storyExamples($Example)[index];
+      expect(example.name, name);
 
       await tester.pumpWidget(
         Builder(
-          builder: (context) => scenario.buildWithConfig(
+          builder: (context) => _themedThaiApp(
             context,
-            Config(appBuilder: _themedThaiApp),
+            CallbackReport(child: Builder(builder: example.scene)),
           ),
         ),
       );
@@ -180,6 +182,27 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('the Web view "Real uses" page draws every Example scene in '
+      'Thai', (tester) async {
+    final scenario = $Example.scenarios.single;
+    expect(scenario.name, realUsesScenarioName);
+
+    await tester.pumpWidget(
+      Builder(
+        builder: (context) => scenario.buildWithConfig(
+          context,
+          Config(appBuilder: _themedThaiApp),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    for (final text in _exampleScenes.values) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('each Web view Accessibility scenario draws the web view', (
     tester,

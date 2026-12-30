@@ -27,7 +27,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcut
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
@@ -338,8 +338,8 @@ List<StratumMenuItem> _kinds() => [
   StratumMenuItem.radio(label: 'Newest', value: false, onChanged: (_) {}),
 ];
 
-ModalLayoutType _openedType(WidgetTester tester) =>
-    ModalLayoutScope.maybeOf(tester.element(_rowsInSheet))!.type;
+ModalLayoutStyle _openedType(WidgetTester tester) =>
+    ModalLayoutScope.maybeOf(tester.element(_rowsInSheet))!.style;
 
 /// The opacity [target] paints at now: the product of every opacity layer
 /// above its render object.
@@ -462,6 +462,44 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('text scale: at twice the text size a row in the sheet hides '
+        'its caps and lays its label over their room', (tester) async {
+      _view(tester, const Size(240, 640));
+      const label = 'Copy the whole selection';
+      final shortcut = StratumKeyboardShortcut(
+        id: 'copy',
+        keys: const [
+          StratumKey.control(),
+          StratumKey.shift(),
+          StratumKey.character('C'),
+        ],
+        onInvoked: () {},
+      );
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _app(
+          controller,
+          textScale: 2,
+          declared: [shortcut],
+          liveItems: ValueNotifier([
+            StratumMenuItem.action(label: label, shortcut: shortcut),
+          ]),
+        ),
+      );
+
+      await tester.tap(_trigger);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(StratumShortcutGroup).hitTestable(), findsNothing);
+      final text = find.descendant(
+        of: _rowsInSheet,
+        matching: find.text(label),
+      );
+      expect(tester.getSize(text).width, greaterThan(240 / 2));
+    });
+
     testWidgets('the rows inside the sheet are fully opaque on its first '
         'frames, with no menu fade or scale', (tester) async {
       _phone(tester);
@@ -509,21 +547,21 @@ void main() {
     );
 
     for (final (name, menuStyle, expected)
-        in <(String, StratumMenuStyle?, ModalLayoutType)>[
+        in <(String, StratumMenuStyle?, ModalLayoutStyle)>[
           (
             'with no sheet type the rows open in a bottom sheet',
             null,
-            ModalLayoutType.bottomSheet,
+            ModalLayoutStyle.bottomSheet,
           ),
           (
             'a bottom sheet type opens the rows in a bottom sheet',
             StratumMenuStyle.bottomSheet,
-            ModalLayoutType.bottomSheet,
+            ModalLayoutStyle.bottomSheet,
           ),
           (
             'a floating sheet type opens the rows in a floating sheet',
             StratumMenuStyle.floating,
-            ModalLayoutType.floating,
+            ModalLayoutStyle.float,
           ),
         ]) {
       testWidgets(name, (tester) async {
@@ -1168,7 +1206,7 @@ void main() {
       await tester.tap(_trigger);
       await tester.pumpAndSettle();
 
-      expect(_openedType(tester), ModalLayoutType.bottomSheet);
+      expect(_openedType(tester), ModalLayoutStyle.bottomSheet);
       expect(_overlayMenu, findsNothing);
     });
 
@@ -1183,7 +1221,7 @@ void main() {
       await tester.tap(_trigger);
       await tester.pumpAndSettle();
 
-      expect(_openedType(tester), ModalLayoutType.bottomSheet);
+      expect(_openedType(tester), ModalLayoutStyle.bottomSheet);
       expect(_overlayMenu, findsNothing);
     });
   });
@@ -1613,7 +1651,7 @@ void main() {
           first.top - surface.top,
           theme.space.lg + theme.space.xs4 + side,
         );
-        expect(surface.bottom - last.bottom, theme.space.lg + bottomPadding);
+        expect(surface.bottom - last.bottom, bottomPadding);
       });
     }
   });
@@ -1708,7 +1746,7 @@ void main() {
         final bottomPadding = isFloating ? theme.space.xl2 : side;
         expect(shown.left - surface.left, side);
         expect(surface.right - shown.right, side);
-        expect(surface.bottom - shown.bottom, theme.space.lg + bottomPadding);
+        expect(surface.bottom - shown.bottom, bottomPadding);
       });
     }
   });
@@ -2158,11 +2196,11 @@ void main() {
       key: boundary,
       child: themedHost(
         ModalLayout(
-          type: ModalLayoutType.modal,
+          style: ModalLayoutStyle.modal,
           showClose: false,
           scrollBody: false,
           borderRadius: BorderRadius.circular(40),
-          customStyle: const ModalLayoutStyle(
+          customStyle: const ModalLayoutCustomStyle(
             surface: WidgetStyle(padding: EdgeInsets.all(12)),
           ),
           body: Align(

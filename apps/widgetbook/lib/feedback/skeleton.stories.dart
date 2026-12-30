@@ -231,6 +231,7 @@ Widget _loadingTile(
       Icon(icon, size: 40),
       Expanded(
         child: ColumnLayout(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [for (final line in lines) Text(line.of(context))],
         ),
@@ -252,11 +253,11 @@ Widget _bankScene(BuildContext context) => _loadingTile(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _socialScenario, scene: _socialScene),
     ExampleScenario(name: _shopScenario, scene: _shopScene),
     ExampleScenario(name: _bankScenario, scene: _bankScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

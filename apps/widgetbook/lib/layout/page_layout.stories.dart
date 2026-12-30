@@ -908,12 +908,28 @@ Widget _cartBottom(BuildContext context) => StratumBottomActions(
 );
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _foodScenario, scene: _foodScene),
-    ExampleScenario(name: _chatScenario, scene: _chatScene),
-    ExampleScenario(name: _bankScenario, scene: _bankScene),
-    ExampleScenario(name: _cartScenario, scene: _cartScene),
-  ],
+  scenarios: exampleScenarios([
+    ExampleScenario(
+      name: _foodScenario,
+      scene: _foodScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _chatScenario,
+      scene: _chatScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _bankScenario,
+      scene: _bankScene,
+      needsWholeStage: true,
+    ),
+    ExampleScenario(
+      name: _cartScenario,
+      scene: _cartScene,
+      needsWholeStage: true,
+    ),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

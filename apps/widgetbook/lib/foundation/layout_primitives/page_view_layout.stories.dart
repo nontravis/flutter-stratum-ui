@@ -522,12 +522,12 @@ Widget _goalsScene(BuildContext context) => _pagedScene(
 );
 
 final $Example = _BuilderStory(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _hotelScenario, scene: _hotelScene),
     ExampleScenario(name: _storiesScenario, scene: _storiesScene),
     ExampleScenario(name: _goalsScenario, scene: _goalsScene),
-    ...recipeScenarios(),
-  ],
+    ...recipeScenarios(wholeStage: wholeStageRecipes),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

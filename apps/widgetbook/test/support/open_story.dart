@@ -51,8 +51,11 @@ Future<void> pickKnob(WidgetTester tester, String knob, String value) async {
 /// `ColumnLayout`, a theme's `ContainerLayout`) does not count, so name the
 /// scene's own centerpiece.
 ///
-/// Fails with a reason naming [scenario] when the story has no scenario of
-/// that name, since Widgetbook then opens no scenario. [toolbar] and
+/// An example of the [realUsesScenarioName] scenario opens by its own name,
+/// alone on the stage.
+///
+/// Fails with a reason naming [scenario] when the story has no scenario and no
+/// example of that name, since Widgetbook then opens no scenario. [toolbar] and
 /// [catalog] work as in [openStory]; the root-navigator check is the same.
 Future<void> openScenario<T extends Widget>(
   WidgetTester tester,
@@ -60,15 +63,34 @@ Future<void> openScenario<T extends Widget>(
   String scenario, {
   Map<String, Map<String, String>> toolbar = const {},
   required List<Component> catalog,
-}) => _openScene<T>(
-  tester,
-  helper: 'openScenario',
-  storyPath: storyPath,
-  scenario: scenario,
-  sceneKey: exampleSceneKey,
-  toolbar: toolbar,
-  catalog: catalog,
-);
+}) {
+  _listAlone(storyPath, scenario, catalog);
+  return _openScene<T>(
+    tester,
+    helper: 'openScenario',
+    storyPath: storyPath,
+    scenario: scenario,
+    sceneKey: exampleSceneKey,
+    toolbar: toolbar,
+    catalog: catalog,
+  );
+}
+
+/// Lists the example [name] of the shared page of the story at [storyPath] as
+/// a scenario until the test ends; does nothing when the story lists [name]
+/// itself or has no such example.
+void _listAlone(String storyPath, String name, List<Component> catalog) {
+  final scenarios = [
+    for (final component in catalog)
+      for (final story in component.stories)
+        if (story.path == storyPath) ...story.scenarios,
+  ];
+  if (scenarios.any((scenario) => scenario.name == name)) return;
+  for (final shared in scenarios.whereType<RealUsesScenario>().toList()) {
+    if (shared.examples.every((example) => example.name != name)) continue;
+    addTearDown(shared.listAlone(name));
+  }
+}
 
 /// Opens the Accessibility scenario [scenario] of [page] in a catalog of that
 /// page alone, and asserts that a [T] shows inside the scene, as

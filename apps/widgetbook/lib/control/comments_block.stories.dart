@@ -364,11 +364,19 @@ Widget _forumScene(BuildContext context) => _scene(
 );
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _articleScenario, scene: _articleScene),
+  scenarios: exampleScenarios([
+    ExampleScenario(
+      name: _articleScenario,
+      scene: _articleScene,
+      needsWholeStage: true,
+    ),
     ExampleScenario(name: _recipeScenario, scene: _recipeScene),
-    ExampleScenario(name: _forumScenario, scene: _forumScene),
-  ],
+    ExampleScenario(
+      name: _forumScenario,
+      scene: _forumScene,
+      needsWholeStage: true,
+    ),
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

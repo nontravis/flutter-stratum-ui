@@ -37,6 +37,7 @@ import 'package:octo_image/octo_image.dart' show OctoImage;
 import '../../../themes/guarded_picture_fixtures.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
+import 'media_viewer_clip_host.dart' show tapSide;
 import 'recorded_trackpad_streams.dart';
 
 const Size _window = Size(400, 800);
@@ -3200,7 +3201,7 @@ void main() {
       viewer.zoom.zoomIn();
       await tester.pumpAndSettle();
 
-      await tester.tap(sideButton('Next'));
+      await tapSide(tester, sideButton('Next'));
       for (var i = 0; i < 60 && pagerOf(tester).page! < 1.7; i++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
@@ -3245,7 +3246,7 @@ void main() {
       final viewer = await pumpViewer(tester);
       expect(sideButton('Previous'), findsNothing);
 
-      await tester.tap(sideButton('Next'));
+      await tapSide(tester, sideButton('Next'));
       await tester.pumpAndSettle();
 
       expect(viewer.index, 1);
@@ -3316,7 +3317,7 @@ void main() {
     ) async {
       final viewer = await pumpViewer(tester, reduceMotion: true);
 
-      await tester.tap(sideButton('Next'));
+      await tapSide(tester, sideButton('Next'));
       await tester.pump();
 
       expect(viewer.index, 1);
@@ -4338,7 +4339,7 @@ void main() {
       expect(pagerOf(tester).page, 0);
       expect(tester.getCenter(labeledThumbnail(0, 20)).dx, closeTo(200, 1));
 
-      await tester.tap(sideButton('Next'));
+      await tapSide(tester, sideButton('Next'));
       await tester.pumpAndSettle();
       expect(viewer.index, 1);
       expect(tester.getCenter(labeledThumbnail(1, 20)).dx, closeTo(200, 1));
@@ -4360,7 +4361,7 @@ void main() {
       expect(pagerOf(tester).page, 19);
       expect(tester.getCenter(labeledThumbnail(19, 20)).dx, closeTo(200, 1));
 
-      await tester.tap(sideButton('Previous'));
+      await tapSide(tester, sideButton('Previous'));
       await tester.pumpAndSettle();
       expect(viewer.index, 18);
       expect(tester.getCenter(labeledThumbnail(18, 20)).dx, closeTo(200, 1));
@@ -4421,7 +4422,7 @@ void main() {
       for (var i = 1; i < offsets.length; i++) {
         expect(offsets[i] - offsets[i - 1], lessThan(80));
       }
-      await tester.tap(sideButton('Previous'));
+      await tapSide(tester, sideButton('Previous'));
       await tester.pumpAndSettle();
       expect(viewer.index, 18);
     }, variant: _bothPlatforms);
@@ -4443,7 +4444,7 @@ void main() {
 
       expect(viewer.index, 0);
       expect(tester.getCenter(labeledThumbnail(0, 20)).dx, closeTo(200, 1));
-      await tester.tap(sideButton('Next'));
+      await tapSide(tester, sideButton('Next'));
       await tester.pumpAndSettle();
       expect(viewer.index, 1);
       expect(tester.getCenter(labeledThumbnail(1, 20)).dx, closeTo(200, 1));

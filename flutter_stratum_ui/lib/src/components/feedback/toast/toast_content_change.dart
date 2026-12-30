@@ -182,13 +182,14 @@ class _RenderDissolve extends RenderProxyBox {
       ) &
       extent;
 
-  /// Keeps what the boundary painted last, unless [isHidden]. Reads the
-  /// retained layer, so a queued paint does not block it.
+  /// Keeps what the boundary painted last, unless [isHidden] or the content
+  /// is empty, which no picture can be taken of. Reads the retained layer, so
+  /// a queued paint does not block it.
   void startChange(double pixelRatio, {required bool isHidden}) {
     _drop();
     markNeedsPaint();
     final layer = this.layer;
-    if (isHidden || layer is! OffsetLayer || !hasSize) return;
+    if (isHidden || layer is! OffsetLayer || !hasSize || size.isEmpty) return;
     _picture = layer.toImageSync(Offset.zero & size, pixelRatio: pixelRatio);
     _pictureSize = size;
   }
