@@ -333,7 +333,7 @@ Widget _table(BuildContext context, List<_Trend> rows) => ContainerLayout(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(
       name: _tableScenario,
       scene: (context) => _table(context, _products),
@@ -346,7 +346,7 @@ final $Example = _Story(
       name: _costsScenario,
       scene: (context) => _table(context, _costs),
     ),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
