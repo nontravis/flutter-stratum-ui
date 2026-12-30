@@ -99,6 +99,29 @@ void main() {
       );
     });
 
+    test('the play phrases read in English and Thai, with and without a '
+        'name', () {
+      List<String> phrasesOf(StratumLabels labels) => [
+        labels.mediaPreviewPlayVideo,
+        labels.mediaPreviewPlayVideoNamed('a'),
+        labels.mediaPreviewPlayAudio,
+        labels.mediaPreviewPlayAudioNamed('a'),
+      ];
+
+      expect(phrasesOf(builtInLabelsFor(const Locale('en'))), [
+        'Play video',
+        'Play video, a',
+        'Play audio',
+        'Play audio, a',
+      ]);
+      expect(phrasesOf(builtInLabelsFor(const Locale('th'))), [
+        'เล่นวิดีโอ',
+        'เล่นวิดีโอ a',
+        'เล่นเสียง',
+        'เล่นเสียง a',
+      ]);
+    });
+
     test('the open phrases read in English and Thai, with and without a '
         'name', () {
       List<String> phrasesOf(StratumLabels labels) => [

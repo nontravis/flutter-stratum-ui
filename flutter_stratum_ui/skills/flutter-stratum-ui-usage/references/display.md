@@ -1904,9 +1904,10 @@ StratumMediaPreview(
 - **A press** — an item and nothing more is the default use: a tap, a click, Enter, or Space opens the viewer on that
   one item, and an item with no `tag` still enlarges from the preview when both draw the same thing: its picture, or
   its file mark. A text file, an audio file with no cover, and a file mark whose page shows content fade instead.
-- **`onPressed`** — runs in place of the viewer. Pass it for a clip that plays, a PDF, viewer actions, or several items.
-  The viewer a press opens by itself has no `playbackFactory`, so a clip there does not play; call
-  `showMediaViewer(context, items: [item], playbackFactory: ...)` instead. A PDF needs
+- **`playbackFactory`** — a press on a video or audio item with a `source` or a file opens the viewer and the clip
+  starts at once, such as with `const MediaFilePlaybackFactory()` from `flutter_stratum_ui_media`. Null plays nothing,
+  and it changes nothing for any other item or with `onPressed` set.
+- **`onPressed`** — runs in place of the viewer. Pass it for a PDF, viewer actions, or several items. A PDF needs
   `showMediaViewer(context, items: [item], previewers: const [MediaViewerPdfPreviewer()])`, from
   `flutter_stratum_ui_media_actions`. Set the item's `tag` there, so it still enlarges from the preview.
 - **`opensViewer`** — false shows the picture with no hover or press look and no Tab stop. It needs a name and refuses
@@ -1936,7 +1937,8 @@ StratumMediaPreview(
 **Responsive props:** None; it fills the width it is given.
 
 **Accessibility:** A screen reader reads one button, "Open picture, <name>", "Open video, <name>", "Open audio,
-<name>", or "Open file, <name>"; the item's real kind picks the word, so a PDF with a cover is a file. With
+<name>", or "Open file, <name>"; the item's real kind picks the word, so a PDF with a cover is a file. A press that
+starts a clip reads "Play video, <name>" or "Play audio, <name>"; `openLabel` replaces that phrase too. With
 `opensViewer` false it reads one image named `<name>`. The name is `semanticLabel`, else the item's `semanticLabel`,
 else the shown `fileName`, else the file's own name, even when none shows; with no name the button reads "Open picture"
 alone. Name a picture by what it shows.

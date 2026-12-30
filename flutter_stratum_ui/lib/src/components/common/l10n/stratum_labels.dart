@@ -371,6 +371,30 @@ abstract class StratumLabels {
   /// **'Open file, {name}'**
   String mediaPreviewOpenFileNamed(String name);
 
+  /// Play video text: the name a screen reader reads for the button of a video preview that plays on a press and has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Play video'**
+  String get mediaPreviewPlayVideo;
+
+  /// Play named video text: the name a screen reader reads for the button of a video preview that plays on a press, with its name.
+  ///
+  /// In en, this message translates to:
+  /// **'Play video, {name}'**
+  String mediaPreviewPlayVideoNamed(String name);
+
+  /// Play audio text: the name a screen reader reads for the button of an audio preview that plays on a press and has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Play audio'**
+  String get mediaPreviewPlayAudio;
+
+  /// Play named audio text: the name a screen reader reads for the button of an audio preview that plays on a press, with its name.
+  ///
+  /// In en, this message translates to:
+  /// **'Play audio, {name}'**
+  String mediaPreviewPlayAudioNamed(String name);
+
   /// Media preview remove file text: the name a screen reader reads for the remove button of a file preview that has no name.
   ///
   /// In en, this message translates to:
