@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Look change: a media viewer caption takes at most 200 px, or a third of the viewer's height where that is less, plus
+  the bottom safe area, and its bottom fades to clear while text is hidden below.
 - Look change: a `StratumQrCode` logo takes up to 20% of the card's width, 40 px on a 200 px card, not 20% of the
   modules' width. Versions 1, 2, 3, and 13 take 10%, 15%, 18.5%, and 19%.
 - Fix: a `StratumBarcode` of type `itf14` drew a solid black box. It draws its bars inside a frame of one thickness.

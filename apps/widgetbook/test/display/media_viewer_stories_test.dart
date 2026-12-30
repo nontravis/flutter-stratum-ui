@@ -25,6 +25,7 @@ import 'package:flutter_stratum_ui/src/components/control/toggle/right_toggle.da
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_confirm.dart';
@@ -826,5 +827,29 @@ void main() {
       'mid-open',
     );
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('the news example opens a photo whose long caption scrolls', (
+    tester,
+  ) async {
+    await openScenario<StratumImage>(
+      tester,
+      '${_page.fullPath}/${StoryNames.example}',
+      'News - read a long caption under a photo',
+      catalog: [_page],
+    );
+
+    await tester.tap(find.byType(StratumImage));
+    await tester.pumpAndSettle();
+
+    final viewer = tester.widget<MediaViewer>(find.byType(MediaViewer));
+    expect(viewer.items.single.caption!.length, greaterThan(400));
+    final scroll = tester.state<ScrollableState>(
+      find.descendant(
+        of: find.byType(MediaViewerCaption),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(scroll.position.maxScrollExtent, greaterThan(0));
   });
 }
