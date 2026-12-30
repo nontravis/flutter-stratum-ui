@@ -15,6 +15,11 @@ dependencies:
       path: flutter_stratum_ui_media_actions
 ```
 
+Each action reports how it ended in a Toast, so the app needs a `StratumToastHost` above the viewer.
+`StratumApplication` places one by default. An app that sets up `StratumThemeApplication` itself wraps the child in
+`MaterialApp.builder` in `StratumToastHost(child: child!)`. Without a host the action still runs and shows nothing,
+and only a debug build reports the missing host.
+
 List the actions you want on the viewer:
 
 ```dart
