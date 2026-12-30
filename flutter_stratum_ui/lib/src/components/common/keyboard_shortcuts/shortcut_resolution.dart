@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/hardware_keyboard_presence.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/reserved_web_keys.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_choices.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_press.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_override.dart';
@@ -22,6 +23,7 @@ final class ResolvedShortcut {
     required this.capsDisabled,
     this.showsCaps = true,
     this.run,
+    this.isPressed = false,
   });
 
   /// The keys pressed together, resolved for the platform.
@@ -42,6 +44,10 @@ final class ResolvedShortcut {
 
   /// Runs the shortcut as its keys would; null when it cannot run.
   final VoidCallback? run;
+
+  /// Whether its keys ran the shortcut within `ShortcutPresses.lookTime`;
+  /// false when the caller reads no press.
+  final bool isPressed;
 }
 
 /// Resolves [shortcut] against the nearest scope above [context] that
@@ -52,11 +58,15 @@ final class ResolvedShortcut {
 /// keys and its caps hidden. One no scope above declares cannot run and
 /// hides its caps too. Otherwise the caps show as the setup's hint
 /// visibility lets them; with no setup above, as under `auto` at this build.
+///
+/// With [readsPress] true, [context] also rebuilds as a press of the
+/// shortcut comes and goes.
 @internal
 ResolvedShortcut resolveShortcut(
   BuildContext context,
-  StratumKeyboardShortcut shortcut,
-) {
+  StratumKeyboardShortcut shortcut, {
+  bool readsPress = false,
+}) {
   final overridden = overriddenShortcut(
     shortcut,
     ShortcutSetup.overridesOf(context),
@@ -86,6 +96,10 @@ ResolvedShortcut resolveShortcut(
     showsCaps: runner != null && !isReserved && _showsHints(context),
     capsDisabled: declared.disabled,
     run: canRun ? runner.run : null,
+    isPressed:
+        readsPress &&
+        canRun &&
+        ShortcutPressScope.isPressed(context, runner.press),
   );
 }
 
@@ -197,6 +211,7 @@ final class ShortcutLink with ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
+    ShortcutPresses.instance.dropAfterFrame(this);
     super.dispose();
   }
 
@@ -228,7 +243,7 @@ final class ShortcutLink with ChangeNotifier {
       final picked = visiting == ShortcutLinkVisit.tries
           ? pick(link._shortcuts())
           : null;
-      if (picked != null) return ShortcutRunner._(picked, bridgedRuns);
+      if (picked != null) return ShortcutRunner._(link, picked, bridgedRuns);
       if (!walks) return null;
       final onRun = link._onBridgedRun;
       if (onRun != null) bridgedRuns.add(onRun);
@@ -274,7 +289,10 @@ final class ShortcutLink with ChangeNotifier {
     if (runner == null) return KeyEventResult.ignored;
     if (_isTextFieldKey(event)) return KeyEventResult.ignored;
     if (runner.shortcut.disabled) return KeyEventResult.skipRemainingHandlers;
-    if (event is KeyDownEvent) runner.run();
+    if (event is KeyDownEvent) {
+      ShortcutPresses.instance.start(runner.press);
+      runner.run();
+    }
     return KeyEventResult.handled;
   }
 }
@@ -325,12 +343,18 @@ String? shortcutHoldingKeys(
 /// A found shortcut, with what closes once it runs.
 @internal
 final class ShortcutRunner {
-  new _(this.shortcut, this._bridgedRuns);
+  new _(this.link, this.shortcut, this._bridgedRuns);
+
+  /// The link of the scope that declares [shortcut], never a bridge.
+  final ShortcutLink link;
 
   /// The declaration found.
   final StratumKeyboardShortcut shortcut;
 
   final List<VoidCallback> _bridgedRuns;
+
+  /// The press that shows on the components of [shortcut].
+  ShortcutPress get press => ShortcutPress(link: link, id: shortcut.id);
 
   /// Closes every open menu and each sheet bridged on the way, then runs the
   /// action.
