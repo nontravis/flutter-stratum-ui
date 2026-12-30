@@ -520,6 +520,96 @@ void main() {
     });
   });
 
+  group('an animated PNG', () {
+    const huge = (width: 12000, height: 10000, x: 0, y: 0);
+
+    test('whose frames all fit its canvas declares the canvas', () {
+      for (final hidesDefault in [false, true]) {
+        final png = animatedPng(const [
+          wholeCanvas,
+          (width: 1, height: 1, x: 63, y: 47),
+        ], hidesDefault: hidesDefault);
+
+        expect(sizeOf(png), (width: 64, height: 48), reason: '$hidesDefault');
+      }
+    });
+
+    test('with a frame bigger than its canvas or outside it is unreadable', () {
+      const outside = [
+        huge,
+        (width: 65, height: 48, x: 0, y: 0),
+        (width: 64, height: 49, x: 0, y: 0),
+        (width: 64, height: 48, x: 1, y: 0),
+        (width: 64, height: 48, x: 0, y: 1),
+        (width: 1, height: 1, x: 0xFFFFFFFF, y: 0),
+      ];
+      for (final frame in outside) {
+        for (final png in [
+          animatedPng([wholeCanvas, frame]),
+          animatedPng([frame]),
+          animatedPng([frame], hidesDefault: true),
+        ]) {
+          expect(
+            readPictureHeader(png),
+            isA<PictureUnreadable>(),
+            reason: '$frame',
+          );
+        }
+      }
+    });
+
+    test('with such a frame before its animation chunk is unreadable', () {
+      final png = animatedPng(const [wholeCanvas]);
+      // After the signature and the header chunk.
+      const headerEnd = 33;
+
+      final bytes = Uint8List.fromList([
+        ...png.sublist(0, headerEnd),
+        ...pngFrameChunk(huge),
+        ...png.sublist(headerEnd),
+      ]);
+
+      expect(readPictureHeader(bytes), isA<PictureUnreadable>());
+    });
+
+    test(
+      'cut inside a chunk, or with a frame chunk too short, is unreadable',
+      () {
+        final png = animatedPng(const [wholeCanvas, wholeCanvas]);
+        const endChunkLength = 12;
+        final cut = png.sublist(0, png.length - endChunkLength - 4);
+        final short = animatedPng(const [wholeCanvas]);
+        // The length field of the frame chunk, which follows the header and the
+        // animation chunk.
+        ByteData.sublistView(short).setUint32(53, 8);
+
+        expect(readPictureHeader(cut), isA<PictureUnreadable>());
+        expect(readPictureHeader(short), isA<PictureUnreadable>());
+      },
+    );
+
+    test('is walked no further than its end chunk', () {
+      final png = animatedPng(const [wholeCanvas]);
+
+      final bytes = Uint8List.fromList([...png, ...List.filled(40, 0xFF)]);
+
+      expect(sizeOf(bytes), (width: 64, height: 48));
+    });
+
+    test('that is a still picture is walked no further than its data', () {
+      final png = hostilePng(64, 48);
+      const endChunkLength = 12;
+
+      final bytes = Uint8List.fromList([
+        ...png.sublist(0, png.length - endChunkLength),
+        ...pngFrameChunk(huge),
+        ...List.filled(40, 0xFF),
+      ]);
+
+      expect(sizeOf(bytes), (width: 64, height: 48));
+    });
+  });
+
   group('a JPEG', () {
     test('declares its size in its frame header', () {
       expect(sizeOf(_jpeg(width: 4000, height: 3000)), (

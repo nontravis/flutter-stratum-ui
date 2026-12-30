@@ -484,6 +484,49 @@ void main() {
     expect(boxed, isA<StateError>());
   });
 
+  testWidgets(
+    'the engine reads the frames of an animated PNG the guard passes',
+    (tester) async {
+      var frames = 0;
+      Future<ui.Codec> decode(
+        ui.ImmutableBuffer buffer, {
+        ui.TargetImageSizeCallback? getTargetSize,
+      }) async {
+        final codec = await _engineDecode(buffer, getTargetSize: getTargetSize);
+        frames = codec.frameCount;
+        codec.dispose();
+        throw const Decoded();
+      }
+
+      final png = animatedPng(const [wholeCanvas, wholeCanvas]);
+      await tester.runAsync(
+        () => loadOutcome(GuardedImage(MemoryImage(png)), decode),
+      );
+
+      expect(frames, 2);
+    },
+  );
+
+  test('an animated PNG with a frame outside its canvas is never decoded, in '
+      'memory or held', () async {
+    final png = animatedPng(const [
+      wholeCanvas,
+      (width: 12000, height: 10000, x: 0, y: 0),
+    ]);
+    for (final inner in <ImageProvider>[
+      MemoryImage(png),
+      HeldImage(HeldBytes(png)),
+    ]) {
+      final (decode, calls) = countingDecode();
+
+      final outcome = await loadOutcome(GuardedImage(inner), decode);
+
+      expect(png.length, lessThan(300));
+      expect(calls(), 0, reason: '${inner.runtimeType}');
+      expect(outcome, isA<StateError>(), reason: '${inner.runtimeType}');
+    }
+  });
+
   test('two guards over one picture are one cache entry', () async {
     final inner = MemoryImage(Uint8List(8));
     final one = GuardedImage(inner);

@@ -79,7 +79,52 @@ PictureHeader _readPng(ByteData view) {
   if (view.lengthInBytes < needed) return const PictureUnreadable();
   final isHeaderChunk = view.getUint32(12) == 0x49484452; // 'IHDR'
   if (!isHeaderChunk) return const PictureUnreadable();
-  return _sizeOf(view.getUint32(16), view.getUint32(20));
+  final width = view.getUint32(16);
+  final height = view.getUint32(20);
+  if (!_pngFramesFit(view, width, height)) return const PictureUnreadable();
+  return _sizeOf(width, height);
+}
+
+/// Whether every animation frame of a PNG lies within its [width] by [height]
+/// canvas; false too for a chunk that runs past the bytes.
+///
+/// The engine sizes each frame's pixels from that frame's own region and keeps
+/// them before it checks the region, and it takes a frame that comes before the
+/// animation chunk too. Chunks are skipped by their length, and a still picture
+/// is walked no further than its data.
+bool _pngFramesFit(ByteData view, int width, int height) {
+  const imageData = 0x49444154; // IDAT
+  const animation = 0x6163544C; // acTL
+  const frameControl = 0x6663544C; // fcTL
+  const end = 0x49454E44; // IEND
+  const frameControlLength = 26;
+  // The length and type before a chunk's data, and the checksum after it.
+  const overhead = 12;
+  // The signature and the header chunk.
+  var offset = 8 + overhead + 13;
+  var isAnimated = false;
+  var hasImage = false;
+  while (offset + 8 <= view.lengthInBytes) {
+    final length = view.getUint32(offset);
+    final type = view.getUint32(offset + 4);
+    if (type == imageData && !isAnimated) return true;
+    if (type == end && hasImage) return true;
+    if (length > view.lengthInBytes - offset - overhead) return false;
+    if (type == animation) isAnimated = true;
+    if (type == imageData) hasImage = true;
+    if (type == frameControl) {
+      if (length < frameControlLength) return false;
+      // A sequence number, then the frame's size and its place.
+      final data = offset + 8;
+      if (view.getUint32(data + 12) + view.getUint32(data + 4) > width ||
+          view.getUint32(data + 16) + view.getUint32(data + 8) > height) {
+        return false;
+      }
+      hasImage = true;
+    }
+    offset += overhead + length;
+  }
+  return true;
 }
 
 /// The canvas the first frame of a GIF needs: the logical screen, grown to

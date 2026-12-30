@@ -55,6 +55,47 @@ Uint8List hostilePng(int width, int height) =>
 /// so only the decode fails.
 Uint8List corruptPng() => _png(64, 48, List<int>.filled(40, 0xA5));
 
+/// The region of one frame of an [animatedPng].
+typedef PngFrame = ({int width, int height, int x, int y});
+
+/// A frame that fills the 64 by 48 canvas of an [animatedPng].
+const PngFrame wholeCanvas = (width: 64, height: 48, x: 0, y: 0);
+
+List<int> _frameControl(int sequence, PngFrame frame) => _chunk('fcTL', [
+  ..._be32(sequence),
+  ..._be32(frame.width),
+  ..._be32(frame.height),
+  ..._be32(frame.x),
+  ..._be32(frame.y),
+  0, 1, 0, 10, 0, 0, // a tenth of a second, then kept, then drawn over
+]);
+
+/// An animated PNG of a 64 by 48 canvas whose [frames] declare their own
+/// regions, each with a few bytes of data, never a full picture.
+///
+/// With [hidesDefault], the still picture is no part of the animation, so every
+/// frame follows it; else the first frame is the still picture.
+Uint8List animatedPng(List<PngFrame> frames, {bool hidesDefault = false}) {
+  var sequence = 0;
+  return Uint8List.fromList([
+    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, // signature
+    ..._chunk('IHDR', [..._be32(64), ..._be32(48), 8, 6, 0, 0, 0]),
+    ..._chunk('acTL', [..._be32(frames.length), ..._be32(0)]),
+    if (hidesDefault) ..._chunk('IDAT', _scanlineData),
+    for (final (index, frame) in frames.indexed) ...[
+      ..._frameControl(sequence++, frame),
+      if (index == 0 && !hidesDefault)
+        ..._chunk('IDAT', _scanlineData)
+      else
+        ..._chunk('fdAT', [..._be32(sequence++), ..._scanlineData]),
+    ],
+    ..._chunk('IEND', const []),
+  ]);
+}
+
+/// [frame] as a chunk of its own, to put where a test wants it.
+List<int> pngFrameChunk(PngFrame frame) => _frameControl(0, frame);
+
 List<int> _le16(int value) => [value & 0xFF, value >> 8];
 
 /// One 1 by 1 frame of a GIF, with a graphic control extension before it.

@@ -1739,7 +1739,8 @@ when it closes.
   cannot-preview card with no Retry. An in-memory picture, such as a file, is checked first by reading its PNG, JPEG,
   GIF (up to its first frame), WebP, BMP, or HEIF still header; a file in any other format, AVIF and HEIF image
   sequences included, shows the cannot-preview card on every platform; a GIF whose graphic control or loop count block
-  has a length browsers read apart is refused on every platform. On the web that is the only check: any other picture decodes
+  has a length browsers read apart is refused on every platform, as is an animated PNG with a frame bigger than its
+  canvas or outside it. On the web that is the only check: any other picture decodes
   unchecked there. A picture of more than one frame, such as an animated GIF, whose header is wider or taller than
   the zoom range needs also shows the failed look or the card, since shrinking it would still hold every frame; on
   the web that rule applies only to an in-memory picture in a format the header reader knows.
