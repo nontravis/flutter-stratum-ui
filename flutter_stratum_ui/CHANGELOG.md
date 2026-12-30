@@ -6,6 +6,9 @@
   itself on the clipboard: a PDF, a clip, a document, a text over the size limit or not UTF-8, a picture that does not
   decode, and on Linux every picture. A picture still copies as a picture and a text as text, and the web is unchanged.
   `removeOpenedCopies()` now removes the copied file too.
+- On the web, `MediaViewerActions.openWith()` now shows for a picture, a PDF, video, audio, and text, and opens the
+  file in a new tab. It reads "Open in new tab", a new built-in label `mediaViewerOpenInNewTab`; the app's own `label`
+  or `openWithLabel` still comes first. HTML and SVG never open there.
 - `flutter_stratum_ui_media_actions` takes `pasteboard` from its repository until a release holds file support on iOS and
   Android. An app with a `pasteboard` from pub.dev of its own needs a `dependency_overrides` line; see the package README.
 - `StratumFile` shows and reads its `name` without hidden and text-direction characters, so a file name cannot pass for

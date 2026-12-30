@@ -1815,7 +1815,11 @@ when it closes.
 - **`MediaViewerActions.openWith()`** — from the same package: opens a copy of the item's file in another app, on
   Android in the person's default app for the type its extension names when one is set, else from the system's list of
   apps; on iOS in a preview with a share button first, or from the "Open in" menu for a type with no preview; and in
-  the default app on desktop. It hides on the web, and for a file that runs, installs, or leads to a program on any
+  the default app on desktop. On the web it opens the file in a new tab instead and reads "Open in new tab"
+  (`label` or `openWithLabel` still replaces that), for a picture (JPEG, PNG, GIF, WebP), a PDF, video, audio, or text
+  only, never HTML or SVG; text of any kind shows as plain text. A picture or a PDF that does not start as one ends in the
+  "doesn't work with this file" Toast, and a tab the browser blocks in the error Toast with Retry. In an app it hides for
+  a file that runs, installs, or leads to a program on any
   platform (`.exe`, `.js`, `.sh`, `.apk`, and the like). On Linux it shows only for known document, picture, video, and
   audio extensions. Elsewhere web pages and SVG pictures do open, and so do Office documents that can hold macros
   (`.docm`, `.xlsm`); the old `.doc`, `.xls`, and `.ppt`, and `.odt`, `.ods`, and `.odp`, can hold them too and open on

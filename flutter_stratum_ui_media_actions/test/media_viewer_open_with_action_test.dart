@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_action
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_local_files.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_open_with_action.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_tab_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_filex/open_filex.dart';
 
@@ -38,6 +39,23 @@ MediaViewerItem _item(String name, {String? mimeType}) => MediaViewerItem.file(
 const Duration _answerLimit = Duration(milliseconds: 100);
 
 String _nameOf(String path) => path.split(Platform.pathSeparator).last;
+
+/// Notes what a browser tab is asked to do.
+class _Tab implements MediaViewerBrowserTab {
+  final List<String> calls = [];
+
+  /// False once the reader closed the tab.
+  bool isOpen = true;
+
+  @override
+  bool show(Uint8List bytes, {required String mimeType}) {
+    calls.add('show $mimeType ${bytes.length}');
+    return isOpen;
+  }
+
+  @override
+  void close() => calls.add('close');
+}
 
 void main() {
   const done = MediaViewerActionOutcome.done();
@@ -181,11 +199,193 @@ void main() {
     expect(types, names.values);
   });
 
-  test('Open with hides on the web', () {
-    for (final platform in TargetPlatform.values) {
-      expect(actionOn(platform, isWeb: true).canRun(_item('a.pdf')), isFalse);
-      expect(actionOn(platform).canRun(_item('a.pdf')), isTrue);
+  group('on the web', () {
+    final pdf = Uint8List.fromList(ascii.encode('%PDF-1.7'));
+    late _Tab? tab;
+    late int opened;
+
+    MediaViewerOpenWithAction web({String? label}) => MediaViewerOpenWithAction(
+      label: label,
+      openTab: () {
+        opened++;
+        return tab;
+      },
+      platform: const MediaViewerPlatform(
+        isWeb: true,
+        targetPlatform: TargetPlatform.macOS,
+      ),
+    );
+
+    setUp(() {
+      tab = _Tab();
+      opened = 0;
+    });
+
+    Future<MediaViewerActionOutcome> openInTab(
+      String name,
+      Future<Uint8List> Function() file,
+    ) => web().run(
+      MediaViewerActionRun(
+        context: _UnreadContext(),
+        item: _item(name),
+        file: file,
+        anchor: Rect.zero,
+      ),
+    );
+
+    test('Open with shows for what a tab may show only, and the programs an '
+        'app refuses are plain text there', () {
+      for (final platform in TargetPlatform.values) {
+        final action = actionOn(platform, isWeb: true);
+        for (final name in ['a.pdf', 'a.png', 'a.mp4', 'a.js', 'a.py']) {
+          expect(action.canRun(_item(name)), isTrue, reason: name);
+        }
+        for (final name in ['a.html', 'a.svg', 'a.zip', 'a']) {
+          expect(action.canRun(_item(name)), isFalse, reason: name);
+        }
+      }
+    });
+
+    test('the tab opens before the file is read, then shows it', () async {
+      final file = Completer<Uint8List>();
+
+      final outcome = openInTab('a.pdf', () => file.future);
+
+      // No time has passed, so the browser still counts the press.
+      expect(opened, 1);
+      expect(tab!.calls, isEmpty);
+      file.complete(pdf);
+      expect(await outcome, done);
+      expect(tab!.calls, ['show application/pdf 8']);
+    });
+
+    test('a tab the reader closed ends the run as cancelled', () async {
+      tab!.isOpen = false;
+
+      expect(
+        await openInTab('a.pdf', () async => pdf),
+        const MediaViewerActionOutcome.cancelled(),
+      );
+    });
+
+    test('a file that does not start as its kind closes the tab, and ends as '
+        'unsupported', () async {
+      final reported = collectReports();
+
+      expect(
+        await openInTab('a.pdf', () async => _bytes),
+        const MediaViewerActionOutcome.unsupported(),
+      );
+
+      expect(tab!.calls, ['close']);
+      expect(reported.single.silent, isTrue);
+    });
+
+    test('a file that fails to load closes the tab, and its report is left to '
+        'the viewer', () async {
+      final reported = collectReports();
+      final offline = Exception('offline');
+
+      expect(
+        await openInTab('a.pdf', () async => throw offline),
+        MediaViewerActionOutcome.failed(offline),
+      );
+
+      expect(tab!.calls, ['close']);
+      expect(reported, isEmpty);
+    });
+
+    test('a blocked tab fails the run without reading the file', () async {
+      final reported = collectReports();
+      tab = null;
+      var reads = 0;
+
+      final outcome = await openInTab('a.pdf', () async {
+        reads++;
+        return pdf;
+      });
+
+      expect(outcome, isA<MediaViewerActionFailed>());
+      expect(reads, 0);
+      expect(reported.single.silent, isTrue);
+      expect('${reported.single.exception}', isNot(contains('a.pdf')));
+    });
+
+    test('the action reads Open in new tab, and Open with in an app', () async {
+      final labels = await StratumLabels.delegate.load(const Locale('en'));
+
+      expect(web().builtInLabel(labels), 'Open in new tab');
+      expect(actionOn(TargetPlatform.macOS).builtInLabel(labels), 'Open with');
+    });
+
+    for (final (ownLabel, viewerLabel, shown) in [
+      (null, null, 'Open in new tab'),
+      (null, 'Look', 'Look'),
+      ('Peek', 'Look', 'Peek'),
+    ]) {
+      testWidgets('the bar and the file card read $shown', (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => StratumThemeApplication(
+              themes: _themes,
+              themeMode: ThemeMode.light,
+              child: StratumToastHost(child: child!),
+            ),
+            home: const SizedBox.expand(),
+          ),
+        );
+        unawaited(
+          showMediaViewer(
+            tester.element(find.byType(SizedBox).first),
+            items: [_item('a.mp4')],
+            actions: [MediaViewerAction.ready(web(label: ownLabel))],
+            openWithLabel: viewerLabel,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.bySemanticsLabel(shown), findsNWidgets(2));
+        final card = find.widgetWithText(StratumButton, shown);
+        expect(card, findsOneWidget);
+        await tester.tap(card);
+        await tester.pump();
+
+        expect(opened, 1);
+        await tester.pumpAndSettle(const Duration(seconds: 10));
+      });
     }
+
+    testWidgets('a blocked tab shows the error Toast with Retry', (
+      tester,
+    ) async {
+      collectReports();
+      tab = null;
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => StratumThemeApplication(
+            themes: _themes,
+            themeMode: ThemeMode.light,
+            child: StratumToastHost(child: child!),
+          ),
+          home: const SizedBox.expand(),
+        ),
+      );
+      unawaited(
+        showMediaViewer(
+          tester.element(find.byType(SizedBox).first),
+          items: [_item('a.pdf')],
+          actions: [MediaViewerAction.ready(web())],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Open in new tab').last);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.text('Open in new tab failed. Try again.'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 10));
+    });
   });
 
   test('whether Open with shows for a name of 100,000 dots costs no cleaning '

@@ -191,7 +191,8 @@ The plugin passes a copied picture through a file in the temporary folder, which
 
 ## Open with
 
-`MediaViewerActions.openWith()` opens a copy of the file in another app. It shows on the top bar, and as a button on
+`MediaViewerActions.openWith()` opens a copy of the file in another app, and on the web opens the file in a new browser
+tab. It shows on the top bar, and as a button on
 each page that cannot show the whole file: the cannot-preview card, a video or audio file with no cover, and a text cut
 short.
 
@@ -200,9 +201,11 @@ short.
 | Android               | The default app for the type its extension names, or a choice of apps    |
 | iOS                   | A preview with a share button, or the "Open in" menu for a type without  |
 | macOS, Windows, Linux | The default app for the type                                             |
-| Web                   | Hidden                                                                   |
+| Web                   | A new browser tab, under the name "Open in new tab"                      |
 
 On Android an extension that neither the plugin nor this package knows is offered to every app that opens files.
+
+The next sections are about apps; the web has [its own](#web).
 
 It ends in nothing when the file opened, in a "No app opens this file" Toast, or in an error Toast with Retry. Linux
 gives no reason when it opens nothing, so there every refusal reads as "No app opens this file".
@@ -263,6 +266,28 @@ it from outside input.
 The plugin needs iOS 13 or later. It answers only once the reader closes the preview or the menu, and never when iOS can
 show neither. The action therefore waits 2 seconds and then ends with no Toast, so a file that no app takes can end with
 nothing shown.
+
+### Web
+
+The action reads "Open in new tab" (Thai "เปิดในแท็บใหม่"); your `label`, or the viewer's `openWithLabel`, replaces it.
+It shows for these files only:
+
+| File        | The tab gets                                                                                      |
+|-------------|---------------------------------------------------------------------------------------------------|
+| Picture     | JPEG, PNG, GIF, or WebP, by the bytes the file starts with; HEIC and HEIF hide                    |
+| PDF         | `application/pdf`, when the file starts as a PDF                                                  |
+| Video, audio | The type its extension names, else `video/mp4` or `audio/mpeg`                                   |
+| Text        | `text/plain; charset=utf-8`, whatever the text is: XML, JSON, or code                             |
+
+HTML and SVG never open, since their scripts would run in your app's own origin. The type never comes from your
+`mimeType`. The programs that hide in an app, such as `.js` and `.py`, open here as plain text, which runs nothing.
+
+The tab opens at the press, before the file is read, since a browser blocks a later one. It stays empty until the file
+is ready, and has no way back to your app's page. It closes when the file does not load, and when a picture or a PDF does
+not start as one, which ends in the "Open in new tab doesn't work with this file." Toast. A blocked tab ends in an error
+Toast with Retry. A tab the reader closed while the file loaded ends with no Toast. A clip in a format the browser does
+not play shows the browser's own message. The file's address is released at the next open once its tab is closed, else
+with your app's page.
 
 ## Share
 

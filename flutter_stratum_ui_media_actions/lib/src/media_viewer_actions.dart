@@ -21,8 +21,9 @@ abstract final class MediaViewerActions {
   static MediaViewerAction copy({String? label}) =>
       MediaViewerAction.ready(MediaViewerCopyAction(label: label));
 
-  /// Opens the item's file in another app; a null [label] reads the viewer's
-  /// `openWithLabel`, else the built-in "Open with".
+  /// Opens the item's file in another app, on the web in a new tab; a null
+  /// [label] reads the viewer's `openWithLabel`, else the built-in "Open with",
+  /// or "Open in new tab" on the web.
   static MediaViewerAction openWith({String? label}) =>
       MediaViewerAction.ready(MediaViewerOpenWithAction(label: label));
 

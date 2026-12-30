@@ -1,37 +1,45 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_browser_tab_stub.dart'
+    if (dart.library.js_interop) 'package:flutter_stratum_ui_media_actions/src/media_viewer_browser_tab_web.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_file_name.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_local_files_stub.dart'
     if (dart.library.io) 'package:flutter_stratum_ui_media_actions/src/media_viewer_local_files.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_tab_file.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Opens a copy of the item's file in another app: the default app on desktop,
 /// the default app or the system's list of apps on Android, and a preview with
-/// its own open menu on iOS.
+/// its own open menu on iOS. On the web it opens the file in a new browser tab,
+/// under the name "Open in new tab".
 ///
-/// It hides on the web, for a file that would run as a program, for one whose
+/// In an app it hides for a file that would run as a program, for one whose
 /// name has no extension, and on Linux for one that is no known document,
-/// picture, video, or sound.
+/// picture, video, or sound. On the web it shows for a picture, a PDF, video,
+/// audio, and text only, never for HTML or SVG.
 class MediaViewerOpenWithAction extends MediaViewerReadyAction {
   /// Creates the Open with action; [openOnPhone] and [launch] replace the
-  /// plugin calls, and [markDownloaded] the write that marks the copy as come
-  /// from the internet on Windows and macOS.
+  /// plugin calls, [markDownloaded] the write that marks the copy as come from
+  /// the internet on Windows and macOS, and [openTab] the browser's new tab.
   const new({
     super.label,
     Future<OpenResult> Function(String path, {String? type})? openOnPhone,
     Future<bool> Function(Uri file)? launch,
     Future<void> Function(String path)? markDownloaded,
+    MediaViewerBrowserTab? Function()? openTab,
     this.iosAnswerLimit = const Duration(seconds: 2),
     this.platform = const MediaViewerPlatform(),
   }) : _openOnPhone = openOnPhone,
        _launch = launch,
-       _markDownloaded = markDownloaded;
+       _markDownloaded = markDownloaded,
+       _openTab = openTab;
 
   final Future<OpenResult> Function(String path, {String? type})? _openOnPhone;
   final Future<bool> Function(Uri file)? _launch;
   final Future<void> Function(String path)? _markDownloaded;
+  final MediaViewerBrowserTab? Function()? _openTab;
 
   /// How long the action waits for the iOS plugin to answer.
   final Duration iosAnswerLimit;
@@ -46,12 +54,15 @@ class MediaViewerOpenWithAction extends MediaViewerReadyAction {
   IconData get icon => PhosphorIconsRegular.arrowSquareOut;
 
   @override
-  String builtInLabel(StratumLabels labels) => labels.mediaViewerOpenWith;
+  String builtInLabel(StratumLabels labels) => platform.isWeb
+      ? labels.mediaViewerOpenInNewTab
+      : labels.mediaViewerOpenWith;
 
   @override
   bool canRun(MediaViewerItem item) {
     final file = item.file;
-    if (platform.isWeb || file == null) return false;
+    if (file == null) return false;
+    if (platform.isWeb) return canShowInTab(file);
     final name = safeFullName(file);
     return _isSafeToOpen(name) &&
         (platform.targetPlatform != TargetPlatform.linux ||
@@ -77,6 +88,7 @@ class MediaViewerOpenWithAction extends MediaViewerReadyAction {
     }
 
     try {
+      if (platform.isWeb) return await _showInTab(file, read);
       // A file on the device is copied without holding it in memory.
       final path = switch (file) {
         MediaViewerPathFile(:final path) => path,
@@ -100,6 +112,39 @@ class MediaViewerOpenWithAction extends MediaViewerReadyAction {
         reportActionError(error, stack, action: 'Open with');
       }
       return MediaViewerActionOutcome.failed(error);
+    }
+  }
+
+  /// Nothing is awaited before the tab opens, which a browser allows only
+  /// while the press is being handled.
+  Future<MediaViewerActionOutcome> _showInTab(
+    MediaViewerFile file,
+    Future<Uint8List> Function() read,
+  ) async {
+    final tab = (_openTab ?? openBrowserTab)();
+    if (tab == null) {
+      final error = StateError('The browser blocked the new tab.');
+      reportActionError(
+        error,
+        StackTrace.current,
+        action: 'Open with',
+        isExpected: true,
+      );
+      return MediaViewerActionOutcome.failed(error);
+    }
+    try {
+      final bytes = await read();
+      final mimeType =
+          tabMimeTypeOf(file, bytes) ??
+          (throw const MediaViewerRefusal(
+            'The file does not start as its kind does.',
+          ));
+      return tab.show(bytes, mimeType: mimeType)
+          ? const MediaViewerActionOutcome.done()
+          : const MediaViewerActionOutcome.cancelled();
+    } on Object {
+      tab.close();
+      rethrow;
     }
   }
 
