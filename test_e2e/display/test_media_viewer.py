@@ -50,7 +50,9 @@ PAGE_WORDS = (
 OPEN_FILES = "Open files"
 OPEN_DOCUMENTS = "Open documents"
 TEXT = "The boat leaves at nine"
-NEXT = "Next"
+# The thumbnail of the second item. A tap where `Next` stands does nothing, since the
+# side buttons show only for a mouse, the keyboard, or a screen reader.
+SECOND_ITEM = "File 2 of 2"
 CARD_FILE = "backup.zip"
 KEEP = "Keep"
 KEPT = "Kept"
@@ -200,5 +202,5 @@ def test_os_tree_reads_the_words_of_a_text_file_and_the_pages_of_a_document(
     _open_viewer(driver, platform, app_id, opener=OPEN_DOCUMENTS)
     _wait_for_text(driver, platform, TEXT)
 
-    click(by_label(driver, platform, NEXT), platform)
+    click(by_label(driver, platform, SECOND_ITEM), platform)
     _wait_for_text(driver, platform, "Page 1 of 2")
