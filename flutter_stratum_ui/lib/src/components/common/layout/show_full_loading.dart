@@ -124,6 +124,7 @@ class _FullLoadingRoute extends PopupRoute<void> with PageAreasWake<void> {
     // Under the layer that takes over: stay until this one has faded out.
     _open.remove(this);
     _draws.value = false;
+    _refresh();
     _removal = Timer(reverseTransitionDuration, _remove);
   }
 

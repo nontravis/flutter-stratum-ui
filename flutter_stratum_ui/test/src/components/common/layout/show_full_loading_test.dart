@@ -669,6 +669,33 @@ void main() {
     await _leave(tester);
   });
 
+  testWidgets('the older layer comes back when the newer call ends under a '
+      'dialog', (tester) async {
+    await _pumpApp(tester);
+    final older = Completer<void>();
+    final newer = Completer<void>();
+    _show(older, label: 'Older');
+    await _appear(tester);
+    _show(newer, label: 'Newer');
+    await _appear(tester);
+    showDialog<void>(
+      context: _context,
+      builder: (_) => const Text('Session ended'),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    newer.complete();
+    await _leave(tester);
+
+    expect(find.text('Newer'), findsNothing);
+    expect(_opacityOf(tester, 'Older'), 1);
+    older.complete();
+    await _leave(tester);
+    expect(find.byType(LoadingLayer), findsNothing);
+    expect(find.text('Session ended'), findsOneWidget);
+  });
+
   testWidgets('a layer covers an open modal', (tester) async {
     await _pumpApp(tester);
     var taps = 0;
