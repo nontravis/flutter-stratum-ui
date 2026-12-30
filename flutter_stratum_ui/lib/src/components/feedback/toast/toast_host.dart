@@ -1159,27 +1159,30 @@ class StratumToastHostState extends State<StratumToastHost> {
   static StratumToastHostState? _hostOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<_StratumToastHostScope>()?.host;
 
-  /// [rest], how far above the screen bottom a notice of [height] from [left]
-  /// to [right] rests. Where it would there come nearer than [gap] to the end
-  /// of the current page's header, or lie over what the page keeps clear, it
-  /// rests [gap] under that header instead.
-  static double _placeOf(
+  /// Where a bottom notice of [height] from [left] to [right] rests, as a
+  /// distance above the screen bottom; [rest] is its place above the keyboard,
+  /// the footer, and the floating bottom.
+  ///
+  /// The place [gap] under the page's header replaces [rest] only where the
+  /// page has a header, the notice does not fit between that header and
+  /// [rest] or would there lie over what the page keeps clear, and the new
+  /// place stays above the keyboard.
+  static _BottomPlace _placeOf(
     BuildContext context,
     double rest, {
-    required ToastRestHeight? height,
+    required double height,
+    required double topInset,
     required double gap,
     required double left,
     required double right,
   }) {
-    if (height == null) return rest;
-    final areas = _currentAreasOf(context);
+    final headers = [
+      for (final areas in _currentNestOf(context)) ?areas.headerBottom,
+    ];
+    if (headers.isEmpty) return _BottomPlace(rest, fit: double.infinity);
     final screen = MediaQuery.sizeOf(context).height;
-    final headerEnd = math.max(
-      MediaQuery.viewPaddingOf(context).top,
-      areas?.body?.top ?? 0,
-    );
-    final room = screen - headerEnd - gap;
-    final clear = areas?.keepClear;
+    final room = screen - math.max(topInset, headers.reduce(math.max)) - gap;
+    final clear = _currentAreasOf(context)?.keepClear;
     var fit = room - rest;
     // The tallest notice that does not reach up into the kept-clear part.
     if (clear != null &&
@@ -1188,9 +1191,12 @@ class StratumToastHostState extends State<StratumToastHost> {
         clear.top < screen - rest) {
       fit = math.min(fit, screen - rest - clear.bottom);
     }
-    height.fit = fit;
-    if (height.value == 0 || height.value <= fit) return rest;
-    return math.max(0, room - height.value);
+    final underHeader = room - height;
+    final isMoved =
+        height > 0 &&
+        height > fit &&
+        underHeader >= MediaQuery.viewInsetsOf(context).bottom;
+    return _BottomPlace(isMoved ? underHeader : rest, fit: fit);
   }
 
   /// Pauses every open notice at [alignment] while its stack is [expanded],
@@ -1350,11 +1356,10 @@ class StratumToastHostState extends State<StratumToastHost> {
     AlignmentGeometry alignment,
   ) {
     final viewPadding = MediaQuery.viewPaddingOf(context);
-    final frame = _FloatFrame.of(
-      context,
-      alignment.resolve(Directionality.of(context)),
-      viewPadding: viewPadding,
-    );
+    final resolved = alignment.resolve(Directionality.of(context));
+    final frame = _FloatFrame.of(context, resolved, viewPadding: viewPadding);
+    // The margin alone says which height would move the corner.
+    _hostOf(context)?._stacks[resolved]?.restHeight.fit = frame.fit;
     return frame.marginLess(viewPadding);
   }
 
@@ -1376,15 +1381,18 @@ class StratumToastHostState extends State<StratumToastHost> {
     if (y < 0) return EdgeInsets.only(top: -viewPadding.top);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final bar = _barHeight(_currentNestOf(context), MediaQuery.sizeOf(context));
-    final rest = _placeOf(
+    final solid = _hostOf(context)?._solidHeight;
+    final place = _placeOf(
       context,
       math.max(keyboard, bar),
-      height: _hostOf(context)?._solidHeight,
+      height: solid?.value ?? 0,
+      topInset: viewPadding.top,
       gap: 0,
       left: 0,
       right: MediaQuery.sizeOf(context).width,
     );
-    return EdgeInsets.only(bottom: rest - viewPadding.bottom);
+    solid?.fit = place.fit;
+    return EdgeInsets.only(bottom: place.rest - viewPadding.bottom);
   }
 
   /// How far the highest `footer` or floating `bottom` top of the pages in
@@ -1441,6 +1449,15 @@ class StratumToastHostState extends State<StratumToastHost> {
   }
 }
 
+/// Where a bottom notice rests, [rest] above the screen bottom, and [fit], the
+/// tallest one that keeps the place above the footer.
+final class _BottomPlace {
+  const new(this.rest, {required this.fit});
+
+  final double rest;
+  final double fit;
+}
+
 /// Where a float notice sits, in global coordinates: its gap from the
 /// screen's left and right edges and from the screen edge it anchors to.
 final class _FloatFrame {
@@ -1449,6 +1466,7 @@ final class _FloatFrame {
     required this.right,
     required this.edge,
     required this.atTop,
+    required this.fit,
   });
 
   /// [alignment]'s frame, read from [context]: the theme's notice width
@@ -1496,22 +1514,28 @@ final class _FloatFrame {
         size,
       ),
     );
+    final place = atTop
+        ? null
+        : StratumToastHostState._placeOf(
+            context,
+            below + lg,
+            height:
+                StratumToastHostState._hostOf(context)
+                    ?._stacks[alignment]
+                    ?.restHeight
+                    .value ??
+                0,
+            topInset: viewPadding.top,
+            gap: lg,
+            left: left,
+            right: left + width,
+          );
     return _FloatFrame(
       left: left,
       right: math.max(0.0, size.width - left - width),
-      edge: atTop
-          ? math.max(viewPadding.top, body?.top ?? 0) + lg
-          : StratumToastHostState._placeOf(
-              context,
-              below + lg,
-              height: StratumToastHostState._hostOf(context)
-                  ?._stacks[alignment]
-                  ?.restHeight,
-              gap: lg,
-              left: left,
-              right: left + width,
-            ),
+      edge: place?.rest ?? math.max(viewPadding.top, body?.top ?? 0) + lg,
       atTop: atTop,
+      fit: place?.fit ?? double.infinity,
     );
   }
 
@@ -1523,6 +1547,9 @@ final class _FloatFrame {
 
   /// Whether the notice anchors to the top edge, else the bottom one.
   final bool atTop;
+
+  /// The tallest corner that keeps this place, as [ToastRestHeight.fit] reads.
+  final double fit;
 
   /// The margin that places the notice here once `toastification` adds
   /// [viewPadding] on every side.

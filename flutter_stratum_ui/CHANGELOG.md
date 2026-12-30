@@ -253,8 +253,9 @@
   rests above them, as it does above a page's `footer`, and above the control bar of a video that has one. It takes the
   screen edge while the viewer's controls are hidden. Where that place would lie over the player of a sound, as in a
   short window, it rests under the top bar, or at the top of the window while the controls are hidden.
-- Changed: a bottom Toast that does not fit between a header and what it rests above now rests right under the header,
-  instead of covering the header or leaving the window. A media viewer's top bar counts as its header.
+- Changed: a bottom Toast that does not fit between a page's header and what it rests above now rests right under the
+  header, instead of covering it. It stays where it was when that place would be behind the keyboard, and on a page with
+  no header. A media viewer's top bar counts as its header.
 - Fixed: a `StratumToastHost` placed inside a page and wrapping a navigator of its own laid its notices over the `footer`
   of the pages in that navigator.
 - New `MediaGround`, which lays content over a picture and reads the pixels under each spot, and

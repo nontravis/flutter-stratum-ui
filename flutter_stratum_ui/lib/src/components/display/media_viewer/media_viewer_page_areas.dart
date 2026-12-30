@@ -143,6 +143,7 @@ class MediaViewerPageAreasState extends State<MediaViewerPageAreas> {
     final header = _hasControls ? widget.barExtents.value.top : 0.0;
     final origin = box.localToGlobal(Offset.zero);
     _handle.value = PageAreas(
+      headerBottom: origin.dy + header,
       body: Rect.fromLTRB(
         origin.dx,
         origin.dy + header,

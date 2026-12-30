@@ -9,6 +9,7 @@ part 'generated/page_areas.freezed.dart';
 @valueModel
 class PageAreas with _$PageAreas {
   const new({
+    this.headerBottom,
     this.body,
     this.footerTop,
     this.bottomTop,
@@ -16,6 +17,9 @@ class PageAreas with _$PageAreas {
     this.snack,
     this.keepClear,
   });
+
+  /// The header slot's global bottom; null with no header.
+  final double? headerBottom;
 
   /// The body slot's global rect.
   final Rect? body;
