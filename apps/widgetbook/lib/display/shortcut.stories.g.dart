@@ -26,8 +26,8 @@ final StratumShortcutComponent =
 Also called: Keycap, Kbd. A [StratumShortcutStyle.button] cap stands
 raised on its depth and sinks while its hardware key is down, so a screen
 that teaches a shortcut answers the user's fingers; [pressesOnKey] false
-keeps it still. A [StratumShortcutStyle.subtle] cap is flat
-and never sinks.
+keeps it still. It stays up while a person types in a focused text field.
+A [StratumShortcutStyle.subtle] cap is flat and never sinks.
 
 ## Use when
 

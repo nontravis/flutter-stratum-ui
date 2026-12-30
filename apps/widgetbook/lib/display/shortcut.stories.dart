@@ -57,8 +57,8 @@ final _docs = CatalogDocs(
   ],
   donts: [
     'Show a key the platform lacks, such as Command on Windows.',
-    'Leave pressesOnKey on for a lone letter beside a field the user types '
-        'that letter in; set it false there.',
+    'Turn pressesOnKey off beside a text field: the cap already stays up '
+        'while a person types there.',
     'Bind the shortcut through the cap: the app\'s own Shortcuts and Actions '
         'run it.',
   ],

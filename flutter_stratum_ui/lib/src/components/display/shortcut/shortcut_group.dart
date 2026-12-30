@@ -24,6 +24,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// Command and S sinks both caps. In a group with a modifier, any other cap
 /// sinks only while every modifier of the group is down too, so typing its
 /// letter moves nothing; [pressesOnKey] false keeps every cap still.
+/// While a person types in a focused text field, with no Command, Control, or
+/// Alt down, no cap sinks.
 ///
 /// ## Use when
 ///

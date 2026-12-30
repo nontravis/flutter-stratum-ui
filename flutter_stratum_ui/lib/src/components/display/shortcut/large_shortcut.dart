@@ -18,7 +18,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// character cap shows its character. The cap stands raised on its depth;
 /// [darkKeys] draws it black with white text. It sinks while its hardware key
 /// is down, so a screen that teaches a key answers the user's fingers;
-/// [pressesOnKey] false keeps it still.
+/// [pressesOnKey] false keeps it still. It stays up while a person types in a
+/// focused text field.
 ///
 /// ## Use when
 ///

@@ -470,7 +470,8 @@ stays still, `const StratumShortcut(keyboardKey: StratumKey.character('K'), pres
 - **`pressesOnKey`** — true (default) sinks a `button` cap by its depth while its hardware key is down, and drops its
   shadow; a modifier matches either side, and a dimmed cap stays up. False, or a `subtle` cap, adds no keyboard handler.
   All caps share one handler, and the cap never handles a key event, so the app's shortcuts and a focused field get
-  every key. Set it false where a one-letter cap sits beside a field the user types that letter in.
+  every key.
+  While a person types in a focused text field, with no Command, Control, or Alt down, no cap sinks.
 - **`onPressed`** — a tap, Enter, or Space runs it; the cap then takes focus, shows the focus ring, sinks while pressed,
   and grows its target to 44 px on iOS, 48 px on Android, and 24 px on desktop and web. Null takes no focus and no tap.
 - **`state`** — `FullWidgetState.pressed` fixes the sunk look, for previews; the package exports `FullWidgetState`.
@@ -533,8 +534,9 @@ row, add `style: StratumShortcutStyle.subtle`.
   border, and an on-color glyph.
 - **`pressesOnKey`** — true (default) sinks each `button` cap while its hardware key is down, so holding Command and S
   sinks both. In a group with a modifier, any other cap sinks only while every modifier of the group is down too, so
-  typing its letter moves nothing; a modifier held alone sinks its cap, and a dimmed cap stays up. It never handles a
-  key event. False adds no keyboard handler.
+  typing its letter moves nothing; a modifier held alone sinks its cap, and a dimmed cap stays up. No cap sinks while a
+  person types in a focused text field with no Command, Control, or Alt down. It never handles a key event. False adds no
+  keyboard handler.
 - **`semanticLabel`** — what a screen reader reads in place of the joined key names.
   `''` trips an assert in debug (a release build keeps it as given), and `ExcludeSemantics` drops the node.
 - **`customStyle`** — a `WidgetStyle` laid over the row box (for example a fill or padding behind the caps), after the
@@ -589,7 +591,8 @@ own `Shortcuts` and `Actions` do that.
 - **`state`** — `FullWidgetState.pressed` fixes the sunk look, for previews; the package exports `FullWidgetState`.
 - **`disabled`** — dims the cap and reports it disabled; with `onPressed` it also refuses taps, keys, and focus.
 - **`pressesOnKey`** — true (default) sinks the cap 4 px while its hardware key is down, with its shadow gone, unless it
-  is dimmed; it never handles a key event. False adds no keyboard handler.
+  is dimmed or a person is typing in a focused text field with no Command, Control, or Alt down; it never handles a key
+  event. False adds no keyboard handler.
 - **`onPressed`** — a tap, Enter, or Space runs it; the cap then takes focus, shows the focus ring, sinks while pressed,
   and grows its target to the platform minimum. Null takes no focus and no tap.
 - **`semanticLabel`** — what a screen reader reads in place of the key's name.
@@ -651,8 +654,9 @@ surface, add `darkKeys: true, showBackground: false`.
   dark theme draws dark with light text. The app's theme mode never picks it: each look's tokens resolve in the app's
   current mode.
 - **`pressesOnKey`** — true (default) sinks each cap 4 px while its hardware key is down, with its shadow gone. In a
-  group with a modifier, any other cap sinks only while every modifier of the group is down too; a dimmed cap stays up.
-  It never handles a key event. False adds no keyboard handler.
+  group with a modifier, any other cap sinks only while every modifier of the group is down too; a dimmed cap stays up,
+  and no cap sinks while a person types in a focused text field. It never handles a key event. False adds no keyboard
+  handler.
 - **`semanticLabel`** — what a screen reader reads in place of the joined key names.
   `''` trips an assert in debug (a release build keeps it as given), and `ExcludeSemantics` drops the node.
 - **`customStyle`** — a `WidgetStyle` laid over the plate (or over the bare row without `showBackground`), after the

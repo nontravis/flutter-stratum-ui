@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/text_entry_guard.dart';
 
 /// The hardware keys held down now, one source every listening shortcut cap
 /// reads.
@@ -27,6 +28,9 @@ final class PressedKeySource extends ChangeNotifier
   /// another app, so a seed from that record leaves them out.
   Set<LogicalKeyboardKey> _clearedKeys = const {};
 
+  /// The keys pressed while watching whose press typed text.
+  final Set<LogicalKeyboardKey> _textKeys = {};
+
   /// Clears the held keys on a lifecycle change; non-null exactly while the
   /// keyboard handler is registered.
   AppLifecycleListener? _lifecycle;
@@ -38,6 +42,29 @@ final class PressedKeySource extends ChangeNotifier
   /// lifecycle change stays out of it until its next press.
   @override
   Set<LogicalKeyboardKey> get value => _isWatching ? _down : _keyboardRecord();
+
+  /// Whether the keys held now type text: no control, option, or command,
+  /// and either a key whose press typed text or Shift alone, which leads a
+  /// capital letter.
+  ///
+  /// A key already held before the first listener counts as typing no text,
+  /// as the keyboard's record holds no character.
+  bool get holdsTyping {
+    final keyboard = HardwareKeyboard.instance;
+    if (keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isMetaPressed) {
+      return false;
+    }
+    final down = value;
+    return down.any(_textKeys.contains) ||
+        (down.isNotEmpty && down.every(_shiftKeys.contains));
+  }
+
+  static final Set<LogicalKeyboardKey> _shiftKeys = {
+    LogicalKeyboardKey.shiftLeft,
+    LogicalKeyboardKey.shiftRight,
+  };
 
   /// Whether the keyboard handler is registered.
   @visibleForTesting
@@ -96,6 +123,7 @@ final class PressedKeySource extends ChangeNotifier
     lifecycle.dispose();
     _lifecycle = null;
     _down = const {};
+    _textKeys.clear();
   }
 
   void _stopWhenUnheard() {
@@ -114,6 +142,11 @@ final class PressedKeySource extends ChangeNotifier
     if (event is! KeyRepeatEvent) {
       _clearedKeys = _clearedKeys.difference({key});
     }
+    if (event is KeyDownEvent && keyTypesText(key, event.character)) {
+      _textKeys.add(key);
+    } else if (event is KeyUpEvent) {
+      _textKeys.remove(key);
+    }
     if (event is KeyDownEvent && !_down.contains(key)) {
       _set({..._down, key});
     } else if (event is KeyUpEvent && _down.contains(key)) {
@@ -125,6 +158,7 @@ final class PressedKeySource extends ChangeNotifier
   void _onLifecycleChange(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed || _down.isEmpty) return;
     _clearedKeys = {..._clearedKeys, ..._down};
+    _textKeys.clear();
     _set(const {});
   }
 

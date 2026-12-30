@@ -12,6 +12,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/text_entry_guard.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/pressed_key_source.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -370,11 +371,14 @@ class _ShortcutCapState extends State<ShortcutCap> {
 
 /// Whether the cap of [key] is down among the keys held now: a modifier on
 /// its key alone, any other key only with each of [modifiers] down too, so
-/// typing a shortcut's letter moves no cap of a modified group.
+/// typing a shortcut's letter moves no cap of a modified group. No cap is
+/// down while a focused text field takes the held keys as text.
 ///
 /// Not exported: the cap widgets follow their key by it.
 bool shortcutKeyIsDown(StratumKey key, List<StratumKey> modifiers) {
-  final down = PressedKeySource.instance.value;
+  final source = PressedKeySource.instance;
+  final down = source.value;
+  if (source.holdsTyping && primaryFocusInEditableText()) return false;
   return key.isDownIn(down) &&
       (key.isModifier || modifiers.every((m) => m.isDownIn(down)));
 }

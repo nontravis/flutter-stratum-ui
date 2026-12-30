@@ -60,8 +60,127 @@ Future<void> _release(
   await tester.pumpAndSettle();
 }
 
+const _d = StratumKey.character('D');
+
+/// Every raised cap set that a capital or a small C could move, with the
+/// text of the caps it shows.
+Map<String, (Widget, List<String>)> get _typedInto => {
+  'a lone StratumShortcut': (
+    const StratumShortcut(keyboardKey: _c),
+    const ['C'],
+  ),
+  'a lone StratumLargeShortcut': (
+    const StratumLargeShortcut(keyboardKey: _c),
+    const ['C'],
+  ),
+  for (final MapEntry(key: name, value: group) in _groups.entries) ...{
+    'a Shift and C $name': (group(const [_shift, _c]), const ['⇧', 'C']),
+    'a C and D $name': (group(const [_c, _d]), const ['C', 'D']),
+  },
+};
+
+/// [child] below a text field that has the focus.
+Widget _besideField(
+  Widget child,
+  TextEditingController controller,
+  FocusNode focusNode,
+) => themedHost(
+  Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      EditableText(
+        controller: controller,
+        focusNode: focusNode,
+        autofocus: true,
+        style: const TextStyle(),
+        cursorColor: const Color(0xFF000000),
+        backgroundCursorColor: const Color(0xFF000000),
+      ),
+      child,
+    ],
+  ),
+);
+
 void main() {
   tearDown(PressedKeySource.resetForTesting);
+
+  for (final MapEntry(key: name, value: (widget, glyphs))
+      in _typedInto.entries) {
+    testWidgets('$name stays still while a person types a capital and a '
+        'small c in a focused field', (tester) async {
+      final controller = TextEditingController();
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(_besideField(widget, controller, focusNode));
+      await tester.pumpAndSettle();
+      List<double> tops() => [for (final glyph in glyphs) _top(tester, glyph)];
+      final rest = tops();
+
+      await _hold(tester, [LogicalKeyboardKey.shiftLeft]);
+      final shift = tops();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyC, character: 'C');
+      await tester.pumpAndSettle();
+      final capital = tops();
+      await _release(tester, [
+        LogicalKeyboardKey.keyC,
+        LogicalKeyboardKey.shiftLeft,
+      ]);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyC, character: 'c');
+      await tester.pumpAndSettle();
+      final small = tops();
+      await _release(tester, [LogicalKeyboardKey.keyC]);
+
+      expect(shift, rest, reason: 'Shift before the capital');
+      expect(capital, rest, reason: 'capital C');
+      expect(small, rest, reason: 'small c');
+    });
+
+    testWidgets('$name sinks with no field focused', (tester) async {
+      await tester.pumpWidget(themedHost(widget));
+      final rest = _top(tester, 'C');
+
+      await _hold(tester, [LogicalKeyboardKey.shiftLeft]);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyC, character: 'C');
+      await tester.pumpAndSettle();
+      final held = _top(tester, 'C');
+      await _release(tester, [
+        LogicalKeyboardKey.keyC,
+        LogicalKeyboardKey.shiftLeft,
+      ]);
+
+      expect(held, greaterThan(rest));
+    });
+  }
+
+  for (final MapEntry(key: name, value: group) in _groups.entries) {
+    testWidgets('a Command and C $name sinks in a focused field', (
+      tester,
+    ) async {
+      final controller = TextEditingController();
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(
+        _besideField(group(const [_command, _c]), controller, focusNode),
+      );
+      await tester.pumpAndSettle();
+      final command = _top(tester, '⌘');
+      final c = _top(tester, 'C');
+
+      await _hold(tester, [
+        LogicalKeyboardKey.metaLeft,
+        LogicalKeyboardKey.keyC,
+      ]);
+
+      expect(_top(tester, '⌘'), greaterThan(command));
+      expect(_top(tester, 'C'), greaterThan(c));
+      await _release(tester, [
+        LogicalKeyboardKey.keyC,
+        LogicalKeyboardKey.metaLeft,
+      ]);
+    });
+  }
 
   for (final MapEntry(key: name, value: widget) in _widgets().entries) {
     testWidgets('$name with nothing set sinks its cap while the key is down '
