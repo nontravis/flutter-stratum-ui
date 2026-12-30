@@ -305,6 +305,27 @@ void main() {
     }
   });
 
+  testWidgets('the lines of a text file stop above its name at every size and '
+      'text scale', (tester) async {
+    final item = _file('notes.txt', 'Title\n${'line\n' * 40}');
+    for (final (width, scale) in [(48.0, 1.0), (100.0, 1.0), (100.0, 2.0)]) {
+      await _pump(
+        tester,
+        MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+          child: StratumMediaPreview(item: item, fileName: 'a.txt'),
+        ),
+        width: width,
+      );
+
+      expect(
+        tester.getRect(find.textContaining('Title')).bottom,
+        lessThanOrEqualTo(tester.getRect(find.byType(MiddleEllipsisText)).top),
+        reason: '$width px at text scale $scale',
+      );
+    }
+  });
+
   testWidgets('two failed previews show their own names', (tester) async {
     await tester.pumpWidget(
       themedHost(

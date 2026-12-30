@@ -304,7 +304,9 @@ class MediaPreviewSurface extends StatelessWidget {
         theme.color.icon.defaults.tertiary,
       ),
       MediaPreviewLook.text =>
-        isLoading ? const SizedBox.shrink() : _textLines(context, text ?? ''),
+        isLoading
+            ? const SizedBox.shrink()
+            : _textLines(context, theme, text ?? ''),
       MediaPreviewLook.file =>
         file == null
             ? const SizedBox.shrink()
@@ -443,6 +445,20 @@ class MediaPreviewSurface extends StatelessWidget {
     return EdgeInsets.fromLTRB(side, top, side, side);
   }
 
+  /// The height the name takes at the bottom of a text page, 0 with no name.
+  double _nameSpace(BuildContext context, StratumTheme theme) {
+    final name = fileName;
+    if (name == null) return 0;
+    return chartTextHeight(
+          context,
+          text: name,
+          style: _nameStyle(context, theme),
+          maxWidth: double.infinity,
+          maxLines: 1,
+        ) +
+        _namePadding(theme).vertical;
+  }
+
   /// Whether [name] leaves the glyph its smallest side above it in [box].
   bool _leavesGlyphRoom(
     BuildContext context,
@@ -558,15 +574,20 @@ class MediaPreviewSurface extends StatelessWidget {
     ),
   );
 
-  /// As many whole lines of the text as the box holds, the first one bold.
-  Widget _textLines(BuildContext context, String content) {
+  /// As many whole lines of the text as fit above the name, the first one bold.
+  Widget _textLines(BuildContext context, StratumTheme theme, String content) {
     final style = StratumTextStyle.body.s12.medium.colorPrimary.build(context);
     final firstEnd = content.indexOf('\n');
     final split = firstEnd < 0 ? content.length : firstEnd;
     final direction =
         MediaViewerTextPage.directionOf(content) ?? Directionality.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(_textInset, _textInset, _textInset, 0),
+      padding: EdgeInsets.fromLTRB(
+        _textInset,
+        _textInset,
+        _textInset,
+        _nameSpace(context, theme),
+      ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final lines = _linesThatFit(
