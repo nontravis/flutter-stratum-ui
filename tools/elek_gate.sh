@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs one package's tests through elek's result cache.
-# Usage: tools/elek_gate.sh <package dir> [--no-cache]
+# Usage: tools/elek_gate.sh <package dir> [--no-cache | --generated-only]
+# --generated-only checks the committed generated files and runs no test.
 # <package dir> is `flutter_stratum_ui`, `flutter_stratum_ui_media_actions`, or `apps/widgetbook`, relative to
 # the working directory.
 set -euo pipefail
@@ -9,14 +10,18 @@ readonly SHARDS=6
 readonly CACHE_ROOT="${HOME}/.cache/flutter_stratum_ui/elek"
 
 main() {
-  local usage="usage: elek_gate.sh <package dir> [--no-cache]"
+  local usage="usage: elek_gate.sh <package dir> [--no-cache | --generated-only]"
   local package_dir="${1:?${usage}}"
-  local no_cache=false
-  if [[ $# -gt 2 || ( $# -eq 2 && "$2" != "--no-cache" ) ]]; then
-    echo "${usage}" >&2
-    return 2
-  fi
-  [[ "${2:-}" == "--no-cache" ]] && no_cache=true
+  local no_cache=false generated_only=false
+  case "$#:${2:-}" in
+    1:) ;;
+    2:--no-cache) no_cache=true ;;
+    2:--generated-only) generated_only=true ;;
+    *)
+      echo "${usage}" >&2
+      return 2
+      ;;
+  esac
 
   local script_dir root
   script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -44,6 +49,7 @@ main() {
   cd "${package_dir}"
   # The media actions package generates no file and has no build_runner.
   [[ "${name}" == media_actions ]] || check_generated_files || return 1
+  [[ "${generated_only}" == true ]] && return 0
 
   # elek fingerprints neither outside input, so the store is keyed by their digest: a green marker made under
   # other contents can never be reused, and checkouts that differ there do not share or invalidate each other.
@@ -56,6 +62,8 @@ main() {
   if [[ "${no_cache}" == true ]]; then
     local no_cache_status=0
     dart run elek --no-cache --shards "${SHARDS}" --store "${store}" || no_cache_status=$?
+    rm -rf "${store}/cpu-limit"
+    check_cpu_limit "${script_dir}" "${name}" "${store}" || no_cache_status=$?
     return "${no_cache_status}"
   fi
 
@@ -76,7 +84,8 @@ main() {
   pending="$(pending_count "${dry_run}")"
   if [[ "${pending}" == 0 && ${#always_run[@]} -eq 0 ]]; then
     echo "elek: all cached, nothing to run"
-    return 0
+    check_cpu_limit "${script_dir}" "${name}" "${store}"
+    return
   fi
 
   local status=0
@@ -93,7 +102,17 @@ main() {
   if [[ ${#not_run[@]} -gt 0 ]]; then
     flutter test --no-pub "${not_run[@]}" || status=$?
   fi
+  # Tells this failure from one of the limit.
+  [[ "${status}" -eq 0 ]] || echo "elek: the tests are red"
+  check_cpu_limit "${script_dir}" "${name}" "${store}" || status=$?
   return "${status}"
+}
+
+# Fails when a test file of the package in the working directory is over the CPU limit. The catalog is left out:
+# its render files each open a whole section, and grow with it.
+check_cpu_limit() {
+  local script_dir="$1" name="$2" store="$3"
+  [[ "${name}" == widgetbook ]] || "${script_dir}/test_cpu_limit.sh" . "${store}"
 }
 
 # Fails naming each generated file a fresh build_runner build changes, adds, or removes, so a stale committed

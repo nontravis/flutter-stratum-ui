@@ -4,7 +4,7 @@ import 'package:meta/meta.dart';
 
 /// Keeps the text of [child] out of an enclosing `SelectionArea` while
 /// [excluding], by registering its selectables with a registrar that takes in
-/// none.
+/// none; a text left out then shows the pointer of what lies around it.
 ///
 /// Not [SelectionContainer.disabled]: a null registrar rebuilds a [Text]
 /// with no [MouseRegion], so a flip would remount it. With no enclosing
@@ -22,7 +22,10 @@ class ExcludeSelection extends StatelessWidget {
     if (registrar == null) return child;
     return SelectionRegistrarScope(
       registrar: excluding ? const _NoSelection() : registrar,
-      child: child,
+      child: DefaultSelectionStyle.merge(
+        mouseCursor: excluding ? MouseCursor.defer : null,
+        child: child,
+      ),
     );
   }
 }

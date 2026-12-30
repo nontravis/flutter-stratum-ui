@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_slice.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -84,15 +86,15 @@ void main() {
       final data = await _data(tester, _slices);
       final context = tester.element(find.byType(DonutPlot));
 
-      expect(data.values, [28, 22, 50]);
-      expect(data.colors, [
+      expect(data.rings.single.values, [28, 22, 50]);
+      expect(data.rings.single.colors, [
         chartColorOf(context, ColorEnum.red),
         chartColorOf(context, ColorEnum.green),
         chartColorOf(context, ColorEnum.blue),
       ]);
       expect(data.gap, 250 * 0.03);
       expect(data.cornerRadius, context.theme.radius.xs);
-      expect(data.centerRadius, closeTo(250 / 2 * 0.8, 0.001));
+      expect(data.rings.single.centerRadius, closeTo(250 / 2 * 0.8, 0.001));
     });
 
     testWidgets('no positive slice draws the empty ring', (tester) async {
@@ -107,9 +109,12 @@ void main() {
         final data = await _data(tester, slices);
         final theme = tester.element(find.byType(DonutPlot)).theme;
 
-        expect(data.values, hasLength(1));
-        expect(data.colors.single, theme.color.background.control.progress);
-        expect(data.values.single.isFinite, isTrue);
+        expect(data.rings.single.values, hasLength(1));
+        expect(
+          data.rings.single.colors.single,
+          theme.color.background.control.progress,
+        );
+        expect(data.rings.single.values.single.isFinite, isTrue);
         expect(data.gap, 0);
         expect(tester.takeException(), isNull);
       }
@@ -120,7 +125,7 @@ void main() {
         StratumPieSlice(label: 'a', value: 9, color: ColorEnum.red),
       ]);
 
-      expect(data.values, hasLength(1));
+      expect(data.rings.single.values, hasLength(1));
       expect(data.gap, 0);
       expect(data.cornerRadius, 0);
       expect(tester.takeException(), isNull);
@@ -138,7 +143,7 @@ void main() {
         ),
       ]);
 
-      expect(data.values, [5, 5]);
+      expect(data.rings.single.values, [5, 5]);
     });
 
     testWidgets('a tiny slice keeps a visible share of the ring', (
@@ -148,10 +153,10 @@ void main() {
         StratumPieSlice(label: 'a', value: 99.95, color: ColorEnum.red),
         StratumPieSlice(label: 'b', value: 0.05, color: ColorEnum.green),
       ]);
-      final sum = data.values.fold<double>(0, (sum, v) => sum + v);
+      final sum = data.rings.single.values.fold<double>(0, (sum, v) => sum + v);
 
-      expect(data.values, hasLength(2));
-      expect(data.values.last / sum, greaterThanOrEqualTo(0.02));
+      expect(data.rings.single.values, hasLength(2));
+      expect(data.rings.single.values.last / sum, greaterThanOrEqualTo(0.02));
     });
 
     testWidgets('values whose sum overflows draw the empty ring', (
@@ -162,8 +167,8 @@ void main() {
         StratumPieSlice(label: 'b', value: 1e308, color: ColorEnum.green),
       ]);
 
-      expect(data.values, hasLength(1));
-      expect(data.values.single, 1);
+      expect(data.rings.single.values, hasLength(1));
+      expect(data.rings.single.values.single, 1);
       expect(tester.takeException(), isNull);
     });
 
@@ -218,7 +223,7 @@ void main() {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(themedHost(_chart(const [])));
       final context = tester.element(find.byType(StratumPieChart));
-      expect(chartReadingLabel(tester), builtInLabelsOf(context).chartNoData);
+      expect(chartReadingLabel(tester), builtInLabelsOf(context).noDataLabel);
 
       await tester.pumpWidget(
         themedHost(_chart(const [], noDataLabel: 'Nothing here')),
@@ -357,7 +362,7 @@ void main() {
   });
 
   group('semantics', () {
-    const shares = ['Direct, 28%', 'Organic, 22%', 'Referral, 50%'];
+    const shares = ['Direct, 28, 28%', 'Organic, 22, 22%', 'Referral, 50, 50%'];
 
     for (final (language, summary) in [
       ('en', 'Pie chart'),
@@ -418,7 +423,7 @@ void main() {
         ),
       );
 
-      expect(chartReadingPoints(tester), ['a, 100%']);
+      expect(chartReadingPoints(tester), ['a, 5, 100%']);
       handle.dispose();
     });
 
@@ -438,8 +443,8 @@ void main() {
 
       final points = chartReadingPoints(tester);
       expect(points, hasLength(32));
-      expect(points.first, 's0, 3%');
-      expect(points.last, 's31, 3%');
+      expect(points.first, 's0, 1, 3%');
+      expect(points.last, 's31, 1, 3%');
       handle.dispose();
     });
 
@@ -450,15 +455,16 @@ void main() {
 
       final points = chartReadingPoints(tester);
       expect(points, hasLength(32));
-      expect(points, contains('s0, 3%'));
-      expect(points, contains('s31, 3%, s32, 3%'));
-      // The run holds the last two sectors; the last one ends at three
-      // o'clock, so the run's box reaches the ring's right edge.
+      expect(points, contains('s0, 1, 3%'));
+      expect(points, contains('s31, 1, 3%, s32, 1, 3%'));
       final ring = tester.getRect(find.byType(StratumPieChart));
-      final run = chartReadingRect(tester, 's31, 3%, s32, 3%');
-      expect(run.right, closeTo(ring.right, 1));
-      expect(run.top, lessThan(ring.center.dy));
-      expect(run.bottom, closeTo(ring.center.dy, 1));
+      final run = chartReadingRect(tester, 's31, 1, 3%, s32, 1, 3%');
+      for (final slice in [31, 32]) {
+        final angle = (slice + 0.5) / 33 * 2 * math.pi;
+        final middle =
+            ring.center + Offset.fromDirection(angle, ring.width / 2 * 0.9);
+        expect(run.contains(middle), isTrue, reason: 's$slice');
+      }
       final read = points.join(', ');
       for (var i = 0; i < 33; i++) {
         expect('s$i, '.allMatches(read), hasLength(1), reason: 's$i');
@@ -484,7 +490,7 @@ void main() {
     });
 
     testWidgets('chart reads a summary and its points: each slice node sits '
-        'over the box of its sector', (tester) async {
+        'on its own slice', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         themedHost(
@@ -497,16 +503,18 @@ void main() {
       );
       final ring = tester.getRect(find.byType(StratumPieChart));
 
-      // The first sector runs from three o'clock to six o'clock.
-      final first = chartReadingRect(tester, 'a, 25%');
-      expect(first.left, closeTo(ring.center.dx, 1));
-      expect(first.top, closeTo(ring.center.dy, 1));
-      expect(first.right, closeTo(ring.right, 1));
-      expect(first.bottom, closeTo(ring.bottom, 1));
-      // The half ring reads over the left half.
-      final half = chartReadingRect(tester, 'c, 50%');
-      expect(half.left, closeTo(ring.left, 1));
-      expect(half.right, closeTo(ring.right, 1));
+      for (final (label, degrees) in [
+        ('a, 25, 25%', 45.0),
+        ('b, 25, 25%', 135.0),
+        ('c, 50, 50%', 270.0),
+      ]) {
+        final node = chartReadingRect(tester, label);
+        final middle =
+            ring.center +
+            Offset.fromDirection(degrees * math.pi / 180, 125 * 0.9);
+        expect((node.center - middle).distance, lessThan(0.01));
+        expect(node.shortestSide, greaterThan(8));
+      }
       handle.dispose();
     });
 
@@ -523,7 +531,7 @@ void main() {
         ),
       );
 
-      expect(chartReadingPoints(tester), ['a, 100%', 'b, <1%']);
+      expect(chartReadingPoints(tester), ['a, 1,000, 100%', 'b, 1, <1%']);
       handle.dispose();
     });
 
@@ -549,11 +557,9 @@ void main() {
       );
 
       final box = tester.getRect(find.byType(StratumPieChart));
-      final first = chartReadingRect(tester, 'a, 25%');
-      expect(first.left, closeTo(box.center.dx, 1));
-      expect(first.top, closeTo(box.center.dy, 1));
-      expect(first.right, closeTo(box.center.dx + 50, 1));
-      expect(first.bottom, closeTo(box.center.dy + 50, 1));
+      final first = chartReadingRect(tester, 'a, 25, 25%');
+      final middle = box.center + Offset.fromDirection(math.pi / 4, 50 * 0.9);
+      expect((first.center - middle).distance, lessThan(0.01));
       handle.dispose();
     });
 
@@ -589,9 +595,9 @@ void main() {
         matchesSemantics(isImage: true, label: 'Pie chart'),
       );
       expect(chartReadingPoints(tester), [
-        'Direct, 28%',
-        'Organic, 22%',
-        'Referral, 50%',
+        'Direct, 28, 28%',
+        'Organic, 22, 22%',
+        'Referral, 50, 50%',
       ]);
       handle.dispose();
     });
@@ -636,9 +642,9 @@ void main() {
         expect(find.text(name), findsOneWidget);
       }
       expect(chartReadingPoints(tester), [
-        'Direct, 28%',
-        'Organic, 22%',
-        'Referral, 50%',
+        'Direct, 28, 28%',
+        'Organic, 22, 22%',
+        'Referral, 50, 50%',
       ]);
       handle.dispose();
     });
@@ -648,7 +654,12 @@ void main() {
     ) async {
       Future<Color?> slice(StratumThemeData theme) async {
         await tester.pumpWidget(themedHost(_chart(_slices), theme: theme));
-        return tester.widget<DonutPlot>(find.byType(DonutPlot)).colors.first;
+        return tester
+            .widget<DonutPlot>(find.byType(DonutPlot))
+            .rings
+            .single
+            .colors
+            .first;
       }
 
       final light = await slice(defaultThemeSet.light);
@@ -669,16 +680,16 @@ void main() {
         ),
       );
 
-      final root = find
-          .descendant(
-            of: find.byType(StratumPieChart),
-            matching: find.byType(DecoratedBox),
+      final decorations = tester
+          .widgetList<DecoratedBox>(
+            find.descendant(
+              of: find.byType(StratumPieChart),
+              matching: find.byType(DecoratedBox),
+            ),
           )
-          .first;
-      expect(
-        (tester.widget<DecoratedBox>(root).decoration as StyleDecoration).color,
-        custom,
-      );
+          .map((box) => box.decoration)
+          .whereType<StyleDecoration>();
+      expect(decorations.first.color, custom);
       expect(
         tester.getSize(find.byType(StratumPieChart)),
         const Size(250, 250),

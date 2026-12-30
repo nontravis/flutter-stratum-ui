@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:fl_chart/fl_chart.dart';
@@ -6,10 +7,15 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show ByteData, FontLoader;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_point_label.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_curve.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_trend_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_arrow_diff.dart';
@@ -18,7 +24,10 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_comp
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_loading_plot.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_point_labels.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_threshold_line.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_today_marker.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_value_rows.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
@@ -70,18 +79,26 @@ Widget _chart(
   String? upLabel,
   String? downLabel,
   String Function(num value)? formatValue,
+  StratumChartThreshold? threshold,
+  String? thresholdLabel,
   DateTime? from,
   DateTime? to,
   DateTime? today,
+  StratumLineCurve curve = StratumLineCurve.linear,
+  bool showDots = false,
 }) => SizedBox(
   width: 400,
   child: StratumLineChart(
+    curve: curve,
+    showDots: showDots,
     today: today,
     chartTypeLabel: chartTypeLabel,
     semanticsLabel: semanticsLabel,
     upLabel: upLabel,
     downLabel: downLabel,
     formatValue: formatValue,
+    threshold: threshold,
+    thresholdLabel: thresholdLabel,
     series: series,
     from: from ?? _from,
     to: to ?? _to,
@@ -124,6 +141,35 @@ Widget _highContrastHost(Widget child) => StratumThemeApplication(
     child: Center(child: child),
   ),
 );
+
+const _pinnedWords = r'+$1,000 auto top-up';
+
+/// Points of [values], one a day, with [label] pinned to the one at [pinned].
+StratumLineSeries _pinnedSeries(
+  List<num> values, {
+  required int pinned,
+  StratumChartPointLabel label = const StratumChartPointLabel(
+    text: _pinnedWords,
+  ),
+}) => StratumLineSeries(
+  points: [
+    for (final (day, value) in values.indexed)
+      _point(day, value).copyWith(pinnedLabel: day == pinned ? label : null),
+  ],
+  color: ColorEnum.brand,
+);
+
+/// The dots the pinned labels draw.
+Finder _pinnedDots() => find.descendant(
+  of: find.byType(ChartPointLabels),
+  matching: find.byWidgetPredicate(
+    (widget) => widget is CustomPaint && widget.painter != null,
+  ),
+);
+
+/// The place on screen of the point [day] days in with [value].
+Offset _pointAt(WidgetTester tester, double day, num value) =>
+    Offset(_dayX(tester, day), _tipY(tester, value));
 
 /// A chart drawing every text it owns: numbers, both date rows, the today
 /// node, and the change beside the compare marker.
@@ -262,6 +308,82 @@ void _expectArrow(
     }),
     reason: reason,
   );
+}
+
+/// What the plot engine paints now, in screen coordinates.
+class _PaintedPlot {
+  new(WidgetTester tester) {
+    final box = tester.renderObject<RenderBox>(
+      find.byWidgetPredicate(
+        (widget) => widget.runtimeType.toString() == 'LineChartLeaf',
+      ),
+    );
+    final canvas = TestRecordingCanvas();
+    box.paint(TestRecordingPaintingContext(canvas), Offset.zero);
+    toLocal = box.globalToLocal;
+    for (final call in canvas.invocations) {
+      final arguments = call.invocation.positionalArguments;
+      switch (call.invocation.memberName) {
+        case #drawPath:
+          final path = arguments[0] as Path;
+          final paint = arguments[1] as Paint;
+          if (paint.style == PaintingStyle.stroke) {
+            line.addAll(_along(path).map(box.localToGlobal));
+          } else if (paint.blendMode == BlendMode.srcOver) {
+            // Any other mode clears the part past the baseline.
+            fills.add(path);
+          }
+        case #drawCircle:
+          circles.add((
+            center: box.localToGlobal(arguments[0] as Offset),
+            radius: arguments[1] as double,
+            paint: arguments[2] as Paint,
+          ));
+      }
+    }
+  }
+
+  late final Offset Function(Offset) toLocal;
+
+  /// Points under half a px apart along every line.
+  final List<Offset> line = [];
+  final List<Path> fills = [];
+  final List<({Offset center, double radius, Paint paint})> circles = [];
+
+  static Iterable<Offset> _along(Path path) sync* {
+    for (final metric in path.computeMetrics()) {
+      final steps = (metric.length * 2).ceil();
+      for (var step = 0; step <= steps; step++) {
+        yield metric
+            .getTangentForOffset(metric.length * step / steps)!
+            .position;
+      }
+    }
+  }
+
+  /// Expects every line at [x] to stand at the height [y].
+  void expectLineAt(double x, double y, {double within = 0.1, String? reason}) {
+    final there = line.where((point) => (point.dx - x).abs() < 0.5);
+    expect(there, isNotEmpty, reason: reason);
+    for (final point in there) {
+      expect(point.dy, closeTo(y, within), reason: reason);
+    }
+  }
+
+  bool fillsAt(Offset point) =>
+      fills.any((path) => path.contains(toLocal(point)));
+
+  double get left => line.map((point) => point.dx).reduce(math.min);
+  double get right => line.map((point) => point.dx).reduce(math.max);
+}
+
+/// The x on screen of a place [days] after the start of the eleven days.
+double _dayX(WidgetTester tester, double days) {
+  final plot = tester.getRect(find.byType(LineChart));
+  final isRtl =
+      Directionality.of(tester.element(find.byType(StratumLineChart))) ==
+      TextDirection.rtl;
+  return plot.left + (isRtl ? 1 - days / 11 : days / 11) * plot.width;
 }
 
 /// The y on screen of [value] on the chart's plot.
@@ -1660,7 +1782,7 @@ void main() {
       final context = tester.element(find.byType(StratumLineChart));
 
       expect(find.byType(ChartLoadingLine), findsNothing);
-      expect(chartReadingLabel(tester), builtInLabelsOf(context).chartNoData);
+      expect(chartReadingLabel(tester), builtInLabelsOf(context).noDataLabel);
       expect(tester.takeException(), isNull);
       handle.dispose();
     });
@@ -1741,7 +1863,7 @@ void main() {
         tester.widget<LineChart>(find.byType(LineChart)).data.lineBarsData,
         isEmpty,
       );
-      expect(chartReadingLabel(tester), builtInLabelsOf(context).chartNoData);
+      expect(chartReadingLabel(tester), builtInLabelsOf(context).noDataLabel);
       handle.dispose();
     });
 
@@ -2342,7 +2464,9 @@ void main() {
       final root = find
           .descendant(
             of: find.byType(StratumLineChart),
-            matching: find.byType(DecoratedBox),
+            matching: find.byWidgetPredicate(
+              (box) => box is DecoratedBox && box.decoration is StyleDecoration,
+            ),
           )
           .first;
       expect(
@@ -2351,6 +2475,1027 @@ void main() {
       );
       expect(tester.getSize(find.byType(StratumLineChart)), plain);
     });
+  });
+
+  group('line in steps', () {
+    testWidgets('a line keeps its curve and shows no dots by default', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          SizedBox(
+            width: 400,
+            child: StratumLineChart(
+              series: [
+                _series([2, 6]),
+              ],
+              from: _from,
+              to: _to,
+            ),
+          ),
+        ),
+      );
+      final painted = _PaintedPlot(tester)
+        ..expectLineAt(_dayX(tester, 0.5), _tipY(tester, 4), within: 3);
+
+      expect(painted.circles, isEmpty);
+    });
+
+    testWidgets('a step line holds each value until the next point', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          _chart([
+            _series([2, 5, 4], showArea: true),
+          ], curve: StratumLineCurve.step),
+        ),
+      );
+      final painted = _PaintedPlot(tester);
+
+      for (final (day, value) in [(0.9, 2), (1.5, 5), (9.0, 4)]) {
+        final x = _dayX(tester, day);
+        painted.expectLineAt(x, _tipY(tester, value), reason: 'day $day');
+        expect(
+          painted.fillsAt(Offset(x, _tipY(tester, value - 0.5))),
+          isTrue,
+          reason: 'filled under the line, day $day',
+        );
+        expect(
+          painted.fillsAt(Offset(x, _tipY(tester, value + 0.5))),
+          isFalse,
+          reason: 'clear over the line, day $day',
+        );
+      }
+      expect(painted.right, closeTo(_dayX(tester, 11), 0.5));
+    });
+
+    testWidgets('a step line stops at the end of a marked today', (
+      tester,
+    ) async {
+      for (final (today, end) in [
+        (DateTime(2026, 1, 6), 6.0),
+        (DateTime(2026, 2, 6), 11.0),
+      ]) {
+        await tester.pumpWidget(
+          themedHost(
+            _chart(
+              [
+                _series([2, 5]),
+              ],
+              curve: StratumLineCurve.step,
+              today: today,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          _PaintedPlot(tester).right,
+          closeTo(_dayX(tester, end), 0.5),
+          reason: '$today',
+        );
+      }
+    });
+
+    testWidgets('one point draws a flat line in steps', (tester) async {
+      Widget chart({DateTime? today}) => themedHost(
+        _chart(
+          [
+            StratumLineSeries(points: [_point(4, 15)], color: ColorEnum.brand),
+          ],
+          curve: StratumLineCurve.step,
+          showDots: true,
+          today: today,
+        ),
+      );
+      await tester.pumpWidget(chart());
+      final painted = _PaintedPlot(tester)
+        ..expectLineAt(_dayX(tester, 8), _tipY(tester, 15));
+
+      expect(painted.left, closeTo(_dayX(tester, 4), 0.5));
+      expect(painted.right, closeTo(_dayX(tester, 11), 0.5));
+      expect(painted.circles, isEmpty);
+
+      await tester.pumpWidget(chart(today: DateTime(2026, 1, 2)));
+      await tester.pumpAndSettle();
+      expect(
+        _PaintedPlot(tester).circles,
+        isNotEmpty,
+        reason: 'a point after today has no line to show it',
+      );
+    });
+
+    testWidgets('the change marker of a step line stands at the end of the '
+        'drawn line', (tester) async {
+      for (final direction in TextDirection.values) {
+        for (final (today, end) in [
+          (null, 11.0),
+          (DateTime(2026, 1, 11), 11.0),
+          (DateTime(2026, 1, 6), 6.0),
+        ]) {
+          for (final values in [
+            [24, 24, 24, 24, 40, 36],
+            [40, 40, 40, 40, 8, 30],
+          ]) {
+            await tester.pumpWidget(
+              themedHost(
+                _chart(
+                  [_series(values)],
+                  curve: StratumLineCurve.step,
+                  showDiff: true,
+                  today: today,
+                ),
+                textDirection: direction,
+              ),
+            );
+            await tester.pumpAndSettle();
+            final reason = '$values, today $today, $direction';
+            final plot = tester.getRect(find.byType(LineChart));
+
+            expect(
+              tester.getCenter(_arrowFinder()).dx,
+              closeTo(
+                _dayX(tester, end).clamp(plot.left + 3, plot.right - 3),
+                0.5,
+              ),
+              reason: reason,
+            );
+            _expectArrow(
+              tester,
+              foot: _tipY(tester, values.first),
+              tip: _tipY(tester, values.last),
+              reason: reason,
+            );
+            final digits = (await _paintedDigits(tester)).inflate(1.4);
+            expect(
+              _PaintedPlot(tester).line.where(digits.contains),
+              isEmpty,
+              reason: reason,
+            );
+          }
+        }
+      }
+    });
+
+    testWidgets('right to left mirrors the steps', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _chart([
+            _series([2, 5]),
+          ], curve: StratumLineCurve.step),
+          textDirection: TextDirection.rtl,
+        ),
+      );
+      final plot = tester.getRect(find.byType(LineChart));
+
+      _PaintedPlot(tester)
+        ..expectLineAt(plot.right - plot.width * 0.9 / 11, _tipY(tester, 2))
+        ..expectLineAt(plot.left + 1, _tipY(tester, 5));
+    });
+
+    testWidgets('dots stand at the changes in the color of the line', (
+      tester,
+    ) async {
+      const values = [3, 3, 5, 5, 4];
+      for (final (curve, days) in [
+        (StratumLineCurve.step, [2, 4]),
+        (StratumLineCurve.linear, [1, 2, 3, 4]),
+      ]) {
+        await tester.pumpWidget(
+          themedHost(_chart([_series(values)], curve: curve, showDots: true)),
+        );
+        await tester.pumpAndSettle();
+        final circles = _PaintedPlot(tester).circles;
+        final context = tester.element(find.byType(LineChart));
+        final theme = StratumTheme.of(context);
+        final dots = [
+          for (final circle in circles)
+            if (circle.paint.style == PaintingStyle.fill) circle,
+        ];
+        final rings = [
+          for (final circle in circles)
+            if (circle.paint.style == PaintingStyle.stroke) circle,
+        ];
+
+        expect(dots, hasLength(days.length), reason: '$curve');
+        expect(rings, hasLength(days.length), reason: '$curve');
+        for (final (index, day) in days.indexed) {
+          final place = Offset(
+            _dayX(tester, day.toDouble()),
+            _tipY(tester, values[day]),
+          );
+          expect((dots[index].center - place).distance, lessThan(0.1));
+          expect(dots[index].radius, 3);
+          expect(
+            dots[index].paint.color.toARGB32(),
+            chartColorOf(context, ColorEnum.brand).toARGB32(),
+          );
+          expect(
+            rings[index].paint.color.toARGB32(),
+            theme.color.background.defaults.normal.toARGB32(),
+          );
+          expect(rings[index].paint.strokeWidth, theme.border.lg);
+        }
+      }
+    });
+
+    testWidgets('the percent keeps off the dot of the last point', (
+      tester,
+    ) async {
+      for (final values in [
+        [10, 12, 15],
+        [15, 12, 10],
+      ]) {
+        await tester.pumpWidget(
+          themedHost(_chart([_series(values)], showDots: true, showDiff: true)),
+        );
+        await tester.pumpAndSettle();
+        final dot = Rect.fromCircle(
+          center: Offset(_dayX(tester, 2), _tipY(tester, values.last)),
+          radius: _dotRadius,
+        );
+
+        expect(
+          (await _paintedDigits(tester)).overlaps(dot),
+          isFalse,
+          reason: '$values',
+        );
+      }
+    });
+
+    testWidgets('a loading chart draws no dots', (tester) async {
+      Widget chart({required bool loading}) => themedHost(
+        _chart(
+          [
+            _series([1, 2, 3]),
+          ],
+          curve: StratumLineCurve.step,
+          showDots: true,
+          loading: loading,
+        ),
+      );
+      await tester.pumpWidget(chart(loading: false));
+      expect(_PaintedPlot(tester).circles, isNotEmpty);
+
+      await tester.pumpWidget(chart(loading: true));
+      expect(find.byType(LineChart), findsNothing);
+      expect(find.byType(ChartLoadingLine), findsOneWidget);
+    });
+
+    testWidgets('a change from linear to steps under a running animation '
+        'throws nothing', (tester) async {
+      Widget chart(List<num> values, StratumLineCurve curve) => themedHost(
+        _chart([_series(values)], curve: curve, showDots: true, showDiff: true),
+        theme: motionTheme(normal: const Duration(milliseconds: 400)),
+      );
+      await tester.pumpWidget(chart([1, 2, 3], StratumLineCurve.linear));
+      await tester.pumpWidget(chart([4, 9, 6, 2], StratumLineCurve.linear));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpWidget(chart([4, 9, 6], StratumLineCurve.step));
+      for (var frame = 0; frame < 5; frame++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(tester.takeException(), isNull);
+      }
+
+      _PaintedPlot(tester).expectLineAt(_dayX(tester, 1.5), _tipY(tester, 9));
+    });
+
+    testWidgets('a rebuild with the same dots does not restart a running '
+        'data change', (tester) async {
+      Widget chart(List<num> values) => themedHost(
+        _chart([_series(values)], showDots: true),
+        theme: motionTheme(normal: const Duration(milliseconds: 400)),
+      );
+      await tester.pumpWidget(chart([1, 2, 3]));
+      await tester.pumpWidget(chart([1, 2, 9]));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpWidget(chart([1, 2, 9]));
+      await tester.pump(const Duration(milliseconds: 201));
+
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+  });
+
+  group('a threshold', () {
+    Future<List<String?>> numbersWith(
+      WidgetTester tester,
+      StratumChartThreshold threshold,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          _chart([
+            _series([0, 8]),
+          ], threshold: threshold),
+        ),
+      );
+      return [
+        for (final row in tester.widgetList<ChartEstimateLine>(
+          find.byType(ChartEstimateLine),
+        ))
+          row.number,
+      ];
+    }
+
+    testWidgets('a threshold outside the values widens the range by whole '
+        'ticks', (tester) async {
+      expect(
+        await numbersWith(tester, const StratumChartThreshold(value: 12)),
+        ['0', '5', '10', '15'],
+      );
+      expect(
+        await numbersWith(tester, const StratumChartThreshold(value: -4)),
+        ['-10', '-5', '0', '5', '10'],
+      );
+      expect(
+        tester.getSize(find.byType(StratumLineChart)).height,
+        const StratumChartMetrics().defaultHeightOf(
+          StratumChartLayout.full,
+          isMirrored: true,
+        ),
+      );
+    });
+
+    testWidgets('a threshold that is not finite, a chart with no data, and a '
+        'loading chart draw none', (tester) async {
+      final handle = tester.ensureSemantics();
+      const threshold = StratumChartThreshold(value: 12, label: 'Limit');
+      await tester.pumpWidget(
+        themedHost(
+          _chart([
+            _series([0, 8]),
+          ], threshold: threshold),
+        ),
+      );
+      expect(find.byType(ChartThresholdLine), findsOneWidget);
+
+      for (final (chart, reading) in [
+        (
+          _chart(
+            [
+              _series([0, 8]),
+            ],
+            threshold: const StratumChartThreshold(
+              value: double.infinity,
+              label: 'Limit',
+            ),
+          ),
+          'Line chart, Jan 1, 2026 to Jan 11, 2026, Latest 8',
+        ),
+        (_chart(const [], threshold: threshold), 'No data'),
+        (
+          _chart(
+            [
+              _series([0, 8]),
+            ],
+            threshold: threshold,
+            loading: true,
+          ),
+          'Loading',
+        ),
+      ]) {
+        await tester.pumpWidget(themedHost(chart));
+        expect(find.byType(ChartThresholdLine), findsNothing);
+        expect(chartReadingLabel(tester), reading);
+      }
+      handle.dispose();
+    });
+
+    for (final (language, summary, word) in [
+      ('en', 'Line chart, Jan 1, 2026 to Jan 11, 2026, Latest 8', 'Threshold'),
+      ('th', 'แผนภูมิเส้น, 1 ม.ค. 2569 ถึง 11 ม.ค. 2569, ล่าสุด 8', 'เกณฑ์'),
+    ]) {
+      testWidgets('the summary ends with the threshold in $language', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        Future<String> reading(Widget chart) async {
+          await tester.pumpWidget(themedHost(chartInLocale(language, chart)));
+          await tester.pump();
+          return chartReadingLabel(tester);
+        }
+
+        const bare = StratumChartThreshold(value: 250);
+        expect(
+          await reading(
+            _chart([
+              _series([0, 8]),
+            ], threshold: bare),
+          ),
+          '$summary, $word 250',
+        );
+        expect(
+          await reading(
+            _chart(
+              [
+                _series([0, 8]),
+              ],
+              threshold: bare,
+              thresholdLabel: 'Limit',
+            ),
+          ),
+          '$summary, Limit 250',
+        );
+        expect(
+          await reading(
+            _chart(
+              [
+                _series([0, 8]),
+              ],
+              threshold: const StratumChartThreshold(
+                value: 250,
+                label: 'Auto top-up',
+              ),
+              thresholdLabel: 'Limit',
+            ),
+          ),
+          '$summary, Auto top-up',
+        );
+        expect(
+          await reading(
+            _chart(
+              [
+                _series([0, 8]),
+              ],
+              threshold: bare,
+              formatValue: (value) => '$value kg',
+            ),
+          ),
+          '$summary kg, $word 250 kg',
+        );
+        handle.dispose();
+      });
+    }
+
+    test('an empty threshold label asserts', () {
+      expect(
+        () => _chart([
+          _series([0, 8]),
+        ], thresholdLabel: ''),
+        throwsAssertionError,
+      );
+    });
+  });
+
+  group('a threshold beside the change marker', () {
+    testWidgets('the marker stands on its values once the threshold moves the '
+        'axis', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _chart(
+            [
+              _series([2, 5, 8]),
+            ],
+            showDiff: true,
+            threshold: const StratumChartThreshold(value: 32),
+          ),
+        ),
+      );
+
+      final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+      expect(data.maxY, greaterThanOrEqualTo(32));
+      _expectArrow(tester, foot: _tipY(tester, 2), tip: _tipY(tester, 8));
+    });
+
+    testWidgets('the percent takes the other end of the arrow when its own '
+        'lies on the label of the threshold', (tester) async {
+      Future<Rect> percentWith(String? label, TextDirection direction) async {
+        await tester.pumpWidget(
+          themedHost(
+            _chart(
+              [
+                _series([2, 8]),
+              ],
+              showDiff: true,
+              threshold: StratumChartThreshold(value: 8, label: label),
+            ),
+            textDirection: direction,
+          ),
+        );
+        return tester.getRect(_textFinder());
+      }
+
+      for (final direction in TextDirection.values) {
+        final alone = await percentWith(null, direction);
+        expect(alone.bottom, lessThanOrEqualTo(_tipY(tester, 8) + 0.5));
+
+        final beside = await percentWith('Limit', direction);
+        final label = tester.getRect(
+          find.descendant(
+            of: find.byType(ChartThresholdLine),
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(alone.overlaps(label), isTrue, reason: 'the case is real');
+        expect(beside.overlaps(label), isFalse);
+        expect(beside.top, greaterThanOrEqualTo(_tipY(tester, 2) - 0.5));
+      }
+    });
+  });
+
+  group('a pinned label', () {
+    const topUp = StratumChartPointLabel(
+      text: _pinnedWords,
+      color: StratumTrendColor.positive,
+    );
+
+    final colors = fakeTheme.color;
+    for (final (color, text, fill, stroke, dot) in [
+      (
+        StratumTrendColor.positive,
+        colors.text.color.positive,
+        colors.background.subtle.positive,
+        colors.border.subtle.positive,
+        colors.border.color.positive,
+      ),
+      (
+        StratumTrendColor.negative,
+        colors.text.color.negative,
+        colors.background.subtle.negative,
+        colors.border.subtle.negative,
+        colors.border.color.negative,
+      ),
+      (
+        StratumTrendColor.neutral,
+        colors.text.defaults.primary,
+        colors.background.subtle.gray,
+        colors.border.subtle.gray,
+        colors.border.color.gray,
+      ),
+    ]) {
+      testWidgets('a pinned label shows with no pointer: ${color.name}', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          themedHost(
+            _chart([
+              _pinnedSeries(
+                [1, 2, 3, 4, 5, 4, 8],
+                pinned: 5,
+                label: StratumChartPointLabel(text: _pinnedWords, color: color),
+              ),
+            ]),
+          ),
+        );
+
+        final point = _pointAt(tester, 5, 4);
+        final words = tester.getRect(find.byType(ChartPointWords));
+        expect(words.center.dx, closeTo(point.dx, 0.5));
+        expect(words.bottom, closeTo(point.dy - 9, 0.01));
+        expect(
+          tester
+              .widget<RichText>(
+                find.descendant(
+                  of: find.byType(ChartPointWords),
+                  matching: find.byType(RichText),
+                ),
+              )
+              .text
+              .style!
+              .color,
+          text,
+        );
+        final decorations = [
+          for (final box in tester.widgetList<DecoratedBox>(
+            find.descendant(
+              of: find.byType(ChartPointWords),
+              matching: find.byType(DecoratedBox),
+            ),
+          ))
+            box.decoration,
+        ];
+        expect(decorations.whereType<StyleDecoration>().single.color, fill);
+        expect(
+          decorations.whereType<BoxDecoration>().single.border!.top.color,
+          stroke,
+        );
+        final painted = _pinnedDots();
+        expect(
+          tester.getCenter(painted),
+          offsetMoreOrLessEquals(point, epsilon: 0.01),
+        );
+        expect(
+          tester.renderObject(painted),
+          paints
+            ..circle(radius: 6.5, color: colors.background.defaults.normal)
+            ..circle(radius: 5, color: dot),
+        );
+      });
+    }
+
+    testWidgets('a loading chart shows none', (tester) async {
+      Widget chart({required bool loading}) => themedHost(
+        _chart([
+          _pinnedSeries([1, 2, 3], pinned: 1),
+        ], loading: loading),
+      );
+      await tester.pumpWidget(chart(loading: false));
+      expect(find.byType(ChartPointLabels), findsOneWidget);
+
+      await tester.pumpWidget(chart(loading: true));
+      expect(find.byType(ChartPointLabels), findsNothing);
+      expect(find.text(_pinnedWords), findsNothing);
+    });
+
+    for (final (language, reading) in [
+      ('en', r'Mar 21, 2026, $1,220, +$1,000 auto top-up'),
+      ('th', r'21 มี.ค. 2569, $1,220, +$1,000 auto top-up'),
+    ]) {
+      testWidgets('a reader hears the words after the value in $language', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          themedHost(
+            chartInLocale(
+              language,
+              _chart(
+                [
+                  StratumLineSeries(
+                    points: [
+                      StratumLinePoint(
+                        date: DateTime(2026, 3, 21),
+                        value: 1220,
+                        pinnedLabel: topUp,
+                      ),
+                      StratumLinePoint(date: DateTime(2026, 3, 25), value: 900),
+                    ],
+                    color: ColorEnum.brand,
+                  ),
+                ],
+                from: DateTime(2026, 3, 1),
+                to: DateTime(2026, 3, 31),
+                formatValue: (value) => value == 1220 ? r'$1,220' : '$value',
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(chartReadingPoints(tester).first, reading);
+        expect(chartReadingPoints(tester).last, isNot(contains('top-up')));
+        handle.dispose();
+      });
+    }
+
+    testWidgets('a run of days reads every pinned label in it', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          _chart(
+            [
+              StratumLineSeries(
+                points: [
+                  for (var day = 0; day < 320; day++)
+                    _point(day, day).copyWith(
+                      pinnedLabel: switch (day) {
+                        2 => const StratumChartPointLabel(text: 'Refund'),
+                        4 => topUp,
+                        _ => null,
+                      },
+                    ),
+                ],
+                color: ColorEnum.brand,
+              ),
+            ],
+            from: _from,
+            to: DateTime(2026, 1, 320),
+          ),
+        ),
+      );
+
+      final runs = chartReadingPoints(tester);
+      expect(runs, hasLength(32));
+      expect(runs.first, endsWith(', Refund, $_pinnedWords'));
+      expect(runs[1], isNot(contains('Refund')));
+      handle.dispose();
+    });
+
+    testWidgets('right to left keeps the words by their dot', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _chart([
+            _pinnedSeries([1, 2, 3, 4, 5, 4, 8], pinned: 5),
+          ]),
+          textDirection: TextDirection.rtl,
+        ),
+      );
+
+      final point = _pointAt(tester, 5, 4);
+      expect(
+        tester.getCenter(_pinnedDots()),
+        offsetMoreOrLessEquals(point, epsilon: 0.01),
+      );
+      final words = tester.getRect(find.byType(ChartPointWords));
+      expect(words.center.dx, closeTo(point.dx, 0.5));
+      expect(words.bottom, closeTo(point.dy - 9, 0.01));
+    });
+
+    test('an empty text stops a debug build', () {
+      expect(
+        () => StratumChartPointLabel(text: ''.trim()),
+        throwsAssertionError,
+      );
+    });
+
+    testWidgets('words that would lie on the change marker or the today card '
+        'hide, and the dot and the reading stay', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final (name, series, showDiff, today) in [
+        ('change marker', _pinnedSeries([1, 4, 8], pinned: 2), true, null),
+        (
+          'today card',
+          _pinnedSeries([5, 8, 5, 2, 0], pinned: 4),
+          false,
+          DateTime(2026, 1, 3),
+        ),
+      ]) {
+        for (final direction in TextDirection.values) {
+          Future<void> pump({required bool marked}) => tester.pumpWidget(
+            themedHost(
+              _chart(
+                [series],
+                showDiff: marked && showDiff,
+                today: marked ? today : null,
+              ),
+              textDirection: direction,
+            ),
+          );
+          final reason = '$name $direction';
+          await pump(marked: false);
+          expect(find.text(_pinnedWords), findsOneWidget, reason: reason);
+
+          await pump(marked: true);
+          expect(find.text(_pinnedWords), findsNothing, reason: reason);
+          expect(_pinnedDots(), findsOneWidget, reason: reason);
+          expect(
+            chartReadingPoints(tester).last,
+            endsWith(_pinnedWords),
+            reason: reason,
+          );
+        }
+      }
+      handle.dispose();
+    });
+
+    testWidgets('words beside a long arrow show when they touch neither it nor '
+        'its percent', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _chart([
+            _pinnedSeries(
+              [10, 20, 30, 40, 50, 60, 100],
+              pinned: 5,
+              label: const StratumChartPointLabel(text: 'Up'),
+            ),
+          ], showDiff: true),
+        ),
+      );
+
+      final words = tester.getRect(find.byType(ChartPointWords));
+      final percent = tester.getRect(_textFinder());
+      expect(words.right, greaterThan(percent.left), reason: 'a real case');
+      expect(words.overlaps(tester.getRect(_arrowFinder())), isFalse);
+      expect(words.overlaps(percent), isFalse);
+    });
+
+    testWidgets('words on the label of a threshold go below their dot', (
+      tester,
+    ) async {
+      Future<Rect> wordsWith(StratumChartThreshold? threshold) async {
+        await tester.pumpWidget(
+          themedHost(
+            _chart([
+              _pinnedSeries([2, 5, 8], pinned: 1),
+            ], threshold: threshold),
+          ),
+        );
+        return tester.getRect(find.byType(ChartPointWords));
+      }
+
+      final plain = await wordsWith(null);
+      expect(plain.bottom, lessThan(_tipY(tester, 5)));
+
+      final moved = await wordsWith(
+        const StratumChartThreshold(value: 5, label: 'Limit'),
+      );
+      expect(moved.top, closeTo(_tipY(tester, 5) + 9, 0.01));
+    });
+
+    testWidgets('the percent keeps off the pinned dot of the last point', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          _chart([
+            _pinnedSeries([10, 12, 15], pinned: 2),
+          ], showDiff: true),
+        ),
+      );
+
+      final dot = Rect.fromCircle(center: _pointAt(tester, 2, 15), radius: 5);
+      expect((await _paintedDigits(tester)).overlaps(dot), isFalse);
+    });
+
+    testWidgets('text scale: twice the text size shows no overflow', (
+      tester,
+    ) async {
+      Future<Rect> wordsAt(double scale) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: themedHost(
+              _chart([
+                _pinnedSeries(
+                  [1, 2, 3, 4, 5, 4, 8],
+                  pinned: 5,
+                  label: const StratumChartPointLabel(
+                    text: 'Refund for the last three months of the plan',
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        );
+        return tester.getRect(find.byType(ChartPointWords));
+      }
+
+      final plain = await wordsAt(1);
+      final scaled = await wordsAt(2);
+      final plot = tester.getRect(find.byType(LineChart));
+
+      expect(tester.takeException(), isNull);
+      expect(scaled.height, greaterThan(plain.height));
+      for (final words in [plain, scaled]) {
+        expect(words.left, greaterThanOrEqualTo(plot.left - 0.01));
+        expect(words.right, lessThanOrEqualTo(plot.right + 0.01));
+      }
+      expect(
+        tester
+            .renderObject<RenderParagraph>(
+              find.descendant(
+                of: find.byType(ChartPointWords),
+                matching: find.byType(RichText),
+              ),
+            )
+            .didExceedMaxLines,
+        isTrue,
+        reason: 'cut on one line',
+      );
+    });
+
+    group('a data change', () {
+      Widget host(List<num> values, {bool reduced = false}) => MediaQuery(
+        data: MediaQueryData(disableAnimations: reduced),
+        child: themedHost(
+          _chart([_pinnedSeries(values, pinned: 1)]),
+          theme: motionTheme(normal: const Duration(milliseconds: 400)),
+        ),
+      );
+
+      testWidgets('keeps the dot on its line all the way, and a rebuild does '
+          'not restart it', (tester) async {
+        await tester.pumpWidget(host([0, 5, 10]));
+        final from = tester.widget<LineChart>(find.byType(LineChart)).data;
+        await tester.pumpWidget(host([0, 60, 80]));
+        final to = tester.widget<LineChart>(find.byType(LineChart)).data;
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+
+        final plot = tester.getRect(find.byType(LineChart));
+        final maxY = (from.maxY + to.maxY) / 2;
+        final halfway = plot.top + (maxY - (5 + 60) / 2) / maxY * plot.height;
+        expect(tester.getCenter(_pinnedDots()).dy, closeTo(halfway, 0.1));
+
+        await tester.pumpWidget(host([0, 60, 80]));
+        await tester.pump(const Duration(milliseconds: 201));
+        expect(tester.hasRunningAnimations, isFalse);
+        expect(
+          tester.getCenter(_pinnedDots()).dy,
+          closeTo(_tipY(tester, 60), 0.01),
+        );
+      });
+
+      final short = _pinnedSeries([0, 5, 10], pinned: 1);
+      final long = StratumLineSeries(
+        points: [
+          ...short.points,
+          _point(3, 60).copyWith(pinnedLabel: topUp),
+        ],
+        color: ColorEnum.brand,
+      );
+      final other = _pinnedSeries([20, 60], pinned: 1);
+      for (final (name, before, after, dots) in [
+        ('an added point', [short], [long], [(1.0, 5), (3.0, 60)]),
+        ('a removed point', [long], [short], [(1.0, 5)]),
+        ('an added series', [short], [short, other], [(1.0, 5), (1.0, 60)]),
+        ('a removed series', [short, other], [short], [(1.0, 5)]),
+      ]) {
+        testWidgets('takes $name with a label', (tester) async {
+          Widget chart(List<StratumLineSeries> series) => themedHost(
+            _chart(series),
+            theme: motionTheme(normal: const Duration(milliseconds: 400)),
+          );
+          await tester.pumpWidget(chart(before));
+          await tester.pumpWidget(chart(after));
+          expect(tester.takeException(), isNull);
+          expect(_pinnedDots(), findsNWidgets(dots.length));
+
+          await tester.pumpAndSettle();
+          for (final (index, (day, value)) in dots.indexed) {
+            expect(
+              tester.getCenter(_pinnedDots().at(index)),
+              offsetMoreOrLessEquals(
+                _pointAt(tester, day, value),
+                epsilon: 0.01,
+              ),
+            );
+          }
+        });
+      }
+
+      testWidgets('reduced motion: the label takes its new place at once', (
+        tester,
+      ) async {
+        await tester.pumpWidget(host([0, 5, 10], reduced: true));
+        await tester.pumpWidget(host([0, 60, 80], reduced: true));
+
+        expect(
+          tester.getCenter(_pinnedDots()).dy,
+          closeTo(_tipY(tester, 60), 0.01),
+        );
+        expect(tester.hasRunningAnimations, isFalse);
+      });
+    });
+
+    test('contrast in every theme: the words meet 4.5:1 on their box and the '
+        'dot 3:1 on the page', () {
+      final misses = <String, String>{};
+      for (final (name, theme) in [
+        ('light', defaultThemeSet.light),
+        ('dark', defaultThemeSet.dark!),
+        ('high contrast light', defaultThemeSet.highContrastLight!),
+        ('high contrast dark', defaultThemeSet.highContrastDark!),
+      ]) {
+        final StratumThemeData(:color) = theme;
+        final page = color.background.defaults.normal;
+        void check(String pair, Color front, Color back, double floor) {
+          final ground = Color.alphaBlend(back, page);
+          final ratio = contrastRatio(Color.alphaBlend(front, ground), ground);
+          if (ratio < floor) misses['$name $pair'] = ratio.toStringAsFixed(2);
+        }
+
+        final fill = color.background.subtle;
+        final dot = color.border.color;
+        check('positive words', color.text.color.positive, fill.positive, 4.5);
+        check('negative words', color.text.color.negative, fill.negative, 4.5);
+        check('neutral words', color.text.defaults.primary, fill.gray, 4.5);
+        check('positive dot', dot.positive, page, 3);
+        check('negative dot', dot.negative, page, 3);
+        check('neutral dot', dot.gray, page, 3);
+      }
+
+      expect(misses, const <String, String>{});
+    });
+  });
+
+  testWidgets('points of one moment draw in the order given, so the value read '
+      'is the last one drawn there', (tester) async {
+    final heard = <StratumChartHit?>[];
+    await tester.pumpWidget(
+      themedHost(
+        SizedBox(
+          width: 400,
+          child: StratumLineChart(
+            series: [
+              StratumLineSeries(
+                points: [for (var i = 0; i < 60; i++) _point(i * 7 % 3, i)],
+                color: ColorEnum.brand,
+              ),
+            ],
+            from: _from,
+            to: _to,
+            onHighlightChanged: heard.add,
+          ),
+        ),
+      ),
+    );
+
+    final spots = tester
+        .widget<LineChart>(find.byType(LineChart))
+        .data
+        .lineBarsData
+        .single
+        .spots;
+    for (var day = 0; day < 3; day++) {
+      final drawn = [for (final spot in spots.skip(day * 20).take(20)) spot.y];
+      expect(drawn, [...drawn]..sort(), reason: 'day $day');
+      final plot = tester.getRect(find.byType(LineChart));
+      await tester.tapAt(plot.centerLeft + Offset(plot.width * day / 11, 0));
+      expect(heard.last!.values.single.value, drawn.last);
+    }
   });
 
   group('data motion', () {

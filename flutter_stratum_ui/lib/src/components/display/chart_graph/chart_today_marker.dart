@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -78,6 +79,74 @@ class _TextLine {
 bool _fitsOnLine(double reach, double rowWidth, double plotWidth) =>
     reach + _leadLength + rowWidth <= plotWidth + _fitTolerance;
 
+/// The size of the today card in one row, and with its day under its label.
+@internal
+class ChartTodayCardSizes {
+  const new({required this.row, required this.stacked});
+
+  final Size row;
+  final Size stacked;
+}
+
+/// The [box] of the today card, its x from the plot's start edge, and whether
+/// it follows the line, else sits below or above it.
+@internal
+class ChartTodayCardPlace {
+  const new({required this.box, required this.isOnLine});
+
+  final Rect box;
+  final bool isOnLine;
+}
+
+/// Where the today card stands in [plot], its x from the start edge.
+///
+/// [position] is today's place along the period and [baseline] the zero row's
+/// down the plot, each from 0 to 1. A card on the line may reach [bottomRoom]
+/// px under the plot, and one off it ends [joinInset] px past the line's end.
+@internal
+ChartTodayCardPlace chartTodayCardRect({
+  required Size plot,
+  required Size row,
+  required Size stacked,
+  required double position,
+  required double baseline,
+  required double bottomRoom,
+  required double joinInset,
+}) {
+  final reach = position * plot.width;
+  final y = baseline * plot.height;
+  if (!_fitsOnLine(reach, row.width, plot.width)) {
+    return ChartTodayCardPlace(
+      box: _offLine(stacked, plot, reach, y, joinInset),
+      isOnLine: false,
+    );
+  }
+  final top = _inside(y - row.height / 2, row.height, plot.height + bottomRoom);
+  return ChartTodayCardPlace(
+    box: Offset(reach + _leadLength, top) & row,
+    isOnLine: true,
+  );
+}
+
+/// The card's place below the line, or above it with no room below, or, with
+/// room on neither side, inside the plot on the roomier side.
+Rect _offLine(Size card, Size plot, double reach, double y, double joinInset) {
+  final below = y + _jointLength;
+  final above = y - _jointLength - card.height;
+  final fitsBelow = below + card.height <= plot.height + _fitTolerance;
+  final top = fitsBelow || (above < -_fitTolerance && y < plot.height / 2)
+      ? below
+      : above;
+  final lastLeft = math.max<double>(0, plot.width - card.width);
+  final left = (reach + joinInset - card.width).clamp(0.0, lastLeft);
+  return Offset(left, _inside(top, card.height, plot.height)) & card;
+}
+
+/// [top] moved so a box [height] tall stays inside [room]. A box taller than
+/// that starts at the top.
+double _inside(double top, double height, double room) =>
+    top.clamp(0.0, math.max(0.0, room - height));
+
 /// Where a chart marks today: the [date] inside the period from [from] to
 /// [to], named by [label] or, when it is null, by the built-in today word.
 ///
@@ -137,6 +206,39 @@ class ChartToday {
     required double bottomRoom,
   }) {
     if (!isInPeriod) return 0;
+    final sizes = cardSizesFor(context, plotWidth: plotWidth);
+    return _fitsOnLine(position * plotWidth, sizes.row.width, plotWidth)
+        ? sizes.row.height - bottomRoom
+        : sizes.stacked.height;
+  }
+
+  /// Where the card stands in [plot], its x from the start edge, measured
+  /// before it lays out; null when no card is drawn.
+  Rect? cardRectFor(
+    BuildContext context, {
+    required Size plot,
+    required double baseline,
+    required double bottomRoom,
+  }) {
+    if (!isInPeriod) return null;
+    final sizes = cardSizesFor(context, plotWidth: plot.width);
+    return chartTodayCardRect(
+      plot: plot,
+      row: sizes.row,
+      stacked: sizes.stacked,
+      position: position,
+      baseline: baseline,
+      bottomRoom: bottomRoom,
+      joinInset: StratumTheme.of(context, themeMode: themeMode).space.xs2,
+    ).box;
+  }
+
+  /// The card's size in one row, and stacked in a plot [plotWidth] wide, as
+  /// its texts measure before it lays out.
+  ChartTodayCardSizes cardSizesFor(
+    BuildContext context, {
+    required double plotWidth,
+  }) {
     final theme = StratumTheme.of(context, themeMode: themeMode);
     final padding = _cardPadding(context, themeMode);
     TextPainter painterOf(String text, TextStyle style) => TextPainter(
@@ -148,31 +250,32 @@ class ChartToday {
     )..layout();
     final label = painterOf(wordOf(context), _labelStyle(context, themeMode));
     final day = painterOf(dayOf(context), _dayStyle(context, themeMode));
-    final rowWidth =
-        label.width + theme.space.xs4 + day.width + padding.horizontal;
-    final double height;
-    var room = 0.0;
-    if (_fitsOnLine(position * plotWidth, rowWidth, plotWidth)) {
-      final [first, second] = [
-        for (final painter in [label, day])
-          _TextLine(
-            height: painter.height,
-            baseline: painter.computeDistanceToActualBaseline(
-              TextBaseline.alphabetic,
-            ),
+    final [first, second] = [
+      for (final painter in [label, day])
+        _TextLine(
+          height: painter.height,
+          baseline: painter.computeDistanceToActualBaseline(
+            TextBaseline.alphabetic,
           ),
-      ];
-      height = _rowHeight(first, second);
-      room = bottomRoom;
-    } else {
-      final textWidth = math.max<double>(0, plotWidth - padding.horizontal);
-      label.layout(maxWidth: textWidth);
-      day.layout(maxWidth: textWidth);
-      height = _stackHeight(label.height, day.height);
-    }
+        ),
+    ];
+    final row = Size(
+      label.width + theme.space.xs4 + day.width,
+      _rowHeight(first, second),
+    );
+    final textWidth = math.max<double>(0, plotWidth - padding.horizontal);
+    label.layout(maxWidth: textWidth);
+    day.layout(maxWidth: textWidth);
+    final stacked = Size(
+      math.max(label.width, day.width),
+      _stackHeight(label.height, day.height),
+    );
     label.dispose();
     day.dispose();
-    return height + padding.vertical - room;
+    return ChartTodayCardSizes(
+      row: padding.inflateSize(row),
+      stacked: padding.inflateSize(stacked),
+    );
   }
 
   /// Where [date] sits from 0 at the start to 1 at the end of the period.
@@ -334,47 +437,25 @@ class _RenderTodayLayout extends RenderBox
     );
 
     final rowWidth = card.getMaxIntrinsicWidth(double.infinity);
-    _isOnLine = _fitsOnLine(reach, rowWidth, size.width);
     // The card lays its lines in one row only when given that width.
     card.layout(
-      _isOnLine
+      _fitsOnLine(reach, rowWidth, size.width)
           ? BoxConstraints(minWidth: rowWidth, maxWidth: rowWidth)
           : BoxConstraints(maxWidth: size.width),
       parentUsesSize: true,
     );
-    _card = _isOnLine
-        ? Offset(
-                reach + _leadLength,
-                _inside(
-                  y - card.size.height / 2,
-                  card.size.height,
-                  below: _marker.bottomRoom,
-                ),
-              ) &
-              card.size
-        : _offLine(card.size, reach, y);
+    final place = chartTodayCardRect(
+      plot: size,
+      row: Size(rowWidth, card.size.height),
+      stacked: card.size,
+      position: _marker.position,
+      baseline: _marker.baseline,
+      bottomRoom: _marker.bottomRoom,
+      joinInset: _marker.joinInset,
+    );
+    _card = place.box;
+    _isOnLine = place.isOnLine;
     _place(card, _card);
-  }
-
-  /// The card's place below the line, or above it with no room below, or,
-  /// with room on neither side, inside the plot on the roomier side.
-  Rect _offLine(Size card, double reach, double y) {
-    final below = y + _jointLength;
-    final above = y - _jointLength - card.height;
-    final fitsBelow = below + card.height <= size.height + _fitTolerance;
-    final top = fitsBelow || (above < -_fitTolerance && y < size.height / 2)
-        ? below
-        : above;
-    final lastLeft = math.max<double>(0, size.width - card.width);
-    final left = (reach + _marker.joinInset - card.width).clamp(0.0, lastLeft);
-    return Offset(left, _inside(top, card.height)) & card;
-  }
-
-  /// [top] moved so a box [height] tall stays inside the plot and [below]
-  /// under it. A box taller than both starts at the top.
-  double _inside(double top, double height, {double below = 0}) {
-    final room = size.height + below - height;
-    return top.clamp(0.0, math.max(0.0, room));
   }
 
   /// Places [child] at [rect], given from the start edge.

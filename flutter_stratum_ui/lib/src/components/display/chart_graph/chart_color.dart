@@ -10,5 +10,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// legend dot of one color never drift apart.
 ///
 /// Internal: no barrel exports this file.
-Color chartColorOf(BuildContext context, ColorEnum color) =>
-    StratumTheme.of(context).color.icon.color[color]!;
+///
+/// - [themeMode]: a chart's own mode, for a [context] above what it builds
+Color chartColorOf(
+  BuildContext context,
+  ColorEnum color, {
+  ThemeMode? themeMode,
+}) => StratumTheme.of(context, themeMode: themeMode).color.icon.color[color]!;

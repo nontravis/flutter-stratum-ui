@@ -27,20 +27,20 @@ $StratumBarCopyWith<StratumBar> get copyWith => _$StratumBarCopyWithImpl<Stratum
 @override
 bool operator ==(Object other) {
   final _this = this as StratumBar;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumBar&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.value, _this.value) || other.value == _this.value)&&(identical(other.color, _this.color) || other.color == _this.color));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumBar&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.value, _this.value) || other.value == _this.value)&&(identical(other.color, _this.color) || other.color == _this.color)&&(identical(other.downValue, _this.downValue) || other.downValue == _this.downValue)&&(identical(other.downColor, _this.downColor) || other.downColor == _this.downColor));
 }
 
 
 @override
 int get hashCode {
   final _this = this as StratumBar;
-  return Object.hash(runtimeType,_this.label,_this.value,_this.color);
+  return Object.hash(runtimeType,_this.label,_this.value,_this.color,_this.downValue,_this.downColor);
 }
 
 @override
 String toString() {
   final _this = this as StratumBar;
-  return 'StratumBar(label: ${_this.label}, value: ${_this.value}, color: ${_this.color})';
+  return 'StratumBar(label: ${_this.label}, value: ${_this.value}, color: ${_this.color}, downValue: ${_this.downValue}, downColor: ${_this.downColor})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $StratumBarCopyWith<$Res>  {
   factory $StratumBarCopyWith(StratumBar value, $Res Function(StratumBar) _then) = _$StratumBarCopyWithImpl;
 @useResult
 $Res call({
- String label, num value, ColorEnum? color
+ String label, num value, ColorEnum? color, num? downValue, ColorEnum? downColor
 });
 
 
@@ -68,11 +68,13 @@ class _$StratumBarCopyWithImpl<$Res>
 
 /// Create a copy of StratumBar
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? label = null,Object? value = null,Object? color = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? label = null,Object? value = null,Object? color = freezed,Object? downValue = freezed,Object? downColor = freezed,}) {
   return _then(StratumBar(
 label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,value: null == value ? _self.value : value // ignore: cast_nullable_to_non_nullable
 as num,color: freezed == color ? _self.color : color // ignore: cast_nullable_to_non_nullable
+as ColorEnum?,downValue: freezed == downValue ? _self.downValue : downValue // ignore: cast_nullable_to_non_nullable
+as num?,downColor: freezed == downColor ? _self.downColor : downColor // ignore: cast_nullable_to_non_nullable
 as ColorEnum?,
   ));
 }

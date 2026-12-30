@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import os
+import signal
 import subprocess
+import sys
 import time
 from pathlib import Path
 
 import pytest
 
+from stratum_e2e.round import runner
 from stratum_e2e.round.runner import Completed, SubprocessRunner
 from unit.round_fakes import FakeRunner
 
@@ -38,6 +41,21 @@ def test_subprocess_runner_timeout_sets_timed_out() -> None:
 
 def test_subprocess_runner_timeout_kills_the_child_group() -> None:
     done = SubprocessRunner().run(["sh", "-c", "sleep 5 & wait"], timeout_s=0.2)
+    assert done.timed_out is True
+
+
+def test_subprocess_runner_timeout_survives_a_child_that_left_its_output_to_another_session(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The child has exited, so its group holds nothing to kill, while a process outside the group keeps the pipes."""
+    monkeypatch.setattr(runner, "_DRAIN_TIMEOUT_S", 0.2)
+    leave_a_holder = (
+        "import subprocess; print(subprocess.Popen(['sleep', '30'], start_new_session=True).pid, flush=True)"
+    )
+
+    done = SubprocessRunner().run([sys.executable, "-c", leave_a_holder], timeout_s=3)
+
+    os.kill(int(done.stdout), signal.SIGKILL)
     assert done.timed_out is True
 
 

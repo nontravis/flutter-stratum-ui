@@ -1009,6 +1009,53 @@ void main() {
     });
   }
 
+  testWidgets('the measured card is the card drawn', (tester) async {
+    for (final language in ['en', 'th']) {
+      for (final scale in [1.0, 2.0]) {
+        for (final (today, isOnLine) in [(_early, true), (_late, false)]) {
+          await tester.pumpWidget(
+            _host(
+              _scaled(
+                scale,
+                _line(
+                  today: today,
+                  from: _early,
+                  // Short, so that twice the size still fits on the line.
+                  todayLabel: language == 'th' ? 'นี้' : 'Now',
+                ),
+              ),
+              locale: Locale(language),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final reason = '$language, scale $scale, today $today';
+          final finder = find.byType(ChartTodayMarker);
+          final marker = tester.widget<ChartTodayMarker>(finder);
+          final plot = tester.getRect(find.byType(LineChart));
+          final card = tester.getRect(find.byType(ChartTodayNode));
+          final line = tester.getRect(find.byType(ChartTodayLine));
+
+          final measured = marker.today.cardRectFor(
+            tester.element(finder),
+            plot: plot.size,
+            baseline: marker.baseline,
+            bottomRoom: marker.bottomRoom,
+          )!;
+          expect(
+            card.top < line.center.dy && card.bottom > line.center.dy,
+            isOnLine,
+            reason: reason,
+          );
+          expect(
+            measured.shift(plot.topLeft),
+            rectMoreOrLessEquals(card, epsilon: 0.5),
+            reason: reason,
+          );
+        }
+      }
+    }
+  });
+
   testWidgets(
     'today line ends on the spot at the start of its day, last day included',
     (tester) async {

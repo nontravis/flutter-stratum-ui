@@ -84,6 +84,18 @@ void main() {
     );
   });
 
+  test('the Text and Number folder lists its pages in order', () {
+    final ordered = orderBySection(components);
+
+    expect(
+      [
+        for (final component in ordered)
+          if (component.path == CatalogFolder.textAndNumber) component.name,
+      ],
+      ['Number text', 'Address text'],
+    );
+  });
+
   test('the Avatar folder lists Circle avatar, then Squared avatar', () {
     final ordered = orderBySection(components);
 
@@ -244,9 +256,12 @@ void main() {
         'Line chart',
         'Bar chart',
         'Pie chart',
+        'Share bar',
         'Chart legend',
         'Chart arrow diff',
         'Chart bar item',
+        'Sparkline',
+        'Trend text',
       ],
     ),
     ('Rating', CatalogFolder.rating, ['Rating', 'Emoji rating']),

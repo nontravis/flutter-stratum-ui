@@ -22,7 +22,7 @@ class ChartCompare with _$ChartCompare {
     this.lines = const [],
   });
 
-  /// The last point's place from 0 at the period start to 1 at its end.
+  /// The end of the drawn line, from 0 at the period start to 1 at its end.
   final double position;
 
   /// The last point's value.
@@ -38,8 +38,8 @@ class ChartCompare with _$ChartCompare {
   /// The change from the start value to the last value, in percent units.
   final double percent;
 
-  /// Each line of the plot: its points' place across as [position] counts it,
-  /// and their value.
+  /// Each line of the plot: its corners' place across as [position] counts it,
+  /// and their value; a dot is a line of one point.
   final List<List<Offset>> lines;
 
   /// The marker [t] of the way from [a] to [b], moving the place, both values,
