@@ -136,6 +136,12 @@ it pastes into a folder or an app that takes files. Which phone apps take a past
 only. Programs copy too, as Download saves them. On Windows the copy is marked as downloaded from the internet, and on
 macOS it is quarantined, so the system warns before it runs one; a copy that takes no mark is still copied.
 
+On Windows the action empties the clipboard first, since the plugin would leave what was copied before beside the file,
+and an editor would paste that. On Windows and Linux it then reads the clipboard back, and shows the error Toast when the
+file is not there; the clipboard is empty by then on Windows. On iOS the plugin reports no failure to write and cannot be
+asked, so "Copied" shows there once the plugin was called. A copy that cannot be made, such as a path file that is gone,
+leaves the clipboard as it was.
+
 The copy sits in a private temporary folder, on Android in your app's cache folder. The next Copy of a file removes it,
 and so do `MediaViewerActions.removeOpenedCopies()` and, a day or more on, a later Share or save. A paste after that
 finds no file. So call `removeOpenedCopies()` at app start, at sign-out, and after a delete, but not right after a Copy.

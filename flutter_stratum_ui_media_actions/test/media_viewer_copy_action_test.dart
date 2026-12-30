@@ -89,6 +89,13 @@ void main() {
   /// What the plugin answers when it is asked to take a file.
   late Future<bool> Function() onWriteFiles;
 
+  /// The paths the clipboard reads back, which [onReadFiles] may change.
+  late List<String> held;
+  List<String> Function(List<String> held)? onReadFiles;
+
+  /// Each call that reaches the clipboard, in order.
+  late List<String> calls;
+
   useOwnTempFolder();
 
   setUp(() {
@@ -99,10 +106,14 @@ void main() {
     contents = [];
     marked = [];
     onWriteFiles = () async => true;
+    held = [];
+    onReadFiles = null;
+    calls = [];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (call) async {
           if (call.method == 'Clipboard.setData') {
             strings.add((call.arguments as Map)['text'] as String);
+            calls.add('text');
           }
           return null;
         });
@@ -132,7 +143,13 @@ void main() {
           ? Uri.parse('file://$path').toFilePath()
           : path;
       contents.add(File(onDisk).readAsBytesSync());
+      calls.add('write');
+      held = [onDisk];
       return onWriteFiles();
+    },
+    readFiles: () async {
+      calls.add('read');
+      return onReadFiles?.call(held) ?? held;
     },
     markDownloaded: (path) async => marked.add(_nameOf(path)),
     platform: MediaViewerPlatform(isWeb: isWeb, targetPlatform: platform),
@@ -640,6 +657,7 @@ void main() {
           files.addAll(paths);
           return true;
         },
+        readFiles: () async => files,
         markDownloaded: (_) async => throw const FileSystemException('no'),
         platform: const MediaViewerPlatform(
           targetPlatform: TargetPlatform.windows,
@@ -691,6 +709,68 @@ void main() {
       expect(File(files.last).parent.existsSync(), isFalse);
       expect('${reported.single.exception}', isNot(contains('b.zip')));
       expect(reported.single.silent, isFalse);
+    });
+
+    test('is put on an emptied clipboard on Windows, whose plugin keeps what '
+        'the clipboard held, and only once the copy is made', () async {
+      await run(
+        copy(platform: TargetPlatform.windows),
+        _item('a.zip', _gif),
+        _gif,
+      );
+
+      expect(calls, ['text', 'write', 'read']);
+      expect(strings, ['']);
+
+      calls.clear();
+      final reported = collectReports();
+      final outcome = await copy(platform: TargetPlatform.windows).run(
+        MediaViewerActionRun(
+          context: _UnreadContext(),
+          item: const MediaViewerItem.file(
+            MediaViewerFile.path('/no/such/a.zip', name: 'a.zip'),
+          ),
+          file: () async => _gif,
+          anchor: Rect.zero,
+        ),
+      );
+
+      expect(outcome, isA<MediaViewerActionFailed>());
+      expect(calls, isEmpty, reason: 'the old clipboard is kept');
+      expect(reported, hasLength(1));
+    });
+
+    test('fails the copy on Windows and Linux when the clipboard does not '
+        'read it back', () async {
+      collectReports();
+      for (final answer in [
+        <String>[],
+        ['/another/file'],
+      ]) {
+        onReadFiles = (_) => answer;
+        for (final platform in [TargetPlatform.windows, TargetPlatform.linux]) {
+          expect(
+            await run(copy(platform: platform), _item('a.zip', _gif), _gif),
+            isA<MediaViewerActionFailed>(),
+            reason: '${platform.name} $answer',
+          );
+          expect(File(held.single).parent.existsSync(), isFalse);
+        }
+      }
+    });
+
+    test('is not read back where the plugin names its own failure, or cannot '
+        'be asked', () async {
+      onReadFiles = (_) => [];
+      for (final platform in [TargetPlatform.macOS, TargetPlatform.iOS]) {
+        calls.clear();
+
+        expect(
+          await run(copy(platform: platform), _item('a.zip', _gif), _gif),
+          done,
+        );
+        expect(calls, ['write'], reason: platform.name);
+      }
     });
 
     test('goes at the next copy of a file, and stays through a copy of text '

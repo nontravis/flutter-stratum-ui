@@ -40,23 +40,27 @@ const int _maxTextBytes = 8 * 1024 * 1024;
 class MediaViewerCopyAction extends MediaViewerReadyAction {
   /// Creates the Copy action; [writeImage] replaces the plugin call that puts
   /// a picture on the clipboard, [writeWebImage] the browser's own,
-  /// [writeFiles] the call that puts a file there, and [markDownloaded] the
-  /// write that marks its copy as come from the internet on Windows and macOS.
+  /// [writeFiles] the call that puts a file there, [readFiles] the one that
+  /// reads it back, and [markDownloaded] the write that marks its copy as come
+  /// from the internet on Windows and macOS.
   const new({
     super.label,
     Future<void> Function(Uint8List bytes)? writeImage,
     Future<void> Function(Future<Uint8List> png)? writeWebImage,
     Future<bool> Function(List<String> paths)? writeFiles,
+    Future<List<String>> Function()? readFiles,
     Future<void> Function(String path)? markDownloaded,
     this.platform = const MediaViewerPlatform(),
   }) : _writeImage = writeImage,
        _writeWebImage = writeWebImage,
        _writeFiles = writeFiles,
+       _readFiles = readFiles,
        _markDownloaded = markDownloaded;
 
   final Future<void> Function(Uint8List bytes)? _writeImage;
   final Future<void> Function(Future<Uint8List> png)? _writeWebImage;
   final Future<bool> Function(List<String> paths)? _writeFiles;
+  final Future<List<String>> Function()? _readFiles;
   final Future<void> Function(String path)? _markDownloaded;
 
   /// The platform that decides whether Copy shows and how it copies.
@@ -189,13 +193,37 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
       isAndroid: _isAndroidApp,
       put: (copyPath) async {
         await _mark(copyPath);
-        final write = _writeFiles ?? Pasteboard.writeFiles;
-        // The plugin answers false for every error, and names none.
-        if (!await write([_addressOf(copyPath)])) {
-          throw StateError('The clipboard did not take the file.');
-        }
+        await _putOnClipboard(copyPath);
       },
     );
+  }
+
+  /// Puts the file at [path] on the clipboard, and throws when it is not there
+  /// after.
+  Future<void> _putOnClipboard(String path) async {
+    if (platform.targetPlatform == TargetPlatform.windows) {
+      // WORKAROUND: pasteboard's Windows writeFiles never calls EmptyClipboard,
+      // so what was copied before stays beside the file; remove when it empties
+      // the clipboard itself.
+      await Clipboard.setData(const ClipboardData(text: ''));
+    }
+    final write = _writeFiles ?? Pasteboard.writeFiles;
+    // The plugin answers false for every error, and names none.
+    final isTaken =
+        await write([_addressOf(path)]) && await _isOnClipboard(path);
+    if (!isTaken) throw StateError('The clipboard did not take the file.');
+  }
+
+  /// The plugin answers true on Windows and Linux whether or not the system
+  /// took the file, so it is read back there. macOS answers for itself, and
+  /// Android and iOS do not give the written path back.
+  Future<bool> _isOnClipboard(String path) async {
+    if (platform.targetPlatform != TargetPlatform.windows &&
+        platform.targetPlatform != TargetPlatform.linux) {
+      return true;
+    }
+    final files = await (_readFiles ?? Pasteboard.files)();
+    return files.contains(path);
   }
 
   /// The plugin puts `file://` before a Linux path as it is, so the path goes
