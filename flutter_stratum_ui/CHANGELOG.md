@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Behavior change: the media viewer's previous and next buttons show only for a mouse or trackpad that moves, for focus
-  that keys moved onto one, and with a screen reader on. A finger or a stylus never sees them.
+  that keys moved onto one, and with a screen reader on. A finger or a stylus never sees them. While a mouse rests on
+  one, both stay, and so do the controls of a playing clip.
 - Fix: the media viewer's previous and next buttons stand at half the height of the viewer on every item, not above the
   bottom safe area. Where a short window makes a band reach them, they lie above it.
 - Look change: the media viewer's top and bottom bands are 60% black, not 80%, and stay 80% under high contrast.
@@ -52,8 +53,8 @@
 - The close button of a `StratumMarketingModal` in a page shows no tooltip on hover or focus, as the close button of
   every other modal. A screen reader still reads its label.
 - New `ModalLayout.showIndicatorSpace`, true by default. False starts the content of a bottom or a floating sheet at the
-  sheet's top edge, with the handle over it, as for a photo. A page pushed over it keeps the space, and a centered modal
-  ignores it. Where a marketing modal's media lies under the status bar, the automatic bar icons follow the media, and
+  sheet's top edge, as for a photo. The handle and the close button lie over it and take the look of the picture under
+  them. A page pushed over it keeps the space, and a centered modal ignores it. Where a marketing modal's media lies under the status bar, the automatic bar icons follow the media, and
   they follow the sheet again once it scrolls away.
 - A `ModalLayout` inside a page of another modal layout draws inline, with pages of its own. On a pushed page it drew
   that page in itself without end.
@@ -62,6 +63,20 @@
 - Look change: the X of a centered `ModalLayout`, `StratumAlertModal` included, is one step darker, in the colors of
   `StratumModalCloseButton`: `icon.default.secondary`, and `icon.default.primary` on hover and press. It now holds 3:1 on
   the surface in every bundled theme.
+- New theme tokens `space.modal-space` (24) and `space.modal-space-half` (12), the same on every window size.
+  `StratumAlertModal` pads its sides and bottom by `modal-space`, so a theme changes modals in one place. It looks as
+  before.
+- Look change: on a tablet window `space.page-space` is 20 px, not 16, and `space.page-space-half` is 10 px, not 8, so
+  the top navigation, the settings row, the bottom actions, and the media viewer's bars have more room at their sides.
+  Set both tokens in your theme to keep the old values.
+- Look change: a bottom sheet and a floating sheet no longer add 20 px under their content, so a sheet with your own
+  body loses that room. Pad the body yourself, such as by `theme.space.modalSpace`, or set the padding of
+  `ModalLayoutCustomStyle.surface`. A sheet stays at least as tall as its handle's tap target.
+- Look change: a floating sheet's card sits above the home indicator instead of holding it inside.
+- Look change: a corner of a floating sheet is never rounded by less than 38 px. On a screen rounded by less than 46 px
+  the card was flatter.
+- Fixed: the keyboard shortcut that moves focus into a notice reaches a toast that lies over a loading layer or a
+  loading alert. Only a pointer reached it there.
 - Breaking: `ModalLayoutStyle` (one `WidgetStyle` per part) is now `ModalLayoutCustomStyle`, and `ModalLayoutStyle` now
   names the enum, so old code that builds one stops compiling. `ModalLayoutType` is `ModalLayoutStyle`, its `floating`
   value is `float`, `ModalLayout.type` and `ModalLayoutScope.type` are `.style`, `resolveModalLayoutType` is
