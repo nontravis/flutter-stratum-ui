@@ -225,6 +225,7 @@
 - The number type of the default theme has sizes 48 and 56, with lines of 64 and 72 px. Before, they took the line
   space of size 36 and printed a debug warning.
 - Fixed: the error box of `StratumQrCode` is 80% of the card's side, 160 px on a card of 200, up from 75%.
+- Fixed: in a parent wider than it is high, the error look of `StratumQrCode` stays square, as the code look does.
 - The file name of `StratumMediaPreview` sits 6 px above the bottom of the preview, up from 4 px.
 - Fixed: under high contrast in a light theme, `StratumMediaPreview` draws an audio file's name dark on a light fade,
   where white text was hard to read.
