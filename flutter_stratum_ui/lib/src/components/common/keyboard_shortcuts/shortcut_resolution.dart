@@ -420,8 +420,7 @@ bool _isPressedBy(List<StratumKey> keys, KeyEvent event) {
   final isTrigger =
       characterKeys.isNotEmpty &&
       characterKeys.every(
-        (key) =>
-            key.isDownIn({event.logicalKey}) || key.isTypedAs(event.character),
+        (key) => key.isHeldBy({event.logicalKey}, [event.character]),
       );
   if (!isTrigger) return false;
   final keyboard = HardwareKeyboard.instance;

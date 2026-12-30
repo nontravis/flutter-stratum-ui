@@ -132,6 +132,13 @@ sealed class StratumKey with _$StratumKey {
 
   /// Whether this is a character key whose character is [typed], case
   /// ignored, as a key with Shift held types `?` for a `?` key.
+  /// Whether the keys [down], which typed [typed], hold this key: by its own
+  /// key, or by a character it names. The scopes match a shortcut's key and
+  /// the caps follow theirs by it.
+  @internal
+  bool isHeldBy(Set<LogicalKeyboardKey> down, Iterable<String?> typed) =>
+      isDownIn(down) || typed.any(isTypedAs);
+
   @internal
   bool isTypedAs(String? typed) => switch (this) {
     _CharacterKey(:final character) =>

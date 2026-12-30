@@ -375,8 +375,9 @@ class _ShortcutCapState extends State<ShortcutCap> {
 ///
 /// Not exported: the cap widgets follow their key by it.
 bool shortcutKeyIsDown(StratumKey key, List<StratumKey> modifiers) {
-  final down = PressedKeySource.instance.keysOutsideFields;
-  return key.isDownIn(down) &&
+  final source = PressedKeySource.instance;
+  final down = source.keysOutsideFields;
+  return key.isHeldBy(down, source.typedOutsideFields) &&
       (key.isModifier || modifiers.every((m) => m.isDownIn(down)));
 }
 
