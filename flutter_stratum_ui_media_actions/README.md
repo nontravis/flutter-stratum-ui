@@ -112,6 +112,7 @@ with Retry.
 | Picture                                 | A picture; on Linux, the file | A picture                            |
 | UTF-8 text within the limit             | Text                  | Text                                         |
 | Text over the limit, or not UTF-8       | The file              | Hidden, or "doesn't work with this file"     |
+| Empty text file                         | The file              | "Copy doesn't work with this file." Toast    |
 | Picture that does not decode            | The file              | "Copy doesn't work with this file." Toast    |
 | Anything else (PDF, clip, document, …)  | The file              | Hidden                                       |
 

@@ -270,6 +270,10 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
         stack,
       );
     }
+    // It would empty the clipboard and read as copied.
+    if (text.isEmpty) {
+      throw const MediaViewerRefusal('The file holds no text.');
+    }
     await Clipboard.setData(ClipboardData(text: text));
   }
 

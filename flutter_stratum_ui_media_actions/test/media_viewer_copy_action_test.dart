@@ -589,6 +589,32 @@ void main() {
     expect(_sizeOf(pictures.single), (100, 9000));
   }, timeout: const Timeout(Duration(minutes: 3)));
 
+  test('an empty text file is copied as the file, and on the web reaches no '
+      'clipboard', () async {
+    final onError = FlutterError.onError;
+    FlutterError.onError = (details) {};
+    addTearDown(() => FlutterError.onError = onError);
+    // A file of a byte order mark alone holds no text either.
+    for (final bytes in [
+      Uint8List(0),
+      Uint8List.fromList([0xEF, 0xBB, 0xBF]),
+    ]) {
+      files.clear();
+
+      expect(
+        await run(copy(), _item('a.txt', bytes), bytes),
+        const MediaViewerActionOutcome.done(),
+      );
+      expect(files.map(_nameOf), ['a.txt']);
+      expect(
+        await run(copy(isWeb: true), _item('a.txt', bytes), bytes),
+        const MediaViewerActionOutcome.unsupported(),
+      );
+    }
+
+    expect(strings, isEmpty);
+  });
+
   group('the file itself', () {
     const done = MediaViewerActionOutcome.done();
 

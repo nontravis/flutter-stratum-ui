@@ -1815,8 +1815,8 @@ when it closes.
   picture that does not decode, and every picture on Linux. The clipboard points at a private copy, removed at the next
   Copy of a file, by `MediaViewerActions.removeOpenedCopies()`, and after a day, so do not call that right after a copy.
   On the web it shows for a picture or a text only, never on a page the browser gives no clipboard (plain `http` from
-  another machine), and hides for a text known to be too long, so pass `byteSize`; a longer text, one that is not UTF-8,
-  and a picture that does not decode end there in the "Copy doesn't work with this file." Toast. `label` replaces "Copy".
+  another machine), and hides for a text known to be too long, so pass `byteSize`; a longer text, an empty one, one that is
+  not UTF-8, and a picture that does not decode end there in the "Copy doesn't work with this file." Toast. `label` replaces "Copy".
   Android needs the file provider its README lists, and an app with a pub.dev `pasteboard` of its own needs the
   `dependency_overrides` line there.
 - **`MediaViewerActions.openWith()`** — from the same package: opens a copy of the item's file in another app, on
