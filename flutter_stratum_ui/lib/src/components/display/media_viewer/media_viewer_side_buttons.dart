@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' show clampDouble;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
@@ -10,56 +9,11 @@ import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_bu
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_extents.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scrollbar.dart'
     show mediaViewerScrollbarLook;
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
-
-/// Places the side buttons between the left and right [insets], at the middle
-/// of the whole height.
-///
-/// Where the middle would put a button into the bottom chrome, it rises by as
-/// much, up to half the bottom inset: it never sits deeper in that chrome than
-/// it would between the safe areas.
-class MediaViewerSideButtonsPlace extends StatelessWidget {
-  const new({
-    super.key,
-    required this.extents,
-    required this.insets,
-    required this.child,
-  });
-
-  final MediaViewerChromeExtents extents;
-  final EdgeInsets insets;
-
-  /// The side buttons.
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => ValueListenableBuilder(
-      valueListenable: extents,
-      child: child,
-      builder: (context, extents, child) {
-        final height = constraints.maxHeight;
-        final reach =
-            height / 2 +
-            MediaViewerSideButtons.targetSize / 2 -
-            (height - extents.bottom);
-        return Padding(
-          padding: EdgeInsets.only(
-            left: insets.left,
-            right: insets.right,
-            bottom: clampDouble(2 * reach, 0, insets.bottom),
-          ),
-          child: child,
-        );
-      },
-    ),
-  );
-}
 
 /// The previous and next buttons at the viewer's start and end sides, each
 /// absent where the item has no neighbor that way.

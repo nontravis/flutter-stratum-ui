@@ -188,6 +188,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  MediaViewerState viewerOf(WidgetTester tester) =>
+      tester.state<MediaViewerState>(find.byType(MediaViewer));
+
   Finder iconButton(String label) => find.byWidgetPredicate(
     (widget) => widget is StratumIconButton && widget.semanticLabel == label,
   );
@@ -2291,25 +2294,50 @@ void main() {
       }
     });
 
-    testWidgets('on a phone on its side, stand at half the height while the '
-        'bottom band is clear of them, and no deeper into it than between the '
-        'safe areas', (tester) async {
-      const window = Size(844, 390);
-      const insets = EdgeInsets.fromLTRB(47, 0, 47, 21);
-      double center() => tester.getCenter(iconButton('Next')).dy;
+    const sideways = Size(844, 390);
+    const sidewaysInsets = EdgeInsets.fromLTRB(47, 0, 47, 21);
+    final longCaptions = List.filled(10, List.filled(400, 'word').join(' '));
 
-      await open(tester, window: window, viewPadding: insets, initialIndex: 1);
-      expect(center(), closeTo(window.height / 2, 0.01));
+    testWidgets('on a phone on its side, stand at the same half height with '
+        'and without a long caption', (tester) async {
+      for (final captions in [null, longCaptions]) {
+        await tester.pumpWidget(const SizedBox());
+        await open(
+          tester,
+          window: sideways,
+          viewPadding: sidewaysInsets,
+          initialIndex: 1,
+          captions: captions,
+        );
 
-      await tester.pumpWidget(const SizedBox());
+        expect(
+          tester.getCenter(iconButton('Next')).dy,
+          closeTo(sideways.height / 2, 0.01),
+          reason: captions == null ? 'no caption' : 'long caption',
+        );
+      }
+    });
+
+    testWidgets('where the bottom band reaches them, a press on the lower half '
+        'of one still pages', (tester) async {
       await open(
         tester,
-        window: window,
-        viewPadding: insets,
+        window: sideways,
+        viewPadding: sidewaysInsets,
         initialIndex: 1,
-        captions: List.filled(10, List.filled(400, 'word').join(' ')),
+        captions: longCaptions,
       );
-      expect(center(), closeTo((window.height - insets.bottom) / 2, 0.01));
+      final button = tester.getRect(iconButton('Next'));
+      final press = button.center + const Offset(0, 16);
+      expect(
+        tester.getRect(find.byType(MediaViewerBand).last).contains(press),
+        isTrue,
+      );
+
+      await tester.tapAt(press);
+      await tester.pumpAndSettle();
+
+      expect(viewerOf(tester).index, 2);
     });
   });
 
