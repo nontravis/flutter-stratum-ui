@@ -1116,32 +1116,84 @@ void main() {
     });
   });
 
-  testWidgets("a copy from a page's selection area holds the space before the "
-      'unit', (tester) async {
-    String? selected;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: SelectionArea(
-          onSelectionChanged: (content) => selected = content?.plainText,
-          child: themedHost(
-            const StratumTrendText(
-              number: StratumNumberText(
-                1234.5,
-                suffix: 'USD',
-                showSuffixSpace: true,
+  group("a copy from a page's selection area holds the text on screen:", () {
+    for (final style in StratumTrendTextStyle.values) {
+      for (final (unit, direction) in [
+        ('USD', TextDirection.ltr),
+        ('د.إ', TextDirection.ltr),
+        ('د.إ', TextDirection.rtl),
+      ]) {
+        testWidgets('${style.name}, unit $unit, ${direction.name}', (
+          tester,
+        ) async {
+          String? selected;
+          await tester.pumpWidget(
+            MaterialApp(
+              home: SelectionArea(
+                onSelectionChanged: (content) => selected = content?.plainText,
+                child: themedHost(
+                  textDirection: direction,
+                  StratumTrendText(
+                    number: StratumNumberText(
+                      1234.5,
+                      suffix: unit,
+                      showSuffixSpace: true,
+                    ),
+                    mark: StratumTrendMark.none,
+                    style: style,
+                  ),
+                ),
               ),
-              mark: StratumTrendMark.none,
             ),
+          );
+          await tester.pumpAndSettle();
+
+          tester
+              .state<SelectableRegionState>(find.byType(SelectableRegion))
+              .selectAll();
+          await tester.pump();
+
+          expect(selected, '+1,234.50 $unit');
+        });
+      }
+    }
+  });
+
+  testWidgets("a page's selection area changes neither the room of a trend nor "
+      'its one node', (tester) async {
+    final handle = tester.ensureSemantics();
+    for (final style in StratumTrendTextStyle.values) {
+      final rooms = <Size>[];
+      final heard = <List<String>>[];
+      for (final hasArea in [false, true]) {
+        final trend = themedHost(
+          StratumTrendText(
+            number: const StratumNumberText(
+              1234.5,
+              suffix: 'د.إ',
+              showSuffixSpace: true,
+            ),
+            values: _rising,
+            style: style,
           ),
-        ),
-      ),
-    );
-
-    tester
-        .state<SelectableRegionState>(find.byType(SelectableRegion))
-        .selectAll();
-    await tester.pump();
-
-    expect(selected, '+1,234.50 USD');
+        );
+        await tester.pumpWidget(
+          MaterialApp(home: hasArea ? SelectionArea(child: trend) : trend),
+        );
+        await tester.pumpAndSettle();
+        rooms.add(tester.getSize(_subject));
+        heard.add([
+          for (final node
+              in find.semantics
+                  .byPredicate((node) => node.label.isNotEmpty)
+                  .evaluate())
+            node.label,
+        ]);
+      }
+      expect(rooms.last, rooms.first, reason: style.name);
+      expect(heard.first, hasLength(1), reason: style.name);
+      expect(heard.last, heard.first, reason: style.name);
+    }
+    handle.dispose();
   });
 }

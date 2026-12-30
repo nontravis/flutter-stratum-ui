@@ -15,16 +15,15 @@ import 'package:meta/meta.dart';
 class NumberTextSelection extends StatefulWidget {
   const new({
     super.key,
-    required this.isSelectable,
-    required this.markCount,
+    this.isSelectable = false,
+    required this.text,
     required this.child,
   });
 
   final bool isSelectable;
 
-  /// How many marks that are not seen, [numberTextLeftToRightMark], the text
-  /// of [child] holds.
-  final int markCount;
+  /// What [child] draws, its [numberTextMarks] included.
+  final String text;
 
   final Widget child;
 
@@ -47,8 +46,9 @@ class _NumberTextSelectionState extends State<NumberTextSelection> {
   Widget build(BuildContext context) {
     final hasArea = SelectionContainer.maybeOf(context) != null;
     if (!hasArea && !widget.isSelectable) return widget.child;
+    final markCount = numberTextMarks.allMatches(widget.text).length;
     if (hasArea) {
-      return _SelectableLine(markCount: widget.markCount, child: widget.child);
+      return _SelectableLine(markCount: markCount, child: widget.child);
     }
     return SelectionArea(
       focusNode: _focusNode,
@@ -57,7 +57,7 @@ class _NumberTextSelectionState extends State<NumberTextSelection> {
         selectionColor: textSelectionColorOf(StratumTheme.of(context).color),
         child: _SelectableLine(
           isOneWord: true,
-          markCount: widget.markCount,
+          markCount: markCount,
           child: widget.child,
         ),
       ),
@@ -143,13 +143,13 @@ class _LineSelection extends StaticSelectionContainerDelegate {
     return selected.isNotEmpty && selected.length == contentLength - markCount;
   }
 
-  /// Leaves out the marks that keep right-to-left parts in place on screen.
+  /// Leaves out the marks, which a person does not see.
   @override
   SelectedContent? getSelectedContent() {
     final selected = super.getSelectedContent();
     if (selected == null) return null;
     return SelectedContent(
-      plainText: selected.plainText.replaceAll(numberTextLeftToRightMark, ''),
+      plainText: selected.plainText.replaceAll(numberTextMarks, ''),
     );
   }
 }

@@ -505,9 +505,7 @@ class StratumNumberText extends StratumStatelessWidget {
     );
     return NumberTextSelection(
       isSelectable: isSelectable,
-      markCount: numberTextLeftToRightMark
-          .allMatches(text.toPlainText())
-          .length,
+      text: text.toPlainText(),
       child: line,
     );
   }
