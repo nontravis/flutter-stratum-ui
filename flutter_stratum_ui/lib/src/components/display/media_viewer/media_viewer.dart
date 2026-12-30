@@ -234,7 +234,8 @@ class MediaViewerState extends State<MediaViewer>
   final _chrome = MediaViewerChromeVisibility();
   final _extents = MediaViewerChromeExtents();
 
-  /// The height of the bar of the video in view; 0 with no bar.
+  /// The heights of the top bar and, at the bottom, of the control bar of the
+  /// video in view; 0 with no bar.
   final _barExtents = MediaViewerChromeExtents();
   final _areasKey = GlobalKey<MediaViewerPageAreasState>();
   final _itemFocus = FocusNode(skipTraversal: true);
@@ -1325,26 +1326,30 @@ class MediaViewerState extends State<MediaViewer>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  MediaViewerBand(
-                    child: Padding(
-                      padding: sides,
-                      child: MediaViewerTopBar(
-                        items: _items,
-                        index: _aimed,
-                        actions: widget.actions,
-                        zoom: _zoom,
-                        canZoomIn: _canZoomIn,
-                        canZoomOut: _canZoomOut,
-                        onClose: _close,
-                        runner: _runner,
-                        onReadyPressed: (action, item, anchor) =>
-                            unawaited(runReady(action, item, anchor)),
-                        onFocusLeaving: _itemFocus.requestFocus,
-                        moreMenu: _moreMenu,
-                        openWithLabel: widget.openWithLabel,
-                        zoomInLabel: widget.zoomInLabel,
-                        zoomOutLabel: widget.zoomOutLabel,
-                        moreLabel: widget.moreLabel,
+                  MediaViewerChromeExtent(
+                    extents: _barExtents,
+                    isTop: true,
+                    child: MediaViewerBand(
+                      child: Padding(
+                        padding: sides,
+                        child: MediaViewerTopBar(
+                          items: _items,
+                          index: _aimed,
+                          actions: widget.actions,
+                          zoom: _zoom,
+                          canZoomIn: _canZoomIn,
+                          canZoomOut: _canZoomOut,
+                          onClose: _close,
+                          runner: _runner,
+                          onReadyPressed: (action, item, anchor) =>
+                              unawaited(runReady(action, item, anchor)),
+                          onFocusLeaving: _itemFocus.requestFocus,
+                          moreMenu: _moreMenu,
+                          openWithLabel: widget.openWithLabel,
+                          zoomInLabel: widget.zoomInLabel,
+                          zoomOutLabel: widget.zoomOutLabel,
+                          moreLabel: widget.moreLabel,
+                        ),
                       ),
                     ),
                   ),

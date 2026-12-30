@@ -251,13 +251,13 @@ class PageAreasController extends ChangeNotifier {
     if (_modals.contains(route)) return;
     _modals.add(route);
     SchedulerBinding.instance.addPostFrameCallback((_) => _watch(route));
-    _wake();
+    wake();
   }
 
   /// Forgets [route], once it is popped or disposed.
   void modalClosed(ModalRoute<Object?> route) {
-    _tickers.remove(route)?.removeListener(_wake);
-    if (_modals.remove(route)) _wake();
+    _tickers.remove(route)?.removeListener(wake);
+    if (_modals.remove(route)) wake();
   }
 
   /// Whether an open modal layout route covers the page at [page]: one
@@ -318,7 +318,7 @@ class PageAreasController extends ChangeNotifier {
   void _watch(ModalRoute<Object?> route) {
     final context = route.subtreeContext;
     if (_disposed || context == null || !_modals.contains(route)) return;
-    _tickers[route] = TickerMode.getValuesNotifier(context)..addListener(_wake);
+    _tickers[route] = TickerMode.getValuesNotifier(context)..addListener(wake);
   }
 
   static bool _sitsInside(BuildContext page, BuildContext? route) {
@@ -331,7 +331,8 @@ class PageAreasController extends ChangeNotifier {
     return inside;
   }
 
-  void _wake() {
+  /// Has every reader read the areas again after this frame.
+  void wake() {
     SchedulerBinding.instance
       ..addPostFrameCallback((_) {
         if (!_disposed) version.value++;
@@ -390,7 +391,7 @@ class PageAreasController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     for (final ticker in _tickers.values) {
-      ticker.removeListener(_wake);
+      ticker.removeListener(wake);
     }
     for (final handle in _handles) {
       handle.removeListener(_handleWrote);

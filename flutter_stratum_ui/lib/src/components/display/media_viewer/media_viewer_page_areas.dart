@@ -25,7 +25,8 @@ class MediaViewerPageAreas extends StatefulWidget {
   final MediaViewerChromeVisibility visibility;
   final MediaViewerChromeExtents extents;
 
-  /// The height of a video's control bar, over the bottom one of [extents].
+  /// The height of the top bar, and of a video's control bar, which stands
+  /// over the bottom one of [extents].
   final MediaViewerChromeExtents barExtents;
 
   /// The whole viewer.
@@ -130,8 +131,17 @@ class MediaViewerPageAreasState extends State<MediaViewerPageAreas> {
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return;
     final bottom = _hasControls ? _bottomRoom() : 0.0;
+    // The top bar is the viewer's header, and takes its room as the bottom
+    // controls do.
+    final header = _hasControls ? widget.barExtents.value.top : 0.0;
+    final origin = box.localToGlobal(Offset.zero);
     _handle.value = PageAreas(
-      body: box.localToGlobal(Offset.zero) & box.size,
+      body: Rect.fromLTRB(
+        origin.dx,
+        origin.dy + header,
+        origin.dx + box.size.width,
+        origin.dy + box.size.height,
+      ),
       footerTop: bottom == 0
           ? null
           : box.localToGlobal(Offset(0, box.size.height - bottom)).dy,

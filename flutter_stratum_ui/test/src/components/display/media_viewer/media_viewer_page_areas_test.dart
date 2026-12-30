@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
@@ -603,6 +604,79 @@ void main() {
       expect(bar, findsNothing);
       expect(notice(tester).bottom, closeTo(above(tester, _bottomBand), 1));
     });
+  });
+
+  group('in a window 360 tall', () {
+    const window = Size(740, 360);
+    late FakePlaybackFactory factory;
+    setUp(() => factory = FakePlaybackFactory());
+
+    final items = <(String, String?, bool)>[
+      ('alone', null, false),
+      ('with a caption', 'A caption', false),
+      ('with the strip', null, true),
+      ('with both', 'A caption', true),
+    ];
+    const looks = <(String, double, double)>[
+      ('at 100 % text', 1, 0),
+      ('at 200 % text', 2, 0),
+      ('over a 34 px inset', 1, 34),
+    ];
+
+    /// Expects the notice right above [control] where it fits under the top
+    /// band, else right under that band, and inside the window.
+    void expectRest(WidgetTester tester, Finder control) {
+      final band = tester.getRect(
+        find.ancestor(
+          of: find.byType(MediaViewerTopBar),
+          matching: find.byType(MediaViewerBand),
+        ),
+      );
+      final rect = notice(tester);
+      final above = tester.getRect(control).top - gap(tester) - rect.height;
+      expect(rect.top, closeTo(math.max(above, band.bottom + gap(tester)), 1));
+      expect(rect.top, greaterThanOrEqualTo(band.bottom));
+      expect(rect.bottom, lessThanOrEqualTo(window.height));
+    }
+
+    for (final (item, caption, hasStrip) in items) {
+      for (final (look, scale, inset) in looks) {
+        testWidgets('a notice over a video $item $look stays off the top bar', (
+          tester,
+        ) async {
+          final poster = await readyPicture(tester);
+          await openClips(
+            tester,
+            [
+              MediaViewerItem.video(
+                poster,
+                source: clipSource,
+                caption: caption,
+              ),
+              if (hasStrip) MediaViewerItem.image(poster),
+            ],
+            factory: factory,
+            window: window,
+            textScale: scale,
+            insets: EdgeInsets.only(bottom: inset),
+          );
+          await pressBadge(tester);
+          await moveOn(tester, factory.videos.single);
+          tester
+              .element(find.byType(MediaViewer))
+              .showToast(
+                message: 'Saved',
+                isBusy: true,
+                placement: const StratumToastPlacement.float(
+                  StratumToastCorner.bottomCenter,
+                ),
+              );
+          await settleClips(tester);
+
+          expectRest(tester, find.byType(VideoPlayerControls));
+        });
+      }
+    }
   });
 
   testWidgets('a swipe of a finger builds no page and writes no area', (

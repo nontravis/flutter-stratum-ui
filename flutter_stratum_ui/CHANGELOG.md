@@ -252,6 +252,8 @@
 - Fixed: a Toast at the bottom of the screen covered the caption and the thumbnail strip of an open media viewer. It now
   rests above them, as it does above a page's `footer`, and above the control bar of a video that has one. It takes the
   screen edge while the viewer's controls are hidden.
+- Changed: a bottom Toast that does not fit between a header and what it rests above now rests right under the header,
+  instead of covering the header or leaving the window. A media viewer's top bar counts as its header.
 - Fixed: a `StratumToastHost` placed inside a page and wrapping a navigator of its own laid its notices over the `footer`
   of the pages in that navigator.
 - New `MediaGround`, which lays content over a picture and reads the pixels under each spot, and

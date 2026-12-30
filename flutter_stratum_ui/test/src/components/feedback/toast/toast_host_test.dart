@@ -349,6 +349,84 @@ void main() {
     expect(tester.getRect(_fill('Edge')).bottom, closeTo(_phone.height, 1));
   });
 
+  /// A page with a header and a [footer], under a host, with [placement]'s
+  /// notice up.
+  Future<void> notifyOnPage(
+    WidgetTester tester, {
+    required Size window,
+    required double footer,
+    required StratumToastPlacement placement,
+  }) async {
+    _view(tester, window);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (_, child) => StratumThemeApplication(
+          themes: StratumThemeSet(light: fakeTheme),
+          themeMode: ThemeMode.light,
+          child: StratumToastHost(child: child!),
+        ),
+        home: PageLayout(
+          header: const SizedBox(height: 60, child: Text('header')),
+          body: const Text('body'),
+          footer: SizedBox(height: footer, child: const Text('footer')),
+        ),
+      ),
+    );
+    await tester.pump();
+    tester
+        .element(find.text('body'))
+        .showToast(message: 'Saved', placement: placement);
+    await tester.pumpAndSettle();
+  }
+
+  const floatBottom = StratumToastPlacement.float(
+    StratumToastCorner.bottomCenter,
+  );
+
+  for (final (name, placement, isFloat)
+      in <(String, StratumToastPlacement, bool)>[
+        ('float', floatBottom, true),
+        ('solid', _solidBottom, false),
+      ]) {
+    double gapOf(WidgetTester tester) =>
+        isFloat ? tester.element(_fill('Saved')).theme.space.lg : 0;
+
+    testWidgets('a $name notice with no room between the header and the footer '
+        'rests right under the header', (tester) async {
+      await notifyOnPage(
+        tester,
+        window: const Size(740, 360),
+        footer: 270,
+        placement: placement,
+      );
+
+      expect(
+        tester.getRect(_fill('Saved')).top,
+        closeTo(60 + gapOf(tester), 1),
+      );
+    });
+
+    for (final (kind, window) in <(String, Size)>[
+      ('phone', _phone),
+      ('desktop', const Size(1280, 800)),
+    ]) {
+      testWidgets('a $name notice that fits on a $kind page stays right above '
+          'the footer', (tester) async {
+        await notifyOnPage(
+          tester,
+          window: window,
+          footer: 100,
+          placement: placement,
+        );
+
+        expect(
+          tester.getRect(_fill('Saved')).bottom,
+          window.height - 100 - gapOf(tester),
+        );
+      });
+    }
+  }
+
   Future<void> pumpHostInPage(WidgetTester tester, Widget child) async {
     _view(tester, _phone);
     await tester.pumpWidget(

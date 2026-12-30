@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
@@ -807,10 +808,13 @@ class StratumToastHostState extends State<StratumToastHost> {
       // nothing and adds no height to the list.
       builder: isFloat
           ? _drawsNothing
-          : (_, item) => _ToastView(
-              key: GlobalObjectKey(item),
-              notice: notice,
-              host: this,
+          : (_, item) => _HeightReporter(
+              onHeight: _solidHeight.report,
+              child: _ToastView(
+                key: GlobalObjectKey(item),
+                notice: notice,
+                host: this,
+              ),
             ),
       callbacks: ToastificationCallbacks(onAutoCompleteCompleted: _closed),
     );
@@ -1137,8 +1141,43 @@ class StratumToastHostState extends State<StratumToastHost> {
     alignment,
     () => ToastFloatStack(
       onExpandedChanged: (expanded) => _holdStack(alignment, expanded),
+      onMoved: _placeAgain,
     ),
   );
+
+  /// Has the margins place the notices again, after this frame.
+  void _placeAgain() {
+    final context = _floatKey.currentContext;
+    if (context == null) return;
+    PageAreasRegistry.controllerOf(context)?.wake();
+  }
+
+  /// The height of the solid notice on screen.
+  late final _solidHeight = ToastRestHeight(_placeAgain);
+
+  /// The host whose notices [context], inside its overlay, draws.
+  static StratumToastHostState? _hostOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_StratumToastHostScope>()?.host;
+
+  /// [rest], how far above the screen bottom a notice of [height] rests, or
+  /// less where its top would then come nearer than [gap] to the end of the
+  /// current page's header: there it rests that far under the header.
+  static double _underHeader(
+    BuildContext context,
+    double rest, {
+    required ToastRestHeight? height,
+    required double gap,
+  }) {
+    if (height == null) return rest;
+    final headerEnd = math.max(
+      MediaQuery.viewPaddingOf(context).top,
+      _currentAreasOf(context)?.body?.top ?? 0,
+    );
+    final room = MediaQuery.sizeOf(context).height - headerEnd - gap;
+    height.fit = room - rest;
+    if (height.value == 0) return rest;
+    return math.max(0, math.min(rest, room - height.value));
+  }
 
   /// Pauses every open notice at [alignment] while its stack is [expanded],
   /// and ends that pause once it collapses.
@@ -1323,9 +1362,13 @@ class StratumToastHostState extends State<StratumToastHost> {
     if (y < 0) return EdgeInsets.only(top: -viewPadding.top);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final bar = _barHeight(_currentNestOf(context), MediaQuery.sizeOf(context));
-    return EdgeInsets.only(
-      bottom: math.max(keyboard, bar) - viewPadding.bottom,
+    final rest = _underHeader(
+      context,
+      math.max(keyboard, bar),
+      height: _hostOf(context)?._solidHeight,
+      gap: 0,
     );
+    return EdgeInsets.only(bottom: rest - viewPadding.bottom);
   }
 
   /// How far the highest `footer` or floating `bottom` top of the pages in
@@ -1440,7 +1483,16 @@ final class _FloatFrame {
     return _FloatFrame(
       left: left,
       right: math.max(0.0, size.width - left - width),
-      edge: atTop ? math.max(viewPadding.top, body?.top ?? 0) + lg : below + lg,
+      edge: atTop
+          ? math.max(viewPadding.top, body?.top ?? 0) + lg
+          : StratumToastHostState._underHeader(
+              context,
+              below + lg,
+              height: StratumToastHostState._hostOf(context)
+                  ?._stacks[alignment]
+                  ?.restHeight,
+              gap: lg,
+            ),
       atTop: atTop,
     );
   }
@@ -1496,6 +1548,35 @@ final class _FloatFrame {
 /// Whether a float notice narrows to the registered page's body instead
 /// of spanning the window: only on a desktop page.
 const Responsive<bool> _narrowsToPageBody = Responsive(false, desktop: true);
+
+/// Tells [onHeight] the height [child] lays out at, during that layout.
+class _HeightReporter extends SingleChildRenderObjectWidget {
+  const new({required this.onHeight, required super.child});
+
+  final ValueChanged<double> onHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderHeightReporter(onHeight);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant _RenderHeightReporter renderObject,
+  ) => renderObject.onHeight = onHeight;
+}
+
+class _RenderHeightReporter extends RenderProxyBox {
+  new(this.onHeight);
+
+  ValueChanged<double> onHeight;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    onHeight(size.height);
+  }
+}
 
 /// Publishes the host state to `context.showToast` callers.
 class _StratumToastHostScope extends InheritedWidget {
