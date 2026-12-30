@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Whether primary focus is inside an [EditableText].
@@ -14,3 +15,22 @@ bool primaryFocusInEditableText() {
   return context.widget is EditableText ||
       context.findAncestorWidgetOfExactType<EditableText>() != null;
 }
+
+/// Whether a text field takes [key], which types [character], as text: a key
+/// that prints a character, Space included, or Enter or Tab. Enter types a
+/// newline or submits through text input, and Tab moves focus on.
+///
+/// The field keeps such a key only with no control, option, or command held.
+bool keyTypesText(LogicalKeyboardKey key, String? character) =>
+    key == LogicalKeyboardKey.space ||
+    _textInputKeys.contains(key) ||
+    (character != null &&
+        character.replaceAll(_controlCharacters, '').isNotEmpty);
+
+final Set<LogicalKeyboardKey> _textInputKeys = {
+  LogicalKeyboardKey.enter,
+  LogicalKeyboardKey.numpadEnter,
+  LogicalKeyboardKey.tab,
+};
+
+final _controlCharacters = RegExp(r'[\x00-\x1F\x7F]');

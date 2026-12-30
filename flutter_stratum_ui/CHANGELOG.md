@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Breaking: a raised key cap now sinks while its key is down, with nothing set: `StratumShortcut`, `StratumShortcutGroup`,
+  `StratumLargeShortcut`, `StratumLargeShortcutGroup`, and the caps of menu rows and tooltips. `pressesOnKey` now
+  defaults to `true`; set it to `false` to keep a cap still. In a group with a modifier, such as Command and C, the
+  other cap sinks only while each modifier is down too, so typing the letter moves nothing; a modifier held alone sinks
+  its cap. A dimmed cap does not sink, and no cap sinks while a person types in a focused text field: a letter, a digit, a
+  symbol, Space, Enter, Tab, or Shift, with no Command, Control, or Alt down. The caps of a button, a dropdown, and a text field are subtle and stay still.
+  The caps still take no key from the app.
 - A person can now select and copy a `StratumNumberText`, whichever constructor makes it. A mouse drag selects a part of
   the number, a double click, a triple click, or a touch long press all of it, and the copy shortcut or Copy takes the
   text shown. The number shows the text cursor, and the highlight is the one of the text inputs. It adds no Tab stop.

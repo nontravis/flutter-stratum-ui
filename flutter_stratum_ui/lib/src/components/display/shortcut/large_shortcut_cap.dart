@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
@@ -15,7 +16,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/utility/pressed_key_source.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_cap.dart'
-    show shortcutCustomSize, shortcutWidestCharacter;
+    show shortcutCustomSize, shortcutKeyIsDown, shortcutWidestCharacter;
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -23,7 +24,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///
 /// It stands on its depth and sinks the whole decorated cap by it, dropping
 /// its shadow, while [state] is pressed, while [pressesOnKey] is true and
-/// its hardware key is down, or while its tap surface is pressed. Not
+/// its hardware key is down, with [modifiers] as [shortcutKeyIsDown] reads
+/// them and the cap not dimmed, or while its tap surface is pressed. Not
 /// exported: the large shortcut widgets build it.
 class LargeShortcutCap extends StratumStatefulWidget {
   const new({
@@ -32,6 +34,7 @@ class LargeShortcutCap extends StratumStatefulWidget {
     this.darkKeys = false,
     this.layoutWidth,
     this.layoutHeight,
+    this.modifiers = const [],
     this.pressesOnKey = false,
     this.semanticLabel,
     super.state,
@@ -48,6 +51,10 @@ class LargeShortcutCap extends StratumStatefulWidget {
 
   /// The key the cap shows and, with [pressesOnKey], follows.
   final StratumKey keyboardKey;
+
+  /// The modifiers of the cap's group: a cap of any other key sinks only
+  /// while each of them is down too.
+  final List<StratumKey> modifiers;
 
   /// The lengths the cap draws.
   final StratumLargeShortcutMetrics metrics;
@@ -92,7 +99,12 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
   bool _surfacePressed = false;
 
   bool get _sinks =>
-      widget.state == FullWidgetState.pressed || _keyDown || _surfacePressed;
+      widget.state == FullWidgetState.pressed ||
+      _followedKeyDown ||
+      _surfacePressed;
+
+  /// [_keyDown], which a dimmed cap does not show.
+  bool get _followedKeyDown => _keyDown && !StratumDisabledScope.of(context);
 
   /// The key on this platform without its label, which only changes the
   /// cap's text.
@@ -121,7 +133,7 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
         PressedKeySource.instance.removeListener(_onKeysChanged);
         _keyDown = false;
       }
-    } else if (widget.keyboardKey != oldWidget.keyboardKey) {
+    } else {
       _keyDown = _readKeyDown();
     }
     if (widget.onPressed == null) _surfacePressed = false;
@@ -227,13 +239,13 @@ class _LargeShortcutCapState extends State<LargeShortcutCap> {
   // MARK: - Key and surface
 
   void _listen() {
-    _keyDown = _readKeyDown();
     PressedKeySource.instance.addListener(_onKeysChanged);
+    _keyDown = _readKeyDown();
   }
 
   bool _readKeyDown() =>
       widget.pressesOnKey &&
-      widget.keyboardKey.isDownIn(PressedKeySource.instance.value);
+      shortcutKeyIsDown(widget.keyboardKey, widget.modifiers);
 
   /// Rebuilds only when this cap's own key flips, since the source
   /// notifies on a change to any key.

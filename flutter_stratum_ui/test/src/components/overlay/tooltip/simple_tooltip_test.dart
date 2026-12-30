@@ -664,5 +664,36 @@ void main() {
       await tester.pumpWidget(_themeHost(_widget(), mode: ThemeMode.dark));
       expect(_border(tester).side.color, isNot(isSameColorAs(light)));
     });
+
+    for (final disabled in [false, true]) {
+      testWidgets(
+        disabled
+            ? 'the dimmed caps of an off shortcut do not sink'
+            : 'the caps sink while their keys are down',
+        (tester) async {
+          final shortcut = _open(disabled: disabled);
+          await tester.pumpWidget(
+            _themeHost(_widget(shortcut: shortcut), declared: [shortcut]),
+          );
+          await tester.pumpAndSettle();
+          final glyph = find.descendant(
+            of: _shortcut,
+            matching: find.text('D'),
+          );
+          final rest = tester.getTopLeft(glyph).dy;
+
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.keyD);
+          await tester.pumpAndSettle();
+
+          expect(
+            tester.getTopLeft(glyph).dy,
+            disabled ? rest : greaterThan(rest),
+          );
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.keyD);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        },
+      );
+    }
   });
 }

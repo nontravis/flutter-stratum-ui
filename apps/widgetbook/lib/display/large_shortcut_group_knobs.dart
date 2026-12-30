@@ -13,7 +13,7 @@ class LargeShortcutGroupKnobs {
     required this.keys,
     this.showBackground = true,
     this.darkKeys = false,
-    this.pressesOnKey = false,
+    this.pressesOnKey = true,
     required this.semanticLabel,
     required this.customWidth,
     required this.customHeight,

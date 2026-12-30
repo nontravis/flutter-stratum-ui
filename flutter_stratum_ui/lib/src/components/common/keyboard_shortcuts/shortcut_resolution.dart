@@ -421,27 +421,9 @@ Set<Object> _heldModifiers(HardwareKeyboard keyboard) => {
 bool _isTextFieldKey(KeyEvent event) {
   if (!primaryFocusInEditableText()) return false;
   final typesIntoField =
-      (_printsCharacter(event) || _textInputKeys.contains(event.logicalKey)) &&
+      keyTypesText(event.logicalKey, event.character) &&
       _heldModifiers(HardwareKeyboard.instance).isEmpty;
   return typesIntoField || _fieldHandles(event);
-}
-
-/// Keys a field takes with no modifier though they print nothing: Enter types
-/// a newline or submits through text input, and Tab moves focus on.
-final Set<LogicalKeyboardKey> _textInputKeys = {
-  LogicalKeyboardKey.enter,
-  LogicalKeyboardKey.numpadEnter,
-  LogicalKeyboardKey.tab,
-};
-
-final _controlCharacters = RegExp(r'[\x00-\x1F\x7F]');
-
-/// Whether [event] prints a character, Space included.
-bool _printsCharacter(KeyEvent event) {
-  if (event.logicalKey == LogicalKeyboardKey.space) return true;
-  final character = event.character;
-  return character != null &&
-      character.replaceAll(_controlCharacters, '').isNotEmpty;
 }
 
 /// Whether the binding that runs [event] in the focused field, nearest

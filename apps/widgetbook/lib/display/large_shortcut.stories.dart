@@ -40,7 +40,6 @@ Widget _keyboardMap(BuildContext context) =>
 Widget _darkKey(BuildContext context) => const StratumLargeShortcut(
   keyboardKey: StratumKey.command(),
   darkKeys: true,
-  pressesOnKey: true,
 );
 
 final _docs = CatalogDocs(
@@ -53,8 +52,8 @@ final _docs = CatalogDocs(
     'Lay several single caps in your own layout, such as a keyboard map.',
     'Write the key as printed on the keyboard, such as "Enter" or "K", with '
         'named keys in title case.',
-    'Turn on pressesOnKey on a screen that teaches a key, so the cap answers '
-        'the key the user holds.',
+    'Leave pressesOnKey on, its default, so the cap answers the key the user '
+        'holds.',
   ],
   donts: [
     'Place two or more caps to show one combination; use the Large shortcut '
@@ -194,11 +193,8 @@ Widget _variantsGrid() => VariantsGrid(
 );
 
 /// A tappable cap that also listens to its key.
-Widget _component(BuildContext context) => StratumLargeShortcut(
-  keyboardKey: _commandKey,
-  pressesOnKey: true,
-  onPressed: () {},
-);
+Widget _component(BuildContext context) =>
+    StratumLargeShortcut(keyboardKey: _commandKey, onPressed: () {});
 
 const _pressLabel = SampleText(th: 'กดปุ่ม', en: 'Press the cap');
 
@@ -307,10 +303,7 @@ Widget _moveKey(BuildContext context, String character, SampleText label) =>
       mainAxisSize: MainAxisSize.min,
       gap: context.theme.space.xs,
       children: [
-        StratumLargeShortcut(
-          keyboardKey: StratumKey.character(character),
-          pressesOnKey: true,
-        ),
+        StratumLargeShortcut(keyboardKey: StratumKey.character(character)),
         Text(label.of(context)),
       ],
     );
@@ -351,7 +344,6 @@ Widget _typingScene(BuildContext context) => ColumnLayout(
         StratumLargeShortcut(
           keyboardKey: StratumKey.character('J'),
           state: FullWidgetState.pressed,
-          pressesOnKey: true,
         ),
         StratumLargeShortcut(keyboardKey: StratumKey.character('K')),
       ],

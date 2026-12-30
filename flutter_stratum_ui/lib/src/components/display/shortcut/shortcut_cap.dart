@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart' show RenderEditable, RenderParagraph;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
@@ -23,7 +24,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///
 /// A [StratumShortcutStyle.button] cap stands on its depth and sinks the
 /// whole decorated cap by it while pressed: while [state] is pressed, while
-/// [pressesOnKey] is true and its hardware key is down, or while its tap
+/// [pressesOnKey] is true and its hardware key is down, with [modifiers] as
+/// [shortcutKeyIsDown] reads them and the cap not dimmed, or while its tap
 /// surface is pressed. A [StratumShortcutStyle.subtle] cap never sinks.
 /// Not exported: the shortcut widgets build it.
 class ShortcutCap extends StratumStatefulWidget {
@@ -33,6 +35,7 @@ class ShortcutCap extends StratumStatefulWidget {
     this.layoutWidth,
     this.layoutHeight,
     this.onColor = false,
+    this.modifiers = const [],
     this.pressesOnKey = false,
     this.semanticLabel,
     this.style = StratumShortcutStyle.button,
@@ -45,6 +48,10 @@ class ShortcutCap extends StratumStatefulWidget {
 
   /// The key the cap shows and, with [pressesOnKey], follows.
   final StratumKey keyboardKey;
+
+  /// The modifiers of the cap's group: a cap of any other key sinks only
+  /// while each of them is down too.
+  final List<StratumKey> modifiers;
 
   final StratumShortcutStyle style;
 
@@ -107,7 +114,12 @@ class _ShortcutCapState extends State<ShortcutCap> {
 
   bool get _sinks =>
       widget.style == StratumShortcutStyle.button &&
-      (widget.state == FullWidgetState.pressed || _keyDown || _surfacePressed);
+      (widget.state == FullWidgetState.pressed ||
+          _followedKeyDown ||
+          _surfacePressed);
+
+  /// [_keyDown], which a dimmed cap does not show.
+  bool get _followedKeyDown => _keyDown && !StratumDisabledScope.of(context);
 
   // MARK: - Lifecycle
 
@@ -127,7 +139,7 @@ class _ShortcutCapState extends State<ShortcutCap> {
         PressedKeySource.instance.removeListener(_onKeysChanged);
         _keyDown = false;
       }
-    } else if (widget.keyboardKey != oldWidget.keyboardKey) {
+    } else {
       _keyDown = _readKeyDown();
     }
     if (widget.onPressed == null) _surfacePressed = false;
@@ -209,13 +221,13 @@ class _ShortcutCapState extends State<ShortcutCap> {
   // MARK: - Key and surface
 
   void _listen() {
-    _keyDown = _readKeyDown();
     PressedKeySource.instance.addListener(_onKeysChanged);
+    _keyDown = _readKeyDown();
   }
 
   bool _readKeyDown() =>
       widget._followsKey &&
-      widget.keyboardKey.isDownIn(PressedKeySource.instance.value);
+      shortcutKeyIsDown(widget.keyboardKey, widget.modifiers);
 
   /// Rebuilds only when this cap's own key flips, since the source
   /// notifies on a change to any key.
@@ -354,6 +366,18 @@ class _ShortcutCapState extends State<ShortcutCap> {
     duration: level.duration ?? Duration.zero,
     curve: level.curve ?? Curves.easeInOutSine,
   );
+}
+
+/// Whether the cap of [key] is down among the keys held now: a modifier on
+/// its key alone, any other key only with each of [modifiers] down too, so
+/// typing a shortcut's letter moves no cap of a modified group. A key a
+/// focused text field took counts as not down, until it goes up.
+///
+/// Not exported: the cap widgets follow their key by it.
+bool shortcutKeyIsDown(StratumKey key, List<StratumKey> modifiers) {
+  final down = PressedKeySource.instance.keysOutsideFields;
+  return key.isDownIn(down) &&
+      (key.isModifier || modifiers.every((m) => m.isDownIn(down)));
 }
 
 /// The width of the widest character of [text] in [style] under [context]'s
