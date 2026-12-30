@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New `StratumTabs.equalWidth`: every tab of a horizontal bar is as wide as its widest one, and the tabs share a
+  `customWidth` with room to spare. Off by default.
 - New `StratumTopNavigation.align`: `StratumTopNavigationAlign.center` puts the center slot of a phone's base bar, or
   the icon, title, badge, and info control of its title bar, in the middle of the bar. The default, `start`, keeps the
   look.

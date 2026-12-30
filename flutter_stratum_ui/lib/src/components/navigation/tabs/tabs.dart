@@ -38,6 +38,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// [metrics] replaces the lengths of the step for this bar, below a custom
 /// height.
 ///
+/// With [equalWidth], every tab of a horizontal bar is as wide as its widest
+/// tab, and the tabs share a [customWidth] with room to spare.
+///
 /// A vertical bar is one column wide, and its tabs fill the column; a tab's
 /// label wraps inside it. With the icons above the labels the column is
 /// narrower, and each icon and label sit centered on the tab.
@@ -72,6 +75,7 @@ class StratumTabs extends StratumStatefulWidget {
     this.iconPosition = StratumTabIconPosition.start,
     this.closeButtonLabel,
     this.positionLabel,
+    this.equalWidth = false,
     this.style = StratumTabsStyle.filled,
     super.size,
     super.customWidth,
@@ -109,6 +113,10 @@ class StratumTabs extends StratumStatefulWidget {
   ///
   /// The mark slides to a new selection, except an outline mark, which jumps.
   final StratumTabsStyle style;
+
+  /// Whether every tab of a horizontal bar is as wide as the widest one, and
+  /// shares a `customWidth` with room to spare; a vertical bar ignores it.
+  final bool equalWidth;
 
   /// The axis the tabs lie along; a vertical bar stacks them in a column.
   ///
@@ -525,92 +533,96 @@ class _StratumTabsState extends State<StratumTabs>
                 ),
                 // The scroll view takes no Tab stop: the bar's one Focus is
                 // the stop. It scrolls only while the tabs outgrow the bar.
-                child: ScrollViewBox(
-                  focusable: false,
-                  controller: _scroll,
-                  axis: axis,
-                  // A scrollbar would lie over the tabs and their marks.
-                  showScrollbar: false,
-                  builder: (context, controller, padding) =>
-                      SingleChildScrollView(
-                        scrollDirection: axis,
-                        controller: controller,
-                        child: Semantics(
-                          container: true,
-                          role: onSelected == null
-                              ? SemanticsRole.none
-                              : SemanticsRole.tabBar,
-                          child: Listener(
-                            onPointerDown: _pressGuard.addPointer,
-                            child: TabsStrip(
-                              key: _stripKey,
-                              axis: axis,
-                              gap: _tabGapOf(
-                                theme,
-                                fit.step,
-                                metrics,
-                                style,
-                                vertical: vertical,
-                              ),
-                              position: _slide,
-                              indicator: AnimatedBuilder(
-                                animation: _slide,
-                                builder: (context, _) => TabsIndicator(
-                                  tabsStyle: style,
-                                  step: fit.step,
-                                  metrics: metrics,
-                                  position: _slide.value
-                                      .clamp(0, count - 1)
-                                      .toDouble(),
-                                  count: count,
-                                  direction: widget.direction,
+                child: TabsRoom(
+                  shared: widget.equalWidth && !vertical && columnWidth != null,
+                  child: ScrollViewBox(
+                    focusable: false,
+                    controller: _scroll,
+                    axis: axis,
+                    // A scrollbar would lie over the tabs and their marks.
+                    showScrollbar: false,
+                    builder: (context, controller, padding) =>
+                        SingleChildScrollView(
+                          scrollDirection: axis,
+                          controller: controller,
+                          child: Semantics(
+                            container: true,
+                            role: onSelected == null
+                                ? SemanticsRole.none
+                                : SemanticsRole.tabBar,
+                            child: Listener(
+                              onPointerDown: _pressGuard.addPointer,
+                              child: TabsStrip(
+                                key: _stripKey,
+                                axis: axis,
+                                equalWidth: widget.equalWidth,
+                                gap: _tabGapOf(
+                                  theme,
+                                  fit.step,
+                                  metrics,
+                                  style,
+                                  vertical: vertical,
                                 ),
-                              ),
-                              tabs: [
-                                for (final (index, item)
-                                    in widget.items.indexed)
-                                  CloseHitRedirect(
-                                    child: TabPart(
-                                      key: _tabKeys[index],
-                                      label: item.label,
-                                      step: fit.step,
-                                      tabsStyle: style,
-                                      iconPosition: widget.iconPosition,
-                                      direction: widget.direction,
-                                      metrics: metrics,
-                                      index: index,
-                                      count: count,
-                                      positionLabel: positions[index],
-                                      height: fit.height,
-                                      selected: index == selected,
-                                      focused: ringShows && index == selected,
-                                      closable: item.closable,
-                                      showLabel: item.showLabel,
-                                      semanticsLabel: item.semanticsLabel,
-                                      badge: item.badge,
-                                      icon: item.icon,
-                                      state: item.disabled
-                                          ? FullWidgetState.disabled
-                                          : FullWidgetState.normal,
-                                      onTap: onSelected == null
-                                          ? null
-                                          : () {
-                                              if (index != selected) {
-                                                _pressGuard.tabSelected();
-                                              }
-                                              onSelected(index);
-                                            },
-                                      onClose: onClose == null
-                                          ? null
-                                          : () => closeTab(index),
-                                      closeLabel: closeLabel,
-                                    ),
+                                position: _slide,
+                                indicator: AnimatedBuilder(
+                                  animation: _slide,
+                                  builder: (context, _) => TabsIndicator(
+                                    tabsStyle: style,
+                                    step: fit.step,
+                                    metrics: metrics,
+                                    position: _slide.value
+                                        .clamp(0, count - 1)
+                                        .toDouble(),
+                                    count: count,
+                                    direction: widget.direction,
                                   ),
-                              ],
+                                ),
+                                tabs: [
+                                  for (final (index, item)
+                                      in widget.items.indexed)
+                                    CloseHitRedirect(
+                                      child: TabPart(
+                                        key: _tabKeys[index],
+                                        label: item.label,
+                                        step: fit.step,
+                                        tabsStyle: style,
+                                        iconPosition: widget.iconPosition,
+                                        direction: widget.direction,
+                                        metrics: metrics,
+                                        index: index,
+                                        count: count,
+                                        positionLabel: positions[index],
+                                        height: fit.height,
+                                        selected: index == selected,
+                                        focused: ringShows && index == selected,
+                                        closable: item.closable,
+                                        showLabel: item.showLabel,
+                                        semanticsLabel: item.semanticsLabel,
+                                        badge: item.badge,
+                                        icon: item.icon,
+                                        state: item.disabled
+                                            ? FullWidgetState.disabled
+                                            : FullWidgetState.normal,
+                                        onTap: onSelected == null
+                                            ? null
+                                            : () {
+                                                if (index != selected) {
+                                                  _pressGuard.tabSelected();
+                                                }
+                                                onSelected(index);
+                                              },
+                                        onClose: onClose == null
+                                            ? null
+                                            : () => closeTab(index),
+                                        closeLabel: closeLabel,
+                                      ),
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                  ),
                 ),
               ),
             ),

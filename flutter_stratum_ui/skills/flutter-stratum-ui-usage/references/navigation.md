@@ -77,8 +77,8 @@ StratumTabs(
 )
 ```
 
-**Key props:** `items` and `selectedIndex` (both required), `style`, `direction`, `iconPosition`, `size`,
-`customWidth`, `customHeight`, `metrics`, `onSelected`, `onClose`, `closeButtonLabel`, and `positionLabel`.
+**Key props:** `items` and `selectedIndex` (both required), `style`, `equalWidth`, `direction`, `iconPosition`,
+`size`, `customWidth`, `customHeight`, `metrics`, `onSelected`, `onClose`, `closeButtonLabel`, and `positionLabel`.
 
 - The bar is controlled: you own the list and the index. A tap on a tab calls `onSelected` with its index. A tap on
   a close button calls `onClose` with the tab's index, then `onSelected` with the index to select in the list
@@ -92,6 +92,9 @@ StratumTabs(
   part, and a debug build asserts on an item that sets one.
 - A tab keeps one size, selected or not: each label takes the room of its medium weight text, which the selected tab
   draws, so a selection moves no tab.
+- `equalWidth` (false by default) makes every tab of a horizontal bar as wide as its widest one. With a
+  `customWidth` that has room to spare, the tabs share it equally; tabs that outgrow the bar keep the widest width
+  and the bar scrolls. A vertical bar ignores it.
 - The selected tab's mark moves to the new tab with a slide on the theme's `fast` level, and jumps under reduced
   motion. An `outline` mark always jumps, and both tabs take their new fill and border at once; the bar still
   scrolls to the new tab with that motion.
