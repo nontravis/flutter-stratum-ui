@@ -6,6 +6,9 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_browser_clipboard_stub.dart'
     if (dart.library.js_interop) 'package:flutter_stratum_ui_media_actions/src/media_viewer_browser_clipboard_web.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_file_name.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_local_files_stub.dart'
+    if (dart.library.io) 'package:flutter_stratum_ui_media_actions/src/media_viewer_local_files.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
 import 'package:pasteboard/pasteboard.dart';
 
@@ -27,21 +30,34 @@ const int _maxAndroidTextBytes = 256 * 1024;
 const int _maxTextBytes = 8 * 1024 * 1024;
 
 /// Copies the item's file to the clipboard: a picture as a picture, a text
-/// file as text. It hides for every other kind, for a text known to be too
-/// long, on Linux, and on a web page the browser gives no clipboard.
+/// file as text, and in an app any other file as the file itself, so it pastes
+/// into another app or a folder.
+///
+/// In an app the file itself also goes for a picture or a text that cannot go
+/// as such. The web takes pictures and text only: Copy hides there for another
+/// kind, for a text known to be too long, and on a page the browser gives no
+/// clipboard.
 class MediaViewerCopyAction extends MediaViewerReadyAction {
   /// Creates the Copy action; [writeImage] replaces the plugin call that puts
-  /// a picture on the clipboard, and [writeWebImage] the browser's own.
+  /// a picture on the clipboard, [writeWebImage] the browser's own,
+  /// [writeFiles] the call that puts a file there, and [markDownloaded] the
+  /// write that marks its copy as come from the internet on Windows and macOS.
   const new({
     super.label,
     Future<void> Function(Uint8List bytes)? writeImage,
     Future<void> Function(Future<Uint8List> png)? writeWebImage,
+    Future<bool> Function(List<String> paths)? writeFiles,
+    Future<void> Function(String path)? markDownloaded,
     this.platform = const MediaViewerPlatform(),
   }) : _writeImage = writeImage,
-       _writeWebImage = writeWebImage;
+       _writeWebImage = writeWebImage,
+       _writeFiles = writeFiles,
+       _markDownloaded = markDownloaded;
 
   final Future<void> Function(Uint8List bytes)? _writeImage;
   final Future<void> Function(Future<Uint8List> png)? _writeWebImage;
+  final Future<bool> Function(List<String> paths)? _writeFiles;
+  final Future<void> Function(String path)? _markDownloaded;
 
   /// The platform that decides whether Copy shows and how it copies.
   final MediaViewerPlatform platform;
@@ -57,12 +73,10 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
 
   @override
   bool canRun(MediaViewerItem item) {
-    if (!platform.isWeb && platform.targetPlatform == TargetPlatform.linux) {
-      return false;
-    }
-    if (platform.isWeb && !hasBrowserClipboard) return false;
     final file = item.file;
     if (file == null) return false;
+    if (!platform.isWeb) return true;
+    if (!hasBrowserClipboard) return false;
     return switch (previewKindOf(file)) {
       MediaViewerPreviewKind.image => true,
       MediaViewerPreviewKind.text => _fitsAsText(file),
@@ -88,7 +102,7 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
       );
     }
     Object? loaderError;
-    Future<Uint8List> read() async {
+    Future<Uint8List> load() async {
       try {
         return await run.file();
       } on Object catch (error) {
@@ -97,8 +111,13 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
       }
     }
 
+    Future<Uint8List>? loading;
+    Future<Uint8List> read() => loading ??= load();
+
     try {
-      await _copy(file, read);
+      await (platform.isWeb
+          ? _copyContent(file, read)
+          : _copyInApp(file, read));
       return const MediaViewerActionOutcome.done();
     } on MediaViewerRefusal catch (error, stack) {
       reportActionError(error, stack, action: 'Copy');
@@ -112,9 +131,32 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
     }
   }
 
+  Future<void> _copyInApp(
+    MediaViewerFile file,
+    Future<Uint8List> Function() read,
+  ) async {
+    final isAsContent = switch (previewKindOf(file)) {
+      // The plugin writes no picture on Linux.
+      MediaViewerPreviewKind.image =>
+        platform.targetPlatform != TargetPlatform.linux,
+      MediaViewerPreviewKind.text => _fitsAsText(file),
+      _ => false,
+    };
+    if (isAsContent) {
+      try {
+        return await _copyContent(file, read);
+      } on MediaViewerRefusal {
+        // What cannot go as content still goes as the file.
+      }
+    }
+    await _copyFile(file, read);
+  }
+
+  /// Copies a text file as text, and any other as a picture.
+  ///
   /// Nothing is awaited before the browser's write, which must start while
   /// the press is being handled.
-  Future<void> _copy(
+  Future<void> _copyContent(
     MediaViewerFile file,
     Future<Uint8List> Function() read,
   ) async {
@@ -129,6 +171,52 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
       return write(png);
     }
     await (_writeImage ?? Pasteboard.writeImage)(await png);
+  }
+
+  Future<void> _copyFile(
+    MediaViewerFile file,
+    Future<Uint8List> Function() read,
+  ) async {
+    // A file on the device is copied without holding it in memory.
+    final path = switch (file) {
+      MediaViewerPathFile(:final path) => path,
+      _ => null,
+    };
+    await clipPrivateCopy(
+      name: safeFullName(file),
+      path: path,
+      bytes: path == null ? await read() : null,
+      isAndroid: _isAndroidApp,
+      put: (copyPath) async {
+        await _mark(copyPath);
+        final write = _writeFiles ?? Pasteboard.writeFiles;
+        // The plugin answers false for every error, and names none.
+        if (!await write([_addressOf(copyPath)])) {
+          throw StateError('The clipboard did not take the file.');
+        }
+      },
+    );
+  }
+
+  /// The plugin puts `file://` before a Linux path as it is, so the path goes
+  /// encoded there.
+  String _addressOf(String path) =>
+      platform.targetPlatform == TargetPlatform.linux
+      ? Uri.file(path).path
+      : path;
+
+  /// Nothing runs the copy here, so one that takes no mark is still copied.
+  Future<void> _mark(String path) async {
+    final mark = switch (platform.targetPlatform) {
+      TargetPlatform.windows => _markDownloaded ?? markAsDownloaded,
+      TargetPlatform.macOS => _markDownloaded ?? quarantine,
+      _ => null,
+    };
+    try {
+      await mark?.call(path);
+    } on Exception catch (error, stack) {
+      reportActionError(error, stack, action: 'Copy', isExpected: true);
+    }
   }
 
   Future<void> _copyText(

@@ -104,28 +104,60 @@ An app without the sandbox marks no saved file, so Gatekeeper does not check wha
 
 ## Copy
 
-`MediaViewerActions.copy()` puts a picture file on the clipboard as a picture, and a UTF-8 text file as text. It hides
-for every other kind of file, on Linux, and on a web page the browser gives no clipboard, such as one served over plain
-`http` from another machine. It ends in a "Copied" Toast, or in an error Toast with Retry.
+`MediaViewerActions.copy()` puts the item's file on the clipboard. It ends in a "Copied" Toast, or in an error Toast
+with Retry.
 
-A file that cannot be copied ends in the "Copy doesn't work with this file." Toast, with no Retry, and the clipboard is
-left as it was:
+| Item                                    | In an app             | On the web                                   |
+|-----------------------------------------|-----------------------|----------------------------------------------|
+| Picture                                 | A picture; on Linux, the file | A picture                            |
+| UTF-8 text within the limit             | Text                  | Text                                         |
+| Text over the limit, or not UTF-8       | The file              | Hidden, or "doesn't work with this file"     |
+| Picture that does not decode            | The file              | "Copy doesn't work with this file." Toast    |
+| Anything else (PDF, clip, document, …)  | The file              | Hidden                                       |
 
-- A text file over 256 KiB on Android, or 8 MiB elsewhere: Android drops a longer clipboard without saying so. Copy hides
-  for it when the size is known, from the bytes or from your `byteSize`.
-- A text file that is not UTF-8.
-- A picture that does not decode, or that the viewer's decode budget refuses (over 256 MiB decoded, or a format whose
-  header it cannot read).
+A browser lets a page put only text, HTML, and PNG pictures on the clipboard for other apps, so Copy hides for every
+other file there, and on a page the browser gives no clipboard, such as one served over plain `http` from another
+machine.
 
-A picture is copied as PNG on every platform, and only after it has decoded, so a broken file leaves the clipboard as it
-was. An animated picture copies its first frame. On Android and iOS a picture over 16 megapixels is copied smaller,
-since a larger one can run the app out of memory. Off the web, a side longer than 8192 pixels is cut to that, with the other in
-proportion. On the web the action writes through the browser's own clipboard and waits for
-the answer, so a refusal, for example without permission, ends in the error Toast.
+The text limit is 256 KiB on Android, which drops a longer clipboard without saying so, and 8 MiB elsewhere. On the web
+Copy hides for a longer text when the size is known, from the bytes or from your `byteSize`.
+
+A picture is copied as PNG on every platform, and only after it has decoded. An animated picture copies its first frame.
+On Android and iOS a picture over 16 megapixels is copied smaller, since a larger one can run the app out of memory. Off
+the web, a side longer than 8192 pixels is cut to that, with the other in proportion. A picture that the viewer's decode
+budget refuses (over 256 MiB decoded, or a format whose header it cannot read) does not decode. On the web the action
+writes through the browser's own clipboard and waits for the answer, so a refusal, for example without permission, ends
+in the error Toast.
+
+### The file itself
+
+The clipboard points at a private copy of the file under the cleaned name that Download uses, never at your own file, so
+it pastes into a folder or an app that takes files. Which phone apps take a pasted file is up to them; many take pictures
+only. Programs copy too, as Download saves them. On Windows the copy is marked as downloaded from the internet, and on
+macOS it is quarantined, so the system warns before it runs one; a copy that takes no mark is still copied.
+
+The copy sits in a private temporary folder, on Android in your app's cache folder. The next Copy of a file removes it,
+and so do `MediaViewerActions.removeOpenedCopies()` and, a day or more on, a later Share or save. A paste after that
+finds no file. So call `removeOpenedCopies()` at app start, at sign-out, and after a delete, but not right after a Copy.
+
+### Setup: the pasteboard plugin
+
+Copying a file on Android and iOS needs a `pasteboard` change that no release holds yet, so this package takes the plugin
+from its repository. An app that also lists `pasteboard` from pub.dev does not resolve; add this to the app's
+`pubspec.yaml` until a release holds the change:
+
+```yaml
+dependency_overrides:
+  pasteboard:
+    git:
+      url: https://github.com/MixinNetwork/flutter-plugins.git
+      ref: 1b781a2b6ffb61f1d2541fc91c98a3870186f5a1
+      path: packages/pasteboard
+```
 
 ### Android
 
-The plugin hands a copied picture over through a file provider. Add it inside `<application>` in
+The plugin hands a copied picture or file over through a file provider. Add it inside `<application>` in
 `android/app/src/main/AndroidManifest.xml`:
 
 ```xml
@@ -150,7 +182,7 @@ and create `android/app/src/main/res/xml/provider_paths.xml`:
 ```
 
 The plugin writes each copied picture to the root of your app's cache folder and deletes none of them, so they stay
-until the system or your app clears the cache. The provider above therefore has to map the whole cache folder. It is not
+until the system or your app clears the cache. A copied file sits in a folder of its own there. The provider above therefore has to map the whole cache folder. It is not
 exported, but any code of yours that builds a URI for it from outside input could hand out any file in that folder.
 
 ### Windows
@@ -198,8 +230,8 @@ yourself at app start, at sign-out, and after a delete:
 await MediaViewerActions.removeOpenedCopies();
 ```
 
-The call removes the copies Share made too. It leaves a copy that is opening at that moment, and does nothing on the
-web. A Share, and on macOS, Windows, and Linux a Download of a file given by its path, also removes the copies older
+The call removes the copies Share and Copy made too. It leaves a copy that is opening at that moment, and does nothing
+on the web. A Share, and on macOS, Windows, and Linux a Download of a file given by its path, also removes the copies older
 than a day.
 
 On Windows the copy is marked as downloaded from the internet, and a copy that takes no mark does not open. On macOS it

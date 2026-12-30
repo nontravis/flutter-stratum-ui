@@ -16,7 +16,8 @@ abstract final class MediaViewerActions {
   static MediaViewerAction download({String? label}) =>
       MediaViewerAction.ready(MediaViewerDownloadAction(label: label));
 
-  /// Copies a picture or a text file; a null [label] reads the built-in "Copy".
+  /// Copies the item's file, on the web a picture or a text only; a null
+  /// [label] reads the built-in "Copy".
   static MediaViewerAction copy({String? label}) =>
       MediaViewerAction.ready(MediaViewerCopyAction(label: label));
 
@@ -30,12 +31,13 @@ abstract final class MediaViewerActions {
   static MediaViewerAction share({String? label}) =>
       MediaViewerAction.ready(MediaViewerShareAction(label: label));
 
-  /// Removes the copies of files that Open with and Share made for other apps,
-  /// but for one whose run has not ended.
+  /// Removes the copies of files that Open with, Share, and Copy made for other
+  /// apps, but for one whose run has not ended.
   ///
   /// Do not call it right after a Share: on Windows, and at times on iOS, the
   /// run ends while the sheet is still open, and the receiving app may read the
-  /// copy later on any system.
+  /// copy later on any system. Nor right after a Copy of a file, whose paste
+  /// reads that copy.
   ///
   /// Call it at app start, at sign-out, and after a delete, since a copy
   /// outlives the item it came from. On Android it also removes a file your app

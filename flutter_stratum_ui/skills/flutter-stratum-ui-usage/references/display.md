@@ -1803,11 +1803,15 @@ when it closes.
 - **`MediaViewerActions.copy()`** — from the same package: copies a picture file as a picture (PNG on every
   platform; Android and iOS copy one over 16 megapixels smaller, and
   off the web no side passes 8192 pixels) and a UTF-8 text file as text, up to 256 KiB on
-  Android and 8 MiB elsewhere. It hides for a text known to be longer, so pass `byteSize`; one that turns out longer, a
-  text that is not UTF-8, and a picture that `canDecodeMediaPicture` refuses or that does not decode end in the
-  "Copy doesn't work with this file." Toast. It shows only on those two kinds, never on Linux, and never on a web page the browser gives no clipboard
-  (plain `http` from another machine); `label` replaces "Copy". Android needs
-  the file provider its README lists.
+  Android and 8 MiB elsewhere. In an app it shows on every file item and copies any other file as the file itself, so it
+  pastes into a folder or another app: a PDF, a clip, a document, a program, a longer text or one that is not UTF-8, a
+  picture that does not decode, and every picture on Linux. The clipboard points at a private copy, removed at the next
+  Copy of a file, by `MediaViewerActions.removeOpenedCopies()`, and after a day, so do not call that right after a copy.
+  On the web it shows for a picture or a text only, never on a page the browser gives no clipboard (plain `http` from
+  another machine), and hides for a text known to be too long, so pass `byteSize`; a longer text, one that is not UTF-8,
+  and a picture that does not decode end there in the "Copy doesn't work with this file." Toast. `label` replaces "Copy".
+  Android needs the file provider its README lists, and an app with a pub.dev `pasteboard` of its own needs the
+  `dependency_overrides` line there.
 - **`MediaViewerActions.openWith()`** — from the same package: opens a copy of the item's file in another app, on
   Android in the person's default app for the type its extension names when one is set, else from the system's list of
   apps; on iOS in a preview with a share button first, or from the "Open in" menu for a type with no preview; and in

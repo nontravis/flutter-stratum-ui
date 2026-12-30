@@ -7,8 +7,11 @@ import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_copy_action.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_local_files.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'own_temp_folder.dart';
 
 /// Fails the test on any read, so an action that touches it is caught.
 class _UnreadContext extends Fake implements BuildContext;
@@ -67,6 +70,8 @@ Uint8List _animatedGif(int width, int height) {
 MediaViewerItem _item(String name, Uint8List bytes) =>
     MediaViewerItem.file(MediaViewerFile.bytes(bytes, name: name));
 
+String _nameOf(String path) => path.split(Platform.pathSeparator).last;
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -74,10 +79,26 @@ void main() {
   late List<String> strings;
   Exception? error;
 
+  /// The path of each file put on the clipboard, and what the file held.
+  late List<String> files;
+  late List<List<int>> contents;
+
+  /// The name of each file marked as come from the internet.
+  late List<String> marked;
+
+  /// What the plugin answers when it is asked to take a file.
+  late Future<bool> Function() onWriteFiles;
+
+  useOwnTempFolder();
+
   setUp(() {
     pictures = [];
     strings = [];
     error = null;
+    files = [];
+    contents = [];
+    marked = [];
+    onWriteFiles = () async => true;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (call) async {
           if (call.method == 'Clipboard.setData') {
@@ -104,6 +125,16 @@ void main() {
       pictures.add(await png);
       if (error case final error?) throw error;
     },
+    writeFiles: (paths) {
+      final path = paths.single;
+      files.add(path);
+      final onDisk = platform == TargetPlatform.linux
+          ? Uri.parse('file://$path').toFilePath()
+          : path;
+      contents.add(File(onDisk).readAsBytesSync());
+      return onWriteFiles();
+    },
+    markDownloaded: (path) async => marked.add(_nameOf(path)),
     platform: MediaViewerPlatform(isWeb: isWeb, targetPlatform: platform),
   );
 
@@ -154,8 +185,8 @@ void main() {
     }
   });
 
-  test('a picture with a good header and a broken body reaches no '
-      'clipboard', () async {
+  test('a picture with a good header and a broken body is copied as the file, '
+      'and on the web reaches no clipboard', () async {
     // The first 24 bytes of a 1x1 PNG.
     final broken = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB');
     final onError = FlutterError.onError;
@@ -164,19 +195,22 @@ void main() {
     expect(canDecodeMediaPicture(broken), isTrue);
 
     for (final action in [
-      copy(platform: TargetPlatform.android),
       copy(platform: TargetPlatform.iOS),
       copy(),
       copy(platform: TargetPlatform.windows),
-      copy(isWeb: true),
     ]) {
       expect(
         await run(action, _item('a.png', broken), broken),
-        const MediaViewerActionOutcome.unsupported(),
+        const MediaViewerActionOutcome.done(),
       );
     }
+    expect(
+      await run(copy(isWeb: true), _item('a.png', broken), broken),
+      const MediaViewerActionOutcome.unsupported(),
+    );
 
     expect(pictures, isEmpty);
+    expect(contents, [broken, broken, broken]);
   });
 
   test('a phone copies a large photo smaller, at no more than 16 megapixels, '
@@ -236,43 +270,59 @@ void main() {
     expect(reported, [same(refused)]);
   });
 
-  test('Copy hides for other kinds and on Linux', () {
-    final image = _item('a.png', _gif);
-    final text = _item('a.md', _gif);
+  test('Copy shows for every file in an app, and on the web for a picture or '
+      'a text only', () {
+    final names = [
+      'a.png',
+      'a.md',
+      'a.pdf',
+      'a.mp4',
+      'a.mp3',
+      'a.zip',
+      'a.exe',
+    ];
 
-    for (final name in ['a.pdf', 'a.mp4', 'a.mp3', 'a.zip']) {
-      expect(copy().canRun(_item(name, _gif)), isFalse, reason: name);
-    }
-    for (final item in [image, text]) {
-      expect(copy().canRun(item), isTrue);
-      expect(copy(platform: TargetPlatform.linux).canRun(item), isFalse);
+    for (final platform in TargetPlatform.values) {
+      for (final name in names) {
+        expect(
+          copy(platform: platform).canRun(_item(name, _gif)),
+          isTrue,
+          reason: '${platform.name} $name',
+        );
+      }
       expect(
-        copy(platform: TargetPlatform.linux, isWeb: true).canRun(item),
-        isTrue,
+        names.where(
+          (name) =>
+              copy(platform: platform, isWeb: true).canRun(_item(name, _gif)),
+        ),
+        ['a.png', 'a.md'],
+        reason: platform.name,
       );
     }
   });
 
-  test('Copy hides for a text whose known size is over the cap', () {
-    const androidCap = 256 * 1024;
-    MediaViewerItem declared(int byteSize, {String name = 'a.txt'}) =>
-        MediaViewerItem.file(
-          MediaViewerFile.load(
-            (_) async => Uint8List(0),
-            name: name,
-            byteSize: byteSize,
-          ),
-        );
-    final android = copy(platform: TargetPlatform.android);
+  test(
+    'on the web, Copy hides for a text whose known size is over the cap',
+    () {
+      const cap = 8 * 1024 * 1024;
+      MediaViewerItem declared(int byteSize, {String name = 'a.txt'}) =>
+          MediaViewerItem.file(
+            MediaViewerFile.load(
+              (_) async => Uint8List(0),
+              name: name,
+              byteSize: byteSize,
+            ),
+          );
+      final web = copy(isWeb: true);
 
-    expect(android.canRun(declared(androidCap)), isTrue);
-    expect(android.canRun(declared(androidCap + 1)), isFalse);
-    expect(copy().canRun(declared(androidCap + 1)), isTrue);
-    // Bytes in memory have a size of their own, whatever is declared.
-    expect(android.canRun(_item('a.txt', Uint8List(androidCap + 1))), isFalse);
-    // A picture has no byte limit.
-    expect(android.canRun(declared(androidCap + 1, name: 'a.png')), isTrue);
-  });
+      expect(web.canRun(declared(cap)), isTrue);
+      expect(web.canRun(declared(cap + 1)), isFalse);
+      // Bytes in memory have a size of their own, whatever is declared.
+      expect(web.canRun(_item('a.txt', Uint8List(cap + 1))), isFalse);
+      // A picture has no byte limit.
+      expect(web.canRun(declared(cap + 1, name: 'a.png')), isTrue);
+    },
+  );
 
   test('Copy leaves its success text to the viewer', () async {
     final labels = await StratumLabels.delegate.load(const Locale('en'));
@@ -309,8 +359,8 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 10));
   });
 
-  test('a refused clipboard fails the copy, and a text that is no UTF-8 does '
-      'not fit it', () async {
+  test('a refused clipboard fails the copy, and a text that is no UTF-8 is '
+      'copied as the file', () async {
     error = Exception('refused');
     final latin1Bytes = Uint8List.fromList([0xE9, 0x20]);
     final reported = <Object>[];
@@ -324,14 +374,20 @@ void main() {
     );
     expect(
       await run(copy(), _item('a.txt', latin1Bytes), latin1Bytes),
+      const MediaViewerActionOutcome.done(),
+    );
+    expect(
+      await run(copy(isWeb: true), _item('a.txt', latin1Bytes), latin1Bytes),
       const MediaViewerActionOutcome.unsupported(),
     );
     expect(strings, isEmpty);
+    expect(files.map(_nameOf), ['a.txt']);
+    expect(contents, [latin1Bytes]);
     expect(reported, [same(error), isA<MediaViewerRefusal>()]);
   });
 
-  test('a picture that is no picture, or over the decode budget, reaches no '
-      'clipboard', () async {
+  test('a picture that is no picture, or over the decode budget, is copied as '
+      'the file, and on the web reaches no clipboard', () async {
     final reported = <Object>[];
     final onError = FlutterError.onError;
     FlutterError.onError = (details) => reported.add(details.exception);
@@ -340,45 +396,49 @@ void main() {
     final huge = base64Decode('iVBORw0KGgoAAAANSUhEUgAATiAAAE4g');
     final noPicture = utf8.encode('not a picture');
 
+    // An Android app's copy goes to its cache folder, tested on its own.
     for (final action in [
-      copy(platform: TargetPlatform.android),
       copy(platform: TargetPlatform.iOS),
       copy(),
       copy(platform: TargetPlatform.windows),
       copy(isWeb: true),
     ]) {
       for (final bytes in [huge, noPicture]) {
+        contents.clear();
         expect(
           await run(action, _item('a.png', bytes), bytes),
-          const MediaViewerActionOutcome.unsupported(),
+          action.platform.isWeb
+              ? const MediaViewerActionOutcome.unsupported()
+              : const MediaViewerActionOutcome.done(),
           reason:
               '${action.platform.targetPlatform.name} '
               'web ${action.platform.isWeb}',
         );
+        expect(contents, action.platform.isWeb ? isEmpty : [bytes]);
       }
     }
 
     expect(pictures, isEmpty);
-    expect(reported, hasLength(10));
+    expect(reported, hasLength(2));
   });
 
-  test('a text over the byte cap does not fit, and one whose size is known '
-      'is never read', () async {
-    const androidCap = 256 * 1024;
+  test('a text over the byte cap is copied as the file, and on the web does '
+      'not fit and is not read when its size is known', () async {
     const otherCap = 8 * 1024 * 1024;
     final onError = FlutterError.onError;
     FlutterError.onError = (details) {};
     addTearDown(() => FlutterError.onError = onError);
 
-    for (final (platform, isWeb, cap) in [
-      (TargetPlatform.android, false, androidCap),
-      (TargetPlatform.iOS, false, otherCap),
+    for (final (platform, isWeb) in [
+      (TargetPlatform.iOS, false),
       // A browser on Android is no Android app.
-      (TargetPlatform.android, true, otherCap),
+      (TargetPlatform.android, true),
     ]) {
       final action = copy(platform: platform, isWeb: isWeb);
-      final fits = Uint8List(cap)..fillRange(0, cap, 0x61);
-      final over = Uint8List(cap + 1)..fillRange(0, cap + 1, 0x61);
+      final fits = Uint8List(otherCap)..fillRange(0, otherCap, 0x61);
+      final over = Uint8List(otherCap + 1)..fillRange(0, otherCap + 1, 0x61);
+      files.clear();
+      strings.clear();
 
       expect(
         await run(action, _item('a.txt', fits), fits),
@@ -386,31 +446,35 @@ void main() {
       );
       expect(
         await run(action, _item('a.txt', over), over),
-        const MediaViewerActionOutcome.unsupported(),
+        isWeb
+            ? const MediaViewerActionOutcome.unsupported()
+            : const MediaViewerActionOutcome.done(),
       );
-      var isRead = false;
-      final outcome = await action.run(
-        MediaViewerActionRun(
-          context: _UnreadContext(),
-          item: MediaViewerItem.file(
-            MediaViewerFile.bytes(
-              Uint8List(0),
-              name: 'a.txt',
-              byteSize: cap + 1,
-            ),
-          ),
-          file: () async {
-            isRead = true;
-            return fits;
-          },
-          anchor: Rect.zero,
-        ),
-      );
-      expect(outcome, const MediaViewerActionOutcome.unsupported());
-      expect(isRead, isFalse);
-      expect(strings.map((text) => text.length), [cap]);
-      strings.clear();
+
+      expect(strings.map((text) => text.length), [otherCap]);
+      expect(files.map(_nameOf), isWeb ? isEmpty : ['a.txt']);
     }
+
+    var isRead = false;
+    final outcome = await copy(isWeb: true).run(
+      MediaViewerActionRun(
+        context: _UnreadContext(),
+        item: MediaViewerItem.file(
+          MediaViewerFile.bytes(
+            Uint8List(0),
+            name: 'a.txt',
+            byteSize: otherCap + 1,
+          ),
+        ),
+        file: () async {
+          isRead = true;
+          return Uint8List(0);
+        },
+        anchor: Rect.zero,
+      ),
+    );
+    expect(outcome, const MediaViewerActionOutcome.unsupported());
+    expect(isRead, isFalse);
   });
 
   test('a file this package refuses is reported as silent, a plugin failure '
@@ -420,10 +484,11 @@ void main() {
     FlutterError.onError = reported.add;
     addTearDown(() => FlutterError.onError = onError);
     final latin1Bytes = Uint8List.fromList([0xE9, 0x20]);
-    final longText = Uint8List(256 * 1024 + 1);
+    final longText = Uint8List(8 * 1024 * 1024 + 1);
     final noPicture = utf8.encode('not a picture');
     final broken = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB');
     final android = copy(platform: TargetPlatform.android);
+    final web = copy(isWeb: true);
 
     for (final (name, bytes) in [
       ('a.txt', latin1Bytes),
@@ -431,9 +496,9 @@ void main() {
       ('a.png', noPicture),
       ('a.png', broken),
     ]) {
-      await run(android, _item(name, bytes), bytes);
+      await run(web, _item(name, bytes), bytes);
     }
-    for (final action in [android, copy(isWeb: true)]) {
+    for (final action in [android, web]) {
       final offline = Exception('offline');
       expect(
         await action.run(
@@ -506,6 +571,221 @@ void main() {
 
     expect(_sizeOf(pictures.single), (100, 9000));
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  group('the file itself', () {
+    const done = MediaViewerActionOutcome.done();
+
+    List<FlutterErrorDetails> collectReports() {
+      final reported = <FlutterErrorDetails>[];
+      final onError = FlutterError.onError;
+      FlutterError.onError = reported.add;
+      addTearDown(() => FlutterError.onError = onError);
+      return reported;
+    }
+
+    test('is put on the clipboard as a private copy under the cleaned name, '
+        'for a PDF, a clip, and a program alike', () async {
+      for (final name in ['../a.pdf', 'b\u202E.mp4', 'setup.exe']) {
+        expect(await run(copy(), _item(name, _gif), _gif), done);
+      }
+
+      expect(files.map(_nameOf), ['a.pdf', 'b.mp4', 'setup.exe']);
+      expect(contents, everyElement(_gif));
+      expect(strings, isEmpty);
+      expect(pictures, isEmpty);
+    });
+
+    test('is what a picture is on Linux, where its address is encoded, so a '
+        'space and a Thai name pass', () async {
+      expect(
+        await run(
+          copy(platform: TargetPlatform.linux),
+          _item('รูป a#1.png', _gif),
+          _gif,
+        ),
+        done,
+      );
+
+      expect(pictures, isEmpty);
+      expect(files.single, isNot(contains(' ')));
+      expect(files.single, isNot(contains('#')));
+      expect(
+        _nameOf(Uri.parse('file://${files.single}').toFilePath()),
+        'รูป a#1.png',
+      );
+    });
+
+    test('carries the internet mark on Windows and macOS only', () async {
+      for (final platform in [
+        TargetPlatform.windows,
+        TargetPlatform.macOS,
+        TargetPlatform.iOS,
+        TargetPlatform.linux,
+      ]) {
+        await run(
+          copy(platform: platform),
+          _item('${platform.name}.exe', _gif),
+          _gif,
+        );
+      }
+
+      expect(marked, ['windows.exe', 'macOS.exe']);
+    });
+
+    test('is still copied when its drive takes no mark, and the failure is '
+        'reported', () async {
+      final reported = collectReports();
+      final action = MediaViewerCopyAction(
+        writeFiles: (paths) async {
+          files.addAll(paths);
+          return true;
+        },
+        markDownloaded: (_) async => throw const FileSystemException('no'),
+        platform: const MediaViewerPlatform(
+          targetPlatform: TargetPlatform.windows,
+        ),
+      );
+
+      expect(await run(action, _item('a.zip', _gif), _gif), done);
+
+      expect(files, hasLength(1));
+      expect(reported.single.silent, isTrue);
+    });
+
+    test('of a path file is made without holding the file in memory', () async {
+      final folder = Directory.systemTemp.createTempSync('origin');
+      addTearDown(() => folder.deleteSync(recursive: true));
+      final origin = File('${folder.path}/a.zip')..writeAsBytesSync(_gif);
+      var reads = 0;
+
+      final outcome = await copy().run(
+        MediaViewerActionRun(
+          context: _UnreadContext(),
+          item: MediaViewerItem.file(
+            MediaViewerFile.path(origin.path, name: 'a.zip'),
+          ),
+          file: () async {
+            reads++;
+            return _gif;
+          },
+          anchor: Rect.zero,
+        ),
+      );
+
+      expect(outcome, done);
+      expect(files.single, isNot(origin.path));
+      expect(contents.single, _gif);
+      expect(reads, 0);
+    });
+
+    test('that the clipboard does not take fails the copy, leaves no copy '
+        'behind, and keeps the one before', () async {
+      final reported = collectReports();
+      await run(copy(), _item('a.zip', _gif), _gif);
+      onWriteFiles = () async => false;
+
+      final outcome = await run(copy(), _item('b.zip', _gif), _gif);
+
+      expect(outcome, isA<MediaViewerActionFailed>());
+      expect(File(files.first).existsSync(), isTrue);
+      expect(File(files.last).parent.existsSync(), isFalse);
+      expect('${reported.single.exception}', isNot(contains('b.zip')));
+      expect(reported.single.silent, isFalse);
+    });
+
+    test('goes at the next copy of a file, and stays through a copy of text '
+        'or a picture', () async {
+      await run(copy(), _item('a.zip', _gif), _gif);
+      final first = File(files.single);
+
+      final text = utf8.encode('hi');
+      await run(copy(), _item('a.txt', text), text);
+      await run(copy(), _item('a.gif', _gif), _gif);
+      expect(first.existsSync(), isTrue);
+
+      await run(copy(), _item('b.zip', _gif), _gif);
+      expect(first.parent.existsSync(), isFalse);
+      expect(File(files.last).existsSync(), isTrue);
+    });
+
+    test('stays when a copy that started earlier ends later', () async {
+      final gates = [Completer<bool>(), Completer<bool>()];
+      var asked = 0;
+      onWriteFiles = () => gates[asked++].future;
+      Future<void> askedFor(int count) async {
+        while (files.length < count) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+      }
+
+      final first = run(copy(), _item('a.zip', _gif), _gif);
+      await askedFor(1);
+      final second = run(copy(), _item('b.zip', _gif), _gif);
+      await askedFor(2);
+      // The later write answers first, while the earlier still runs.
+      gates[1].complete(true);
+      await second;
+      expect(File(files[0]).existsSync(), isTrue);
+      gates[0].complete(true);
+      await first;
+
+      expect(File(files[1]).existsSync(), isTrue);
+    });
+
+    test('goes when the app asks for its copies to be removed', () async {
+      await run(copy(), _item('a.zip', _gif), _gif);
+
+      await MediaViewerActions.removeOpenedCopies();
+
+      expect(File(files.single).parent.existsSync(), isFalse);
+    });
+
+    test('goes a day later when Download saves a file by its path', () async {
+      await run(copy(), _item('a.zip', _gif), _gif);
+      final copied = File(files.single);
+      final folder = Directory.systemTemp.createTempSync('own');
+      final own = File('${folder.path}/a.txt')..writeAsBytesSync(_gif);
+      Future<void> saveAfter(Duration age) =>
+          withPrivateCopy(own.path, (_) async {}, now: DateTime.now().add(age));
+
+      await saveAfter(const Duration(hours: 23));
+      expect(copied.existsSync(), isTrue);
+      await saveAfter(const Duration(days: 2));
+      expect(copied.parent.existsSync(), isFalse);
+    });
+
+    test("sits in an Android app's cache folder, which the clipboard's file "
+        'provider maps, and goes from there too', () async {
+      final cache = Directory.systemTemp.createTempSync('cache');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const channel = MethodChannel('plugins.flutter.io/path_provider');
+      messenger.setMockMethodCallHandler(channel, (_) async => cache.path);
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final android = copy(platform: TargetPlatform.android);
+
+      await run(android, _item('a.zip', _gif), _gif);
+      expect(File(files.single).parent.parent.path, cache.path);
+
+      await run(android, _item('b.zip', _gif), _gif);
+      expect(File(files.first).parent.existsSync(), isFalse);
+
+      await removeOpenedCopies(isAndroid: true);
+      expect(File(files.last).parent.existsSync(), isFalse);
+
+      await run(android, _item('c.zip', _gif), _gif);
+      await sharePrivateCopy(
+        name: 'a.txt',
+        path: null,
+        bytes: _gif,
+        share: (_) async => false,
+        isKept: (isKept) => isKept,
+        isAndroid: true,
+        now: DateTime.now().add(const Duration(days: 2)),
+      );
+      expect(File(files.last).parent.existsSync(), isFalse);
+    });
+  });
 
   test('copy() lists the ready action, with the given label', () {
     expect(
