@@ -1,4 +1,5 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_browser_tab.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_browser_tab_stub.dart'
     if (dart.library.js_interop) 'package:flutter_stratum_ui_media_actions/src/media_viewer_browser_tab_web.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';

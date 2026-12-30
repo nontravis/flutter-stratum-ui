@@ -3,13 +3,18 @@ library;
 
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
-import 'dart:typed_data';
 
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_browser_tab_web.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_open_with_action.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:web/web.dart' as web;
 
 final Uint8List _bytes = Uint8List.fromList([1, 2, 3]);
+
+/// Fails the test on any read, so an action that touches it is caught.
+class _UnreadContext extends Fake implements BuildContext;
 
 /// Stands in for a tab, since a test run has no press that may open one.
 class _Window {
@@ -38,6 +43,61 @@ class _Window {
 }
 
 void main() {
+  test(
+    'the action opens a real tab that goes to its file, three times',
+    () async {
+      final open = (web.window as JSObject)['open']! as JSFunction;
+      final windows = <web.Window>[];
+      web.window.setProperty(
+        'open'.toJS,
+        ((JSString url, JSString target) {
+          final answer = open.callAsFunction(web.window, url, target);
+          if (answer case final window?) windows.add(window as web.Window);
+          return answer;
+        }).toJS,
+      );
+      addTearDown(() {
+        web.window.delete('open'.toJS);
+        for (final window in windows) {
+          window.close();
+        }
+      });
+      const action = MediaViewerOpenWithAction(
+        platform: MediaViewerPlatform(isWeb: true),
+      );
+      final text = Uint8List.fromList([104, 105]);
+
+      for (var press = 1; press <= 3; press++) {
+        final outcome = await action.run(
+          MediaViewerActionRun(
+            context: _UnreadContext(),
+            item: MediaViewerItem.file(
+              MediaViewerFile.bytes(text, name: 'a.txt'),
+            ),
+            file: () async => text,
+            anchor: Rect.zero,
+          ),
+        );
+        await Future<void>.delayed(const Duration(seconds: 1));
+
+        expect(
+          outcome,
+          const MediaViewerActionOutcome.done(),
+          reason: '$press',
+        );
+        expect(
+          windows.last.location.href,
+          startsWith('blob:'),
+          reason: '$press',
+        );
+      }
+    },
+  );
+
+  group('with a tab that stands in', _withStandIns);
+}
+
+void _withStandIns() {
   /// Each call to `window.open`, and what it answers.
   late List<String> opens;
   late List<_Window?> windows;

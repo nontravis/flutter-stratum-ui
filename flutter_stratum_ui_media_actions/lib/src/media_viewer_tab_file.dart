@@ -1,16 +1,6 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_file_name.dart';
 
-/// A browser tab opened at a press, before its file is ready.
-abstract interface class MediaViewerBrowserTab {
-  /// Shows [bytes] as [mimeType] in the tab; false when the reader has closed
-  /// it.
-  bool show(Uint8List bytes, {required String mimeType});
-
-  /// Closes the tab.
-  void close();
-}
-
 const String _textType = 'text/plain; charset=utf-8';
 const String _pdfType = 'application/pdf';
 

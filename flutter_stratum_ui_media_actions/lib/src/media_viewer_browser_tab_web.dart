@@ -1,11 +1,14 @@
 import 'dart:js_interop';
 import 'dart:typed_data';
 
-import 'package:flutter_stratum_ui_media_actions/src/media_viewer_tab_file.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_browser_tab.dart';
 import 'package:web/web.dart' as web;
 
 /// The address of the file each tab shows, held until the tab is closed.
-final Map<web.Window, String> _addresses = {};
+///
+/// A list, not a map by window: a release build hashes a window by a value kept
+/// on it, which the tab loses as it goes to its file.
+final List<({web.Window window, String address})> _shown = [];
 
 /// Opens an empty tab with no way back to the app's page, or answers null when
 /// the browser blocks it.
@@ -21,9 +24,9 @@ MediaViewerBrowserTab? openBrowserTab() {
 }
 
 void _releaseClosed() {
-  _addresses.removeWhere((window, address) {
-    if (!window.closed) return false;
-    web.URL.revokeObjectURL(address);
+  _shown.removeWhere((tab) {
+    if (!tab.window.closed) return false;
+    web.URL.revokeObjectURL(tab.address);
     return true;
   });
 }
@@ -39,7 +42,7 @@ final class _BrowserTab implements MediaViewerBrowserTab {
     final address = web.URL.createObjectURL(
       web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: mimeType)),
     );
-    _addresses[_window] = address;
+    _shown.add((window: _window, address: address));
     // Replaces the empty page, so Back does not lead to it.
     _window.location.replace(address);
     return true;

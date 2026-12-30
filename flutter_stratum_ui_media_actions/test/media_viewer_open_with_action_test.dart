@@ -4,10 +4,10 @@ import 'dart:io';
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_browser_tab.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_local_files.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_open_with_action.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
-import 'package:flutter_stratum_ui_media_actions/src/media_viewer_tab_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_filex/open_filex.dart';
 
