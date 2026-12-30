@@ -2219,6 +2219,10 @@ label and scale instead. A vertical axis takes `StratumTrackVertical`.
 `onChanged` and `onChangeEnd` (`ValueChanged<double>`, or `ValueChanged<RangeValues>` on a range), where no `onChanged`
 only shows the value; `colored` (true takes the brand color); `valueText` for the words of a value, where an empty text
 opens no tooltip and a screen reader gets the number instead; `showTooltip`;
+`keyStep` for the move of one arrow key or screen reader action, clamped to the scale and never snapped to `step`, which
+a drag and a tap keep to; `semanticValueText` for the words a screen reader reads in place of `valueText`, such as "25
+seconds of 51 seconds" beside a "0:25" tooltip; `showHandleOnlyInUse` (false) to keep the handles invisible until a
+hover, the keyboard's focus, or a drag, where a touch user sees one only while dragging;
 `minimumName` and `maximumName` on a range; `size`; `customWidth` for the length (else a bounded width, else 280 px);
 `customHeight` for the rail's thickness; `disabled`; `themeMode`; `customStyle`, a `StratumTrackCustomStyle` of
 `rail`, `fill`, `handle` (rest, hover, and press), and `handleRing` colors; `metrics`, a
@@ -2228,11 +2232,13 @@ handle: 24)`, where a track reads `thickness`, `trackLength`, `railRadius`, `han
 `customWidth` and `customHeight` still win.
 
 **Accessibility:** Each handle is one slider named by `semanticLabel`, followed on a range by "Minimum" or "Maximum" in
-English or Thai, with increase and decrease actions, and one Tab stop, the start handle first. Arrows move by a step,
-Page Up and Page Down by ten, and Home and End as far as the handle may go; Left and Right swap under right-to-left
-text. The track takes a tap or a drag, also in the platform's minimum target around it and, across the track, on the
-whole of a handle that `metrics` draws larger, and it jumps with no glide under reduced motion. A disabled track, or one that only shows its value, takes no Tab stop. Name it from the text beside it,
-and word the value in the user's unit with `valueText`, such as minutes and seconds.
+English or Thai, with increase and decrease actions, and one Tab stop, the start handle first. Arrows move by a step, or
+`keyStep`, Page Up and Page Down by ten of them, and Home and End as far as the handle may go; Left and Right swap under
+right-to-left text. The track takes a tap or a drag, also in the platform's minimum target around it and, across the
+track, on the whole of a handle that `metrics` draws larger, and it jumps with no glide under reduced motion. A disabled
+track, or one that only shows its value, takes no Tab stop, and a handle hidden by `showHandleOnlyInUse` keeps its Tab
+stop and its slider node. Name it from the text beside it, and word the value in the user's unit with `valueText`, such
+as minutes and seconds.
 
 **Related:** `StratumTrackVertical`.
 
@@ -3124,14 +3130,310 @@ to the trigger when it closes.
 
 **Catalog path:** Control / Menu / Popup menu
 
+## Media player
+
+**When to use and not:** Play audio inside an article, drive audio or video from the app through a playback controller,
+and replace words that media players show and read, such as to name the play button in the app's own wording. The
+package holds no media engine: a controller here is a base class to extend over the engine the app picks, or the
+app adds `flutter_stratum_ui_media` and takes its `AudioFileController` or `VideoFileController`. An app that keeps the
+built-in words needs no `MediaPlayerLabels`. Add that package, and set up each platform, as
+[Install](setup.md#install) says.
+
+**A screen with a video:** make the controller once in the screen's state and dispose of it there; a player does
+neither. Audio takes an `AudioFileController` and an audio player the same way.
+
+```dart
+class _LessonScreenState extends State<LessonScreen> {
+  final _video = VideoFileController(
+    MediaSource.network(Uri.parse('https://example.com/lesson.mp4')),
+  );
+
+  @override
+  void dispose() {
+    _video.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      StratumVideoPlayer(controller: _video, semanticLabel: 'Lesson 1');
+}
+```
+
+To start a clip as the screen opens, mute it before `play()`, in `initState`:
+
+```dart
+@override
+void initState() {
+  super.initState();
+  unawaited(_video.setMuted(true));
+  unawaited(_video.play());
+}
+```
+
+- **`StratumInlineAudioPlayer`** — one row that plays the audio of an article or post: a play button, a seek track with
+  the time, and a volume button. Do not use it where playback must go on across pages.
+  - **Inputs:** `controller` and `semanticLabel` (the player's name, such as "Article audio") are required; `labels`,
+    `style` (`StratumFieldStyle.outline` or `.shaded`), `size` (small, medium, large), `customWidth`, `customHeight`
+    (the least height of the box), `disabled`, `themeMode`, `customStyle`, and `metrics` are optional.
+  - **Width:** it fills the width its parent bounds, else it takes 280 px. Where the times leave the track no room,
+    they drop to a line of their own; in a narrower box still, the volume button joins that line.
+  - **Volume:** a press on the button mutes, and the next brings the last volume back. A drag or a held key
+    that ends at 0 keeps the volume from before it. On a desktop or the web, a hover
+    or focus that keys moved there also opens an upright slider above it, which Escape closes. On Android and iOS, and where
+    `canSetVolume` is false, the button only mutes.
+  - **Keys:** with the focus inside, Space or K plays and pauses, M mutes, Left and Right seek 5 s, and Up and Down
+    change the volume by 5%. A focused button keeps its Space, a focused slider its arrows, and a key with a modifier
+    held does nothing. Tab goes to play (Retry after a failure), the track, the volume button, then its open slider.
+  - **Screen reader:** one group named `semanticLabel`; the load and a failure are each announced once.
+  - **States:** a spinner while the clip loads or stalls for over 300 ms, Replay at the end, and "Audio unavailable"
+    after a failure, with a Retry button under or beside it where the failure allows one. A press on the spinner after a press on play cancels the start.
+  - **Seek:** a drag seeks once, at the lift; arrows on the track seek 5 s. With no length it takes no input. The track
+    stays left to right under right-to-left text.
+  - **Needs:** a `StratumApplication`, or a `HitOnlyRegion`, above it, as the bare track does.
+
+- **`StratumFloatedAudioPlayer`** — a bar the app places over its pages that goes on playing a long track: title and
+  artist, back and next, play, a seek track with the time, the volume, and close. Do not use it for the audio of one
+  article (use `StratumInlineAudioPlayer`), or where a bar over the screen would hide what a phone user must reach.
+  - **Inputs:** `controller` and `semanticLabel` are required; `track`, `artist`, `cover`, `thumbHash`, `showVolume`
+    (true by default), `platform` (`StratumFloatedAudioPlayerPlatform.desktop` or `.mobile`), `labels`, `customWidth`,
+    `disabled`, `themeMode`, `onBack`, `onNext`, `onClose`, `customStyle`, and `metrics` are optional.
+  - **Place:** the player pins itself nowhere and opens no overlay; put it where the app wants it.
+  - **Across pages:** hold the controller in state that outlives the pages, not in one page's state, and place the bar
+    in a layout that stays while they change, such as a router's shell route.
+  - **Another track:** a controller's `source` never changes. In `onBack` and `onNext`, make a controller for the other
+    track, pass it with its `track` and `artist` in `setState`, dispose of the old one, and call `play()` on the new one.
+  - **Layout:** at its own width of 840 px or more, one row with the cover and the volume; else two rows with neither.
+    It fills the width its parent bounds, else it takes 320 px (1366 px where `platform` forces the desktop layout). The
+    narrow layout goes down to 288 px.
+    A desktop layout in a narrow box gives up the volume track, the title's 96 px, the cover, and the volume button,
+    in that order, then puts the track on a line of its own; the keys still work the volume. A drawn title gets 48 px
+    or more; a two-line bar with less room draws none, and a screen reader still reads it.
+  - **Cover:** an `ImageProvider`, drawn by the desktop layout alone; with `thumbHash` its blur shows while it loads.
+  - **Back and next:** with one callback the other button is disabled; with neither both are gone. Close shows only
+    with `onClose`.
+  - **Volume:** a press on the button mutes, and the track beside it drags the volume; no slider opens. Where
+    `canSetVolume` is false the track goes and the button stays. `showVolume: false` drops both.
+  - **Keys and reading:** as the inline player, and a new `track` is announced once. Tab follows the drawn order; Retry
+    takes the place of play. A long title stays on one line and is read whole.
+  - **States:** as the inline player; after a failure the message and Retry take the place of play and the track, and
+    back, next, and close stay.
+  - **Needs:** a `StratumApplication`, or a `HitOnlyRegion`, above it.
+
+- **`StratumVideoPlayer`** — a video in a box of its own, with Stratum's controls. Do not use it for a clip with no
+  picture (use an audio player), or for a picture area that never plays (use `StratumVideo`).
+  - **Inputs:** `controller` (a `VideoPlaybackController`) and `semanticLabel` are required; `poster`, `thumbHash` (the
+    base64 ThumbHash of the poster, whose blur shows while it loads), `ratio` (`StratumMediaRatio.r4x3` by default),
+    `portrait`, `captionTracks` (none by default), `speeds` (`StratumVideoPlayer.defaultSpeeds`: 0.5, 0.75, 1, 1.25,
+    1.5, 2), `labels`, `style` (`StratumVideoPlayerStyle.faded` by default), `size`, `customWidth`, `customHeight`,
+    `disabled`, `themeMode`, `customStyle`, and `metrics` are optional.
+  - **One controller on the web:** show one video player for a controller at a time; the clip's one element can
+    stand in one place alone.
+  - **Shape:** `portrait: true` swaps the width and height of `ratio`.
+  - **Box:** it fills the width its parent bounds, else takes the width of its size (280 or 480), and its height
+    follows `ratio`; the picture and the poster sit whole inside it on black. `customHeight` sets the height in place
+    of the ratio's, and `customWidth` alone keeps the ratio. The faded style keeps its scrubber in the box from 50 px
+    high at small and 70 px at large. While the badge shows, 30% black lies over the picture.
+  - **Before the first play:** the faded and floating styles show the picture with one play button in its middle, the
+    badge, and no bar; after the press the badge shows the spinner until the clip moves, and the bar comes then. A clip
+    that has moved past its start or ended has its bar at once, through a reload and a Retry too; a play that was
+    refused or cancelled at the start leaves the badge. A new controller starts over. A failure shows in the bar, and
+    full screen has the bar from the start, with no badge.
+  - **Press:** a press between the controls of a faded bar does nothing to the clip and does not hide the bar. Else,
+    with the bar there, a tap by finger shows or hides it, and a click by mouse plays or pauses. With no bar,
+    before the first play or with no controls, both play or pause, and the picture is one button named by what the press
+    does, then `semanticLabel`; as the bar comes, its play button takes the focus the picture had.
+  - **Double press:** once the clip has played, a double click anywhere on the picture, or a double tap by finger on its
+    middle third, opens or leaves full screen. A double tap on the left third seeks 10 s back and on the right third 10 s
+    on, in every language, held to the clip's ends; the bar then shows. The first press still acts at once, and the second
+    undoes it, so the clip plays on or stays paused. With no length, as a live clip, nothing seeks. With no controls, a
+    double press is two single ones, and a disabled or failed player takes none. No option turns this off; the button, the keys,
+    and the scrubber do the same.
+  - **Hiding:** while the clip plays, the faded and floating bars hide after 3 s with no pointer move, tap, or key,
+    and a move, a tap, or a key brings them back. A mouse that leaves the player hides them at once while the clip
+    plays. Once the bar is there, they stay while it is paused, loading, failed, or ended, while the volume slider or
+    the settings menu is open, while a control has the focus that keys moved there, while a screen reader runs, and on
+    a disabled player. Focus that a press left on a control keeps nothing, and
+    its label hides and comes back with the bar. Reduced motion shows and hides them at once.
+  - **Scrubber reach:** its pointer area is the platform's minimum target (44 px on iOS, 48 px on Android, 24 px
+    elsewhere) above and below the rail, over the picture too, and takes none of a button's.
+  - **Bars:** the faded style has the scrubber above play and the times; the floating one has one blurred row. Both
+    read the dark theme. A narrow player drops the volume button first, then the settings button, then the duration;
+    play, the scrubber, and the full screen button stay, and a player too narrow for them shrinks its whole bar.
+  - **Full screen:** the corner button, a double press, or F with the focus inside, opens the player over the whole
+    app window on the root navigator with the same controller, so the clip plays on; the button, a double press, F,
+    Escape, and the system's back leave it, and the focus returns. The web also asks the browser for full screen, and
+    leaving by the browser's own key closes it; a refusal keeps the layer over the page.
+    In a browser, a media key pressed within half a second after full screen opens or closes is undone. Android and iOS hide the system bars and turn a wide video to
+    landscape, and both come back. macOS, Windows, and Linux fill the app's window, not the display. It also closes when
+    the controller is swapped or disposed of, the player leaves the tree, or it is disabled. The style with no controls
+    has no full screen. Reduced motion opens and closes it at once.
+  - **Settings:** a gear button opens the package's menu, a sheet on a phone, with the speeds (1 reads Normal) and the
+    captions (Off, then each track's `label`), the current ones marked. With no track and fewer than two speeds there
+    is no button. The menu closes when the controller is swapped or disposed of. There is no quality choice.
+  - **Captions:** the controller holds the choice: give it `captionTrack` for one on from the start, and pass the same
+    tracks as `captionTracks`. The current cue shows above the bar, moves down as the bar hides, and sits at the foot
+    with no controls, in body 14, white on black at 80%, centered, growing with the text size. The bar is drawn over
+    it where the two meet, and one taller than the picture shrinks until it fits whole. None shows before the clip was
+    first asked to play, or after its end. It is not announced and takes no pointer. `customStyle.captionBackground` and `customStyle.captionStyle` change its look.
+  - **Keys and reading:** as `StratumInlineAudioPlayer`; Tab goes to play, the scrubber, the volume button, the
+    settings button, then the full screen button. With the focus inside, C turns captions off, or on with the track that was on last, else the one in
+    the app's language, else the first, in every style. In the open settings menu no media key runs.
+  - **States:** a spinner in the play button, or in the badge, while the clip loads or stalls for over 300 ms, Replay
+    at the end, and "Video unavailable" after a failure, with a Retry button where the failure allows one.
+  - **Needs:** a `StratumApplication`, or a `HitOnlyRegion`, above it, as the bare track does.
+
+- **`MediaPlaybackController`** — the abstract controller of one clip, a `ValueListenable<MediaPlaybackValue>`.
+  - **Make and dispose:** the app makes it with a `MediaSource` and disposes of it; a player does neither. It starts
+    idle, and must open no engine and fetch nothing until the first `load()` or `play()`, so one per list row costs
+    nothing. `dispose` tells the listeners once more, with `isDisposed` true; called while the tree builds, such as from
+    `State.dispose`, it tells them at the end of the frame. A second call does nothing.
+  - **Commands:** `load()` (after a failure, tries again), `play()` (loads first when needed), `pause()`,
+    `seek(position)`, `setVolume(volume)` from 0 to 1, `setMuted(isMuted)`, `setSpeed(speed)` with 1 as the normal
+    speed, and `setCaption(track)`, where null turns captions off. `canSetVolume` is false where the platform lets no
+    app change the volume. To start a clip at once, call `play()` yourself, and mute it first: a browser refuses sound
+    nobody asked for.
+  - **One at a time:** a start pauses the controller that plays, across the app, and a clip that still loads counts as
+    playing, so the clip asked last wins whatever loads first. `pausesOthers: false` takes a controller out of this,
+    both ways. A muted video takes no part until it is unmuted.
+  - **Captions:** `captionTrack` is the track shown from the start; with none, captions start off. `onCaptionChanged`
+    runs on each change of the choice, with null for off.
+  - **An engine of your own:** extend the class, carry out each command but `setCaption`, which is built in, and set
+    `value` as the engine reports; the turn and the listeners follow from it. Read `source` with a `switch`. The rules:
+    - In `play()` set `isPlaying` to true at once, before the load. A debug build asserts when a failed or ended clip is
+      playing, so a replay clears the end and a retry leaves the failed phase in that same value, as the example below
+      shows. Set `isPlaying` to false at a refused play, an end, and a failure. Give `play()` a time limit where an
+      engine may never answer.
+    - In `pause()` set `isPlaying` to false at once, also during a load, so the clip does not start when the load ends.
+      Ignore what the engine still reports of playing.
+    - In `seek()` set the value to the new position at once, and ignore the older positions the engine still reports;
+      else the scrubber jumps back after a drag, and a second quick arrow key is lost.
+    - In `setVolume()` set the value to the new volume at once too; a volume the engine reports after a drag can
+      become the one that unmuting brings back.
+    - Keep a seek, a volume, a mute, and a speed sent before the load, and apply them before the engine plays; else a
+      clip muted before its first `play()` starts with sound.
+    - `play()` after the end starts from the beginning. A seek after the end stays paused. Both set `isEnded` to false.
+    - End each command's future, and never throw from it: a failure goes into `value`, as the failed phase with a
+      `failure`.
+    - Override `dispose` to release the engine, and return first when `isDisposed`: a second call does nothing in the
+      base class only, so your own lines would release the engine twice.
+    - After each `await`, check `isDisposed`, and release the engine you just opened. A value set after `dispose` is
+      dropped, but an engine left open plays on. A command after `dispose` does nothing.
+    - Set what `canSetVolume` and `pictureSize` return before the value that reports ready; neither tells a listener.
+      Where `canSetVolume` changes later, call `notifyListeners`.
+    - A value you set never changes the caption choice; only `setCaption` does.
+- **`AudioFileController`** — from `package:flutter_stratum_ui_media/flutter_stratum_ui_media.dart`, the ready
+  `MediaPlaybackController` for audio on all six platforms: `AudioFileController(source, pausesOthers: true)`. It takes
+  no request headers, and on the web no file path: it then fails with `canRetry` false, and a debug build reports why.
+  A refused play leaves it ready and paused. On Android and iOS it pauses when the app goes to the background, for a
+  call or another app's sound, and when headphones disconnect, and nothing resumes by itself. Once no player of the
+  package plays, at an end, a failure, or `dispose`, the audio goes back to the app that had it; a paused one keeps it.
+- **`VideoFileController`** — from `package:flutter_stratum_ui_media/flutter_stratum_ui_media.dart`, the ready
+  `VideoPlaybackController`: `VideoFileController(source, pausesOthers: true, captionTrack: ..., onCaptionChanged: ...)`.
+  It plays on Android, iOS, macOS, Windows, and the web. On the web it takes no request headers and no file path, and
+  on Windows headers only for an `https` address on port 443: it then fails with `canRetry` false, and a debug build
+  reports why. A refused play leaves it ready and paused. It keeps
+  the screen on while it plays, and on Android and iOS pauses as the audio controller does, with nothing resuming by
+  itself. A muted one takes no audio there: another app's music goes on, and neither that nor a call pauses the clip;
+  unmuting it while it plays takes the audio, and pauses it where the system refuses. Linux has no video engine, so it is failed with no retry and the player shows "Video unavailable", unless the
+  app registers a `video_player` engine first.
+- **`MediaFilePlaybackFactory`** — from `package:flutter_stratum_ui_media/flutter_stratum_ui_media.dart`,
+  `const MediaFilePlaybackFactory()`: the ready `MediaPlaybackFactory`, which makes a `VideoFileController` or an
+  `AudioFileController` for a source and opens no engine until a play. Pass it as `playbackFactory` of
+  `showMediaViewer`.
+- **`VideoPlaybackController`** — a `MediaPlaybackController` with a picture: `pictureSize`, null until it is known, and
+  `buildView(context)`, the moving picture. The view gets no pointer: the player takes every press on the picture.
+- **`MediaSource`** — what to play: `MediaSource.network(uri, headers: {...}, isLive: false)`, `.file(path)`,
+  `.asset(name, package: ...)`, or `.bytes(bytes, mimeType: ...)`. Set `isLive: true` for a web address that is a live
+  stream: a player then shows no past time and no length, its scrubber is an empty rail that takes no input, the video
+  settings menu offers no speed, and the controller takes no seek and ends only at the engine's own end. Without it an
+  Android video player shows a wrong length for a stream, the part it holds when it loads. On Windows a broken address
+  marked live reads ready and never fails, so the app gets no failure and the player no Retry button for it. An engine may refuse request headers for audio, on the web, or on Windows
+  for any address but an `https` one on port 443, and a file path on the web; load the file in the app then and pass its bytes. A `switch` reads a source by its cases:
+  `MediaNetworkSource`, `MediaFileSource`, `MediaAssetSource`, and `MediaBytesSource`. The ready controllers play a web address over `http`,
+  `https`, `data`, or `blob`, in a browser one with no scheme, and a video on Android also `content` or `rtsp`; any other
+  scheme fails with `canRetry` false. A
+  printed source shows a web address by its origin alone, and names the request headers without their values.
+- **`MediaPlaybackValue`** — the state: `phase` (a `MediaPlaybackPhase`: `idle`, `loading`, `ready`, or `failed`),
+  `isPlaying` (asked to play: true from `play()` on, also while the clip loads or buffers; false at a pause, a refused
+  play, an end, and a failure), `isBuffering`, `isEnded`, `position`, `duration` (null while unknown), `volume`,
+  `isMuted`, `speed`, `captionTrack`, `caption` (the text at the position, or null), `isLive` (a live stream, with
+  `duration` null), and `failure`, a
+  `MediaPlaybackFailure` whose `canRetry` says if another load can help. Set `failure` with the failed phase and clear
+  it on the next load.
+- **`MediaCaptionTrack`** — one language of captions: `label`, `language` (a `Locale`), and `cues`, each a
+  `MediaCaptionCue` with `start`, `end`, and `text`. A cue shows from its start until just before its end; where cues
+  overlap, the one that starts later shows.
+- **`readCaptionTrack(text, label: ..., language: ...)`** — from `package:flutter_stratum_ui_media`, reads the text of
+  an SRT or a WebVTT file into a `MediaCaptionTrack`; a text whose first line says `WEBVTT` is WebVTT, any other SRT.
+  The app reads the file and decodes it. Cues come out sorted by start. A broken or empty cue is left out, and text
+  tags, styles, regions, comments, and cue positions are dropped, so a text with no readable cue gives no cue and no
+  error. The whole text is read at once on the calling thread, so cap the size of a file you do not trust.
+  Number references and the names caption files use, such as `&hellip;`, are decoded; any other name stays as written.
+- **`MediaPlayerLabels`** — one value holding every word of the media players: `play`, `pause`, `replay`, `mute`,
+  `unmute`, `volume`, `playbackPosition`, `seekReading`, `settings`, `speed`, `normalSpeed`, `captions`, `captionsOff`,
+  `fullScreen`, `exitFullScreen`, `loading`, `retry`, `close`, `previous`, `next`, `videoUnavailable`, and
+  `audioUnavailable`. Every field is optional, and a field left null reads the built-in word, in English or Thai by the
+  locale. `seekReading` is a `String Function(Duration position, Duration duration)`: it returns what a screen reader
+  reads as the scrubber's value, in place of the built-in reading such as "25 seconds of 51 seconds". An empty word
+  fails a debug assertion that names its field; a release build shows it as given.
+- **`StratumInlineAudioPlayerMetrics`** — the inline audio player's lengths and time style at one size:
+  `StratumInlineAudioPlayerMetrics.of(size)`. It draws small, medium, and large; another size takes the nearest.
+- **`StratumInlineAudioPlayerCustomStyle`** — one inline audio player's own `background`, `foreground`, `border`,
+  `borderRadius`, `track` (a `StratumTrackCustomStyle`), and `button` (a `StratumIconButtonCustomStyle`, which the
+  Retry button does not take). A field left
+  null keeps the themed value.
+- **`StratumFloatedAudioPlayerPlatform`** — the floated audio player's two layouts: `desktop` and `mobile`.
+- **`StratumFloatedAudioPlayerMetrics`** — the lengths of one layout: `StratumFloatedAudioPlayerMetrics.of(platform)`.
+- **`StratumFloatedAudioPlayerCustomStyle`** — one floated audio player's own `background`, `foreground`, `border`,
+  `borderRadius`, `track`, `button`, `backIcon`, and `nextIcon`. A field left null keeps the themed value.
+- **`StratumVideoPlayerStyle`** — how a video player draws its controls: `noControl`, `faded`, or `float`.
+- **`StratumVideoPlayerMetrics`** — the video player's lengths and time style at one size:
+  `StratumVideoPlayerMetrics.of(size)`. It draws small and large; another size takes the nearest, the smaller on a tie,
+  so medium draws small. `fadedTrackSize` and `floatTrackSize` size the scrubber's track, `trackThickness` its rail.
+- **`StratumVideoPlayerCustomStyle`** — one video player's own `controlsBackground`, `foreground`, `border`,
+  `borderRadius`, `track`, `button`, `captionBackground`, and `captionStyle`. A field left null keeps the themed value.
+
+**Short example:** `const MediaPlayerLabels(play: 'Watch', retry: 'Try again')`
+
+In a controller of your own, the first value `play()` sets, and `dispose`:
+
+```dart
+// A replay after the end.
+value = value.copyWith(isPlaying: true, isEnded: false, position: Duration.zero);
+
+// A first play, or a retry after a failure; the load comes next.
+value = value.copyWith(isPlaying: true, phase: MediaPlaybackPhase.loading, failure: null);
+
+@override
+void dispose() {
+  if (isDisposed) return;
+  _engine?.release();
+  super.dispose();
+}
+```
+
+**Key props:** the members above.
+
+**Variants:** —
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** Most words of `MediaPlayerLabels` name an icon button: its tooltip shows the word and a screen reader
+reads it. `seekReading` is only read, never shown.
+
+**Related:** `StratumLabels` holds the built-in words.
+
+**Catalog path:** Control / Media player / Video player, Inline audio player and Floated audio player
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
 
-- `StratumAudioPlayer` (Audio player): planned
 - `StratumSearchButton` (SearchButton): planned
 - `StratumInfoButton` (InfoButton): planned
 - `StratumMoreButton` (MoreButton): planned
 - `StratumColorPicker` (Color picker): planned
 - `StratumMenu` (Menu): planned
-- `StratumVideoPlayer` (Video player): planned

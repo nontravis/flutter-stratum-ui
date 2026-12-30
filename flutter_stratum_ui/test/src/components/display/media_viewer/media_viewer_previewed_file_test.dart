@@ -9,17 +9,21 @@ import 'package:flutter/services.dart'
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_block_list.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -108,6 +112,7 @@ void main() {
     String? fileFailedLabel,
     Size window = _phone,
     bool hasNeighbor = false,
+    List<MediaViewerAction> actions = const [],
     bool settles = true,
   }) async {
     tester.view.physicalSize = window;
@@ -137,6 +142,7 @@ void main() {
             ),
         ],
         previewers: [previewer, ?second],
+        actions: actions,
         fileFailedLabel: fileFailedLabel,
       ),
     );
@@ -193,6 +199,53 @@ void main() {
     await press(tester, LogicalKeyboardKey.pageUp);
     expect(tester.getTopLeft(page(0)).dy, closeTo(top, 1));
   });
+
+  testWidgets(
+    'keyboard and focus: under an open More menu PageDown and PageUp step no '
+    'page',
+    (tester) async {
+      await open(
+        tester,
+        _PagesPreviewer(9, (_) => 1),
+        platform: TargetPlatform.macOS,
+        window: const Size(800, 844),
+        actions: [
+          for (final label in ['A', 'B', 'C'])
+            MediaViewerAction(
+              icon: PhosphorIconsRegular.heart,
+              label: label,
+              onPressed: (_) {},
+            ),
+        ],
+      );
+      // The menu of a phone is a sheet, which holds the keys by itself.
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      final top = tester.getTopLeft(page(0)).dy;
+      Future<void> openMenu() async {
+        await tester.tap(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is IconButtonFrame && widget.semanticLabel == 'More',
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(MenuList), findsOneWidget);
+      }
+
+      await openMenu();
+      await press(tester, LogicalKeyboardKey.pageDown);
+      expect(tester.getTopLeft(page(0)).dy, top);
+
+      await press(tester, LogicalKeyboardKey.escape);
+      await press(tester, LogicalKeyboardKey.pageDown);
+      expect(tester.getTopLeft(page(1)).dy, closeTo(top, 1));
+
+      await openMenu();
+      await press(tester, LogicalKeyboardKey.pageUp);
+      expect(tester.getTopLeft(page(1)).dy, closeTo(top, 1));
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 
   testWidgets('PageDown on a zoomed page shows the next page from its top', (
     tester,

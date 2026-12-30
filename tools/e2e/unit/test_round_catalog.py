@@ -106,7 +106,9 @@ def test_target_values(catalog: Catalog) -> None:
     assert (firefox.platform, firefox.browser, firefox.wasm, firefox.integration) == ("web", "firefox", False, False)
 
     linux = targets["linux"]
-    assert linux.apt == ("libsecret-1-dev", "libwebkit2gtk-4.1-dev")
+    assert linux.apt == (
+        "libsecret-1-dev", "libwebkit2gtk-4.1-dev", "libgstreamer1.0-dev", "libgstreamer-plugins-base1.0-dev",
+    )
     assert linux.e2e is False
 
     windows = targets["windows"]

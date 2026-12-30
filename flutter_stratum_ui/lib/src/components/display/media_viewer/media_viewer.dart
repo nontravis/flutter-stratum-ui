@@ -1,16 +1,21 @@
 import 'dart:async' show unawaited;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter/services.dart'
+    show HardwareKeyboard, KeyEvent, LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_key_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_factory.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action_outcome.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -25,10 +30,14 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_extents.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_clip.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_clip_controls.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_clip_keys.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_counter.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_leaving_focus.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_menu_keys.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page_gap.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
@@ -63,6 +72,9 @@ class MediaViewer extends StratumStatefulWidget {
     this.initialIndex = 0,
     this.actions = const [],
     this.previewers = const [],
+    this.playbackFactory,
+    this.startFirstClip = false,
+    this.playerLabels,
     this.semanticLabel,
     this.zoomInLabel,
     this.zoomOutLabel,
@@ -101,6 +113,17 @@ class MediaViewer extends StratumStatefulWidget {
   /// Show the file kinds the viewer cannot, such as a PDF; the first one that
   /// can preview a kind does.
   final List<MediaViewerPreviewer> previewers;
+
+  /// Makes the controller of the clip in view, which plays it in place; null
+  /// shows a video's poster, and an audio file's cover or file mark.
+  final MediaPlaybackFactory? playbackFactory;
+
+  /// Starts the clip the viewer opens on as it opens; false, the default,
+  /// leaves every clip to a press of play.
+  final bool startFirstClip;
+
+  /// Replace words of the media players; null reads the built-in words.
+  final MediaPlayerLabels? playerLabels;
 
   /// The route's screen-reader name; null reads the built-in label.
   final String? semanticLabel;
@@ -209,12 +232,29 @@ class MediaViewerState extends State<MediaViewer>
   final _chrome = MediaViewerChromeVisibility();
   final _extents = MediaViewerChromeExtents();
   final _itemFocus = FocusNode(skipTraversal: true);
+
+  /// Holds the focus of the whole viewer.
+  final _scope = FocusScopeNode(debugLabel: 'MediaViewer');
   final _isZoomed = ValueNotifier<bool>(false);
   final _canZoomIn = ValueNotifier<bool>(true);
   final _canZoomOut = ValueNotifier<bool>(false);
   final _isDetailed = ValueNotifier<bool>(false);
   final _runner = MediaViewerActionRunner();
   final _files = MediaViewerFileCache();
+
+  /// The playback of the clip in view, the only one alive; null while the item
+  /// in view plays nothing.
+  final _clip = ValueNotifier<MediaViewerClipSession?>(null);
+
+  /// The clip the bar and the media keys are for: [_clip], but none while the
+  /// viewer heads to another item, which the other controls name then.
+  final _controlledClip = ValueNotifier<MediaViewerClipSession?>(null);
+
+  /// The page [_clip] belongs to.
+  Key? _clipKey;
+
+  /// The route's progress, whose turn back tells that the viewer closes.
+  late final Animation<double> _routeFade;
   late final _stripPictures = MediaViewerStripPictures(
     files: _files,
     shrink: (picture) => MediaViewerStripImage(
@@ -296,6 +336,9 @@ class MediaViewerState extends State<MediaViewer>
 
   /// Reads a tap on an item whose own gestures keep it from the page.
   void tapItem() => _chrome.tap();
+
+  /// Shows the chrome, as a click on a clip does.
+  void showChrome() => _chrome.show();
 
   /// Takes back the taps of a double or triple click the item used itself.
   void dropItemTap() => _chrome.doubleTapped();
@@ -408,12 +451,30 @@ class MediaViewerState extends State<MediaViewer>
     WidgetsBinding.instance.addPostFrameCallback((_) => _syncZoom());
     _pager.addListener(_onPagerChanged);
     _chrome.onHiddenWhileFocused = _itemFocus.requestFocus;
+    _moreMenu.addListener(_holdForMenu);
+    HardwareKeyboard.instance.addHandler(_onKey);
     _keepAround(_current.value);
+    _routeFade = MediaViewerRoute.fadeOf(context)
+      ..addStatusListener(_onRouteStatus);
+    _followClip();
+    if (widget.startFirstClip) {
+      // A start pauses the app's other players, which a build may not ask for.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_clip.value?.start());
+      });
+    }
   }
 
   @override
   void didUpdateWidget(MediaViewer oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // A clip asks the newest factory at its first play, and keeps the
+    // controller it got, so an app that builds a factory each time stops none.
+    final hadFactory = oldWidget.playbackFactory != null;
+    if (hadFactory != (widget.playbackFactory != null)) {
+      _clipKey = null;
+      _followClip();
+    }
     _pages.clear();
   }
 
@@ -454,7 +515,13 @@ class MediaViewerState extends State<MediaViewer>
     _pager
       ..removeListener(_onPagerChanged)
       ..dispose();
+    _routeFade.removeStatusListener(_onRouteStatus);
+    HardwareKeyboard.instance.removeHandler(_onKey);
     _chrome.dispose();
+    _clip.value?.dispose();
+    _clip.dispose();
+    _controlledClip.dispose();
+    _scope.dispose();
     _extents.dispose();
     _itemFocus.dispose();
     _current.dispose();
@@ -469,6 +536,70 @@ class MediaViewerState extends State<MediaViewer>
     _files.dispose();
     _moreMenu.dispose();
     super.dispose();
+  }
+
+  void _followClip() {
+    _renewClip();
+    _syncControlledClip();
+  }
+
+  void _syncControlledClip() =>
+      _controlledClip.value = _isLeaving ? null : _clip.value;
+
+  /// Gives the clip in view a playback of its own, and ends the one of the
+  /// item that left; the same item at another place keeps its playback.
+  void _renewClip() {
+    final place = _current.value;
+    final key = _items.isEmpty ? null : _pageKeys[place];
+    if (key != null && key == _clipKey) return;
+    _clipKey = key;
+    final left = _clip.value?..playingBar.removeListener(_followBar);
+    _chrome.follow(null);
+    final isClip =
+        key != null && _items[place].canPlayWith(widget.playbackFactory);
+    _clip.value = isClip
+        ? MediaViewerClipSession(
+            item: _items[place],
+            factoryOf: () => widget.playbackFactory,
+            files: _files,
+          )
+        : null;
+    _clip.value?.playingBar.addListener(_followBar);
+    if (left == null) return;
+    left.pause();
+    // The page lets go of it in the next frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) => left.dispose());
+  }
+
+  /// Ties the chrome to the bar of a video while it plays. One that stops
+  /// brings the chrome back, as it does its bar, but not as the viewer closes.
+  void _followBar() {
+    final session = _clip.value!;
+    final bar = session.playingBar.value;
+    _chrome.follow(bar);
+    if (bar != null) {
+      _holdForMenu();
+    } else if (!session.isLeaving) {
+      _chrome.show();
+    }
+  }
+
+  /// Keeps the bar of a clip, and so the chrome, while the More menu is open.
+  void _holdForMenu() =>
+      _clip.value?.barVisibility?.hold(_moreMenu, isOn: _moreMenu.isOpen);
+
+  /// Keeps them while [pointer] is down on the chrome.
+  void _holdForPress(int pointer, {required bool isDown}) =>
+      _clip.value?.barVisibility?.hold((_chrome, pointer), isOn: isDown);
+
+  /// Brings them back at a key while the focus is in the viewer.
+  bool _onKey(KeyEvent event) {
+    if (_scope.hasFocus) _clip.value?.barVisibility?.noteUse();
+    return false;
+  }
+
+  void _onRouteStatus(AnimationStatus status) {
+    if (status == AnimationStatus.reverse) _clip.value?.leave();
   }
 
   /// Removes [item] from the viewer's own list and keeps the item in view
@@ -512,6 +643,7 @@ class MediaViewerState extends State<MediaViewer>
     // change and reset the zoom of an item that stays in view.
     _current.value = next;
     _aimed.value = next;
+    _followClip();
     if (_pager.hasClients) _pager.jumpToPage(next);
     _keepAround(next);
     _announcePosition();
@@ -525,6 +657,7 @@ class MediaViewerState extends State<MediaViewer>
   /// under another route the viewer then closes when that route leaves.
   Future<void> _end() async {
     _isEnding = true;
+    _clip.value?.pause();
     // On a phone the open menu is a route of its own above the viewer.
     _moreMenu.close();
     final route = ModalRoute.of(context);
@@ -548,6 +681,7 @@ class MediaViewerState extends State<MediaViewer>
       _pages.clear();
       _closesOnceCurrent = !isCurrent;
     });
+    _followClip();
   }
 
   /// Whether the viewer removed [item], so no action may run on it any more; a
@@ -590,7 +724,9 @@ class MediaViewerState extends State<MediaViewer>
     if (page == _aimed.value) return;
     // The menu's rows run on the item it opened for, so none outlasts it.
     _moreMenu.close();
+    keepFocusFromPage();
     _aimed.value = page;
+    _syncControlledClip();
   }
 
   /// Makes [page] the item in view, returns its zoom to 1×, and drops the
@@ -602,6 +738,7 @@ class MediaViewerState extends State<MediaViewer>
     _isDetailed.value = false;
     _keepAround(page);
     _current.value = page;
+    _followClip();
   }
 
   /// Shows the item at [index] at once, with no page animation.
@@ -622,6 +759,8 @@ class MediaViewerState extends State<MediaViewer>
     final isHoldingPage = _pager.isHoldingPage;
     if (_wasHoldingPage && !isHoldingPage) _commit(_pager.currentPage);
     _wasHoldingPage = isHoldingPage;
+    // The clip stops as its page starts to leave, before the next one rests.
+    if (_isLeaving) _clip.value?.pause();
   }
 
   /// Whether the viewer heads to another item than the one in view.
@@ -857,58 +996,97 @@ class MediaViewerState extends State<MediaViewer>
               ),
               _StepIntent: _StepAction(() => _pageStepper),
             },
-            child: MediaViewerZoomKeys(
-              controller: _zoom,
-              child: MediaViewerStatusBar(
-                visibility: _chrome,
-                child: FocusTraversalGroup(
-                  policy: OrderedTraversalPolicy(),
-                  child: FocusScope(
-                    autofocus: true,
-                    child: MediaViewerDismiss(
-                      // An item that scrolls closes only from its start.
-                      isEnabled: () =>
-                          !_zoom.isZoomed &&
-                          !_zoom.isSelecting &&
-                          !_zoom.canScrollBy(-1),
-                      onMouseTaken: _swipe.takePress,
-                      onClose: _close,
-                      stageBuilder: (stage) =>
-                          MediaViewerSwipeArea(swipe: _swipe, child: stage),
-                      overlay: MediaViewerChromeFade(
-                        visibility: _chrome,
-                        child: ListenableBuilder(
-                          listenable: _chrome,
-                          builder: (context, child) => MediaQuery(
-                            data: _held(MediaQuery.of(context)),
-                            child: child!,
-                          ),
-                          child: StackLayout(
-                            fit: StackFit.expand,
-                            children: _controls(
-                              MediaQuery.viewPaddingOf(context)
-                                  .copyWith(top: 0),
+            child: MediaViewerClipKeys(
+              clip: _controlledClip,
+              nameOf: _nameInView,
+              labels: widget.playerLabels,
+              child: MediaViewerZoomKeys(
+                controller: _zoom,
+                child: MediaViewerMenuKeys(
+                  child: MediaViewerStatusBar(
+                    visibility: _chrome,
+                    child: FocusTraversalGroup(
+                      policy: OrderedTraversalPolicy(),
+                      child: FocusScope(
+                        node: _scope,
+                        autofocus: true,
+                        child: _pointerWatch(
+                          child: MediaViewerDismiss(
+                            // An item that scrolls closes only from its start.
+                            isEnabled: () =>
+                                !_swipe.isHeld &&
+                                !_zoom.isZoomed &&
+                                !_zoom.isSelecting &&
+                                !_zoom.canScrollBy(-1),
+                            onMouseTaken: _swipe.takePress,
+                            onClose: _close,
+                            stageBuilder: (stage) => MediaViewerSwipeArea(
+                              swipe: _swipe,
+                              child: stage,
                             ),
-                          ),
-                        ),
-                      ),
-                      // The page's buttons take their Tab stops between
-                      // the top bar and the side buttons.
-                      child: FocusTraversalOrder(
-                        order: const NumericFocusOrder(_pageOrder),
-                        child: FocusTraversalGroup(
-                          child: Focus(
-                            focusNode: _itemFocus,
-                            child: Listener(
-                              onPointerDown: (event) => _chrome.pointerDown(
-                                event.pointer,
-                                event.position,
+                            overlay: StackLayout(
+                              fit: StackFit.expand,
+                              children: [
+                                _clipControls(),
+                                Listener(
+                                  onPointerDown: (event) => _holdForPress(
+                                    event.pointer,
+                                    isDown: true,
+                                  ),
+                                  onPointerUp: (event) => _holdForPress(
+                                    event.pointer,
+                                    isDown: false,
+                                  ),
+                                  onPointerCancel: (event) => _holdForPress(
+                                    event.pointer,
+                                    isDown: false,
+                                  ),
+                                  child: MediaViewerChromeFade(
+                                    visibility: _chrome,
+                                    child: ListenableBuilder(
+                                      listenable: _chrome,
+                                      builder: (context, child) => MediaQuery(
+                                        data: _held(MediaQuery.of(context)),
+                                        child: child!,
+                                      ),
+                                      child: StackLayout(
+                                        fit: StackFit.expand,
+                                        children: _controls(
+                                          MediaQuery.viewPaddingOf(context)
+                                              .copyWith(top: 0),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            // The page's buttons take their Tab stops between
+                            // the top bar and the side buttons.
+                            child: FocusTraversalOrder(
+                              order: const NumericFocusOrder(_pageOrder),
+                              child: FocusTraversalGroup(
+                                child: Focus(
+                                  focusNode: _itemFocus,
+                                  child: Listener(
+                                    onPointerDown: (event) =>
+                                        _chrome.pointerDown(
+                                          event.pointer,
+                                          event.position,
+                                        ),
+                                    onPointerMove: (event) =>
+                                        _chrome.pointerMoved(
+                                          event.pointer,
+                                          event.position,
+                                        ),
+                                    onPointerUp: (event) =>
+                                        _chrome.pointerReleased(event.pointer),
+                                    onPointerCancel: (event) =>
+                                        _chrome.pointerReleased(event.pointer),
+                                    child: _pagerView(context),
+                                  ),
+                                ),
                               ),
-                              onPointerUp: (event) =>
-                                  _chrome.pointerReleased(event.pointer),
-                              onPointerCancel: (event) =>
-                                  _chrome.pointerReleased(event.pointer),
-                              child: _pagerView(context),
                             ),
                           ),
                         ),
@@ -924,6 +1102,33 @@ class MediaViewerState extends State<MediaViewer>
     );
   }
 
+  /// What a screen reader reads the item in view as.
+  String _nameInView() => mediaViewerItemName(
+    builtInLabelsOf(context),
+    _items[_current.value],
+    position: _current.value + 1,
+    count: _items.length,
+    positionLabelBuilder: widget.positionLabelBuilder,
+  );
+
+  /// Hears the mouse that moves over the viewer or leaves it, which shows or
+  /// hides the bar of a clip, and the chrome with it.
+  Widget _pointerWatch({required Widget child}) => MouseRegion(
+    onHover: (event) {
+      if (event.kind == PointerDeviceKind.mouse) {
+        _clip.value?.barVisibility?.noteUse();
+      }
+    },
+    onExit: (event) {
+      // One that leaves with a button down is in a drag.
+      if (event.kind == PointerDeviceKind.mouse && event.buttons == 0) {
+        _clip.value?.barVisibility?.leave();
+      }
+    },
+    // The players' buttons take presses beside their boxes.
+    child: HitOnlyRegion(child: child),
+  );
+
   /// The pages, which a screen reader scrolls one at a time, as no scroll of
   /// the pager's own does.
   Widget _pagerView(BuildContext context) {
@@ -935,7 +1140,9 @@ class MediaViewerState extends State<MediaViewer>
       builder: (context, pager) => Semantics(
         onScrollLeft: scrollBy(next),
         onScrollRight: scrollBy(-next),
-        child: pager,
+        // A key pressed now is for the item the controls name, so the page that
+        // leaves gets none.
+        child: ExcludeFocus(excluding: _isLeaving, child: pager!),
       ),
       child: MediaViewerPager(
         controller: _pager,
@@ -971,6 +1178,9 @@ class MediaViewerState extends State<MediaViewer>
         customActionsChanged: _zoomLimits,
         videoBadgeLabel: widget.videoBadgeLabel,
         positionLabelBuilder: widget.positionLabelBuilder,
+        canPlay: _items[index].canPlayWith(widget.playbackFactory),
+        session: isCurrent ? _clip.value : null,
+        playerLabels: widget.playerLabels,
         files: _files,
         cannotPreviewLabel: cannotPreviewLabel,
         retryLabel: retryLabel,
@@ -1018,6 +1228,39 @@ class MediaViewerState extends State<MediaViewer>
       onLeave: _itemFocus.requestFocus,
       child: child,
     ),
+  );
+
+  /// The bar of the video in view, in the page's place of the Tab order.
+  Widget _clipControls() => ValueListenableBuilder<MediaViewerClipSession?>(
+    valueListenable: _controlledClip,
+    builder: (context, session, _) => session == null
+        ? const SizedBox.shrink()
+        : ListenableBuilder(
+            key: ObjectKey(session),
+            listenable: session,
+            builder: (context, _) => session.showsBar && !session.isTooLarge
+                ? MediaViewerClipControls(
+                    session: session,
+                    chrome: _chrome,
+                    extents: _extents,
+                    hasSideButtons: _items.length > 1,
+                    labels: widget.playerLabels,
+                    partBuilder: (bar) => MediaViewerChromePart(
+                      visibility: _chrome,
+                      order: _pageOrder,
+                      child: MediaViewerLeavingFocus(
+                        // Where the badge comes back it takes the focus itself.
+                        onLeave: () {
+                          if (session != _controlledClip.value) {
+                            _itemFocus.requestFocus();
+                          }
+                        },
+                        child: bar,
+                      ),
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
   );
 
   /// The controls inside the notch and bar [insets], each band reaching its

@@ -28,6 +28,9 @@ class ChartReadingEntry implements OverlayParticipant {
   BuildContext get context => _host!;
 
   @override
+  bool get keepsTriggerTooltip => false;
+
+  @override
   List<ModalRoute<Object?>> get routes => _routes;
 
   @override

@@ -20,6 +20,15 @@
 - **Connect wallet labels** — `StratumConnectWalletButton` reads the built-in connect phrase "Connect {name}"
   ("เชื่อมต่อ {name}" in Thai), filled with the wallet record's `name`, as its screen reader name, whatever its
   visible label shows. Its `semanticLabel` replaces the phrase; an empty one asserts in debug builds.
+- **Media player labels** — the media players read built-in words such as "Play", "Mute", "Volume", and "Loading" in
+  English or Thai. `MediaPlayerLabels` replaces any of them, and an empty word asserts in debug builds. The
+  `semanticLabel` of a player is the app's own and is required.
+- **Media viewer keys on a clip** — with the focus anywhere in the viewer, Space or K plays and pauses, M mutes, and C
+  turns captions on or off. F opens a video full screen once it was started; before the first play it does nothing. On a
+  clip that is not zoomed, Up and Down change the volume by 5% and Left and Right page. With the focus on the scrubber all
+  four arrows seek 5 s, and on the volume slider, on a desktop or the web, they change the volume. With the focus
+  elsewhere on a zoomed clip all four arrows pan. Space on a button presses that button, and in an open
+  menu none of these keys reaches the viewer. Escape leaves full screen first, and the next one closes the viewer.
 
 ## Reduced motion
 

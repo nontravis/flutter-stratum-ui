@@ -39,6 +39,11 @@ abstract interface class MediaViewerHandOff {
   /// is still its own.
   void leaveLightFlick(int pointer);
 
+  /// Keeps every finger, pan, and wheel from paging and closing while a drag of
+  /// [control] runs, from [isOn] true until it is false. What moved the pager
+  /// goes back.
+  void holdFor(Object control, {required bool isOn});
+
   /// Shows the item the viewer heads to at once, as a command for the item in
   /// view is meant for the one the controls name.
   void land();

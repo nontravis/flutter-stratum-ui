@@ -18,9 +18,12 @@ class TrackVerticalKnobs {
     this.minimum = 0,
     this.maximum = 100,
     this.step,
+    this.keyStep,
     this.colored = true,
     required this.valueText,
+    required this.semanticValueText,
     this.showTooltip = false,
+    this.showHandleOnlyInUse = false,
     required this.semanticLabel,
     this.size,
     required this.customWidth,
@@ -41,9 +44,12 @@ class TrackVerticalKnobs {
   final double minimum;
   final double maximum;
   final double? step;
+  final double? keyStep;
   final bool colored;
   final Preset<String Function(double value)> valueText;
+  final Preset<String Function(double value)> semanticValueText;
   final bool showTooltip;
+  final bool showHandleOnlyInUse;
   final Preset<String> semanticLabel;
   final WidgetSize? size;
   final Preset<double> customWidth;

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_stratum_ui/src/themes/font_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'late_font_face.dart';
@@ -27,4 +28,16 @@ StratumThemeData inInter(StratumThemeData theme) {
   };
   expect(fonts.values.any((font) => font.family == _family), isTrue);
   return theme.copyWith(typography: typography.copyWith(fonts: fonts));
+}
+
+/// [themes] with each of its data [inInter].
+StratumThemeSet inInterSet(StratumThemeSet themes) {
+  StratumThemeData? each(StratumThemeData? data) =>
+      data == null ? null : inInter(data);
+  return StratumThemeSet(
+    light: inInter(themes.light),
+    dark: each(themes.dark),
+    highContrastLight: each(themes.highContrastLight),
+    highContrastDark: each(themes.highContrastDark),
+  );
 }

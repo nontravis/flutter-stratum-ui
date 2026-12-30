@@ -390,6 +390,7 @@ failed_checks() {
     function flush_step(   dir) {
       dir = substr(step, 6)
       if (dir == "media_actions") dir = "flutter_stratum_ui_media_actions"
+      if (dir == "media") dir = "flutter_stratum_ui_media"
       if (dir == "widgetbook") dir = "apps/widgetbook"
       if (over != "") print "cpu\t" dir over
       if (step ~ /^elek / && files != "") print "files\t" dir files

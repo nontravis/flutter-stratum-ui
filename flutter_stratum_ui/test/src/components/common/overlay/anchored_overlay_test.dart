@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_o
 import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overlay.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_fade.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_host_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
@@ -100,6 +101,49 @@ void main() {
   setUp(() {
     controller = StratumOverlayController();
     addTearDown(controller.dispose);
+  });
+
+  testWidgets('a tooltip hidden with its control does not come back over one '
+      'that opened meanwhile', (tester) async {
+    final other = StratumOverlayController();
+    addTearDown(other.dispose);
+    const otherKey = Key('other bubble');
+    Future<void> pump({required bool isShown}) async {
+      await tester.pumpWidget(
+        _app(
+          Column(
+            children: [
+              OverlayHostVisibility(
+                isShown: isShown,
+                child: _anchored(controller),
+              ),
+              _anchored(
+                other,
+                builder: (_, _, _) =>
+                    SizedBox.fromSize(key: otherKey, size: _bubbleSize),
+                child: const SizedBox(width: 60, height: 40),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await pump(isShown: true);
+    controller.open();
+    await tester.pumpAndSettle();
+    expect(_bubbleFinder, findsOneWidget);
+
+    await pump(isShown: false);
+    expect(_bubbleFinder, findsNothing);
+    other.open();
+    await tester.pumpAndSettle();
+    await pump(isShown: true);
+
+    expect(find.byKey(otherKey), findsOneWidget);
+    expect(_bubbleFinder, findsNothing);
+    expect(controller.isOpen, isFalse);
   });
 
   group('placement', () {

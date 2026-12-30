@@ -6,12 +6,17 @@ import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/slider_scale.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/slider_track_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/horizontal_slider.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_geometry.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_lengths.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_parts.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_track.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/vertical_slider.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/explore_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _rail = Key('slider_track.rail');
@@ -418,4 +423,186 @@ void main() {
       semantics.dispose();
     });
   });
+
+  group('the node a finger explores', () {
+    const trackKey = Key('slider_track.rail');
+    final handles = {
+      SliderHandle.start: const Key('slider_track.handle.start'),
+      SliderHandle.end: const Key('slider_track.handle.end'),
+    };
+
+    for (final axis in Axis.values) {
+      for (final direction in TextDirection.values) {
+        for (final (start, end) in const [
+          (null, 0.0),
+          (null, 50.0),
+          (null, 100.0),
+          (0.0, 100.0),
+          (0.0, 0.0),
+          (100.0, 100.0),
+          (50.0, 55.0),
+        ]) {
+          testWidgets('${axis.name} ${direction.name} $start..$end: each node '
+              'is 24 px or more along the track and the touch area across '
+              'it', (tester) async {
+            final semantics = tester.ensureSemantics();
+            await tester.pumpWidget(
+              _host(
+                _App(start: start, end: end).track(axis: axis),
+                textDirection: direction,
+              ),
+            );
+            await tester.pumpAndSettle();
+            final flat = axis == Axis.horizontal;
+            double along(Offset point) => flat ? point.dx : point.dy;
+            double across(Offset point) => flat ? point.dy : point.dx;
+            final names = start == null
+                ? {SliderHandle.end: 'Volume'}
+                : {
+                    SliderHandle.start: 'Volume Minimum',
+                    SliderHandle.end: 'Volume Maximum',
+                  };
+            final rects = <SliderHandle, Rect>{};
+            for (final MapEntry(key: which, value: name) in names.entries) {
+              final rect = screenRectOf(tester, _node(tester, name));
+              final handle = tester.getCenter(find.byKey(handles[which]!));
+              rects[which] = rect;
+              // A finger meets the handle over the whole of that rect.
+              final node = _node(tester, name);
+              for (final MapEntry(key: at, value: point) in probePoints(
+                rect,
+              ).entries) {
+                expect(
+                  exploreAt(tester, point)?.id,
+                  node.id,
+                  reason: '$at of $name $rect',
+                );
+              }
+              final reason = '$name $rect';
+              expect(
+                along(rect.bottomRight - rect.topLeft),
+                moreOrLessEquals(24),
+                reason: reason,
+              );
+              // The platform's minimum, 48 on the Android the test runs as.
+              expect(
+                across(rect.bottomRight - rect.topLeft),
+                moreOrLessEquals(48),
+                reason: reason,
+              );
+              expect(
+                across(rect.center),
+                moreOrLessEquals(across(handle)),
+                reason: reason,
+              );
+              expect(rect.contains(handle), isTrue, reason: reason);
+              final other = names.length == 2
+                  ? tester.getCenter(
+                      find.byKey(
+                        handles[which == SliderHandle.start
+                            ? SliderHandle.end
+                            : SliderHandle.start]!,
+                      ),
+                    )
+                  : null;
+              if (other == null || (other - handle).distance >= 24) {
+                expect(
+                  along(rect.center),
+                  moreOrLessEquals(along(handle)),
+                  reason: reason,
+                );
+              }
+            }
+            if (rects.length == 2) {
+              // No point is both, so the nearer handle is the one met.
+              expect(
+                rects[SliderHandle.start]!
+                    .deflate(0.01)
+                    .overlaps(rects[SliderHandle.end]!.deflate(0.01)),
+                isFalse,
+                reason: '$rects',
+              );
+            }
+            expect(find.byKey(trackKey), findsOneWidget);
+            await expectLater(
+              tester,
+              meetsGuideline(
+                const MinimumTapTargetGuideline(
+                  size: Size(24, 24),
+                  link: 'https://www.w3.org/TR/WCAG22/#target-size-minimum',
+                ),
+              ),
+            );
+            semantics.dispose();
+          });
+        }
+      }
+    }
+  });
+
+  for (final (name, slider, count) in <(String, Widget, int)>[
+    (
+      'horizontal slider',
+      const StratumHorizontalSlider(
+        value: 0,
+        semanticLabel: 'Volume',
+        onChanged: _no,
+      ),
+      1,
+    ),
+    (
+      'vertical slider',
+      const StratumVerticalSlider(
+        value: 100,
+        semanticLabel: 'Volume',
+        onChanged: _no,
+      ),
+      1,
+    ),
+    (
+      'horizontal range',
+      const StratumHorizontalSlider.range(
+        startValue: 0,
+        endValue: 100,
+        semanticLabel: 'Volume',
+        onChanged: _noRange,
+      ),
+      2,
+    ),
+    (
+      'vertical range',
+      const StratumVerticalSlider.range(
+        startValue: 20,
+        endValue: 25,
+        semanticLabel: 'Volume',
+        onChanged: _noRange,
+      ),
+      2,
+    ),
+  ]) {
+    testWidgets('$name: a finger meets each handle over its whole node', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(Center(child: SizedBox(width: 300, height: 300, child: slider))),
+      );
+      await tester.pumpAndSettle();
+      final handles = find.byType(SliderHandleNode);
+      expect(handles, findsNWidgets(count));
+
+      for (var i = 0; i < count; i++) {
+        expectFingerMeets(
+          tester,
+          tester.getSemantics(handles.at(i)),
+          reason: '$name $i',
+        );
+      }
+      semantics.dispose();
+    });
+  }
 }
+
+void _no(double value) {}
+
+void _noRange(RangeValues values) {}

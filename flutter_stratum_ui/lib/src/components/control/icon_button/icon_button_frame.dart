@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/icon_button/strat
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_ground/media_ground_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -49,6 +50,7 @@ class IconButtonFrame extends StatefulWidget {
     required this.semanticLabel,
     this.semanticValue,
     this.tooltip,
+    this.tooltipSide = StratumOverlaySide.top,
     required this.look,
     required this.isShaded,
     this.activeLook,
@@ -97,6 +99,9 @@ class IconButtonFrame extends StatefulWidget {
   /// The text the tooltip shows; null shows [semanticLabel], and an empty
   /// text shows no tooltip.
   final String? tooltip;
+
+  /// The side of the box the tooltip takes.
+  final StratumOverlaySide tooltipSide;
 
   /// The look drawn at rest.
   final StratumButtonLook look;
@@ -408,6 +413,7 @@ class _IconButtonFrameState extends State<IconButtonFrame>
     return StratumSimpleTooltipContainer(
       triggerLabel: widget.semanticLabel,
       text: widget.tooltip ?? widget.semanticLabel,
+      side: widget.tooltipSide,
       themeMode: host.themeMode,
       child: MediaRingScope(child: _withBlockedNode(surface)),
     );

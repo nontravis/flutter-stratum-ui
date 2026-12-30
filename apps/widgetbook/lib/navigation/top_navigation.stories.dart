@@ -1,8 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
@@ -37,6 +35,7 @@ import '../kit/slot_preset.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'top_navigation_knobs.dart';
+import '../kit/sideways_sample.dart';
 
 part 'top_navigation.stories.g.dart';
 part 'top_navigation.stories.usage.g.dart';
@@ -386,10 +385,9 @@ Widget _searchSlot(BuildContext context) => ContainerLayout(
 /// [bar] at [width] px, drawn at full size: a stage narrower than [width]
 /// scrolls the frame sideways and never shrinks the bar, and the stage's height
 /// never reaches it.
-Widget _frame(Widget bar, {required double width}) => RowLayout(
-  scroll: const Scroll(),
+Widget _frame(Widget bar, {required double width}) => SidewaysSample(
   crossAxisAlignment: CrossAxisAlignment.start,
-  children: [SizedBox(width: width, child: bar)],
+  child: SizedBox(width: width, child: bar),
 );
 
 /// [bar] in the frame of a phone, which a mobile scene draws in.

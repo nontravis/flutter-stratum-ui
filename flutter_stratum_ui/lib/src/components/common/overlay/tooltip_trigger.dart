@@ -724,7 +724,8 @@ class TooltipTrigger extends StatefulWidget {
   State<TooltipTrigger> createState() => _TooltipTriggerState();
 }
 
-class _TooltipTriggerState extends State<TooltipTrigger> {
+class _TooltipTriggerState extends State<TooltipTrigger>
+    implements WaitingTooltip {
   final OverlayRegistry _registry = OverlayRegistry.instance;
   Timer? _openTimer;
   Timer? _closeTimer;
@@ -816,7 +817,7 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
   @override
   void dispose() {
     widget.controller.removeListener(_onControllerChanged);
-    _openTimer?.cancel();
+    cancelOpen();
     _closeTimer?.cancel();
     _holdTimer?.cancel();
     _longPress?.dispose();
@@ -853,7 +854,7 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
     final isOpen = widget.controller.isOpen;
     if (isOpen == _wasOpen) return;
     _wasOpen = isOpen;
-    _cancelOpen();
+    cancelOpen();
     if (isOpen) {
       _returnFocus = null;
       return;
@@ -880,13 +881,15 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
     _registry.releaseSkipWindow();
   }
 
-  void _cancelOpen() {
+  @override
+  void cancelOpen() {
     _openTimer?.cancel();
     _openTimer = null;
+    _registry.stopsWaiting(this);
   }
 
   void _open() {
-    _cancelOpen();
+    cancelOpen();
     if (!_isActive) return;
     widget.controller.open();
   }
@@ -941,17 +944,18 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
     _holdTimer?.cancel();
     _holdTimer = null;
     if (widget.controller.isOpen) return;
-    _cancelOpen();
+    cancelOpen();
     if (_registry.isSkipWindowOpen) {
       _open();
     } else {
       _openTimer = Timer(tooltipHoverDelay, _open);
+      _registry.waits(this);
     }
   }
 
   void _onTriggerExit(PointerExitEvent event) {
     _isPointerOnTrigger = false;
-    _cancelOpen();
+    cancelOpen();
     _closeSoon();
   }
 
@@ -999,7 +1003,7 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
   void _closeByFocusLoss() {
     _isOpenByFocus = false;
     if (_isHeld || _isPointerOnTrigger || _isPointerOnBubble) return;
-    _cancelOpen();
+    cancelOpen();
     widget.controller.close();
   }
 
@@ -1012,7 +1016,7 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
   void _onPointerDown(PointerDownEvent event) {
     _isPointerPressed = true;
     // A press acts on the control, so a hover still waiting opens nothing.
-    if (event.buttons == kPrimaryButton) _cancelOpen();
+    if (event.buttons == kPrimaryButton) cancelOpen();
     if (!isTouchLikePointer(event.kind)) return;
     _resetPress();
     _pressPointer = event.pointer;

@@ -12,6 +12,8 @@ import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/typography.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../kit/sideways_sample.dart';
+
 /// Lists every token group of the active theme: color, space, radius,
 /// typography, and shadow, each row with its name and a sample drawn with its
 /// value.
@@ -50,105 +52,102 @@ class TokensPage extends StatelessWidget {
       data.shadow.level6,
     ];
 
-    return RowLayout(
-      scroll: const Scroll(),
+    return SidewaysSample(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ColumnLayout(
-          scroll: const Scroll(),
-          crossAxisAlignment: CrossAxisAlignment.start,
-          gap: gap * 2,
-          children: [
-            _Group(
-              title: 'Color',
-              rows: [
-                for (final MapEntry(:key, :value) in data.color.byName.entries)
-                  _TokenRow(
-                    group: 'color',
-                    name: key,
-                    sample: ContainerLayout(
-                      key: ValueKey('tokens.color.$key'),
-                      style: WidgetStyle(
-                        width: _swatchWidth,
-                        height: _sampleHeight,
-                        backgroundColor: value,
-                        border: Border.all(color: outline),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
+      child: ColumnLayout(
+        scroll: const Scroll(),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        gap: gap * 2,
+        children: [
+          _Group(
+            title: 'Color',
+            rows: [
+              for (final MapEntry(:key, :value) in data.color.byName.entries)
+                _TokenRow(
+                  group: 'color',
+                  name: key,
+                  sample: ContainerLayout(
+                    key: ValueKey('tokens.color.$key'),
+                    style: WidgetStyle(
+                      width: _swatchWidth,
+                      height: _sampleHeight,
+                      backgroundColor: value,
+                      border: Border.all(color: outline),
+                      borderRadius: BorderRadius.circular(4),
                     ),
                   ),
-              ],
-            ),
-            _Group(
-              title: 'Space',
-              rows: [
-                for (final MapEntry(:key, :value) in data.space.entries)
-                  _TokenRow(
-                    group: 'space',
-                    name: key,
-                    value: written(value),
-                    sample: _bar(
-                      key: ValueKey('tokens.space.$key'),
-                      width: pixels(value),
-                      color: bar,
+                ),
+            ],
+          ),
+          _Group(
+            title: 'Space',
+            rows: [
+              for (final MapEntry(:key, :value) in data.space.entries)
+                _TokenRow(
+                  group: 'space',
+                  name: key,
+                  value: written(value),
+                  sample: _bar(
+                    key: ValueKey('tokens.space.$key'),
+                    width: pixels(value),
+                    color: bar,
+                  ),
+                ),
+            ],
+          ),
+          _Group(
+            title: 'Radius',
+            rows: [
+              for (final MapEntry(:key, :value) in data.radius.entries)
+                _TokenRow(
+                  group: 'radius',
+                  name: key,
+                  value: written(value),
+                  sample: _bar(
+                    key: ValueKey('tokens.radius.$key'),
+                    width: pixels(value),
+                    color: bar,
+                  ),
+                ),
+            ],
+          ),
+          _Group(
+            title: 'Typography',
+            rows: [
+              for (final MapEntry(:key, :value)
+                  in data.typography.types.entries)
+                _TokenRow(
+                  group: 'typography',
+                  name: key.name,
+                  nameStyle: StratumTextStyle.type(key)
+                      .size(_sampleSize(value))
+                      .build(context),
+                ),
+            ],
+          ),
+          _Group(
+            title: 'Shadow',
+            rows: [
+              for (final (index, boxShadows) in shadows.indexed)
+                _TokenRow(
+                  group: 'shadow',
+                  name: 'shadow.${index + 1}',
+                  sample: ContainerLayout(
+                    key: ValueKey('tokens.shadow.${index + 1}'),
+                    style: WidgetStyle(
+                      width: _shadowBoxWidth,
+                      height: _shadowBoxHeight,
+                      margin: EdgeInsets.all(gap),
+                      backgroundColor: surface,
+                      borderRadius: BorderRadius.circular(8),
+                      dropShadow: boxShadows,
                     ),
                   ),
-              ],
-            ),
-            _Group(
-              title: 'Radius',
-              rows: [
-                for (final MapEntry(:key, :value) in data.radius.entries)
-                  _TokenRow(
-                    group: 'radius',
-                    name: key,
-                    value: written(value),
-                    sample: _bar(
-                      key: ValueKey('tokens.radius.$key'),
-                      width: pixels(value),
-                      color: bar,
-                    ),
-                  ),
-              ],
-            ),
-            _Group(
-              title: 'Typography',
-              rows: [
-                for (final MapEntry(:key, :value)
-                    in data.typography.types.entries)
-                  _TokenRow(
-                    group: 'typography',
-                    name: key.name,
-                    nameStyle: StratumTextStyle.type(key)
-                        .size(_sampleSize(value))
-                        .build(context),
-                  ),
-              ],
-            ),
-            _Group(
-              title: 'Shadow',
-              rows: [
-                for (final (index, boxShadows) in shadows.indexed)
-                  _TokenRow(
-                    group: 'shadow',
-                    name: 'shadow.${index + 1}',
-                    sample: ContainerLayout(
-                      key: ValueKey('tokens.shadow.${index + 1}'),
-                      style: WidgetStyle(
-                        width: _shadowBoxWidth,
-                        height: _shadowBoxHeight,
-                        margin: EdgeInsets.all(gap),
-                        backgroundColor: surface,
-                        borderRadius: BorderRadius.circular(8),
-                        dropShadow: boxShadows,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ],
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

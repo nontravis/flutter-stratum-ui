@@ -8,7 +8,8 @@ part 'generated/media_viewer_file.freezed.dart';
 ///
 /// [mimeType] decides the preview kind and [byteSize] is the size in bytes;
 /// both may be null. The viewer reads a path or calls a loader only when a
-/// preview or an action needs the file, and previews none over 100 MiB.
+/// preview, a clip's first play, or an action needs the file. It previews none
+/// over 100 MiB, but a clip on a path plays at any size off the web.
 @valueModel
 sealed class MediaViewerFile with _$MediaViewerFile {
   /// A file already in memory.

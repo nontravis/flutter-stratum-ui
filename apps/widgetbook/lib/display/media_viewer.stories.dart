@@ -9,6 +9,8 @@ import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dar
     show ModalLayout;
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_attachment.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_factory.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
@@ -93,14 +95,19 @@ final _docs = CatalogDocs(
         'should run it and report the outcome.',
     'List MediaViewerPdfPreviewer in previewers to show a PDF; without it a '
         'PDF shows the cannot-preview card.',
+    'Pass playbackFactory: MediaFilePlaybackFactory() of '
+        'flutter_stratum_ui_media to play a video or a sound in place.',
+    'Mute a clip that starts by itself: with startFirstClip, pass a factory '
+        'whose controller had setMuted(true), since a browser may refuse to '
+        'start one with sound.',
   ],
   donts: [
     'Pass an empty list; a debug build fails an assertion and a release '
         'build opens nothing.',
     'Expect it to save, share, forward, or delete on its own; it does so '
         'only through an action you list.',
-    'Expect it to play a video or a sound; a video item shows its poster, '
-        'and a video or audio file its file mark.',
+    'Expect it to play a video or a sound without a playbackFactory; a clip '
+        'then shows its poster or cover, or its file mark.',
   ],
   accessibility: [
     'A screen reader reads a modal route, then one node per item, which '
@@ -108,6 +115,13 @@ final _docs = CatalogDocs(
         'action stays a button on the bar or in More.',
     'Tab cycles inside the viewer; Esc closes it and the arrow keys page, '
         'zoom, and pan.',
+    'A clip that plays in place reads as one group with the name of its item, '
+        'and its controls come after it.',
+    'On a clip, Space or K plays and pauses, M mutes, F opens full screen, and '
+        'C turns captions on or off. On a clip that is not zoomed, Up and '
+        'Down change the volume and Left and Right page. With the focus on '
+        'the scrubber all four arrows seek, and on the volume slider they '
+        'change the volume; else on a zoomed clip they pan.',
     'Every drag or pinch has a button or key: zoom buttons, previous and '
         'next buttons, the thumbnail strip, and the close button.',
     'Reduced motion fades the open and jumps paging, zoom, and the chrome.',
@@ -256,6 +270,9 @@ MediaViewerKnobsArgs _knobs() => MediaViewerKnobsArgs(
   ),
   actions: presetKnob('actions', mediaActionPresets),
   previewers: presetKnob('previewers', mediaPreviewerPresets),
+  playbackFactory: presetKnob('playbackFactory', mediaPlaybackFactoryPresets),
+  startFirstClip: BoolArg(false, name: 'startFirstClip'),
+  playerLabels: presetKnob('playerLabels', mediaPlayerLabelsPresets),
   semanticLabel: presetKnob('semanticLabel', mediaSemanticLabelPresets),
   zoomInLabel: presetKnob('zoomInLabel', mediaZoomInLabelPresets),
   zoomOutLabel: presetKnob('zoomOutLabel', mediaZoomOutLabelPresets),
@@ -299,6 +316,8 @@ MediaViewerKnobsArgs _fixedKnobs() => MediaViewerKnobsArgs.fixed(
   items: mediaSetPresets.first,
   actions: mediaActionPresets.first,
   previewers: mediaPreviewerPresets.first,
+  playbackFactory: mediaPlaybackFactoryPresets.first,
+  playerLabels: mediaPlayerLabelsPresets.first,
   semanticLabel: mediaSemanticLabelPresets.first,
   zoomInLabel: mediaZoomInLabelPresets.first,
   zoomOutLabel: mediaZoomOutLabelPresets.first,
@@ -342,6 +361,9 @@ Widget _playgroundLauncher(BuildContext context, MediaViewerKnobsArgs args) {
       initialIndex: index,
       actions: args.actions.build(context) ?? const [],
       previewers: args.previewers.build(context) ?? const [],
+      playbackFactory: args.playbackFactory.build(context),
+      startFirstClip: args.startFirstClip,
+      playerLabels: args.playerLabels.build(context),
       semanticLabel: args.semanticLabel.build(context),
       zoomInLabel: args.zoomInLabel.build(context),
       zoomOutLabel: args.zoomOutLabel.build(context),
@@ -388,6 +410,7 @@ Widget _kindCell(MediaSample sample) => _MediaLauncher(
     context,
     items: items,
     initialIndex: index,
+    playbackFactory: mediaSampleFactory,
     useRootNavigator: false,
   ),
 );
@@ -418,11 +441,17 @@ final $Variants = _Story(
 
 /// The viewer itself, drawn in place at [_viewerHeight], over [samples], with
 /// a share action and a Delete whose press asks first.
-Widget _inlineViewer(List<MediaSample> samples) => Builder(
+Widget _inlineViewer(
+  List<MediaSample> samples, {
+  MediaPlaybackFactory playbackFactory = mediaSampleFactory,
+  bool startFirstClip = false,
+}) => Builder(
   builder: (context) => fixedBox(
     height: _viewerHeight,
     child: MediaViewer(
       items: [for (final sample in samples) sample.toItem(context, null)],
+      playbackFactory: playbackFactory,
+      startFirstClip: startFirstClip,
       actions: [
         MediaViewerAction(
           icon: PhosphorIconsRegular.shareNetwork,
@@ -481,10 +510,22 @@ final _contrastStates = [
   AccessibilityState(
     name: const SampleText(th: 'รายการวิดีโอ', en: 'Video item'),
     cue: const SampleText(
-      th: 'ป้ายข้อความ "วิดีโอ" บนโปสเตอร์',
-      en: 'The Video badge text over the poster',
+      th: 'ปุ่มเล่นบนโปสเตอร์',
+      en: 'The play button over the poster',
     ),
     build: (context) => _inlineViewer([mediaVideoSample]),
+  ),
+  AccessibilityState(
+    name: const SampleText(th: 'คลิปที่เล่นไม่ได้', en: 'Clip that failed'),
+    cue: const SampleText(
+      th: 'ข้อความบอกว่าเล่นไม่ได้และปุ่ม "ลองใหม่"',
+      en: 'The failure message and the Retry button',
+    ),
+    build: (context) => _inlineViewer(
+      [mediaSourceClipSample],
+      playbackFactory: mediaFailingFactory,
+      startFirstClip: true,
+    ),
   ),
   AccessibilityState(
     name: const SampleText(th: 'หน้าไฟล์', en: 'File page'),
@@ -619,6 +660,7 @@ Widget _chatScene(BuildContext context) {
               initialIndex: samples.indexWhere(
                 (sample) => sample.id == picture.id,
               ),
+              playbackFactory: mediaSampleFactory,
               useRootNavigator: false,
             ),
           ),
@@ -640,6 +682,7 @@ Widget _galleryScene(BuildContext context) => Padding(
       initialIndex: index,
       positionLabelBuilder: (position, count, item) =>
           '${_photoWord.of(context)} $position/$count',
+      playbackFactory: mediaSampleFactory,
       useRootNavigator: false,
     ),
   ),
@@ -659,6 +702,7 @@ Widget _shopScene(BuildContext context) => Padding(
       items: items,
       initialIndex: index,
       actions: mediaActions(context),
+      playbackFactory: mediaSampleFactory,
       useRootNavigator: false,
     ),
   ),
@@ -736,6 +780,7 @@ void _showFiles(
       items: mediaFileItems(context),
       previewers: [if (isPdfShown) const MediaViewerPdfPreviewer()],
       actions: mediaReadyActions(context, isConfirmed: isConfirmed),
+      playbackFactory: mediaSampleFactory,
       useRootNavigator: false,
     ),
   );

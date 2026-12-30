@@ -3,7 +3,9 @@
 // tree, and keeps Tab inside it; that a file page and the cannot-preview card
 // read their names; that a text file and the pages of a document read theirs, and
 // the end of a load is said once; that a ready action ends in its Toast; and that the delete
-// prompt takes focus on Cancel over the viewer and removes the item. What the operating system's accessibility tree
+// prompt takes focus on Cancel over the viewer and removes the item; and that a
+// video and a sound play in place on the ready factory's engine, which is let
+// go as the viewer pages away. What the operating system's accessibility tree
 // and a screen reader then do with that is out of reach of Dart, so the e2e leg
 // owns it.
 //
@@ -12,11 +14,13 @@
 //     --target=integration_test/display/media_viewer_test.dart \
 //     -d web-server --browser-name=chrome
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui_media/flutter_stratum_ui_media.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:stratum_ui_test_app/fixtures/display/media_viewer.dart';
 
 import '../common/support/physical_key.dart';
+import '../common/support/pump_until.dart';
 
 /// More Tab presses than one cycle of the viewer's controls, so a leak shows.
 const _tabs = 24;
@@ -24,19 +28,85 @@ const _tabs = 24;
 /// The chrome buttons in the order Tab walks them; the thumbnails follow.
 const _chromeOrder = ['Close', 'Zoom out', 'Zoom in', 'Previous', 'Next'];
 
-Widget _app(StratumThemeController controller) => MaterialApp(
+/// The ready factory, keeping each controller it makes so the leg can read it.
+class _RecordingFactory implements MediaPlaybackFactory {
+  static const _ready = MediaFilePlaybackFactory();
+
+  final made = <MediaPlaybackController>[];
+
+  @override
+  VideoPlaybackController createVideo(MediaSource source) {
+    final controller = _ready.createVideo(source);
+    made.add(controller);
+    return controller;
+  }
+
+  @override
+  MediaPlaybackController createAudio(MediaSource source) {
+    final controller = _ready.createAudio(source);
+    made.add(controller);
+    return controller;
+  }
+}
+
+/// Presses play on the clip in view and pages away once it has moved on;
+/// proves that it plays, and that its controller goes with the page.
+Future<void> _playThenPageAway(
+  WidgetTester tester,
+  _RecordingFactory factory,
+) async {
+  final count = factory.made.length;
+  await tester.tap(find.bySemanticsLabel(RegExp(r'^Play(, |$)')).first);
+  expect(
+    await pumpUntil(tester, () => factory.made.length > count),
+    isTrue,
+    reason: 'no controller',
+  );
+  final controller = factory.made.last;
+  var reached = Duration.zero;
+  void follow() {
+    final value = controller.value;
+    if (value.isPlaying && value.position > reached) reached = value.position;
+  }
+
+  controller.addListener(follow);
+  expect(
+    await pumpUntil(tester, () => reached > const Duration(milliseconds: 500)),
+    isTrue,
+    reason: 'never moved on: ${controller.value}',
+  );
+  await tester.tap(find.bySemanticsLabel('Next').first);
+  // A paused engine that is left behind is a leak too.
+  expect(
+    await pumpUntil(tester, () => controller.isDisposed),
+    isTrue,
+    reason: 'the page went and its controller stays: ${controller.value}',
+  );
+}
+
+Widget _app(
+  StratumThemeController controller, {
+  MediaPlaybackFactory? factory,
+}) => MaterialApp(
   builder: (context, child) => StratumThemeApplication.controlled(
     controller: controller,
     themeMode: ThemeMode.light,
     child: child!,
   ),
-  home: const Material(child: MediaViewerFixture()),
+  home: Material(
+    child: factory == null
+        ? const MediaViewerFixture()
+        : MediaViewerFixture(playbackFactory: factory),
+  ),
 );
 
-Future<void> _pumpFixture(WidgetTester tester) async {
+Future<void> _pumpFixture(
+  WidgetTester tester, {
+  MediaPlaybackFactory? factory,
+}) async {
   final controller = await StratumThemeController.preload();
   addTearDown(controller.dispose);
-  await tester.pumpWidget(_app(controller));
+  await tester.pumpWidget(_app(controller, factory: factory));
   await tester.pump();
 }
 
@@ -155,6 +225,13 @@ void main() {
     )!;
     expect(pageRoute.isCurrent, isFalse);
 
+    // A phone's width draws no zoom buttons: their commands sit in More.
+    final hasZoom = switch (tester
+        .element(find.bySemanticsLabel('Close').first)
+        .windowSize) {
+      WindowSize.watch || WindowSize.mobile => false,
+      WindowSize.tablet || WindowSize.desktop || WindowSize.bigDesktop => true,
+    };
     final walked = <String>[?_focusedChrome()];
     var thumbnailsAfterNext = 0;
     for (var press = 0; press < _tabs; press++) {
@@ -184,7 +261,7 @@ void main() {
         if (walked.contains(label)) label,
     ];
     expect(walked, order, reason: 'chrome buttons out of order');
-    expect(walked, containsAll(['Close', 'Zoom in', 'Next']));
+    expect(walked, containsAll(['Close', if (hasZoom) 'Zoom in', 'Next']));
     expect(thumbnailsAfterNext, greaterThan(0), reason: 'no thumbnail focus');
     expect(tester.takeException(), isNull);
     semantics.dispose();
@@ -233,6 +310,26 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a video and a sound play in place, and each stops as the '
+      'viewer pages away', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final factory = _RecordingFactory();
+    await _pumpFixture(tester, factory: factory);
+    await tester.tap(find.text(mediaViewerFixtureOpenClipsLabel));
+    await tester.pumpAndSettle();
+
+    await _playThenPageAway(tester, factory);
+    await _playThenPageAway(tester, factory);
+
+    expect(factory.made, [
+      isA<VideoFileController>(),
+      isA<AudioFileController>(),
+    ]);
+    expect(find.bySemanticsLabel('Last'), findsWidgets);
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
+
   testWidgets('a ready action runs from its button and ends in its Toast', (
     tester,
   ) async {
@@ -241,9 +338,10 @@ void main() {
     await _openFiles(tester);
 
     await tester.tap(find.bySemanticsLabel(mediaViewerFixtureKeepLabel).first);
-    await _pumpFrames(tester);
 
-    expect(find.text(mediaViewerFixtureKeptText), findsOneWidget);
+    // Looked for after each frame, since the Toast closes itself.
+    final kept = find.text(mediaViewerFixtureKeptText);
+    expect(await pumpUntil(tester, () => kept.evaluate().isNotEmpty), isTrue);
     expect(tester.takeException(), isNull);
     semantics.dispose();
   });

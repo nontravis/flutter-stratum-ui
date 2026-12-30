@@ -227,10 +227,14 @@ def run_argv(
             ]
         if driver_port is None:
             raise ValueError(f"a web run needs its chromedriver driver port: {target.name}")
+        browser = target.browser or "chrome"
         argv = [
             "flutter", "drive", f"--driver={DRIVER}", f"--target={files[0]}", "-d", "web-server",
-            f"--browser-name={target.browser or 'chrome'}", "--headless", "--no-pub", f"--driver-port={driver_port}",
+            f"--browser-name={browser}", "--headless", "--no-pub", f"--driver-port={driver_port}",
         ]
+        # A test's tap is no person's gesture, so Chrome would refuse each play; flutter_tools sets this for Firefox.
+        if browser == "chrome":
+            argv.append("--web-browser-flag=--autoplay-policy=no-user-gesture-required")
         return [*argv, "--wasm"] if target.wasm else argv
     device = "macos" if target.platform == "macos" else device_id
     argv = [

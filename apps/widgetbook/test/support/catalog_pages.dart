@@ -102,6 +102,11 @@ final _loopingScenarios = <String, _Looping>{
       '${CatalogFolder.chartAndGraphs}/Trend text':
           'its loading state shimmers',
       '${CatalogFolder.chat}/Chat view': 'a pending message loops',
+      '${CatalogFolder.mediaPlayer}/Video player': 'its loading state spins',
+      '${CatalogFolder.mediaPlayer}/Inline audio player':
+          'its loading state spins',
+      '${CatalogFolder.mediaPlayer}/Floated audio player':
+          'its loading state spins',
       '${CatalogFolder.comment}/Comment form': 'its posting state spins',
       '${CatalogFolder.dropdown}/Dropdown': 'its loading state spins',
       '${CatalogFolder.dropdown}/Tag dropdown': 'its loading state spins',

@@ -1,5 +1,4 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -7,6 +6,7 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import 'example_scenario.dart';
 import 'story_set.dart';
+import 'sideways_sample.dart';
 
 /// One Figma example of a gallery: the caption under it, and its drawing.
 typedef GalleryExample = ({String caption, WidgetBuilder build});
@@ -97,10 +97,7 @@ class _Example extends StatelessWidget {
     gap: _captionGap,
     children: [
       if (scrollsSideways)
-        RowLayout(
-          scroll: const Scroll(),
-          children: [Builder(builder: example.build)],
-        )
+        SidewaysSample(child: Builder(builder: example.build))
       else
         Builder(builder: example.build),
       Text(example.caption, style: _captionStyle.build(context)),

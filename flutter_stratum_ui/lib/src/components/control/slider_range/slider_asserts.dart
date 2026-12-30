@@ -35,6 +35,16 @@ void assertSliderScale({
   );
 }
 
+/// Fails a debug assertion that names `keyStep` when a track of [owner] is
+/// given one that cannot move a handle.
+@internal
+void assertSliderKeyStep({required String owner, required double? keyStep}) {
+  assert(
+    keyStep == null || (keyStep.isFinite && keyStep > 0),
+    '$owner.keyStep must be a finite number above 0, but it is $keyStep.',
+  );
+}
+
 /// Fails a debug assertion that names `startValue` when a range of [owner]
 /// starts above its end.
 @internal

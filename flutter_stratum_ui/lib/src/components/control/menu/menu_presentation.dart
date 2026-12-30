@@ -15,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_
     show givenSubtree;
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart'
     show focusBorderOutsideReach;
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_fill.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/stratum_text.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/given_theme_mode.dart';
@@ -59,7 +60,10 @@ EdgeInsets menuSheetBodyPadding(
 /// The least height of a menu sheet's title row, as the design draws it.
 const double _titleRowHeight = 64;
 
-/// The title row of a menu sheet: at least 64 high in the page fill, padded 12
+/// The fill of a menu sheet, its title row and a pushed page's header included.
+Color _sheetFill(StratumTheme theme) => theme.color.background.control.popover;
+
+/// The title row of a menu sheet: at least 64 high in the sheet fill, padded 12
 /// above and 20 at each side, with the title centred in the room left. The row
 /// sits right after the handle and right before the sheet body, whose own
 /// padding spaces the rows.
@@ -72,13 +76,13 @@ WidgetStyle _titleRowStyle(StratumTheme theme) => WidgetStyle(
     theme.space.lg,
     0,
   ),
-  backgroundColor: theme.color.background.defaults.normal,
+  backgroundColor: _sheetFill(theme),
 );
 
 /// The fill behind the header of a page past the first, with no padding: the
 /// header is a top navigation bar that brings its own insets.
 WidgetStyle _pageHeaderStyle(StratumTheme theme) =>
-    WidgetStyle(backgroundColor: theme.color.background.defaults.normal);
+    WidgetStyle(backgroundColor: _sheetFill(theme));
 
 /// Lets a menu list anywhere in a sheet, a page's content included, close the
 /// whole sheet.
@@ -210,28 +214,29 @@ class MenuSheet extends StatelessWidget {
     return MenuSheetScope(
       onClose: onClose,
       bodyPadding: padding,
-      child: ModalLayout(
-        scrollBody: false,
-        top: shownTitle == null
-            ? null
-            : Semantics(
-                container: true,
-                header: true,
-                child: StratumText(
-                  shownTitle,
-                  style: StratumTextStyle.header.s20.colorPrimary.build(
-                    context,
+      child: TopNavigationFill(
+        color: _sheetFill(theme),
+        child: ModalLayout(
+          scrollBody: false,
+          top: shownTitle == null
+              ? null
+              : Semantics(
+                  container: true,
+                  header: true,
+                  child: StratumText(
+                    shownTitle,
+                    style: StratumTextStyle.header.s20.colorPrimary.build(
+                      context,
+                    ),
                   ),
                 ),
-              ),
-        customStyle: ModalLayoutStyle(
-          surface: WidgetStyle(
-            backgroundColor: theme.color.background.control.popover,
+          customStyle: ModalLayoutStyle(
+            surface: WidgetStyle(backgroundColor: _sheetFill(theme)),
+            top: shownTitle == null ? null : _titleRowStyle(theme),
+            pageTop: _pageHeaderStyle(theme),
           ),
-          top: shownTitle == null ? null : _titleRowStyle(theme),
-          pageTop: _pageHeaderStyle(theme),
+          body: builder(context, padding),
         ),
-        body: builder(context, padding),
       ),
     );
   }

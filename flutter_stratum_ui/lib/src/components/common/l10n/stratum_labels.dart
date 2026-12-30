@@ -1614,6 +1614,120 @@ abstract class StratumLabels {
   /// **'Reference: {reference}'**
   String pinReferenceLabel(String reference);
 
+  /// Play label: the name of a media player's play button while it is paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get playLabel;
+
+  /// Pause label: the name of a media player's play button while it plays.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get pauseLabel;
+
+  /// Replay label: the name of a media player's play button once the clip has ended.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay'**
+  String get replayLabel;
+
+  /// Mute label: the name of a media player's volume button while the sound is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get muteLabel;
+
+  /// Unmute label: the name of a media player's volume button while the sound is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get unmuteLabel;
+
+  /// Volume label: the name of a media player's volume slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get volumeLabel;
+
+  /// Playback position label: the name of a media player's scrubber.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback position'**
+  String get playbackPositionLabel;
+
+  /// Media seek reading: the value a screen reader reads for a media player's scrubber, naming the past and the total time in words.
+  ///
+  /// In en, this message translates to:
+  /// **'{past} of {total}'**
+  String mediaSeekReading(String past, String total);
+
+  /// Duration hours: the hours part of a time in a media player's seek reading.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String durationHours(int count);
+
+  /// Duration minutes: the minutes part of a time in a media player's seek reading.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute} other{{count} minutes}}'**
+  String durationMinutes(int count);
+
+  /// Duration seconds: the seconds part of a time in a media player's seek reading.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 second} other{{count} seconds}}'**
+  String durationSeconds(int count);
+
+  /// Settings label: the name of a video player's settings button and menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsLabel;
+
+  /// Speed label: the playback speed choice in a video player's settings menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get speedLabel;
+
+  /// Normal speed label: the unchanged playback speed in a video player's settings menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get normalSpeedLabel;
+
+  /// Captions label: the caption choice in a video player's settings menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Captions'**
+  String get captionsLabel;
+
+  /// Captions off label: the choice of no captions in a video player's caption choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get captionsOffLabel;
+
+  /// Full screen label: the name of a video player's full screen button.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get fullScreenLabel;
+
+  /// Exit full screen label: the name of a video player's full screen button while it fills the screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit full screen'**
+  String get exitFullScreenLabel;
+
+  /// Audio unavailable label: the message an audio player shows when it cannot play.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio unavailable'**
+  String get audioUnavailableLabel;
+
   /// Unsaved changes title: the question of the alert that asks before a page with unsaved changes closes.
   ///
   /// In en, this message translates to:

@@ -142,6 +142,14 @@ class MediaViewerFileCache {
   bool isLoaded(MediaViewerItem item) =>
       _entries[item]?.state.value is MediaViewerFileReady;
 
+  /// Whether [item]'s file is over [kMediaViewerMaxPreviewBytes], by the size
+  /// it declares, the bytes it holds, or what a load returned.
+  bool isTooLarge(MediaViewerItem item) =>
+      _entryOf(item).state.value is MediaViewerFileTooLarge;
+
+  /// The byte count a load of [item]'s file told; null before one.
+  int? loadedSizeOf(MediaViewerItem item) => _entryOf(item).loadedSize;
+
   /// Runs [use] on [item]'s bytes: the ones in memory, else a read of a file on
   /// the device that nothing has loaded, which the cache does not keep. Returns
   /// null when there are none to lend now.

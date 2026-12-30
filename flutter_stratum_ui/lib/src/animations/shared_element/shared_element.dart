@@ -338,6 +338,13 @@ class SharedElementState extends State<SharedElement>
     return true;
   }
 
+  /// Whether the element's page gives it a place, so that it paints there.
+  bool get hasPlace {
+    final box = _box;
+    final route = _driver?.route;
+    return box != null && route != null && _isPaintedOnItsPage(box, route);
+  }
+
   /// The element's rect in [overlay]'s space; null when not laid out.
   Rect? rectIn(RenderBox overlay) {
     final box = _box;

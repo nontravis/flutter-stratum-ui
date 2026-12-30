@@ -21,6 +21,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/st
 import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_room.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
@@ -322,10 +323,12 @@ class _StratumSelectTooltipState extends State<StratumSelectTooltip> {
     );
     // The row opens from touch and takes no Tab stop. Its ghost buttons draw
     // no backdrop blur: the bar is their surface.
-    return Semantics(
-      container: true,
+    // The buttons' targets reach past the bar.
+    return TapTargetRoom(
       explicitChildNodes: true,
-      label: widget.label ?? labels.textActionsLabel,
+      properties: SemanticsProperties(
+        label: widget.label ?? labels.textActionsLabel,
+      ),
       child: ExcludeFocus(
         child: ButtonBarScope(
           tapTargetSize: TapTargetSize.shrinkWrap,
@@ -782,7 +785,7 @@ class _RowTouchTarget extends SingleChildRenderObjectWidget {
       _RenderRowTouchTarget();
 }
 
-class _RenderRowTouchTarget extends RenderShiftedBox {
+class _RenderRowTouchTarget extends RenderShiftedBox implements ReachesPastBox {
   new() : super(null);
 
   /// The hit area: the drawn size grown to the touch target, centered.

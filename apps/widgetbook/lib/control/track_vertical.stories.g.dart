@@ -62,8 +62,10 @@ it.
   text and actions to raise and lower it; a range adds "Minimum" or
   "Maximum", in English or Thai, or [minimumName] and [maximumName]
 - Holds one Tab stop per handle, the start one first; the arrows move it by
-  a step, Page Up and Page Down by ten, and Home and End as far as it may
-  go; no arrow swaps under right-to-left text
+  a step, or [keyStep], Page Up and Page Down by ten, and Home and End as
+  far as it may go; no arrow swaps under right-to-left text
+- Reads [semanticValueText] for a value when given, and keeps a handle
+  hidden by [showHandleOnlyInUse] as a Tab stop and a slider
 - Shows the focus border around a handle the keyboard moves, never after a
   pointer press
 - Takes a tap or a drag along the track, also in the platform's minimum
@@ -71,8 +73,8 @@ it.
 - Fades once while [disabled], with no input and no Tab stop
 - Jumps to a new value, with no glide, when motion is reduced
 - Asserts in a debug build with no [semanticLabel], on a scale with no room,
-  no finite numbers, or a [step] of 0 or below, and on a range that starts
-  above its end''',
+  no finite numbers, or a [step] or [keyStep] of 0 or below, and on a range
+  that starts above its end''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',
@@ -105,9 +107,12 @@ class TrackVerticalKnobsArgs extends StoryArgs<StratumTrackVertical> {
     Arg<double>? minimum,
     Arg<double>? maximum,
     Arg<double?>? step,
+    Arg<double?>? keyStep,
     Arg<bool>? colored,
     required Arg<Preset<String Function(double)>> valueText,
+    required Arg<Preset<String Function(double)>> semanticValueText,
     Arg<bool>? showTooltip,
+    Arg<bool>? showHandleOnlyInUse,
     required Arg<Preset<String>> semanticLabel,
     Arg<WidgetSize?>? size,
     required Arg<Preset<double>> customWidth,
@@ -126,11 +131,22 @@ class TrackVerticalKnobsArgs extends StoryArgs<StratumTrackVertical> {
        this.minimumArg = $initArg('minimum', minimum, DoubleArg(0))!,
        this.maximumArg = $initArg('maximum', maximum, DoubleArg(100))!,
        this.stepArg = $initArg('step', step, NullableDoubleArg(null))!,
+       this.keyStepArg = $initArg('keyStep', keyStep, NullableDoubleArg(null))!,
        this.coloredArg = $initArg('colored', colored, BoolArg(true))!,
        this.valueTextArg = $initArg('valueText', valueText, null)!,
+       this.semanticValueTextArg = $initArg(
+         'semanticValueText',
+         semanticValueText,
+         null,
+       )!,
        this.showTooltipArg = $initArg(
          'showTooltip',
          showTooltip,
+         BoolArg(false),
+       )!,
+       this.showHandleOnlyInUseArg = $initArg(
+         'showHandleOnlyInUse',
+         showHandleOnlyInUse,
          BoolArg(false),
        )!,
        this.semanticLabelArg = $initArg('semanticLabel', semanticLabel, null)!,
@@ -161,9 +177,12 @@ class TrackVerticalKnobsArgs extends StoryArgs<StratumTrackVertical> {
     double minimum = 0,
     double maximum = 100,
     double? step = null,
+    double? keyStep = null,
     bool colored = true,
     required Preset<String Function(double)> valueText,
+    required Preset<String Function(double)> semanticValueText,
     bool showTooltip = false,
+    bool showHandleOnlyInUse = false,
     required Preset<String> semanticLabel,
     WidgetSize? size = null,
     required Preset<double> customWidth,
@@ -186,11 +205,26 @@ class TrackVerticalKnobsArgs extends StoryArgs<StratumTrackVertical> {
          step == null ? null : Arg.fixed(step),
          null,
        ),
+       this.keyStepArg = $initArg(
+         'keyStep',
+         keyStep == null ? null : Arg.fixed(keyStep),
+         null,
+       ),
        this.coloredArg = $initArg('colored', Arg.fixed(colored), null)!,
        this.valueTextArg = $initArg('valueText', Arg.fixed(valueText), null)!,
+       this.semanticValueTextArg = $initArg(
+         'semanticValueText',
+         Arg.fixed(semanticValueText),
+         null,
+       )!,
        this.showTooltipArg = $initArg(
          'showTooltip',
          Arg.fixed(showTooltip),
+         null,
+       )!,
+       this.showHandleOnlyInUseArg = $initArg(
+         'showHandleOnlyInUse',
+         Arg.fixed(showHandleOnlyInUse),
          null,
        )!,
        this.semanticLabelArg = $initArg(
@@ -256,11 +290,17 @@ class TrackVerticalKnobsArgs extends StoryArgs<StratumTrackVertical> {
 
   final Arg<double?>? stepArg;
 
+  final Arg<double?>? keyStepArg;
+
   final Arg<bool> coloredArg;
 
   final Arg<Preset<String Function(double)>> valueTextArg;
 
+  final Arg<Preset<String Function(double)>> semanticValueTextArg;
+
   final Arg<bool> showTooltipArg;
+
+  final Arg<bool> showHandleOnlyInUseArg;
 
   final Arg<Preset<String>> semanticLabelArg;
 
@@ -298,11 +338,18 @@ class TrackVerticalKnobsArgs extends StoryArgs<StratumTrackVertical> {
 
   double? get step => stepArg?.value;
 
+  double? get keyStep => keyStepArg?.value;
+
   bool get colored => coloredArg.value;
 
   Preset<String Function(double)> get valueText => valueTextArg.value;
 
+  Preset<String Function(double)> get semanticValueText =>
+      semanticValueTextArg.value;
+
   bool get showTooltip => showTooltipArg.value;
+
+  bool get showHandleOnlyInUse => showHandleOnlyInUseArg.value;
 
   Preset<String> get semanticLabel => semanticLabelArg.value;
 
@@ -338,9 +385,12 @@ class TrackVerticalKnobsArgs extends StoryArgs<StratumTrackVertical> {
     minimumArg,
     maximumArg,
     stepArg,
+    keyStepArg,
     coloredArg,
     valueTextArg,
+    semanticValueTextArg,
     showTooltipArg,
+    showHandleOnlyInUseArg,
     semanticLabelArg,
     sizeArg,
     customWidthArg,
