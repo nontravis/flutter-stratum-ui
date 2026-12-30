@@ -370,14 +370,12 @@ class _ShortcutCapState extends State<ShortcutCap> {
 
 /// Whether the cap of [key] is down among the keys held now: a modifier on
 /// its key alone, any other key only with each of [modifiers] down too, so
-/// typing a shortcut's letter moves no cap of a modified group. No cap is
-/// down while a focused text field takes the held keys as text.
+/// typing a shortcut's letter moves no cap of a modified group. A key a
+/// focused text field took counts as not down, until it goes up.
 ///
 /// Not exported: the cap widgets follow their key by it.
 bool shortcutKeyIsDown(StratumKey key, List<StratumKey> modifiers) {
-  final source = PressedKeySource.instance;
-  final down = source.value;
-  if (source.fieldKeepsHeldKeys) return false;
+  final down = PressedKeySource.instance.keysOutsideFields;
   return key.isDownIn(down) &&
       (key.isModifier || modifiers.every((m) => m.isDownIn(down)));
 }

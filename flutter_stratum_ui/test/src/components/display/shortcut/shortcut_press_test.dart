@@ -228,29 +228,103 @@ void main() {
       );
     });
 
-    testWidgets('a $name follows the focus moving while its key is down', (
-      tester,
-    ) async {
+    testWidgets('a $name whose key focuses a search field stays sunk until '
+        'the key goes up', (tester) async {
       final controller = TextEditingController();
       final focusNode = FocusNode();
       addTearDown(controller.dispose);
       addTearDown(focusNode.dispose);
-      await tester.pumpWidget(_besideField(cap(_c), controller, focusNode));
+      await tester.pumpWidget(
+        themedHost(
+          CallbackShortcuts(
+            bindings: {
+              const SingleActivator(LogicalKeyboardKey.slash):
+                  focusNode.requestFocus,
+            },
+            child: Focus(
+              autofocus: true,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  EditableText(
+                    controller: controller,
+                    focusNode: focusNode,
+                    style: const TextStyle(),
+                    cursorColor: const Color(0xFF000000),
+                    backgroundCursorColor: const Color(0xFF000000),
+                  ),
+                  cap(const StratumKey.character('/')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
-      final rest = _top(tester, 'C');
+      final rest = _top(tester, '/');
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.slash, character: '/');
+      await tester.pumpAndSettle();
+      final held = _top(tester, '/');
+      final focused = focusNode.hasPrimaryFocus;
+      await _release(tester, [LogicalKeyboardKey.slash]);
+
+      expect(focused, isTrue);
+      expect(held, greaterThan(rest));
+      expect(_top(tester, '/'), rest);
+    });
+
+    for (final (glyph, key) in [
+      ('Tab', LogicalKeyboardKey.tab),
+      ('↵', LogicalKeyboardKey.enter),
+      ('C', LogicalKeyboardKey.keyC),
+    ]) {
+      testWidgets('a $name for $glyph stays still after the focus left the '
+          'field that took the key', (tester) async {
+        final controller = TextEditingController();
+        final focusNode = FocusNode();
+        addTearDown(controller.dispose);
+        addTearDown(focusNode.dispose);
+        await tester.pumpWidget(
+          _besideField(cap(StratumKey.character(glyph)), controller, focusNode),
+        );
+        await tester.pumpAndSettle();
+        final rest = _top(tester, glyph);
+        await tester.sendKeyDownEvent(key);
+        await tester.pumpAndSettle();
+
+        focusNode.unfocus();
+        await tester.pumpAndSettle();
+        final left = _top(tester, glyph);
+        await _release(tester, [key]);
+
+        expect(left, rest);
+      });
+    }
+
+    testWidgets('a $name stays still when the field that took its letter '
+        'leaves the tree', (tester) async {
+      final controller = TextEditingController();
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      Widget host({required bool field}) => themedHost(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [if (field) _field(controller, focusNode), cap(_c)],
+        ),
+      );
+      await tester.pumpWidget(host(field: true));
+      await tester.pumpAndSettle();
       await tester.sendKeyDownEvent(LogicalKeyboardKey.keyC, character: 'c');
       await tester.pumpAndSettle();
 
-      focusNode.unfocus();
+      await tester.pumpWidget(host(field: false));
       await tester.pumpAndSettle();
-      final left = _top(tester, 'C');
-      focusNode.requestFocus();
-      await tester.pumpAndSettle();
-      final back = _top(tester, 'C');
+      final gone = _top(tester, 'C');
       await _release(tester, [LogicalKeyboardKey.keyC]);
 
-      expect(left, greaterThan(rest));
-      expect(back, rest);
+      expect(gone, _top(tester, 'C'));
     });
   }
 
@@ -282,6 +356,77 @@ void main() {
     ]);
 
     expect(typed, rest);
+  });
+
+  testWidgets('a Shift held before the focus entered a field lifts when a '
+      'letter is typed there', (tester) async {
+    final controller = TextEditingController();
+    final focusNode = FocusNode();
+    addTearDown(controller.dispose);
+    addTearDown(focusNode.dispose);
+    await tester.pumpWidget(
+      themedHost(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            EditableText(
+              controller: controller,
+              focusNode: focusNode,
+              style: const TextStyle(),
+              cursorColor: const Color(0xFF000000),
+              backgroundCursorColor: const Color(0xFF000000),
+            ),
+            const StratumShortcutGroup(keys: [_shift, _c]),
+          ],
+        ),
+      ),
+    );
+    final shift = _top(tester, '⇧');
+    await _hold(tester, [LogicalKeyboardKey.shiftLeft]);
+    final before = _top(tester, '⇧');
+    focusNode.requestFocus();
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyC, character: 'C');
+    await tester.pumpAndSettle();
+    final typed = _top(tester, '⇧');
+    await _release(tester, [
+      LogicalKeyboardKey.keyC,
+      LogicalKeyboardKey.shiftLeft,
+    ]);
+
+    expect(before, greaterThan(shift));
+    expect(typed, shift);
+  });
+
+  testWidgets('a Shift held in a field sinks once Command joins it', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    final focusNode = FocusNode();
+    addTearDown(controller.dispose);
+    addTearDown(focusNode.dispose);
+    await tester.pumpWidget(
+      _besideField(
+        const StratumShortcutGroup(keys: [_command, _shift, _c]),
+        controller,
+        focusNode,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final shift = _top(tester, '⇧');
+
+    await _hold(tester, [
+      LogicalKeyboardKey.shiftLeft,
+      LogicalKeyboardKey.metaLeft,
+    ]);
+    final joined = _top(tester, '⇧');
+    await _release(tester, [
+      LogicalKeyboardKey.metaLeft,
+      LogicalKeyboardKey.shiftLeft,
+    ]);
+
+    expect(joined, greaterThan(shift));
   });
 
   for (final MapEntry(key: name, value: group) in _groups.entries) {
