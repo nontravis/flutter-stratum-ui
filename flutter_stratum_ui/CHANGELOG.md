@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix: when the back control of a `StratumTopNavigation` holds focus and a change of window size or position swaps it
+  for another control, the new one takes the focus. On the desktop back and forward pair, the back half takes it.
 - Look change: a `StratumButton` of size `extraTiny` draws the `tiny` step, 24 px high with its padding and corner
   radius, not the 32 px `small` step. `StratumButtonMetrics.of(WidgetSize.extraTiny)` gives the tiny step too.
 - Behavior change: the media viewer's previous and next buttons show only for a mouse or trackpad that moves, for focus
