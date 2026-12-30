@@ -83,8 +83,31 @@ Map<String, Object> _image(String name, {String folder = ''}) => {
   'p': name,
 };
 
-String _dataUri(List<int> bytes) =>
-    'data:image/png;base64,${base64Encode(bytes)}';
+String _dataUri(List<int> bytes, {String type = 'image/png'}) =>
+    'data:$type;base64,${base64Encode(bytes)}';
+
+/// A real MP3 of three silent frames after its tag.
+final Uint8List _silentMp3 = base64Decode(
+  'SUQzBAAAAAAAIlRTU0UAAAAOAAADTGF2ZjYzLjEuMTAyAAAAAAAAAAAAAAD/4xjEAAAAA0gAAA'
+  'AATEFNRTQuMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV'
+  'VVVVVVX/4xjEOwAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV'
+  'VVVVVVVVVVVVVVVVVVVVVVVVVVVVX/4xjEdgAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVV'
+  'VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=',
+);
+
+/// A PICT of [side] by [side] pixels, which macOS draws. No reader looks at its
+/// first 512 bytes, so they start with [signature].
+Uint8List _pict(int side, List<int> signature) {
+  final sides = [side >> 8, side & 0xFF, side >> 8, side & 0xFF];
+  return Uint8List.fromList([
+    ...signature, ...List.filled(512 - signature.length, 0), //
+    0, 0, 0, 0, 0, 0, ...sides, // length, then the frame
+    0, 0x11, 2, 0xFF, 0x0C, 0, 0xFF, 0xFE, 0, 0, // version 2 and its header
+    0, 72, 0, 0, 0, 72, 0, 0, 0, 0, 0, 0, ...sides, 0, 0, 0, 0, //
+    0, 0x31, 0, 0, 0, 0, ...sides, // a painted rectangle
+    0, 0xFF, // the end
+  ]);
+}
 
 /// A `.lottie` zip of [files].
 List<int> _dotLottie(Map<String, List<int>> files) => buildZip([
@@ -885,41 +908,44 @@ void main() {
       }
     });
 
-    test('with a sound among its assets installs, whatever the file calls '
-        'it', () async {
-      List<int> sound(List<int> signature) => [
-        ...signature,
-        ...List.filled(64, 0),
-      ];
-      final sounds = {
-        'an MP3 with a tag': sound('ID3'.codeUnits),
-        'a bare MP3': sound([0xFF, 0xFB, 0x90]),
-        'an AAC stream': sound([0xFF, 0xF1, 0x50]),
-        'a WAV': sound('RIFF\x24\x00\x00\x00WAVE'.codeUnits),
-        'an Ogg': sound('OggS'.codeUnits),
-        'a FLAC': sound('fLaC'.codeUnits),
+    test('with a file that is no picture the package reads is refused, though '
+        'it starts like a sound, and the message says what to do', () async {
+      final files = {
+        'an MP3': _silentMp3,
+        'a PICT that starts like one': _pict(16384, 'ID3'.codeUnits),
       };
-      for (final MapEntry(:value) in sounds.entries) {
-        await install(_lottie([_image(_dataUri(value))]));
-        await install(_lottie([_image('a')]), files: {'anim/a': value});
-      }
-    });
-
-    test('whose picture calls itself a sound is refused over the budget or in '
-        'a format the reader does not know', () async {
-      final pictures = {
-        'over the budget': huge,
-        'an unknown format': utf8.encode('<svg/>'),
-        'a RIFF file that is no sound': 'RIFF\x24\x00\x00\x00AVI '.codeUnits,
-      };
-      for (final MapEntry(:key, :value) in pictures.entries) {
-        final sound = {
-          ..._image('data:audio/mpeg;base64,${base64Encode(value)}'),
-          't': 1,
-          'e': 1,
-        };
-
-        await expectRefused(install(_lottie([sound])), key);
+      for (final MapEntry(:key, :value) in files.entries) {
+        for (final installs in [
+          () => install(_lottie([_image(_dataUri(value, type: 'audio/mpeg'))])),
+          () => install(
+            _dotLottie({
+              'animations/a.json': _lottie([_image('a.mp3')]),
+              'a.mp3': value,
+            }),
+          ),
+          () =>
+              install(_lottie([_image('a.mp3')]), files: {'anim/a.mp3': value}),
+        ]) {
+          await expectLater(
+            installs(),
+            throwsA(
+              isA<StratumRemoteThemeException>()
+                  .having(
+                    (error) => error.code,
+                    'code',
+                    StratumRemoteThemeErrorCode.unsafeLottie,
+                  )
+                  .having(
+                    (error) => error.message,
+                    'message',
+                    'lottie file "$path" holds a file that is no picture the '
+                        'package reads, such as a sound; remove it from the '
+                        'animation',
+                  ),
+            ),
+            reason: key,
+          );
+        }
       }
     });
 
