@@ -470,8 +470,8 @@ void main() {
     await _leave(tester);
   });
 
-  testWidgets('the end of the drawn task brings the waiting layer at once, '
-      'while the old one still shows', (tester) async {
+  testWidgets('the drawn layer stays after its task ends until the waiting '
+      'call is due', (tester) async {
     await _pumpApp(tester);
     final older = Completer<void>();
     final newer = Completer<void>();
@@ -483,12 +483,14 @@ void main() {
 
     older.complete();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 299));
 
     expect(outcome.isDone, isTrue);
-    expect(find.text('Older'), findsOneWidget);
-    expect(find.text('Newer'), findsOneWidget);
+    expect(_opacityOf(tester, 'Older'), 1);
+    expect(find.text('Newer'), findsNothing);
 
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
 
@@ -497,6 +499,61 @@ void main() {
     newer.complete();
     await _leave(tester);
     expect(_spinner, findsNothing);
+  });
+
+  testWidgets('a call made while the layer serves its 500 ms keeps one layer '
+      'in view, and the older call still returns on time', (tester) async {
+    await _pumpApp(tester);
+    final older = Completer<void>();
+    final newer = Completer<void>();
+    final outcome = _show(older, label: 'Older');
+    await tester.pump(_delay);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    older.complete();
+    await tester.pump(const Duration(milliseconds: 200));
+    _show(newer, label: 'Newer');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(outcome.isDone, isTrue);
+    await tester.pump(const Duration(milliseconds: 99));
+    expect(_opacityOf(tester, 'Older'), 1);
+    expect(find.text('Newer'), findsNothing);
+
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump();
+
+    expect(find.text('Newer'), findsOneWidget);
+    newer.complete();
+    await _leave(tester);
+    expect(_spinner, findsNothing);
+  });
+
+  testWidgets('a waiting call that ends before it is due takes the held layer '
+      'with it, unseen', (tester) async {
+    final probe = await _pumpApp(tester);
+    probe.field.requestFocus();
+    await tester.pump();
+    final older = Completer<void>();
+    final newer = Completer<void>();
+    _show(older, label: 'Older');
+    await _appear(tester);
+    await tester.pump(_minimum);
+    final outcome = _show(newer, label: 'Newer');
+    await tester.pump();
+    older.complete();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    newer.complete();
+    await tester.pump();
+
+    expect(outcome.isDone, isTrue);
+    expect(find.text('Newer'), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.byType(LoadingLayer), findsNothing);
+    expect(probe.field.hasPrimaryFocus, isTrue);
   });
 
   testWidgets('a covered call still returns no sooner than 500 ms after its '

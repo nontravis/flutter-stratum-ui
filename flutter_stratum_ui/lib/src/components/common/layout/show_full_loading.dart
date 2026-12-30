@@ -89,6 +89,9 @@ class _FullLoadingRoute extends PopupRoute<void> with PageAreasWake<void> {
   Timer? _removal;
   bool _isDue = false;
 
+  /// Whether the call's task has ended, so the route only waits to leave.
+  bool _isOver = false;
+
   @override
   Duration get transitionDuration => Duration.zero;
 
@@ -108,20 +111,26 @@ class _FullLoadingRoute extends PopupRoute<void> with PageAreasWake<void> {
   Iterable<_FullLoadingRoute> get _siblings =>
       _open.where((route) => route.host == host);
 
-  /// Hides the layer, once its minimum time from its first draw is over, and
-  /// removes this route and no other. A newer call still waiting takes over at
-  /// once when this one is drawn. A route no longer open does nothing.
+  /// Ends the call once the layer's minimum time from its first draw is over,
+  /// then lets the route leave.
   Future<void> close() async {
-    if (!_open.contains(this)) return;
     _delay?.cancel();
-    if (_draws.value) _siblings.last._comeDue();
     if (_minimum != null) await _held.future;
+    _isOver = true;
+    _leave();
+  }
+
+  /// Removes this route and no other; a route no longer open does nothing.
+  /// The drawn layer stays while a newer call still waits to be due, and
+  /// leaves once that call draws or ends.
+  void _leave() {
     if (!_open.contains(this)) return;
+    if (_draws.value && _siblings.last != this) return;
     if (isCurrent && _draws.value) return navigator!.pop();
     if (isCurrent || !_siblings.any((route) => route._draws.value)) {
       return _remove();
     }
-    // Under the layer that takes over: stay until this one has faded out.
+    // Something covers this route: stay until it has faded out.
     _open.remove(this);
     _draws.value = false;
     _refresh();
@@ -210,6 +219,9 @@ class _FullLoadingRoute extends PopupRoute<void> with PageAreasWake<void> {
       if (draws) {
         route._minimum ??= Timer(_minimumLook, route._held.complete);
       }
+    }
+    for (final route in _open.where((route) => route._isOver).toList()) {
+      route._leave();
     }
   }
 }
