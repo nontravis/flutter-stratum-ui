@@ -9,7 +9,7 @@ const _$usage = <CatalogUsage>[
     build: _menuHint,
   ),
   ShowUsage(
-    code: 'const StratumShortcut(\n  keyboardKey: StratumKey.command(),\n  pressesOnKey: true,\n)',
+    code: 'const StratumShortcut(\n  keyboardKey: StratumKey.command(),\n)',
     caption: 'A cap that sinks while the user holds Command.',
     build: _pressingKey,
   ),

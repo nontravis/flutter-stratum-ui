@@ -38,10 +38,8 @@ Widget _menuHint(BuildContext context) =>
 
 /// A cap that sinks while the user holds Command.
 @UsageExample.show()
-Widget _pressingKey(BuildContext context) => const StratumShortcut(
-  keyboardKey: StratumKey.command(),
-  pressesOnKey: true,
-);
+Widget _pressingKey(BuildContext context) =>
+    const StratumShortcut(keyboardKey: StratumKey.command());
 
 final _docs = CatalogDocs(
   figma: Uri.parse(
@@ -52,15 +50,15 @@ final _docs = CatalogDocs(
   dos: [
     'Write the key as printed on the keyboard, such as "Enter" or "K", with '
         'named keys in title case.',
-    'Turn on pressesOnKey on a screen that teaches a shortcut, so the cap '
-        'answers the key the user holds.',
+    'Leave pressesOnKey on, its default, so the cap answers the key the user '
+        'holds.',
     'Give a key its own label, such as "Ctrl", to change what the cap shows '
         'and reads; the hardware key it follows stays the same.',
   ],
   donts: [
     'Show a key the platform lacks, such as Command on Windows.',
-    'Turn on pressesOnKey for hints in a menu beside a text field, unless the '
-        'caps should sink while the user types the same letter.',
+    'Leave pressesOnKey on for a lone letter beside a field the user types '
+        'that letter in; set it false there.',
     'Bind the shortcut through the cap: the app\'s own Shortcuts and Actions '
         'run it.',
   ],
@@ -206,11 +204,8 @@ Widget _variantsGrid() => VariantsGrid(
 );
 
 /// A tappable cap that also listens to its key.
-Widget _component(BuildContext context) => StratumShortcut(
-  keyboardKey: _commandKey,
-  pressesOnKey: true,
-  onPressed: () {},
-);
+Widget _component(BuildContext context) =>
+    StratumShortcut(keyboardKey: _commandKey, onPressed: () {});
 
 const _pressLabel = SampleText(th: 'กดปุ่ม', en: 'Press the cap');
 
@@ -397,12 +392,10 @@ Widget _photoScene(BuildContext context) => ColumnLayout(
         StratumShortcut(
           keyboardKey: StratumKey.command(),
           size: WidgetSize.large,
-          pressesOnKey: true,
         ),
         StratumShortcut(
           keyboardKey: StratumKey.character('Z'),
           size: WidgetSize.large,
-          pressesOnKey: true,
         ),
       ],
     ),

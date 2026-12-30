@@ -27,8 +27,11 @@ the shortcut is the main point.
 
 Each modifier cap shows its glyph above its word, such as "command"; a
 character cap shows its character. [showBackground] draws the plate
-behind the caps, and [darkKeys] draws black caps with white text. With
-[pressesOnKey] each cap sinks while its hardware key is down.
+behind the caps, and [darkKeys] draws black caps with white text. Each cap
+sinks while its hardware key is down. In a group with a modifier, any
+other cap sinks only while every modifier of the group is down too, so
+typing its letter moves nothing; [pressesOnKey] false keeps every cap
+still.
 
 ## Use when
 
@@ -106,7 +109,7 @@ class LargeShortcutGroupKnobsArgs extends StoryArgs<StratumLargeShortcutGroup> {
        this.pressesOnKeyArg = $initArg(
          'pressesOnKey',
          pressesOnKey,
-         BoolArg(false),
+         BoolArg(true),
        )!,
        this.semanticLabelArg = $initArg('semanticLabel', semanticLabel, null)!,
        this.customWidthArg = $initArg('customWidth', customWidth, null)!,
@@ -122,7 +125,7 @@ class LargeShortcutGroupKnobsArgs extends StoryArgs<StratumLargeShortcutGroup> {
     required RequiredPreset<List<StratumKey>> keys,
     bool showBackground = true,
     bool darkKeys = false,
-    bool pressesOnKey = false,
+    bool pressesOnKey = true,
     required Preset<String> semanticLabel,
     required Preset<double> customWidth,
     required Preset<double> customHeight,

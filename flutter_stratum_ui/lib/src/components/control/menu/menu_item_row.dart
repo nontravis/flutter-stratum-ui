@@ -27,6 +27,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/radio/stratum_radio_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_length.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
@@ -1485,15 +1486,22 @@ class MenuItemRow extends StratumStatelessWidget {
           ),
           if (showsExtras && caps != null)
             ExcludeSemantics(
-              child: _dimmed(
-                row.disabled || hint.capsDimmed,
-                StratumShortcutGroup(keys: caps, size: WidgetSize.small),
-              ),
+              child: _caps(caps, row.disabled || hint.capsDimmed),
             ),
         ],
       ),
     );
   }
+
+  /// The shortcut's [caps]; dimmed ones stay up while their keys are down.
+  Widget _caps(List<StratumKey> caps, bool isDimmed) => _dimmed(
+    isDimmed,
+    StratumShortcutGroup(
+      keys: caps,
+      size: WidgetSize.small,
+      pressesOnKey: !isDimmed,
+    ),
+  );
 
   /// [badge] as a row or heading draws it, at the size the row picks: a text in
   /// a subtle black badge, red with [isDestructive], and a number in a filled

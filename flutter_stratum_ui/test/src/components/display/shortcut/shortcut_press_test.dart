@@ -1,0 +1,336 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/pressed_key_source.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/large_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/large_shortcut_group.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../../common/fakes/fake_stratum_theme.dart';
+
+const _command = StratumKey.command();
+const _shift = StratumKey.shift();
+const _c = StratumKey.character('C');
+
+/// The top of the text [value], which moves down with its sunk cap.
+double _top(WidgetTester tester, String value) =>
+    tester.getTopLeft(find.text(value)).dy;
+
+/// The groups of both sizes over a list of keys, with nothing set.
+Map<String, Widget Function(List<StratumKey> keys)> get _groups => {
+  'StratumShortcutGroup': (keys) => StratumShortcutGroup(keys: keys),
+  'StratumLargeShortcutGroup': (keys) => StratumLargeShortcutGroup(keys: keys),
+};
+
+/// Each shortcut widget showing the key C, with nothing set, or with
+/// `pressesOnKey` false.
+Map<String, Widget> _widgets({bool off = false}) => {
+  'StratumShortcut': off
+      ? const StratumShortcut(keyboardKey: _c, pressesOnKey: false)
+      : const StratumShortcut(keyboardKey: _c),
+  'StratumShortcutGroup': off
+      ? const StratumShortcutGroup(keys: [_c], pressesOnKey: false)
+      : const StratumShortcutGroup(keys: [_c]),
+  'StratumLargeShortcut': off
+      ? const StratumLargeShortcut(keyboardKey: _c, pressesOnKey: false)
+      : const StratumLargeShortcut(keyboardKey: _c),
+  'StratumLargeShortcutGroup': off
+      ? const StratumLargeShortcutGroup(keys: [_c], pressesOnKey: false)
+      : const StratumLargeShortcutGroup(keys: [_c]),
+};
+
+/// Holds [keys] down and settles; the test releases every key at its end.
+Future<void> _hold(WidgetTester tester, List<LogicalKeyboardKey> keys) async {
+  for (final key in keys) {
+    await tester.sendKeyDownEvent(key);
+  }
+  await tester.pumpAndSettle();
+}
+
+Future<void> _release(
+  WidgetTester tester,
+  List<LogicalKeyboardKey> keys,
+) async {
+  for (final key in keys) {
+    await tester.sendKeyUpEvent(key);
+  }
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  tearDown(PressedKeySource.resetForTesting);
+
+  for (final MapEntry(key: name, value: widget) in _widgets().entries) {
+    testWidgets('$name with nothing set sinks its cap while the key is down '
+        'and lifts it on release', (tester) async {
+      await tester.pumpWidget(themedHost(widget));
+      final rest = _top(tester, 'C');
+
+      await _hold(tester, [LogicalKeyboardKey.keyC]);
+      final held = _top(tester, 'C');
+      await _release(tester, [LogicalKeyboardKey.keyC]);
+
+      expect(held, greaterThan(rest));
+      expect(_top(tester, 'C'), rest);
+    });
+  }
+
+  for (final MapEntry(key: name, value: widget) in _widgets(
+    off: true,
+  ).entries) {
+    testWidgets('$name with pressesOnKey false keeps its cap still and adds '
+        'no keyboard handler', (tester) async {
+      await tester.pumpWidget(themedHost(widget));
+      final rest = _top(tester, 'C');
+
+      await _hold(tester, [LogicalKeyboardKey.keyC]);
+
+      expect(_top(tester, 'C'), rest);
+      expect(PressedKeySource.instance.hasHandler, isFalse);
+      await _release(tester, [LogicalKeyboardKey.keyC]);
+    });
+  }
+
+  for (final MapEntry(key: name, value: group) in _groups.entries) {
+    testWidgets("$name sinks a letter only while the group's modifier is "
+        'down with it', (tester) async {
+      await tester.pumpWidget(themedHost(group(const [_command, _c])));
+      final command = _top(tester, '⌘');
+      final c = _top(tester, 'C');
+
+      await _hold(tester, [LogicalKeyboardKey.keyC]);
+      final alone = (_top(tester, '⌘'), _top(tester, 'C'));
+      await _hold(tester, [LogicalKeyboardKey.metaLeft]);
+      final both = (_top(tester, '⌘'), _top(tester, 'C'));
+      await _release(tester, [LogicalKeyboardKey.metaLeft]);
+      final lifted = (_top(tester, '⌘'), _top(tester, 'C'));
+      await _release(tester, [LogicalKeyboardKey.keyC]);
+
+      expect(alone, (command, c));
+      expect(both.$1, greaterThan(command));
+      expect(both.$2, greaterThan(c));
+      expect(lifted, (command, c));
+    });
+
+    testWidgets('$name sinks only the cap of a modifier held alone', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(group(const [_command, _c])));
+      final command = _top(tester, '⌘');
+      final c = _top(tester, 'C');
+
+      await _hold(tester, [LogicalKeyboardKey.metaLeft]);
+
+      expect(_top(tester, '⌘'), greaterThan(command));
+      expect(_top(tester, 'C'), c);
+      await _release(tester, [LogicalKeyboardKey.metaLeft]);
+    });
+
+    testWidgets('$name takes either side of each modifier, and needs every '
+        'one of them', (tester) async {
+      await tester.pumpWidget(themedHost(group(const [_command, _shift, _c])));
+      final c = _top(tester, 'C');
+
+      await _hold(tester, [
+        LogicalKeyboardKey.metaRight,
+        LogicalKeyboardKey.keyC,
+      ]);
+      final oneModifier = _top(tester, 'C');
+      await _hold(tester, [LogicalKeyboardKey.shiftRight]);
+      final everyModifier = _top(tester, 'C');
+      await _release(tester, [
+        LogicalKeyboardKey.keyC,
+        LogicalKeyboardKey.shiftRight,
+        LogicalKeyboardKey.metaRight,
+      ]);
+
+      expect(oneModifier, c);
+      expect(everyModifier, greaterThan(c));
+    });
+
+    testWidgets('$name with no modifier sinks each cap on its key alone', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(group(const [StratumKey.character('G'), _c])),
+      );
+      final g = _top(tester, 'G');
+      final c = _top(tester, 'C');
+
+      await _hold(tester, [LogicalKeyboardKey.keyC]);
+
+      expect(_top(tester, 'G'), g);
+      expect(_top(tester, 'C'), greaterThan(c));
+      await _release(tester, [LogicalKeyboardKey.keyC]);
+    });
+
+    testWidgets('$name stays still while a person types its letter in a '
+        'focused field beside it', (tester) async {
+      final controller = TextEditingController();
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(
+        themedHost(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              EditableText(
+                controller: controller,
+                focusNode: focusNode,
+                autofocus: true,
+                style: const TextStyle(),
+                cursorColor: const Color(0xFF000000),
+                backgroundCursorColor: const Color(0xFF000000),
+              ),
+              group(const [_command, _c]),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final command = _top(tester, '⌘');
+      final c = _top(tester, 'C');
+
+      await _hold(tester, [LogicalKeyboardKey.keyC]);
+
+      expect(_top(tester, '⌘'), command);
+      expect(_top(tester, 'C'), c);
+      await _release(tester, [LogicalKeyboardKey.keyC]);
+    });
+  }
+
+  for (final (name, widget) in <(String, Widget)>[
+    (
+      'a disabled StratumShortcut',
+      const StratumShortcut(keyboardKey: _c, disabled: true),
+    ),
+    (
+      'a disabled StratumLargeShortcut',
+      const StratumLargeShortcut(keyboardKey: _c, disabled: true),
+    ),
+    (
+      'a StratumShortcutGroup under StratumDisabled',
+      const StratumDisabled(
+        disabled: true,
+        child: StratumShortcutGroup(keys: [_c]),
+      ),
+    ),
+    (
+      'a StratumLargeShortcutGroup under StratumDisabled',
+      const StratumDisabled(
+        disabled: true,
+        child: StratumLargeShortcutGroup(keys: [_c]),
+      ),
+    ),
+  ]) {
+    testWidgets('$name, dimmed, does not sink', (tester) async {
+      await tester.pumpWidget(themedHost(widget));
+      await tester.pumpAndSettle();
+      final rest = _top(tester, 'C');
+
+      await _hold(tester, [LogicalKeyboardKey.keyC]);
+
+      expect(_top(tester, 'C'), rest);
+      await _release(tester, [LogicalKeyboardKey.keyC]);
+    });
+  }
+
+  testWidgets('a cap dimmed while its key is down lifts', (tester) async {
+    const group = StratumShortcutGroup(keys: [_c]);
+    Widget host({required bool disabled}) =>
+        themedHost(StratumDisabled(disabled: disabled, child: group));
+    await tester.pumpWidget(host(disabled: false));
+    final rest = _top(tester, 'C');
+    await _hold(tester, [LogicalKeyboardKey.keyC]);
+
+    await tester.pumpWidget(host(disabled: true));
+    await tester.pumpAndSettle();
+
+    expect(_top(tester, 'C'), rest);
+    await _release(tester, [LogicalKeyboardKey.keyC]);
+  });
+
+  testWidgets('caps sunk with nothing set lift when the app leaves the '
+      'foreground', (tester) async {
+    await tester.pumpWidget(
+      themedHost(const StratumShortcutGroup(keys: [_command, _c])),
+    );
+    final command = _top(tester, '⌘');
+    final c = _top(tester, 'C');
+    await _hold(tester, [LogicalKeyboardKey.metaLeft, LogicalKeyboardKey.keyC]);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pumpAndSettle();
+    final away = (_top(tester, '⌘'), _top(tester, 'C'));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await _release(tester, [
+      LogicalKeyboardKey.keyC,
+      LogicalKeyboardKey.metaLeft,
+    ]);
+
+    expect(away, (command, c));
+  });
+
+  testWidgets('every key event still reaches the app while caps listen', (
+    tester,
+  ) async {
+    final seen = <LogicalKeyboardKey>[];
+    final results = <bool>[];
+    await tester.pumpWidget(
+      themedHost(
+        Focus(
+          autofocus: true,
+          onKeyEvent: (_, event) {
+            if (event is KeyDownEvent) seen.add(event.logicalKey);
+            return KeyEventResult.handled;
+          },
+          child: const StratumShortcutGroup(keys: [_command, _c]),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (final key in [LogicalKeyboardKey.metaLeft, LogicalKeyboardKey.keyC]) {
+      results.add(await tester.sendKeyDownEvent(key));
+    }
+    await _release(tester, [
+      LogicalKeyboardKey.keyC,
+      LogicalKeyboardKey.metaLeft,
+    ]);
+
+    expect(seen, [LogicalKeyboardKey.metaLeft, LogicalKeyboardKey.keyC]);
+    expect(results, [isTrue, isTrue]);
+  });
+
+  testWidgets('a page of 200 raised caps adds one keyboard handler', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      themedHost(
+        SingleChildScrollView(
+          child: Wrap(
+            children: [
+              for (var i = 0; i < 200; i++)
+                const StratumShortcut(keyboardKey: _c),
+            ],
+          ),
+        ),
+      ),
+    );
+    final caps = find.text('C');
+    final rest = tester.getTopLeft(caps.last).dy;
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyC);
+    final calls = PressedKeySource.instance.keyEventCount;
+    await tester.pumpAndSettle();
+
+    expect(caps, findsNWidgets(200));
+    expect(calls, 1);
+    expect(tester.getTopLeft(caps.last).dy, greaterThan(rest));
+    await _release(tester, [LogicalKeyboardKey.keyC]);
+  });
+}

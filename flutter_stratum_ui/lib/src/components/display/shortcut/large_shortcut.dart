@@ -16,9 +16,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///
 /// A modifier cap shows its glyph above its word, such as "command"; a
 /// character cap shows its character. The cap stands raised on its depth;
-/// [darkKeys] draws it black with white text, and with [pressesOnKey] it sinks
-/// while its hardware key is down and comes back on release, so a screen that
-/// teaches a key answers the user's fingers.
+/// [darkKeys] draws it black with white text. It sinks while its hardware key
+/// is down, so a screen that teaches a key answers the user's fingers;
+/// [pressesOnKey] false keeps it still.
 ///
 /// ## Use when
 ///
@@ -56,7 +56,7 @@ class StratumLargeShortcut extends StratumStatelessWidget {
     super.key,
     required this.keyboardKey,
     this.darkKeys = false,
-    this.pressesOnKey = false,
+    this.pressesOnKey = true,
     this.semanticLabel,
     super.customWidth,
     super.customHeight,
@@ -78,8 +78,8 @@ class StratumLargeShortcut extends StratumStatelessWidget {
   /// this look.
   final bool darkKeys;
 
-  /// True: the cap sinks while its hardware key is down. False, the default,
-  /// adds no keyboard handler.
+  /// True, the default: the cap sinks while its hardware key is down, unless
+  /// it is dimmed. False keeps it still and adds no keyboard handler.
   final bool pressesOnKey;
 
   /// Called on a tap, Enter, or Space; null takes no focus and no tap.

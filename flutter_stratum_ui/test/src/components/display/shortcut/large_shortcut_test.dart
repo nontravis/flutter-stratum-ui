@@ -316,7 +316,7 @@ void main() {
       expect(capFill(tester, 'command').dropShadow, isNotEmpty);
     });
 
-    testWidgets('without pressesOnKey the cap ignores a held key', (
+    testWidgets('with pressesOnKey false the cap ignores a held key', (
       tester,
     ) async {
       await tester.pumpWidget(themedHost(_widget()));

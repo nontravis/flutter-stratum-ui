@@ -20,8 +20,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// action.
 ///
 /// Also called: Keyboard Shortcut, Hotkey. Place it beside the action it
-/// triggers. With [pressesOnKey] each cap sinks while its hardware key is
-/// down, so holding Command and S sinks both caps.
+/// triggers. Each raised cap sinks while its hardware key is down, so holding
+/// Command and S sinks both caps. In a group with a modifier, any other cap
+/// sinks only while every modifier of the group is down too, so typing its
+/// letter moves nothing; [pressesOnKey] false keeps every cap still.
 ///
 /// ## Use when
 ///
@@ -59,7 +61,7 @@ class StratumShortcutGroup extends StratumStatelessWidget {
     super.key,
     required this.keys,
     this.onColor = false,
-    this.pressesOnKey = false,
+    this.pressesOnKey = true,
     this.semanticLabel,
     this.style = StratumShortcutStyle.button,
     super.size,
@@ -82,8 +84,9 @@ class StratumShortcutGroup extends StratumStatelessWidget {
   /// True: the caps take the look drawn for a dark or brand surface.
   final bool onColor;
 
-  /// True: each cap sinks while its hardware key is down. False, the
-  /// default, adds no keyboard handler.
+  /// True, the default: each raised cap sinks while its key is down, unless it
+  /// is dimmed; in a group with a modifier, any other cap also waits for every
+  /// modifier. False keeps them still and adds no keyboard handler.
   final bool pressesOnKey;
 
   /// What a screen reader reads in place of the joined key names.
@@ -123,6 +126,10 @@ class StratumShortcutGroup extends StratumStatelessWidget {
     final labels = builtInLabelsOf(context);
     final rowStyle = resolveStyle(context, const WidgetStyle(), customStyle);
     final customWidth = fit.width;
+    final modifiers = [
+      for (final key in keys)
+        if (key.isModifier) key,
+    ];
     return Semantics(
       container: true,
       label:
@@ -155,6 +162,7 @@ class StratumShortcutGroup extends StratumStatelessWidget {
                 ShortcutRowCap(
                   child: ShortcutCap(
                     keyboardKey: key,
+                    modifiers: modifiers,
                     metrics:
                         shortcutMetrics ?? StratumShortcutMetrics.of(fit.step),
                     style: style,

@@ -272,11 +272,11 @@ void main() {
 
     testWidgets('swapping the keys while one is held keeps the sunk cap under '
         'that key', (tester) async {
-      const swapped = [StratumKey.character('P'), StratumKey.command()];
+      const swapped = [StratumKey.character('P'), StratumKey.character('G')];
       await tester.pumpWidget(
         themedHost(
           _widget(
-            keys: const [StratumKey.command(), StratumKey.character('P')],
+            keys: const [StratumKey.character('G'), StratumKey.character('P')],
             pressesOnKey: true,
           ),
         ),
@@ -284,14 +284,13 @@ void main() {
       await tester.sendKeyDownEvent(LogicalKeyboardKey.keyP);
       await tester.pumpAndSettle();
       final before =
-          capFaceRect(tester, 'P').top - capFaceRect(tester, 'command').top;
+          capFaceRect(tester, 'P').top - capFaceRect(tester, 'G').top;
 
       await tester.pumpWidget(
         themedHost(_widget(keys: swapped, pressesOnKey: true)),
       );
       await tester.pumpAndSettle();
-      final after =
-          capFaceRect(tester, 'P').top - capFaceRect(tester, 'command').top;
+      final after = capFaceRect(tester, 'P').top - capFaceRect(tester, 'G').top;
 
       expect(before, capDepth);
       expect(after, capDepth);
@@ -444,7 +443,7 @@ void main() {
       expect(capFill(tester, 'command').dropShadow, isNotEmpty);
     });
 
-    testWidgets('without pressesOnKey no cap reacts to a held key', (
+    testWidgets('with pressesOnKey false no cap reacts to a held key', (
       tester,
     ) async {
       await tester.pumpWidget(themedHost(_widget()));
@@ -488,9 +487,16 @@ void main() {
     testWidgets('typing keys the shortcut does not name rebuilds no cap', (
       tester,
     ) async {
-      await tester.pumpWidget(themedHost(_widget(pressesOnKey: true)));
+      await tester.pumpWidget(
+        themedHost(
+          _widget(
+            keys: const [StratumKey.character('G'), StratumKey.character('P')],
+            pressesOnKey: true,
+          ),
+        ),
+      );
       Text text(String value) => tester.widget<Text>(find.text(value));
-      final command = text('command');
+      final g = text('G');
       final p = text('P');
 
       for (final key in [
@@ -508,7 +514,7 @@ void main() {
 
       expect(identical(afterOthers, p), isTrue);
       expect(identical(text('P'), p), isFalse);
-      expect(identical(text('command'), command), isTrue);
+      expect(identical(text('G'), g), isTrue);
     });
 
     testWidgets('turning pressesOnKey on with the key held sinks the cap at '
