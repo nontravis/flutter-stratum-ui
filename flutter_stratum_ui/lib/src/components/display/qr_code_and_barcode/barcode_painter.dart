@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_stratum_ui/src/components/display/qr_code_and_barcode/code_engine.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -6,6 +8,9 @@ const double _quietUnits = 10;
 
 /// Logical px of one narrowest bar where the parent sets no width.
 const double _naturalUnitWidth = 2;
+
+/// The most of the box's height the frame's top, or its bottom, takes.
+const double _maxEdgeShare = 0.25;
 
 /// The bars' path per line, in narrow-bar units on x and a unit height on y,
 /// built once.
@@ -39,9 +44,27 @@ class BarcodePainter extends CustomPainter {
     canvas
       ..save()
       ..translate(_quietUnits * unit, 0)
-      ..scale(unit, size.height)
-      ..drawPath(_pathOf(line), Paint()..color = color)
-      ..restore();
+      ..scale(unit, size.height);
+    final paint = Paint()..color = color;
+    canvas.drawPath(_pathOf(line), paint);
+    if (line.frameUnits > 0 && !size.isEmpty) {
+      _drawFrame(canvas, paint, unit / size.height);
+    }
+    canvas.restore();
+  }
+
+  /// Draws the frame over the full-height bars, so no seam shows where they
+  /// meet. [heightsPerUnit] turns narrow-bar units into shares of the height,
+  /// which keeps the top and bottom as thick in px as the sides.
+  void _drawFrame(Canvas canvas, Paint paint, double heightsPerUnit) {
+    final side = line.frameUnits;
+    final edge = math.min(side * heightsPerUnit, _maxEdgeShare);
+    final width = line.totalUnits;
+    canvas
+      ..drawRect(Rect.fromLTWH(0, 0, width, edge), paint)
+      ..drawRect(Rect.fromLTWH(0, 1 - edge, width, edge), paint)
+      ..drawRect(Rect.fromLTWH(0, 0, side, 1), paint)
+      ..drawRect(Rect.fromLTWH(width - side, 0, side, 1), paint);
   }
 
   @override
