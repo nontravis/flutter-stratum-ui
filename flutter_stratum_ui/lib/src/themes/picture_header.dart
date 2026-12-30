@@ -50,6 +50,13 @@ bool isRefusedHeader(PictureHeader header) => switch (header) {
   PictureUnknown() => false,
 };
 
+/// Whether the header of [bytes] declares a picture the decode budget allows:
+/// false for an unknown format too.
+bool isDecodablePicture(Uint8List bytes) {
+  final header = readPictureHeader(bytes);
+  return header is PictureSize && !isRefusedHeader(header);
+}
+
 /// Whether [bytes] are an ISO base media file, the container of HEIF and AVIF.
 bool isIsoMediaFile(Uint8List bytes) => _startsWith(bytes, _isoFileType, 4);
 

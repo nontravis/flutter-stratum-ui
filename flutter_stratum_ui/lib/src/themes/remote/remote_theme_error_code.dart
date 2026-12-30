@@ -36,7 +36,8 @@ enum StratumRemoteThemeErrorCode {
   missingEntry,
 
   /// An SVG file the theme file names, as an illustration file or an SVG
-  /// asset slot, breaks an install rule.
+  /// asset slot, breaks an install rule, or a Lottie asset slot holds a
+  /// picture over the decode budget, or one the install cannot read.
   unsafeSvg;
 
   static final _capital = RegExp('[A-Z]');

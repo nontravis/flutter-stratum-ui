@@ -9,7 +9,4 @@ import 'package:flutter_stratum_ui/src/themes/picture_header.dart';
 /// read, a size over the budget, and an animated PNG with a frame outside its
 /// canvas or frames that together pass the budget. Ask it before decoding a
 /// picture from a source you do not trust.
-bool canDecodeMediaPicture(Uint8List bytes) {
-  final header = readPictureHeader(bytes);
-  return header is PictureSize && !isRefusedHeader(header);
-}
+bool canDecodeMediaPicture(Uint8List bytes) => isDecodablePicture(bytes);

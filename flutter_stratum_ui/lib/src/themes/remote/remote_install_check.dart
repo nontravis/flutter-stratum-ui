@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/themes/config/theme_asset.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_checksum.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_id.dart';
+import 'package:flutter_stratum_ui/src/themes/remote/remote_lottie_check.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_svg_rules.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_error_code.dart';
@@ -84,8 +85,9 @@ final class RemoteInstallCheck {
 /// caps, the entry paths and file types, the theme root, the strict UTF-8
 /// decode of `theme.yaml` and its stages 1 to 5 over [packageDefault] and
 /// [appDefault] through [parseValues], then every font file, asset slot, and
-/// illustration file it names, and each named svg file, asset slot and
-/// illustration alike, against the install rules.
+/// illustration file it names, each named svg file, asset slot and
+/// illustration alike, against the install rules, and each lottie asset slot
+/// file for a picture over the decode budget.
 ///
 /// Calls [nextGeneration] once, after the zip reads, for this check's
 /// generation. Throws `StratumRemoteThemeException` at the first failed
@@ -149,10 +151,18 @@ Future<RemoteInstallCheck> checkRemoteInstall(
       );
     }
   }
-  final unsafe = await checkSvgFiles([
-    ..._svgSlotPaths(folder, values),
-    ...illustrations,
-  ], entries);
+  final unsafe =
+      await checkSvgFiles([
+        ..._slotPaths(folder, values, StratumAssetKind.svg),
+        ...illustrations,
+      ], entries) ??
+      checkLottieFiles(
+        _slotPaths(folder, values, StratumAssetKind.lottie),
+        entries,
+        folder: folder,
+        maxBytes: theme.maxBytes,
+        maxEntries: theme.maxEntries,
+      );
   if (unsafe != null) throw _exception(theme.id, unsafe);
   return RemoteInstallCheck(
     id: theme.id,
@@ -175,15 +185,18 @@ List<String> _namedFiles(String folder, PlainThemeConfig values) =>
         for (final asset in slot.files) asset.path,
     ]);
 
-/// Every asset slot path of the merged [values] whose file is an svg and
+/// Every asset slot path of the merged [values] whose file is of [kind] and
 /// resolves into [folder], relative to the theme root; the paths of a base
 /// theme fall outside [folder] and are skipped.
-List<String> _svgSlotPaths(String folder, PlainThemeConfig values) =>
-    _insideRoot(folder, [
-      for (final slot in values.assets.values)
-        for (final asset in slot.files)
-          if (asset.kind == StratumAssetKind.svg) asset.path,
-    ]);
+List<String> _slotPaths(
+  String folder,
+  PlainThemeConfig values,
+  StratumAssetKind kind,
+) => _insideRoot(folder, [
+  for (final slot in values.assets.values)
+    for (final asset in slot.files)
+      if (asset.kind == kind) asset.path,
+]);
 
 /// Every illustration file path of the merged [values] that resolves into
 /// [folder], each single path and both pair halves, relative to the theme
