@@ -348,6 +348,19 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('switch access: a hidden button still takes a semantic press '
+      'where accessible navigation is off', (tester) async {
+    final handle = tester.ensureSemantics();
+    await open(tester);
+    expectHidden(tester);
+
+    tester.semantics.tap(find.semantics.byLabel('Next'));
+    await settleClips(tester);
+
+    expect(viewerOf(tester).index, 3);
+    handle.dispose();
+  });
+
   testWidgets('a chrome that a tap hid keeps the side buttons hidden under a '
       'mouse that moves', (tester) async {
     await open(tester);

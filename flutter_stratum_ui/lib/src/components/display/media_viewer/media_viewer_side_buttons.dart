@@ -138,7 +138,8 @@ class MediaViewerSideButtonsVisibility extends ChangeNotifier
 /// hold text. Both buttons keep one inset on every item,
 /// clear of the viewer's scrollbar. Focus on a button that goes moves to the
 /// other one, never to nothing. Both fade with [visibility]; a hidden button
-/// keeps its place in the focus and screen-reader trees.
+/// takes no pointer, keeps its place in the focus and screen-reader trees, and
+/// still takes a press from assistive technology.
 class MediaViewerSideButtons extends StatefulWidget {
   const new({
     super.key,
@@ -306,6 +307,8 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
     );
     return MediaViewerFade(
       isShown: widget.visibility,
+      // Switch access may run with accessible navigation off.
+      blocksActions: false,
       child: Focus(focusNode: _group, includeSemantics: false, child: buttons),
     );
   }
