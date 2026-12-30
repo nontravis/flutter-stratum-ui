@@ -44,6 +44,26 @@ List<MethodCall> systemBarsView(WidgetTester tester) {
   return calls;
 }
 
+/// Records what reaches the Android plugin about the navigation icons: true
+/// for light ones, false for dark ones, in order.
+List<Object?> navigationIconsSent(WidgetTester tester) {
+  const channel = MethodChannel('stratum_ui/navigation_bar');
+  final sent = <Object?>[];
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    call,
+  ) async {
+    if (call.method == 'setLightIcons') sent.add(call.arguments);
+    return null;
+  });
+  addTearDown(
+    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      null,
+    ),
+  );
+  return sent;
+}
+
 /// The arguments of every recorded call named [method], in order.
 List<Object?> argumentsOf(List<MethodCall> calls, String method) => [
   for (final call in calls)
