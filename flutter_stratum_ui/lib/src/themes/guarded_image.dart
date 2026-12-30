@@ -60,9 +60,10 @@ class PictureRefusedError extends StateError {
 /// `decode` callback it is given is not guarded.
 ///
 /// With no [maxAnimatedSize] the guard's cache key is the inner provider's own,
-/// so an app's `precacheImage` and `evict` of that provider reach it. With one,
-/// the key is a [GuardedImageKey], so no entry decoded without the box stands
-/// in for it.
+/// so an app's `precacheImage` and `evict` of that provider reach it, and the
+/// app's own load of that key joins a guarded one still running, a refusal
+/// included. With one, the key is a [GuardedImageKey], so no entry decoded
+/// without the box stands in for it.
 @immutable
 class GuardedImage extends ImageProvider<Object> {
   /// Guards the decode of [inner].
