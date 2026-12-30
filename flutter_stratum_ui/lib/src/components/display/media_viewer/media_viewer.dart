@@ -230,6 +230,7 @@ class MediaViewerState extends State<MediaViewer>
     pageBy: _onWheelStep,
   );
   final _chrome = MediaViewerChromeVisibility();
+  final _sideButtons = MediaViewerSideButtonsVisibility();
   final _extents = MediaViewerChromeExtents();
   final _itemFocus = FocusNode(skipTraversal: true);
 
@@ -483,7 +484,9 @@ class MediaViewerState extends State<MediaViewer>
     super.didChangeDependencies();
     _pages.clear();
     _followStrip();
-    _chrome.isScreenReaderOn = MediaQuery.accessibleNavigationOf(context);
+    final isScreenReaderOn = MediaQuery.accessibleNavigationOf(context);
+    _chrome.isScreenReaderOn = isScreenReaderOn;
+    _sideButtons.isScreenReaderOn = isScreenReaderOn;
     final animation = StratumTheme.of(context).animation;
     final level = animation.normal;
     _pager.useMotion(
@@ -518,6 +521,7 @@ class MediaViewerState extends State<MediaViewer>
     _routeFade.removeStatusListener(_onRouteStatus);
     HardwareKeyboard.instance.removeHandler(_onKey);
     _chrome.dispose();
+    _sideButtons.dispose();
     _clip.value?.dispose();
     _clip.dispose();
     _controlledClip.dispose();
@@ -1112,21 +1116,28 @@ class MediaViewerState extends State<MediaViewer>
   );
 
   /// Hears the mouse that moves over the viewer or leaves it, which shows or
-  /// hides the bar of a clip, and the chrome with it.
+  /// hides the side buttons, and the bar of a clip with the chrome; a press of
+  /// a finger or a stylus hides the side buttons.
   Widget _pointerWatch({required Widget child}) => MouseRegion(
     onHover: (event) {
+      _sideButtons.pointerUsed(event.kind);
       if (event.kind == PointerDeviceKind.mouse) {
         _clip.value?.barVisibility?.noteUse();
       }
     },
     onExit: (event) {
       // One that leaves with a button down is in a drag.
-      if (event.kind == PointerDeviceKind.mouse && event.buttons == 0) {
+      if (event.buttons != 0) return;
+      _sideButtons.pointerLeft();
+      if (event.kind == PointerDeviceKind.mouse) {
         _clip.value?.barVisibility?.leave();
       }
     },
     // The players' buttons take presses beside their boxes.
-    child: HitOnlyRegion(child: child),
+    child: Listener(
+      onPointerDown: (event) => _sideButtons.pointerUsed(event.kind),
+      child: HitOnlyRegion(child: child),
+    ),
   );
 
   /// The pages, which a screen reader scrolls one at a time, as no scroll of
@@ -1389,6 +1400,7 @@ class MediaViewerState extends State<MediaViewer>
           child: _part(
             _sideOrder,
             MediaViewerSideButtons(
+              visibility: _sideButtons,
               index: _aimed,
               count: _items.length,
               previousLabel: widget.previousLabel,

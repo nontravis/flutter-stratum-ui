@@ -276,15 +276,34 @@ class MediaViewerChromeFade extends StatelessWidget {
   final Widget child;
 
   @override
+  Widget build(BuildContext context) =>
+      MediaViewerFade(isShown: visibility, child: child);
+}
+
+/// Fades its child with [isShown]; a hidden child takes no pointer but stays
+/// in the focus and screen-reader trees.
+///
+/// The fade runs on the theme's normal motion and jumps when motion is
+/// reduced.
+class MediaViewerFade extends StatelessWidget {
+  const new({super.key, required this.isShown, required this.child});
+
+  /// Whether [child] shows.
+  final ValueListenable<bool> isShown;
+
+  /// What to fade.
+  final Widget child;
+
+  @override
   Widget build(BuildContext context) {
     final level = StratumTheme.of(context).animation.normal;
     final duration = context.reducesMotion ? Duration.zero : durationOf(level);
-    return ListenableBuilder(
-      listenable: visibility,
-      builder: (context, child) => IgnorePointer(
-        ignoring: !visibility.isShown,
+    return ValueListenableBuilder(
+      valueListenable: isShown,
+      builder: (context, isShown, child) => IgnorePointer(
+        ignoring: !isShown,
         child: AnimatedOpacity(
-          opacity: visibility.isShown ? 1 : 0,
+          opacity: isShown ? 1 : 0,
           duration: duration,
           curve: curveOf(level),
           alwaysIncludeSemantics: true,

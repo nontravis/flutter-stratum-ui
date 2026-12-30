@@ -122,8 +122,11 @@ final _docs = CatalogDocs(
         'Down change the volume and Left and Right page. With the focus on '
         'the scrubber all four arrows seek, and on the volume slider they '
         'change the volume; else on a zoomed clip they pan.',
-    'Every drag or pinch has a button or key: zoom buttons, previous and '
-        'next buttons, the thumbnail strip, and the close button.',
+    'Every drag or pinch has a button or key: zoom buttons, the thumbnail '
+        'strip, and the close button.',
+    'The previous and next buttons show for a mouse or trackpad that moves, '
+        'for focus that keys moved onto one, and for a screen reader, never '
+        'for a finger or a stylus.',
     'Reduced motion fades the open and jumps paging, zoom, and the chrome.',
     'The chrome draws in the dark theme tokens on black, whatever the '
         'app\'s theme mode.',
@@ -583,8 +586,10 @@ const _gestureAlternatives = [
   GestureAlternative(
     gesture: SampleText(th: 'ปัดซ้ายหรือขวา', en: 'Swipe sideways'),
     alternative: SampleText(
-      th: 'ปุ่มก่อนหน้าและถัดไป แถบภาพย่อ หรือปุ่มลูกศร',
-      en: 'the previous and next buttons, the thumbnails, or the arrow keys',
+      th: 'แถบภาพย่อ ปุ่มลูกศร หรือปุ่มก่อนหน้าและถัดไปเมื่อใช้เมาส์',
+      en:
+          'the thumbnails, the arrow keys, or, with a mouse, the previous and '
+          'next buttons',
     ),
   ),
   GestureAlternative(

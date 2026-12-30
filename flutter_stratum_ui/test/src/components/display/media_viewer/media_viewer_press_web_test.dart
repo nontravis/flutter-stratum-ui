@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_butto
 import 'package:flutter_test/flutter_test.dart';
 
 import 'flick_rig.dart';
+import 'media_viewer_clip_host.dart' show showSides;
 
 void main() {
   testWidgets('pointer and drag: inside the web zoom of the whole app a mouse '
@@ -33,17 +34,17 @@ void main() {
       await rig.rest(const Duration(milliseconds: 800));
     }
 
-    final next = tester.getCenter(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is StratumIconButton && widget.semanticLabel == 'Next',
-      ),
+    final nextButton = find.byWidgetPredicate(
+      (widget) => widget is StratumIconButton && widget.semanticLabel == 'Next',
     );
+    final next = tester.getCenter(nextButton);
     for (final (index, from) in [rig.center, next].indexed) {
+      if (from == next) await showSides(tester, nextButton);
       await drag(from, const Offset(-600, 0));
       expect(rig.moved, 1, reason: '$from');
       await rig.goHome();
 
+      if (from == next) await showSides(tester, nextButton);
       await drag(from, const Offset(0, 300));
       expect(closes, index + 1, reason: '$from');
       expect(rig.moved, 0, reason: '$from');
@@ -55,6 +56,7 @@ void main() {
       Offset(15, 0),
       Offset(0, 15),
     ]) {
+      await showSides(tester, nextButton);
       await drag(next, slip);
       expect(rig.moved, 1, reason: '$slip');
       await rig.goHome();

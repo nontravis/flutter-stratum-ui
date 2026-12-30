@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Behavior change: the media viewer's previous and next buttons show only for a mouse or trackpad that moves, for focus
+  that keys moved onto one, and with a screen reader on. A finger or a stylus never sees them.
 - Fix: the media viewer's previous and next buttons stand at half the height of the viewer on every item, not above the
   bottom safe area. Where a short window makes a band reach them, they lie above it.
 - Look change: the media viewer's top and bottom bands are 60% black, not 80%, and stay 80% under high contrast.

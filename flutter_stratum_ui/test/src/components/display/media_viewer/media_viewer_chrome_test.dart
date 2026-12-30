@@ -50,6 +50,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
+import 'media_viewer_clip_host.dart' show showSides;
 
 const Size _phone = Size(390, 844);
 const Size _smallPhone = Size(360, 640);
@@ -2334,6 +2335,8 @@ void main() {
         isTrue,
       );
 
+      await showSides(tester, iconButton('Next'));
+      await showSides(tester, iconButton('Next'));
       await tester.tapAt(press);
       await tester.pumpAndSettle();
 

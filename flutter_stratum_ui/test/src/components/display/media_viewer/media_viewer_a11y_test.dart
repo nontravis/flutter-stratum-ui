@@ -48,6 +48,7 @@ import '../../common/fakes/rendered_pixels.dart';
 import '../media/fake_picture.dart';
 import 'fake_open_with_action.dart';
 import 'load_reports.dart';
+import 'media_viewer_clip_host.dart' show tapSide;
 
 const Size _phone = Size(390, 844);
 const Size _tablet = Size(800, 844);
@@ -509,12 +510,12 @@ void main() {
       testWidgets('reduced motion: with $source reduced motion one frame '
           'after a next press $verb the next item at rest', (tester) async {
         await start(tester);
-        await tester.tap(iconButton('Next'));
+        await tapSide(tester, iconButton('Next'));
         await tester.pumpAndSettle();
         final target = pagerOffset(tester);
 
         await restart(tester);
-        await tester.tap(iconButton('Next'));
+        await tapSide(tester, iconButton('Next'));
         await tester.pump();
         final settled = closeTo(target, 0.5);
         expect(pagerOffset(tester), reduced ? settled : isNot(settled));
@@ -600,7 +601,7 @@ void main() {
     testWidgets('paging eases in and out on a sine', (tester) async {
       await open(tester);
       final start = pagerOffset(tester);
-      await tester.tap(iconButton('Next'));
+      await tapSide(tester, iconButton('Next'));
       await tester.pump();
       await tester.pump(_quarter);
       final mid = pagerOffset(tester);
@@ -874,6 +875,10 @@ void main() {
       }
 
       Future<void> expectEveryState(String label, String item) async {
+        await mouse.moveTo(_tablet.center(Offset.zero));
+        await tester.pumpAndSettle();
+        await mouse.moveTo(_tablet.center(Offset.zero));
+        await tester.pumpAndSettle();
         final center = tester.getCenter(iconButton(label));
         // The picture reaches the window's side the button lies on.
         final side = await pixelsOf(tester, find.byKey(_screenKey));
@@ -1108,7 +1113,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(zoom.scale, closeTo(1, 1e-6));
 
-      await tester.tap(iconButton('Next'));
+      await tapSide(tester, iconButton('Next'));
       await tester.pumpAndSettle();
       expect(viewerOf(tester).index, 1);
       await tester.tap(

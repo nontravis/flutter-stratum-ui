@@ -1861,11 +1861,14 @@ and loses its bar and keys; the new item's file, clip, and spoken name wait unti
 wheel over it. The strip keeps the current thumbnail
 at the middle of the viewer; dragging it (a finger, a stylus, or the mouse's primary button), flinging it, or wheeling
 it makes the thumbnail under the middle the item in view at once, and on release it settles on the nearest thumbnail.
-Every gap between two thumbnails is 6 px, the current one's included. The previous and next buttons keep one inset and a
-dark round ground on every item, clear of a scrollbar. The pointer keeps the arrow over the item, whose tap hides or
-shows the chrome; the buttons and the thumbnails show the clickable pointer. The chrome draws in the dark theme on black
-whatever the app's theme mode, and reduced motion opens with the item in place as the ground and controls fade, and
-jumps paging, zoom, and the strip.
+Every gap between two thumbnails is 6 px, the current one's included. The previous and next buttons stay off the picture
+for a finger or a stylus. They show while a mouse or trackpad moves over the viewer and fade after 3 s of rest or when
+it leaves. They stay while the pointer rests on one, show while focus that keys moved is on one, and always show with a
+screen reader on. A hidden button takes no tap and keeps its place in the Tab order. They stand at half the height of
+the viewer, keep one inset and a dark round ground on every item, clear of a scrollbar. The pointer keeps the arrow over
+the item, whose tap hides or shows the chrome; the buttons and the thumbnails show the clickable pointer. The chrome
+draws in the dark theme on black whatever the app's theme mode, and reduced motion opens with the item in place as the
+ground and controls fade, and jumps paging, zoom, and the strip.
 
 **Related:** `StratumImage` and `StratumVideo` draw the thumbnails you open it from; `StratumMediaAttachment` is the
 chat tile whose `onMediaPressed` your app wires to `showMediaViewer`; the tile opens nothing on its own.
