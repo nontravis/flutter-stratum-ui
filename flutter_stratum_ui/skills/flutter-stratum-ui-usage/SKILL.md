@@ -83,8 +83,8 @@ Open only the reference your task needs.
 | `StratumEmojiButton`         | EmojiButton         | built   |
 | `StratumFilterButton`        | FilterButton        | built   |
 | `StratumIconButton`          | IconButton          | built   |
-| `StratumInlineAudioPlayer`   | InlineAudioPlayer   | planned |
-| `StratumFloatedAudioPlayer`  | FloatedAudioPlayer  | planned |
+| `StratumInlineAudioPlayer`   | InlineAudioPlayer   | built   |
+| `StratumFloatedAudioPlayer`  | FloatedAudioPlayer  | built   |
 | `StratumModalCloseButton`    | ModalCloseButton    | built   |
 | `StratumSocialButton`        | SocialButton        | built   |
 | `StratumSortButton`          | SortButton          | built   |
@@ -135,7 +135,7 @@ Open only the reference your task needs.
 | `StratumCardToggle`          | CardToggle          | built   |
 | `StratumTileToggle`          | TileToggle          | built   |
 | `StratumToggleGroup`         | ToggleGroup         | built   |
-| `StratumVideoPlayer`         | Video player        | planned |
+| `StratumVideoPlayer`         | Video player        | built   |
 
 ### Disclosure: [references/disclosure.md](references/disclosure.md)
 
@@ -278,9 +278,6 @@ Figma pages Stratum does not build.
 
 ## Planned or missing components
 
-- **The three media players**: their rows read `planned`, yet they are ready to call. Use the
-  classes as the Media player section of [references/control.md](references/control.md) says, and build no temporary
-  widget for them.
 - **A `planned` component you need now**: build a temporary widget in the app from `*Layout` primitives,
   `WidgetStyle`, theme tokens, and `StratumInkWell`, with no `Stratum` prefix. A name Flutter already uses
   (`Checkbox`, `Divider`, `Slider`, `Tooltip`) takes your app's own prefix or suffix, for example AppCheckbox, so it never
