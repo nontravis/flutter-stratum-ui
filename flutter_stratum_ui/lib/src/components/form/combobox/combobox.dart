@@ -33,6 +33,7 @@ import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart'
     show StratumFocusBorder, focusBorderOutsideReach;
+import 'package:flutter_stratum_ui/src/components/common/utility/text_selection_color.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart'
     show menuMinWidth;
@@ -1458,7 +1459,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
             backgroundCursorColor: colors.text.defaults.tertiary,
             selectionColor: selectionColorWhenFocused(
               _focusNode,
-              colors.border.color.brand.withValues(alpha: 0.3),
+              textSelectionColorOf(colors),
             ),
             selectionControls: textSelectionHandlesOf(
               Theme.of(context).platform,

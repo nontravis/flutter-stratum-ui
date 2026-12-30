@@ -281,8 +281,8 @@ class StratumNumberText extends StratumStatelessWidget {
   /// shown, loading, or missing.
   final bool isRolling;
 
-  /// Lets a mouse drag or a touch long press select the number, and Copy take
-  /// the text shown.
+  /// Lets a person select the number and copy the text shown: a mouse drag
+  /// selects a part, and a double or triple click or a touch long press all.
   ///
   /// Leave it off inside a button or another control, as the number takes the
   /// press. A number in a page's [SelectionArea] joins that selection
@@ -474,23 +474,24 @@ class StratumNumberText extends StratumStatelessWidget {
     NumberRoll? roll,
   }) {
     final isRightToLeft = Directionality.of(context) == TextDirection.rtl;
+    final text = numberTextSpan(
+      context,
+      from: ends.firstOrNull,
+      to: ends.elementAtOrNull(1),
+      roll: roll,
+      fontSize: fontSize,
+      textColor: shownColor,
+      prefix: prefix,
+      suffix: suffix,
+      showSuffixSpace: showSuffixSpace,
+      showTrend: showTrend,
+      isApproximate: isApproximate && !isHidden,
+      isMono: isMono,
+      isCompact: isCompact,
+    );
     final line = ShrinkToWidth(
       child: Text.rich(
-        numberTextSpan(
-          context,
-          from: ends.firstOrNull,
-          to: ends.elementAtOrNull(1),
-          roll: roll,
-          fontSize: fontSize,
-          textColor: shownColor,
-          prefix: prefix,
-          suffix: suffix,
-          showSuffixSpace: showSuffixSpace,
-          showTrend: showTrend,
-          isApproximate: isApproximate && !isHidden,
-          isMono: isMono,
-          isCompact: isCompact,
-        ),
+        text,
         strutStyle: numberTextStrutOf(
           context,
           fontSize: fontSize,
@@ -502,7 +503,13 @@ class StratumNumberText extends StratumStatelessWidget {
         maxLines: 1,
       ),
     );
-    return NumberTextSelection(isSelectable: isSelectable, child: line);
+    return NumberTextSelection(
+      isSelectable: isSelectable,
+      markCount: numberTextLeftToRightMark
+          .allMatches(text.toPlainText())
+          .length,
+      child: line,
+    );
   }
 
   NumberTextParts? _startParts(Locale locale) => number == null

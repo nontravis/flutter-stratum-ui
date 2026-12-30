@@ -40,6 +40,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.da
 import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart'
     show CloseReachBox;
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/text_selection_color.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/box_row.dart'
@@ -1409,7 +1410,7 @@ class _StratumTagInputState extends State<StratumTagInput>
         backgroundCursorColor: colors.text.defaults.tertiary,
         selectionColor: selectionColorWhenFocused(
           _focusNode,
-          colors.border.color.brand.withValues(alpha: 0.3),
+          textSelectionColorOf(colors),
         ),
         selectionControls: textSelectionHandlesOf(Theme.of(context).platform),
         contextMenuBuilder: selectTooltipMenuOf(

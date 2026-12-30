@@ -261,7 +261,7 @@ NumberTextSample numberTextLoadingSample(
 }
 
 /// Keeps [parts] from trading places when one holds right-to-left letters or
-/// digits; other parts stay free of marks, which a copy would carry along.
+/// digits. The one after the last part lets a drag past it end after it.
 List<InlineSpan> _inReadingOrder(List<InlineSpan> parts) {
   if (!Bidi.hasAnyRtl(TextSpan(children: parts).toPlainText())) return parts;
   return [

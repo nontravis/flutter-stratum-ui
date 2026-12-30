@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/number_text/strat
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/rolling_number.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -13,9 +14,6 @@ import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const _minus = '\u2212';
-
-/// The mark that keeps right-to-left parts in place; it draws nothing.
-const _leftToRightMark = '\u200E';
 
 /// Well inside a roll, which takes the normal duration.
 const _midRoll = Duration(milliseconds: 60);
@@ -557,43 +555,57 @@ void main() {
     await _leave(tester);
   });
 
-  testWidgets('right-to-left: a drag takes the parts in the order they show', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _app(
-        const StratumNumberText(
-          -1234.5,
-          suffix: 'د.إ',
-          showSuffixSpace: true,
-          isSelectable: true,
-        ),
-        textDirection: TextDirection.rtl,
-      ),
+  group('right-to-left: a copy holds the parts in the order they show and no '
+      'mark that is not seen', () {
+    Widget number([num value = -1234.5]) => StratumNumberText(
+      value,
+      suffix: 'د.إ',
+      showSuffixSpace: true,
+      isSelectable: true,
     );
 
-    // The right edge of a right-to-left unit is where it starts.
-    await _drag(tester, _subject, past: 4);
+    testWidgets('alone, whole, also once its value changes', (tester) async {
+      Widget host(num value) =>
+          _app(number(value), textDirection: TextDirection.rtl);
+      await tester.pumpWidget(host(-1234.5));
+      // The right edge of a right-to-left unit is where it starts.
+      await _drag(tester, _subject, past: 4);
+      expect(await _copy(tester), '${_minus}1,234.50 د.إ');
 
-    expect(
-      (await _copy(tester))?.replaceAll(_leftToRightMark, ''),
-      '${_minus}1,234.50 د.إ',
-    );
-    await _leave(tester);
+      await tester.pumpWidget(host(-1234567.5));
+      await _pumpAsked(tester);
+      expect(await _copy(tester), '${_minus}1,234,567.50 د.إ');
+      await _leave(tester);
+    });
+
+    testWidgets('alone, in part', (tester) async {
+      await tester.pumpWidget(_app(number()));
+
+      await _drag(tester, _subject, past: -tester.getSize(_subject).width / 2);
+
+      expect(await _copy(tester), '${_minus}1,234');
+      await _leave(tester);
+    });
+
+    testWidgets("in a page's selection area", (tester) async {
+      await tester.pumpWidget(_page(number()));
+
+      await _drag(tester, find.byType(Row), past: 4);
+
+      expect(await _copy(tester), 'To:${_minus}1,234.50 د.إ');
+      await _leave(tester);
+    });
   });
 
-  testWidgets('a selectable number takes the room of a plain one, and its '
-      'highlight takes the selection color around it', (tester) async {
-    const color = Color(0xFF123456);
+  testWidgets('a selectable number takes the room of a plain one', (
+    tester,
+  ) async {
     Widget number({required bool isSelectable}) => _app(
-      DefaultSelectionStyle(
-        selectionColor: color,
-        child: StratumNumberText(
-          1234.5,
-          suffix: 'BTC',
-          showSuffixSpace: true,
-          isSelectable: isSelectable,
-        ),
+      StratumNumberText(
+        1234.5,
+        suffix: 'BTC',
+        showSuffixSpace: true,
+        isSelectable: isSelectable,
       ),
     );
     await tester.pumpWidget(number(isSelectable: false));
@@ -602,9 +614,44 @@ void main() {
     await tester.pumpWidget(number(isSelectable: true));
 
     expect(tester.getRect(_subject), room);
-    final line = find.descendant(of: _subject, matching: find.byType(RichText));
-    expect(tester.widget<RichText>(line.first).selectionColor, color);
     await _leave(tester);
+  });
+
+  group('under an app with a selection color of its own the highlight', () {
+    const appColor = Color(0xFF123456);
+    RenderObject line(WidgetTester tester) => tester.renderObject(
+      find.descendant(of: _subject, matching: find.byType(RichText)).first,
+    );
+
+    Widget colored(Widget child) =>
+        DefaultSelectionStyle(selectionColor: appColor, child: child);
+    const number = StratumNumberText(1234.5, isSelectable: true);
+
+    testWidgets("is a text input's when the number is alone", (tester) async {
+      await tester.pumpWidget(
+        _app(colored(const StratumTextInput(autofocus: true))),
+      );
+      await tester.pump();
+      final inputColor = tester
+          .widget<EditableText>(find.byType(EditableText))
+          .selectionColor;
+      expect(inputColor, isNotNull);
+      await _leave(tester);
+
+      await tester.pumpWidget(_app(colored(number)));
+      await _drag(tester, _subject);
+
+      expect(line(tester), paints..rect(color: inputColor));
+      await _leave(tester);
+    });
+
+    testWidgets("is the page's in a page's selection area", (tester) async {
+      await tester.pumpWidget(_page(colored(number)));
+      await _drag(tester, _subject);
+
+      expect(line(tester), paints..rect(color: appColor));
+      await _leave(tester);
+    });
   });
 
   group('a change of who selects a number', () {

@@ -1115,4 +1115,33 @@ void main() {
       });
     });
   });
+
+  testWidgets("a copy from a page's selection area holds the space before the "
+      'unit', (tester) async {
+    String? selected;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SelectionArea(
+          onSelectionChanged: (content) => selected = content?.plainText,
+          child: themedHost(
+            const StratumTrendText(
+              number: StratumNumberText(
+                1234.5,
+                suffix: 'USD',
+                showSuffixSpace: true,
+              ),
+              mark: StratumTrendMark.none,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    tester
+        .state<SelectableRegionState>(find.byType(SelectableRegion))
+        .selectAll();
+    await tester.pump();
+
+    expect(selected, '+1,234.50 USD');
+  });
 }

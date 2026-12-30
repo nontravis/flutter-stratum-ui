@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_area/stratum
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/text_selection_color.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_bar_layer.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/select_tooltip_editor.dart';
@@ -225,7 +226,7 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
       backgroundCursorColor: colors.text.defaults.tertiary,
       selectionColor: selectionColorWhenFocused(
         widget.focusNode,
-        colors.border.color.brand.withValues(alpha: 0.3),
+        textSelectionColorOf(colors),
       ),
       selectionControls: textSelectionHandlesOf(Theme.of(context).platform),
       contextMenuBuilder: selectTooltipMenuOf(

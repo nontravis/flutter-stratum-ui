@@ -78,8 +78,9 @@ final _docs = CatalogDocs(
     'A screen reader reads one node, such as `Up 1.25 percent`, with no role.',
     'A positive or negative color always comes with a sign or an arrow.',
     'A hidden amount reads `Amount hidden` and nothing else.',
-    'With `isSelectable` a mouse drag or a touch long press selects it, and '
-        'the reading stays the same.',
+    'With `isSelectable` a mouse drag selects a part of it, and a double '
+        'click, a triple click, or a touch long press selects all of it; the '
+        'reading stays the same.',
     'It takes no Tab stop; a focused parent control opens the full-number '
         'tooltip of a compact number.',
     'With reduced motion the rolling digits jump to the new value.',
