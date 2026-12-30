@@ -6,13 +6,15 @@ import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/loading_keys.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/loading_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart'
     show ModalPagesController, ModalPagesScope, PagedModalRoute;
 import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart'
-    show PageAreasController, PageAreasRegistry;
+    show PageAreasRegistry;
+import 'package:flutter_stratum_ui/src/components/common/layout/page_areas_wake.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
     show Scrim;
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_key_layer.dart';
@@ -254,35 +256,6 @@ Future<T?> pushModalLayoutRoute<T>(
   );
 }
 
-/// Tells the page-areas registry when its route is pushed, popped, and
-/// disposed, so a notice recomputes its margin against the screen while
-/// this route covers a page whose own route stays current.
-mixin _PageAreasWake<T> on ModalRoute<T> {
-  /// The registry above the opener; null with none.
-  PageAreasController? pageAreas;
-
-  @override
-  TickerFuture didPush() {
-    pageAreas?.modalOpened(this);
-    return super.didPush();
-  }
-
-  /// Forgets this route only once it pops, since a back that removes a
-  /// local history entry inside it leaves it open.
-  @override
-  bool didPop(T? result) {
-    final popped = super.didPop(result);
-    if (popped) pageAreas?.modalClosed(this);
-    return popped;
-  }
-
-  @override
-  void dispose() {
-    pageAreas?.modalClosed(this);
-    super.dispose();
-  }
-}
-
 /// Lets a route leave one page of its modal layout before the route itself.
 ///
 /// A pop that comes through the navigator (`Navigator.maybePop`: Esc, system
@@ -472,7 +445,7 @@ mixin _PagedRoute<T> on ModalRoute<T> implements PagedModalRoute {
 /// layout centered above the keyboard, the `4xl` space in from the top and
 /// bottom insets.
 class _ModalLayoutRoute<T> extends PopupRoute<T>
-    with _PageAreasWake<T>, _PagedRoute<T> {
+    with PageAreasWake<T>, _PagedRoute<T> {
   new({
     required this.builder,
     required this.label,
@@ -597,7 +570,7 @@ class _ModalLayoutRoute<T> extends PopupRoute<T>
 /// animation, and the sheet dismisses by settling on its hidden resting
 /// height through [_SnapPhysics] instead.
 class _SheetLayoutRoute<T> extends ModalSheetRoute<T>
-    with _PageAreasWake<T>, _PagedRoute<T> {
+    with PageAreasWake<T>, _PagedRoute<T> {
   new({
     required super.builder,
     required super.transitionDuration,
@@ -1057,48 +1030,12 @@ class _RouteScope extends StatelessWidget {
   final bool dragsSheet;
   final Widget child;
 
-  /// The keys the device itself acts on, which loading lets through.
-  static final Set<LogicalKeyboardKey> _deviceKeys = {
-    LogicalKeyboardKey.audioVolumeDown,
-    LogicalKeyboardKey.audioVolumeMute,
-    LogicalKeyboardKey.audioVolumeUp,
-    LogicalKeyboardKey.brightnessDown,
-    LogicalKeyboardKey.brightnessUp,
-    LogicalKeyboardKey.headsetHook,
-    LogicalKeyboardKey.mediaApps,
-    LogicalKeyboardKey.mediaAudioTrack,
-    LogicalKeyboardKey.mediaClose,
-    LogicalKeyboardKey.mediaFastForward,
-    LogicalKeyboardKey.mediaLast,
-    LogicalKeyboardKey.mediaPause,
-    LogicalKeyboardKey.mediaPlay,
-    LogicalKeyboardKey.mediaPlayPause,
-    LogicalKeyboardKey.mediaRecord,
-    LogicalKeyboardKey.mediaRewind,
-    LogicalKeyboardKey.mediaSkip,
-    LogicalKeyboardKey.mediaSkipBackward,
-    LogicalKeyboardKey.mediaSkipForward,
-    LogicalKeyboardKey.mediaStepBackward,
-    LogicalKeyboardKey.mediaStepForward,
-    LogicalKeyboardKey.mediaStop,
-    LogicalKeyboardKey.mediaTopMenu,
-    LogicalKeyboardKey.mediaTrackNext,
-    LogicalKeyboardKey.mediaTrackPrevious,
-    LogicalKeyboardKey.microphoneVolumeDown,
-    LogicalKeyboardKey.microphoneVolumeMute,
-    LogicalKeyboardKey.microphoneVolumeUp,
-    LogicalKeyboardKey.power,
-    LogicalKeyboardKey.powerOff,
-  };
-
   /// Takes every key while loading, so none reaches a control or a shortcut
   /// outside the focus path.
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    final blocked = content.spec?.loading ?? false;
-    return blocked && !_deviceKeys.contains(event.logicalKey)
-        ? KeyEventResult.handled
-        : KeyEventResult.ignored;
-  }
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) =>
+      content.spec?.loading ?? false
+      ? handleKeyWhileLoading(event)
+      : KeyEventResult.ignored;
 
   @override
   Widget build(BuildContext context) => ScrollKeyLayer(

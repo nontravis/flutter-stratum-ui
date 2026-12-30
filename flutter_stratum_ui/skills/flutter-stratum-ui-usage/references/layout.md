@@ -727,6 +727,13 @@ beside `style`, which draws the box.
   the default content and the announcement in place of "Loading"; `showLoadingLabel:` (default `true`) draws it, or
   the built-in "Loading" when `loadingLabel` is null, and `false` draws no text while a screen reader still reads it;
   under a `loadingBuilder:` the label is only announced and `spinnerMetrics:` is ignored, since no spinner is drawn.
+- **Covering the app for one task** — `await showFullLoading(context, task: pay())` shows the same loading layer over
+  the whole app, page bars and open modals included, and returns the task's value or throws its error. Use it for a
+  payment or a save the user waits for; use `PageLayout.loading` while one page loads its own content, and an alert's
+  loading while its action runs. Input is refused from the call, the layer shows only for a task still running after
+  300 ms and then stays at least 500 ms, and toasts stay above it. `label:`, `showLabel:`, and `inverse:` match the page
+  layout's; `useRootNavigator: false` covers the nearest navigator only. The user can not cancel, so give the task its
+  own time limit, and catch its error at the call. Of two calls, only the newest layer draws.
 - **Style** — `customStyle: PageLayoutStyle(outer:, header:, mainTop:, top:, tab:, left:, body:, right:, bottom:,
   footer:, snack:, loading:)`, merged over the theme (edge slots `background.default.surface`, page and body
   `background.default.normal`), then over the app-wide `componentPartDefaults` entry for `PageLayout`.

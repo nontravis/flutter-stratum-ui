@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New `showFullLoading`: covers the whole app with the full loading layer while one task runs, then returns its value
+  or throws its error.
 - Look change: a menu row hides its shortcut keys when they would cut its label to less than half the row's width, as in
   a narrow menu or at a large text size. They come back when the row grows, the shortcut still runs, and the row's
   spoken name keeps the key names.
