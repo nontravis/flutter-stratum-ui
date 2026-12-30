@@ -34,19 +34,21 @@ class _NumberTextSelectionState extends State<NumberTextSelection> {
   Widget build(BuildContext context) {
     final hasArea = SelectionContainer.maybeOf(context) != null;
     if (!hasArea && !widget.isSelectable) return widget.child;
-    final line = _SelectableLine(child: widget.child);
-    if (hasArea) return line;
+    if (hasArea) return _SelectableLine(child: widget.child);
     return SelectionArea(
       focusNode: _focusNode,
       contextMenuBuilder: selectTooltipForSelectableRegion,
-      child: line,
+      child: _SelectableLine(isOneWord: true, child: widget.child),
     );
   }
 }
 
 /// One line as one part of the selection area around it.
 class _SelectableLine extends StatefulWidget {
-  const new({required this.child});
+  const new({this.isOneWord = false, required this.child});
+
+  /// Whether a press that selects a word or a paragraph selects the whole line.
+  final bool isOneWord;
 
   final Widget child;
 
@@ -55,7 +57,9 @@ class _SelectableLine extends StatefulWidget {
 }
 
 class _SelectableLineState extends State<_SelectableLine> {
-  final _selection = StaticSelectionContainerDelegate();
+  late final StaticSelectionContainerDelegate _selection = widget.isOneWord
+      ? _OneWordSelection()
+      : StaticSelectionContainerDelegate();
 
   bool get _isWhole {
     final selected = _selection.getSelectedContent()?.plainText ?? '';
@@ -102,4 +106,27 @@ class _SelectableLineState extends State<_SelectableLine> {
   @override
   Widget build(BuildContext context) =>
       SelectionContainer(delegate: _selection, child: widget.child);
+}
+
+/// Selects a line as if it were one word, so a copy never drops its sign or its
+/// unit; only a drag by character selects a part.
+class _OneWordSelection extends StaticSelectionContainerDelegate {
+  SelectionResult _selectWhole() {
+    handleSelectAll(const SelectAllSelectionEvent());
+    return SelectionResult.end;
+  }
+
+  @override
+  SelectionResult handleSelectWord(SelectWordSelectionEvent event) =>
+      _selectWhole();
+
+  @override
+  SelectionResult handleSelectParagraph(SelectParagraphSelectionEvent event) =>
+      _selectWhole();
+
+  @override
+  SelectionResult handleSelectionEdgeUpdate(SelectionEdgeUpdateEvent event) =>
+      event.granularity == TextGranularity.character
+      ? super.handleSelectionEdgeUpdate(event)
+      : _selectWhole();
 }

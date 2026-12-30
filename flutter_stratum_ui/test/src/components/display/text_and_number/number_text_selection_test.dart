@@ -55,6 +55,21 @@ Future<void> _drag(WidgetTester tester, Finder over, {double past = -1}) async {
   await tester.pump();
 }
 
+/// Clicks the middle of the number [count] times and holds the last press.
+Future<TestGesture> _click(WidgetTester tester, int count) async {
+  final mouse = await tester.startGesture(
+    tester.getCenter(_subject),
+    kind: PointerDeviceKind.mouse,
+  );
+  for (var i = 1; i < count; i++) {
+    await mouse.up();
+    await tester.pump(const Duration(milliseconds: 50));
+    await mouse.down(tester.getCenter(_subject));
+  }
+  await tester.pump();
+  return mouse;
+}
+
 /// Presses the copy shortcut of the platform and returns the clipboard.
 Future<String?> _copy(WidgetTester tester) async {
   final modifier = switch (defaultTargetPlatform) {
@@ -238,24 +253,70 @@ void main() {
     await _leave(tester);
   });
 
-  testWidgets('pointer and drag: a touch long press selects a number, and the '
-      'select tooltip copies it, once it shows in an idle app', (tester) async {
-    await tester.pumpWidget(_app(const SizedBox()));
-    await tester.pumpAndSettle();
-    await tester.pumpWidget(
-      _app(const StratumNumberText(1234.5, isSelectable: true)),
-    );
+  for (final (name, number, shown) in [
+    (
+      'a value',
+      const StratumNumberText(
+        -1234.5,
+        prefix: r'$',
+        suffix: 'USD',
+        showSuffixSpace: true,
+        isSelectable: true,
+      ),
+      '$_minus\$1,234.50 USD',
+    ),
+    (
+      'a range',
+      const StratumNumberText.range(
+        10,
+        20,
+        decimals: 0,
+        prefix: r'$',
+        isSelectable: true,
+      ),
+      r'$10 - $20',
+    ),
+  ]) {
+    testWidgets('pointer and drag: a touch long press selects $name whole, and '
+        'the select tooltip copies it, once it shows in an idle app', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(const SizedBox()));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(_app(number));
 
-    await _pumpAsked(tester);
-    await tester.longPress(_subject);
-    await tester.pumpAndSettle();
-    expect(find.byType(AdaptiveTextSelectionToolbar), findsNothing);
-    await tester.tap(find.text('Copy'));
-    await tester.pumpAndSettle();
+      await _pumpAsked(tester);
+      await tester.longPress(_subject);
+      await tester.pumpAndSettle();
+      expect(find.byType(AdaptiveTextSelectionToolbar), findsNothing);
+      await tester.tap(find.text('Copy'));
+      await tester.pumpAndSettle();
 
-    expect(_clipboard, '1,234.50');
-    await _leave(tester);
-  });
+      expect(_clipboard, shown);
+      await _leave(tester);
+    });
+
+    for (final (clicks, count) in [('double', 2), ('triple', 3)]) {
+      testWidgets('a $clicks click selects $name whole, and a drag from there '
+          'keeps it', (tester) async {
+        await tester.pumpWidget(_app(number));
+        await tester.pumpAndSettle();
+
+        final mouse = await _click(tester, count);
+        expect(await _copy(tester), shown);
+
+        _clipboard = null;
+        await mouse.moveTo(
+          tester.getRect(_subject).centerLeft + const Offset(4, 0),
+        );
+        await tester.pump();
+        await mouse.up();
+        await tester.pump();
+        expect(await _copy(tester), shown);
+        await _leave(tester);
+      }, variant: TargetPlatformVariant.desktop());
+    }
+  }
 
   testWidgets('a touch long press on a compact number selects it and opens no '
       'full number, which a mouse rest still opens', (tester) async {
@@ -303,6 +364,19 @@ void main() {
         await _leave(tester);
       });
     }
+
+    testWidgets('keeps the word rule of the texts around it', (tester) async {
+      await tester.pumpWidget(
+        _page(const StratumNumberText(-1234.5, isSelectable: true)),
+      );
+      await tester.pumpAndSettle();
+
+      final mouse = await _click(tester, 2);
+      await mouse.up();
+
+      expect(await _copy(tester), '1,234.50');
+      await _leave(tester);
+    });
 
     testWidgets('gives its short form alone while its full form shows', (
       tester,
