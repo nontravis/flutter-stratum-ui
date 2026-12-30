@@ -250,7 +250,8 @@
 - The previous and next buttons of the media viewer keep a dark round ground on every item, so they stay visible on a
   white picture or video.
 - Fixed: a Toast at the bottom of the screen covered the caption and the thumbnail strip of an open media viewer. It now
-  rests above them, as it does above a page's `footer`, and takes the screen edge while the viewer's controls are hidden.
+  rests above them, as it does above a page's `footer`, and above the control bar of a video that has one. It takes the
+  screen edge while the viewer's controls are hidden.
 - Fixed: a `StratumToastHost` placed inside a page and wrapping a navigator of its own laid its notices over the `footer`
   of the pages in that navigator.
 - New `MediaGround`, which lays content over a picture and reads the pixels under each spot, and

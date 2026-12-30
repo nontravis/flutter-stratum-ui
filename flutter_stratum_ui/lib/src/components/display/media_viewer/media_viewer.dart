@@ -233,6 +233,9 @@ class MediaViewerState extends State<MediaViewer>
   );
   final _chrome = MediaViewerChromeVisibility();
   final _extents = MediaViewerChromeExtents();
+
+  /// The height of the bar of the video in view; 0 with no bar.
+  final _barExtents = MediaViewerChromeExtents();
   final _areasKey = GlobalKey<MediaViewerPageAreasState>();
   final _itemFocus = FocusNode(skipTraversal: true);
 
@@ -526,6 +529,7 @@ class MediaViewerState extends State<MediaViewer>
     _controlledClip.dispose();
     _scope.dispose();
     _extents.dispose();
+    _barExtents.dispose();
     _itemFocus.dispose();
     _current.dispose();
     _aimed.dispose();
@@ -1109,6 +1113,7 @@ class MediaViewerState extends State<MediaViewer>
       key: _areasKey,
       visibility: _chrome,
       extents: _extents,
+      barExtents: _barExtents,
       child: stage,
     );
   }
@@ -1245,7 +1250,7 @@ class MediaViewerState extends State<MediaViewer>
   Widget _clipControls() => ValueListenableBuilder<MediaViewerClipSession?>(
     valueListenable: _controlledClip,
     builder: (context, session, _) => session == null
-        ? const SizedBox.shrink()
+        ? _noClipControls()
         : ListenableBuilder(
             key: ObjectKey(session),
             listenable: session,
@@ -1254,6 +1259,7 @@ class MediaViewerState extends State<MediaViewer>
                     session: session,
                     chrome: _chrome,
                     extents: _extents,
+                    barExtents: _barExtents,
                     hasSideButtons: _items.length > 1,
                     labels: widget.playerLabels,
                     partBuilder: (bar) => MediaViewerChromePart(
@@ -1270,8 +1276,17 @@ class MediaViewerState extends State<MediaViewer>
                       ),
                     ),
                   )
-                : const SizedBox.shrink(),
+                : _noClipControls(),
           ),
+  );
+
+  /// Stands where no bar does, and reports that it takes no room.
+  Widget _noClipControls() => Center(
+    child: MediaViewerChromeExtent(
+      extents: _barExtents,
+      isTop: false,
+      child: const SizedBox.shrink(),
+    ),
   );
 
   /// The controls inside the notch and bar [insets], each band reaching its

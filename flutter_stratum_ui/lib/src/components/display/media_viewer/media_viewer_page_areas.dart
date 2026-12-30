@@ -3,24 +3,30 @@ import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart'
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_extents.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_clip_controls.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Publishes the viewer's page areas, as a `PageLayout` does its own, so a
 /// notice keeps clear of the controls at the viewer's bottom.
 ///
-/// The areas come from the viewer's box and [extents] at rest, so no drag,
-/// fade, or slide of the controls moves a notice. The room at the bottom ends
-/// once the controls have faded out, and is back as they start to show.
+/// The areas come from the viewer's box, [extents], and [barExtents] at rest,
+/// so no drag, fade, or slide of the controls moves a notice. The room at the
+/// bottom ends once the controls have faded out, and is back as they start to
+/// show.
 class MediaViewerPageAreas extends StatefulWidget {
   const new({
     super.key,
     required this.visibility,
     required this.extents,
+    required this.barExtents,
     required this.child,
   });
 
   final MediaViewerChromeVisibility visibility;
   final MediaViewerChromeExtents extents;
+
+  /// The height of a video's control bar, over the bottom one of [extents].
+  final MediaViewerChromeExtents barExtents;
 
   /// The whole viewer.
   final Widget child;
@@ -38,16 +44,25 @@ class MediaViewerPageAreasState extends State<MediaViewerPageAreas> {
   /// of a hide.
   bool _hasControls = true;
 
+  /// The window's bottom inset, which a control bar stays above.
+  double _inset = 0;
+
   @override
   void initState() {
     super.initState();
     widget.visibility.addListener(_onVisibility);
     widget.extents.addListener(_publish);
+    widget.barExtents.addListener(_publish);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final inset = MediaQuery.viewPaddingOf(context).bottom;
+    if (inset != _inset) {
+      _inset = inset;
+      _afterFrame(_publish);
+    }
     _register();
   }
 
@@ -61,6 +76,7 @@ class MediaViewerPageAreasState extends State<MediaViewerPageAreas> {
   void dispose() {
     widget.visibility.removeListener(_onVisibility);
     widget.extents.removeListener(_publish);
+    widget.barExtents.removeListener(_publish);
     _handle.detach();
     _leave(_registry);
     _handle.dispose();
@@ -113,13 +129,21 @@ class MediaViewerPageAreasState extends State<MediaViewerPageAreas> {
   void _publish() {
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return;
-    final bottom = _hasControls ? widget.extents.value.bottom : 0.0;
+    final bottom = _hasControls ? _bottomRoom() : 0.0;
     _handle.value = PageAreas(
       body: box.localToGlobal(Offset.zero) & box.size,
       footerTop: bottom == 0
           ? null
           : box.localToGlobal(Offset(0, box.size.height - bottom)).dy,
     );
+  }
+
+  /// How far up the controls at the bottom reach.
+  double _bottomRoom() {
+    final bands = widget.extents.value;
+    final bar = widget.barExtents.value.bottom;
+    if (bar == 0) return bands.bottom;
+    return MediaViewerClipControls.footOf(bands, _inset) + bar;
   }
 
   @override

@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_controls.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
@@ -23,6 +24,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/toast_surface.dart';
 import '../media/fake_picture.dart';
+import 'media_viewer_clip_host.dart';
 
 const Size _phone = Size(390, 844);
 const Size _landscapePhone = Size(844, 390);
@@ -412,6 +414,124 @@ void main() {
     await run(tester, _normal * 2);
 
     expect(notice(tester).left, closeTo(pane + gap(tester), 1));
+  });
+
+  group('over a video', () {
+    const window = Size(800, 844);
+    const onClip = Offset(400, 250);
+    final bar = find.byType(VideoPlayerControls);
+    late FakePlaybackFactory factory;
+    setUp(() => factory = FakePlaybackFactory());
+
+    /// Shows a notice that stays up past the rest of the controls.
+    Future<void> notifyOver(WidgetTester tester) async {
+      tester
+          .element(find.byType(MediaViewer))
+          .showToast(
+            message: 'Saved',
+            isBusy: true,
+            placement: const StratumToastPlacement.float(
+              StratumToastCorner.bottomCenter,
+            ),
+          );
+      await settleClips(tester);
+    }
+
+    /// Plays the video in view past its start.
+    Future<void> playClip(WidgetTester tester) async {
+      await pressBadge(tester);
+      await moveOn(tester, factory.videos.single);
+    }
+
+    /// Each place the notice takes over 1 s of frames, in order.
+    Future<List<double>> placesOf(WidgetTester tester) async {
+      final places = <double>[];
+      for (var frame = 0; frame < 60; frame++) {
+        await tester.pump(_frame);
+        final place = notice(tester).bottom.roundToDouble();
+        if (places.isEmpty || places.last != place) places.add(place);
+      }
+      return places;
+    }
+
+    double above(WidgetTester tester, Finder part) =>
+        (tester.getRect(part).top - gap(tester)).roundToDouble();
+
+    for (final (name, hasStrip, insets) in <(String, bool, EdgeInsets)>[
+      ('over the strip', true, EdgeInsets.zero),
+      (
+        'over the home indicator alone',
+        false,
+        const EdgeInsets.only(bottom: 34),
+      ),
+    ]) {
+      testWidgets('a notice moves up once, above the control bar that comes '
+          '$name', (tester) async {
+        final poster = await readyPicture(tester);
+        await openClips(
+          tester,
+          [
+            MediaViewerItem.video(poster, source: clipSource),
+            if (hasStrip) MediaViewerItem.image(poster),
+          ],
+          factory: factory,
+          insets: insets,
+        );
+        await notifyOver(tester);
+        final before = notice(tester).bottom.roundToDouble();
+
+        await pressBadge(tester);
+        factory.videos.single.value = factory.videos.single.value.copyWith(
+          duration: const Duration(seconds: 60),
+          position: const Duration(seconds: 1),
+        );
+        final places = await placesOf(tester);
+
+        expect(places, [before, above(tester, bar)]);
+      });
+    }
+
+    testWidgets('a notice takes the edge once the bar has hidden, and moves up '
+        'once as it comes back', (tester) async {
+      await openClips(tester, [
+        MediaViewerItem.video(await readyPicture(tester), source: clipSource),
+      ], factory: factory);
+      await playClip(tester);
+      await notifyOver(tester);
+      final clear = above(tester, bar);
+      final edge = (window.height - gap(tester)).roundToDouble();
+      expect(notice(tester).bottom, closeTo(clear, 1));
+
+      await tester.pump(const Duration(seconds: 3));
+      await settleClips(tester);
+      expect(isBarShown(tester), isFalse);
+      expect(notice(tester).bottom, closeTo(edge, 1));
+
+      await tester.tapAt(onClip);
+      final places = await placesOf(tester);
+
+      expect(places, [edge, clear]);
+    });
+
+    testWidgets('a swipe to a picture gives the room of the control bar back', (
+      tester,
+    ) async {
+      final poster = await readyPicture(tester);
+      await openClips(tester, [
+        MediaViewerItem.video(poster, source: clipSource),
+        MediaViewerItem.image(poster),
+      ], factory: factory);
+      await playClip(tester);
+      await notifyOver(tester);
+      expect(notice(tester).bottom, closeTo(above(tester, bar), 1));
+
+      await tester.fling(find.byType(MediaViewer), const Offset(-500, 0), 2000);
+      await settleClips(tester);
+      await settleClips(tester);
+
+      expect(bar, findsNothing);
+      expect(notice(tester).bottom, closeTo(above(tester, _bottomBand), 1));
+    });
   });
 
   testWidgets('a swipe of a finger builds no page and writes no area', (
