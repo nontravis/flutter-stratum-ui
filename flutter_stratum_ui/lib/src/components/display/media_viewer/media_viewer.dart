@@ -1265,14 +1265,16 @@ class MediaViewerState extends State<MediaViewer>
 
   /// The controls inside the notch and bar [insets], each band reaching its
   /// screen edge: the top bar, the caption above the strip, and, with 2 or
-  /// more items, the side buttons and strip.
+  /// more items, the strip and the side buttons, which center on the whole
+  /// height as the picture does.
   List<Widget> _controls(EdgeInsets insets) {
     final hasMany = _items.length > 1;
     final sides = EdgeInsets.only(left: insets.left, right: insets.right);
     return [
       if (hasMany)
-        Padding(
-          padding: insets,
+        MediaViewerSideButtonsPlace(
+          extents: _extents,
+          insets: insets,
           child: _part(
             _sideOrder,
             MediaViewerSideButtons(

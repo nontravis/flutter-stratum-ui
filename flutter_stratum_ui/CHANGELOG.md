@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix: the media viewer's previous and next buttons stand at the middle of the whole viewer, not above the bottom safe
+  area. On a short window where they would sit deeper in the bottom band, they stay higher.
 - Look change: the media viewer's top and bottom bands are 60% black, not 80%, and stay 80% under high contrast.
   Over a white picture the top bar's subtitle is then 3.2:1.
 - Look change: a media viewer caption takes at most 200 px, or a third of the viewer's height where that is less, plus

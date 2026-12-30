@@ -2273,6 +2273,46 @@ void main() {
     });
   });
 
+  group('the side buttons', () {
+    testWidgets('stand at half the height of the viewer where the top inset is '
+        'larger than the bottom one', (tester) async {
+      await open(
+        tester,
+        initialIndex: 1,
+        viewPadding: const EdgeInsets.only(top: 59, bottom: 34),
+      );
+
+      for (final label in ['Previous', 'Next']) {
+        expect(
+          tester.getCenter(iconButton(label)).dy,
+          closeTo(_phone.height / 2, 0.01),
+          reason: label,
+        );
+      }
+    });
+
+    testWidgets('on a phone on its side, stand at half the height while the '
+        'bottom band is clear of them, and no deeper into it than between the '
+        'safe areas', (tester) async {
+      const window = Size(844, 390);
+      const insets = EdgeInsets.fromLTRB(47, 0, 47, 21);
+      double center() => tester.getCenter(iconButton('Next')).dy;
+
+      await open(tester, window: window, viewPadding: insets, initialIndex: 1);
+      expect(center(), closeTo(window.height / 2, 0.01));
+
+      await tester.pumpWidget(const SizedBox());
+      await open(
+        tester,
+        window: window,
+        viewPadding: insets,
+        initialIndex: 1,
+        captions: List.filled(10, List.filled(400, 'word').join(' ')),
+      );
+      expect(center(), closeTo((window.height - insets.bottom) / 2, 0.01));
+    });
+  });
+
   group('the translucent bands', () {
     Rect bandRect(WidgetTester tester, int index) =>
         tester.getRect(find.byType(MediaViewerBand).at(index));
