@@ -5,6 +5,8 @@ import 'package:flutter_stratum_ui/src/themes/config/plain_color.dart';
 import 'package:flutter_stratum_ui/src/themes/config/plain_theme_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_install_check.dart';
+import 'package:flutter_stratum_ui/src/themes/remote/remote_lottie_check.dart';
+import 'package:flutter_stratum_ui/src/themes/remote/remote_lottie_names.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_error_code.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -834,6 +836,59 @@ void main() {
       final animation = utf8.encode('{"assets":$first,"assets":[]}');
 
       await expectRefused(install(animation), 'the first list');
+    });
+
+    test(
+      'whose key or picture name starts with a byte order mark is refused '
+      'for a picture over the budget, since the player drops the mark',
+      () async {
+        final picture = _dataUri(huge);
+
+        await expectRefused(
+          install(utf8.encode('{"\uFEFFassets":[{"id":"i0","p":"$picture"}]}')),
+          'the key',
+        );
+        await expectRefused(
+          install(utf8.encode('{"assets":[{"id":"i0","p":"\uFEFF$picture"}]}')),
+          'the name',
+        );
+      },
+    );
+
+    test('that nests past the depth the player reads is refused', () async {
+      List<int> nested(int depth) => utf8.encode(
+        '{"assets":[],"x":${'[' * (depth - 1)}${']' * (depth - 1)}}',
+      );
+
+      await install(nested(maxLottieDepth));
+      await expectRefused(install(nested(maxLottieDepth + 1)), 'one deeper');
+    });
+
+    test('gives the event loop back while it is read, inside one long value '
+        'too', () async {
+      final files = {
+        'many values': '{"x":[${List.filled(4000, 0).join(',')}]}',
+        'one string': '{"x":"${'a' * 8000}"}',
+        'one gap': '{"x":0${' ' * 8000}}',
+      };
+      for (final MapEntry(:key, :value) in files.entries) {
+        var timerFired = false;
+        Timer.run(() => timerFired = true);
+        var firedBeforeDone = false;
+
+        final check = checkLottieFiles(
+          [path],
+          {path: utf8.encode(value)},
+          folder: 'stratum-remote/brand/1',
+          maxBytes: 1024,
+          maxEntries: 1,
+          sliceBudget: Duration.zero,
+        );
+        unawaited(check.then((_) => firedBeforeDone = timerFired));
+
+        expect(await check, isNull, reason: key);
+        expect(firedBeforeDone, isTrue, reason: key);
+      }
     });
 
     test('that is no JSON the check can read is refused, since the player '

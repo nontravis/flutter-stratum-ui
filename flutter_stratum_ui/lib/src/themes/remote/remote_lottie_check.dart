@@ -1,7 +1,11 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_stratum_ui/src/themes/picture_header.dart';
+import 'package:flutter_stratum_ui/src/themes/remote/remote_lottie_names.dart';
+import 'package:flutter_stratum_ui/src/themes/remote/remote_svg_rules.dart'
+    show svgSliceBudget, yieldSlice;
 import 'package:flutter_stratum_ui/src/themes/remote/remote_theme_error_code.dart';
 import 'package:flutter_stratum_ui/src/themes/remote/remote_zip_reader.dart';
 import 'package:path/path.dart' as p;
@@ -13,14 +17,18 @@ import 'package:path/path.dart' as p;
 /// Follows the player: a file that starts as a zip is read as one, whatever its
 /// extension, and a picture is a `data:` address, a file of that zip, or a
 /// theme file of [entries] beside the animation, the theme serving under
-/// [folder]. Each zip is read under [maxBytes] and [maxEntries].
-RemoteThemeFailure? checkLottieFiles(
+/// [folder]. Each zip is read under [maxBytes] and [maxEntries]. Gives the
+/// event loop back after each [sliceBudget], as the svg check does; a zip is
+/// inflated whole.
+Future<RemoteThemeFailure?> checkLottieFiles(
   Iterable<String> paths,
   Map<String, Uint8List> entries, {
   required String folder,
   required int maxBytes,
   required int maxEntries,
-}) {
+  Duration sliceBudget = svgSliceBudget,
+}) async {
+  final slice = Stopwatch()..start();
   for (final path in {...paths}.toList()..sort()) {
     var animation = entries[path]!;
     var packed = const <String, Uint8List>{};
@@ -43,65 +51,78 @@ RemoteThemeFailure? checkLottieFiles(
       if (picked == null) continue;
       animation = picked;
     }
-    final addresses = <String>{};
-    final packedNames = <String>{};
-    final themeNames = <String>{};
-    var isNamedOtherwise = false;
-    void read(Object? asset) {
-      if (asset is! Map<String, Object?>) return;
-      final name = asset['p'];
-      if (name == null) return;
-      final under = asset['u'] ?? '';
-      // The player takes a number as written, which the decode here loses.
-      if (name is! String || under is! String) {
-        isNamedOtherwise = true;
-        return;
-      }
-      packedNames.add(_packedName(p.posix.join(under, name)));
-      if (name.startsWith('data:')) {
-        addresses.add(name);
-        return;
-      }
-      final key = p.url.join(p.url.dirname('$folder/$path'), under, name);
-      if (key.startsWith('$folder/')) {
-        themeNames.add(key.substring(folder.length + 1));
-      }
+    final names = LottieNameReader(animation);
+    final pictures = _Pictures('$folder/$path', folder, entries, packed);
+    Future<void> yieldWhenDue() async {
+      if (slice.elapsed >= sliceBudget) await yieldSlice(slice);
     }
 
     try {
-      jsonDecode(
-        utf8.decode(animation),
-        // Sees every list, one a later duplicate key replaces included, since
-        // the player reads each.
-        reviver: (key, value) {
-          if (key == 'assets' && value is List) value.forEach(read);
-          return value;
-        },
-      );
-    } on FormatException {
-      return _unsafe(path, 'is no JSON the install can read');
-    }
-    if (isNamedOtherwise) {
-      return _unsafe(path, 'names a picture with something but text');
-    }
-    final pictures = addresses
-        .map(_bytesOf)
-        .followedBy([
-          for (final MapEntry(:key, :value) in packed.entries)
-            if (packedNames.contains(_packedName(key))) value,
-        ])
-        .followedBy(themeNames.map((name) => entries[name]).nonNulls);
-    if (!pictures.every(
-      (picture) => picture != null && isDecodablePicture(picture),
-    )) {
-      return _unsafe(
-        path,
-        'holds a picture whose header is over the decode budget or cannot be '
-        'read',
-      );
+      while (!names.isDone) {
+        final name = names.readOn();
+        if (name != null && !await pictures.canDecode(name, yieldWhenDue)) {
+          return _unsafe(
+            path,
+            'holds a picture whose header is over the decode budget or cannot '
+            'be read',
+          );
+        }
+        await yieldWhenDue();
+      }
+    } on UnreadableLottie catch (error) {
+      return _unsafe(path, error.why);
     }
   }
   return null;
+}
+
+/// The pictures the player finds for the names in one animation.
+final class _Pictures {
+  /// Those of the [animation] the theme serves under [_folder], from the files
+  /// of the theme, [_entries], and of the animation's own zip.
+  new(
+    String animation,
+    this._folder,
+    this._entries,
+    Map<String, Uint8List> packed,
+  ) : _directory = p.url.dirname(animation) {
+    for (final MapEntry(:key, :value) in packed.entries) {
+      (_packed[_packedName(key)] ??= []).add(value);
+    }
+  }
+
+  final String _directory;
+  final String _folder;
+  final Map<String, Uint8List> _entries;
+  final _packed = <String, List<Uint8List>>{};
+
+  /// What each file says, so one that many assets name is read once.
+  final _verdicts = Map<Uint8List, bool>.identity();
+
+  /// Whether the guard allows every picture [name] may stand for; true when it
+  /// finds none.
+  Future<bool> canDecode(
+    LottiePictureName name,
+    Future<void> Function() yieldWhenDue,
+  ) async {
+    final LottiePictureName(:folder, :file) = name;
+    // Normalizing a long `data:` address is slow, so only a zip pays for it.
+    final packed = _packed.isEmpty
+        ? null
+        : _packed[_packedName(p.posix.join(folder, file))];
+    if (packed != null && !packed.every(_canDecodeFile)) return false;
+    if (file.startsWith('data:')) {
+      final bytes = await _bytesOf(file, yieldWhenDue);
+      return bytes != null && isDecodablePicture(bytes);
+    }
+    final key = p.url.join(_directory, folder, file);
+    if (!key.startsWith('$_folder/')) return true;
+    final beside = _entries[key.substring(_folder.length + 1)];
+    return beside == null || _canDecodeFile(beside);
+  }
+
+  bool _canDecodeFile(Uint8List file) =>
+      _verdicts.putIfAbsent(file, () => isDecodablePicture(file));
 }
 
 bool _isZip(Uint8List bytes) =>
@@ -126,7 +147,32 @@ String _packedName(String name) {
 }
 
 /// The bytes of a `data:` [address], or null when it holds none that read.
-Uint8List? _bytesOf(String address) {
+///
+/// Reads plain base64 in parts, with a [yieldWhenDue] after each.
+Future<Uint8List?> _bytesOf(
+  String address,
+  Future<void> Function() yieldWhenDue,
+) async {
+  // Whole groups of 4 characters, each 3 bytes.
+  const partLength = 64 * 1024;
+  final start = address.indexOf(',') + 1;
+  try {
+    final isBase64 = Uri.parse(address.substring(0, start)).data?.isBase64;
+    if (isBase64 != true) return _wholeBytesOf(address);
+    final bytes = BytesBuilder(copy: false);
+    for (var at = start; at < address.length; at += partLength) {
+      final end = math.min(at + partLength, address.length);
+      bytes.add(base64.decode(address.substring(at, end)));
+      await yieldWhenDue();
+    }
+    return bytes.takeBytes();
+  } on FormatException {
+    // Escapes, or no padding, which the player reads too.
+    return _wholeBytesOf(address);
+  }
+}
+
+Uint8List? _wholeBytesOf(String address) {
   try {
     return Uri.parse(address).data?.contentAsBytes();
   } on FormatException {

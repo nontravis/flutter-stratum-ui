@@ -156,7 +156,7 @@ Future<RemoteInstallCheck> checkRemoteInstall(
         ..._slotPaths(folder, values, StratumAssetKind.svg),
         ...illustrations,
       ], entries) ??
-      checkLottieFiles(
+      await checkLottieFiles(
         _slotPaths(folder, values, StratumAssetKind.lottie),
         entries,
         folder: folder,
