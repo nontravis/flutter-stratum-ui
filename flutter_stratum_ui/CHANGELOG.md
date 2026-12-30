@@ -31,8 +31,8 @@
   lower, 0.42 em under the baseline and never past the bottom of the line box: the bottom row of a 24 px or 16 px line.
   The link's `Text` carries no `TextDecoration.underline`, so a test that read it there must read the painted line.
 - Look change: a `StratumImage`, `StratumVideo`, or `StratumMediaPreview` in `StratumMarketingModal.media` draws square
-  corners, so it fills its side and only the modal's own corners are round. A `borderRadius` in its `customStyle` still
-  applies.
+  corners, so it fills its side and only the modal's own corners are round. A `borderRadius` in the `customStyle` of a
+  `StratumImage` or `StratumVideo` still applies; a `StratumMediaPreview` has no such setting.
 - New `showMarketingModal`: opens a `StratumMarketingModal` over the page, always with a backdrop, as a centered modal, a
   floating sheet, or a bottom sheet, as `showAutoModal` picks. Focus starts on a button, never on the text input. A
   screen reader reads a dialog named by the title and the description. A sheet draws the graphic on top, with media at

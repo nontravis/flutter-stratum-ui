@@ -1438,7 +1438,7 @@ always has a backdrop. A promotion that can wait goes in the page as a card, whi
   the description. Pass at most one of `icon:` (drawn in the brand circle in place of the lightbulb), `illustration:`,
   and `media:` (an image or a video; a `StratumMediaPreview` for one that opens in the media viewer). A screen reader
   skips the icon and the illustration. A Stratum picture in `media:` has square corners there, so only the modal's own
-  are round; a `borderRadius` in its `customStyle` wins.
+  are round; a `borderRadius` in the `customStyle` of a `StratumImage` or `StratumVideo` wins.
 - **Position** — `position:` (`StratumMarketingModalPosition`): `start` (default), `end`, or `top`; start and end
   follow the text direction. A sheet draws the graphic on top whatever it says, with `media` at its top edge under the
   handle.
