@@ -55,7 +55,7 @@ import 'package:flutter_stratum_ui/src/components/control/menu/menu_presentation
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
-import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/title_top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover_container.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/stratum_text.dart';
@@ -1321,7 +1321,7 @@ void main() {
         await tester.tap(find.text('Speed'));
         await tester.pumpAndSettle();
 
-        final bar = find.byType(StratumTopNavigation);
+        final bar = find.byType(StratumTitleTopNavigation);
         final barBox = find
             .descendant(of: bar, matching: find.byType(ContainerLayout))
             .first;
