@@ -1,8 +1,50 @@
 import 'dart:math' as math;
 
-import 'package:flutter/painting.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+const _own = BorderRadius.all(Radius.circular(8));
+
+/// A part that records the corners it took each time it painted, behind a
+/// repaint boundary, so a scroll alone never paints it again.
+class _Part extends StatelessWidget {
+  const new({required this.painted, this.child});
+
+  final List<BorderRadius> painted;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: BentRadius(
+      scope: ModalShapeScope.maybeOf(context)!,
+      child: _Painter(painted: painted, child: child),
+    ),
+  );
+}
+
+class _Painter extends SingleChildRenderObjectWidget {
+  const new({required this.painted, super.child});
+
+  final List<BorderRadius> painted;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderPainter(painted);
+}
+
+class _RenderPainter extends RenderProxyBox {
+  new(this.painted);
+
+  final List<BorderRadius> painted;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    painted.add(BentRadius.of(this)!.resolve(_own));
+    super.paint(context, offset);
+  }
+}
 
 void main() {
   const surface = Size(400, 600);
@@ -180,5 +222,97 @@ void main() {
       shape == const ModalShape(corners: BorderRadius.zero, size: surface),
       isFalse,
     );
+  });
+
+  testWidgets('each part scrolled through a modal corner paints the corners '
+      'of its place in that frame, whatever part comes before it', (
+    tester,
+  ) async {
+    final corners = BorderRadius.circular(40);
+    const viewport = Size(300, 200);
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final painted = {
+      for (final name in [
+        'first',
+        'outer',
+        'inner',
+        'scaled',
+        'undone',
+        'last',
+      ])
+        name: <BorderRadius>[],
+    };
+    Widget part(String name, {Widget? child}) => KeyedSubtree(
+      key: ValueKey(name),
+      child: _Part(
+        painted: painted[name]!,
+        child: child ?? const SizedBox(height: 60, width: 300),
+      ),
+    );
+    Widget scaled(double scale, Widget child) => Transform.scale(
+      scale: scale,
+      alignment: Alignment.topLeft,
+      child: child,
+    );
+
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox.fromSize(
+            size: viewport,
+            child: ModalShapeSurface(
+              corners: corners,
+              builder: (mark) => mark(
+                corners,
+                SingleChildScrollView(
+                  controller: controller,
+                  child: Column(
+                    children: [
+                      part('first'),
+                      Padding(
+                        padding: const EdgeInsets.all(6),
+                        child: part(
+                          'outer',
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: part('inner'),
+                          ),
+                        ),
+                      ),
+                      scaled(0.5, part('scaled')),
+                      scaled(2, scaled(0.5, part('undone'))),
+                      part('last'),
+                      const SizedBox(height: 200),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final bends = <String>{};
+    final end = controller.position.maxScrollExtent;
+    for (var offset = 0.0; offset <= end; offset += 5) {
+      controller.jumpTo(offset);
+      await tester.pump();
+      for (final MapEntry(key: name, value: taken) in painted.entries) {
+        final expected = name == 'scaled'
+            ? _own
+            : bendCorners(
+                own: _own,
+                part: tester.getRect(find.byKey(ValueKey(name))),
+                shape: ModalShape(corners: corners, size: viewport),
+              );
+        expect(taken.last, expected, reason: '$name at $offset');
+        if (expected != _own) bends.add(name);
+      }
+    }
+    expect(bends, {'first', 'outer', 'inner', 'undone', 'last'});
   });
 }
