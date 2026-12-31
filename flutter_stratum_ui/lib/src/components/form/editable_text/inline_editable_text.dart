@@ -20,6 +20,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/text_selection_color.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/app_activity.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/select_tooltip_editor.dart';
@@ -566,7 +567,7 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
                           backgroundCursorColor: colors.text.defaults.tertiary,
                           selectionColor: selectionColorWhenFocused(
                             focusNode,
-                            colors.border.color.brand.withValues(alpha: 0.3),
+                            textSelectionColorOf(colors),
                           ),
                           selectionControls: textSelectionHandlesOf(
                             Theme.of(context).platform,

@@ -997,5 +997,20 @@ void main() {
       await tester.pumpWidget(_themeHost(_widget(), mode: ThemeMode.dark));
       expect(_border(tester).side.color, isNot(isSameColorAs(light)));
     });
+
+    testWidgets('the caps sink while their keys are down', (tester) async {
+      await tester.pumpWidget(_themeHost(_widget(image: false)));
+      await tester.pumpAndSettle();
+      final glyph = find.descendant(of: _shortcut, matching: find.text('K'));
+      final rest = tester.getTopLeft(glyph).dy;
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyK);
+      await tester.pumpAndSettle();
+
+      expect(tester.getTopLeft(glyph).dy, greaterThan(rest));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyK);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    });
   });
 }

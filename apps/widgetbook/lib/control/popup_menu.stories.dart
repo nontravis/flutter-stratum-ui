@@ -19,6 +19,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
+import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -29,6 +30,7 @@ import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
+import 'menu_editor_scene.dart';
 import 'menu_item_knobs.dart' show noFigmaVariantCaption;
 import 'popup_menu_knobs.dart';
 
@@ -167,15 +169,9 @@ StratumPopupMenu _frameChild(BuildContext context, PopupMenuKnobsArgs args) =>
       child: _trigger(context, _triggerLabel.of(context)),
     );
 
-/// Rows with no callback report, for the stories that have none.
-List<StratumMenuItem> _plainItems(BuildContext context) => [
-  StratumMenuItem.action(
-    label: PopupMenuTexts.copy.of(context),
-    shortcut: popupMenuCopyShortcut,
-    onPressed: () {},
-  ),
-  StratumMenuItem.action(label: PopupMenuTexts.paste.of(context)),
-  const StratumMenuItem.divider(),
+/// One row of each control, with no callback report, for the stories that have
+/// none.
+List<StratumMenuItem> _controlItems(BuildContext context) => [
   StratumMenuItem.checkbox(
     label: PopupMenuTexts.shared.of(context),
     value: true,
@@ -190,12 +186,6 @@ List<StratumMenuItem> _plainItems(BuildContext context) => [
     label: PopupMenuTexts.darkMode.of(context),
     value: true,
     onChanged: (_) {},
-  ),
-  StratumMenuItem.action(
-    label: PopupMenuTexts.delete.of(context),
-    lead: const StratumIconContent.icon(PhosphorIconsRegular.trash),
-    isDestructive: true,
-    onPressed: () {},
   ),
 ];
 
@@ -336,8 +326,11 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: (context, child, args) =>
-      inPopupMenuShortcutScope(playgroundSetup(context, child, args)),
+  setup: (context, child, args) => playgroundSetup(
+    context,
+    reportShortcuts(popupMenuShortcuts, child: child),
+    args,
+  ),
   builder: (context, args) => StratumPopupMenu(
     useRootNavigator: false,
     triggerLabel: args.triggerLabel,
@@ -356,7 +349,7 @@ final $Playground = _Story(
 final $Variants = _Story(
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (context, _, _) => inPopupMenuShortcutScope(_variantsGrid(context)),
+  setup: (context, _, _) => _variantsGrid(context),
 );
 
 /// States the High contrast scenario names, with the cue beside the color.
@@ -400,16 +393,12 @@ final _contrastStates = [
 
 final $Accessibility = _Story(
   scenarios: accessibilityScenarios(
-    build: (context) => _openMenu(
-      context,
-      items: _plainItems(context).skip(3).take(3).toList(),
-    ),
+    build: (context) => _openMenu(context, items: _controlItems(context)),
     states: _contrastStates,
   ),
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (context, child, args) =>
-      inPopupMenuShortcutScope(accessibilitySetup(context, child, args)),
+  setup: accessibilitySetup,
 );
 
 const _accountScenario = 'Account - a menu opened from a name';
@@ -505,10 +494,9 @@ class _DocumentsMenuState extends State<_DocumentsMenu> {
   }
 }
 
-Widget _editorScene(BuildContext context) => _scene(
-  context,
-  trigger: _triggerLabel,
-  items: _plainItems(context).take(3).toList(),
+Widget _editorScene(BuildContext _) => MenuEditorScene(
+  menuBuilder: (context, items) =>
+      _scene(context, trigger: _triggerLabel, items: items),
 );
 
 Widget _toolbarScene(BuildContext context) => _scene(
@@ -568,6 +556,5 @@ final $Example = _Story(
   ]),
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: (context, child, args) =>
-      inPopupMenuShortcutScope(exampleSetup(context, child, args)),
+  setup: exampleSetup,
 );

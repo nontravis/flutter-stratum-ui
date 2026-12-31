@@ -14,7 +14,7 @@ class ShortcutGroupKnobs {
   const ShortcutGroupKnobs({
     required this.keys,
     this.onColor = false,
-    this.pressesOnKey = false,
+    this.pressesOnKey = true,
     required this.semanticLabel,
     this.style = StratumShortcutStyle.button,
     this.size,

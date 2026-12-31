@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
+import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -25,9 +26,9 @@ import '../shell/catalog_section.dart';
 import 'simple_tooltip_container_knobs.dart';
 import 'simple_tooltip_knobs.dart'
     show
-        inSimpleTooltipShortcutScope,
         simpleTooltipBoldShortcut,
-        simpleTooltipShortcutPresets;
+        simpleTooltipShortcutPresets,
+        simpleTooltipShortcuts;
 
 part 'simple_tooltip_container.stories.g.dart';
 part 'simple_tooltip_container.stories.usage.g.dart';
@@ -143,8 +144,9 @@ void _noop() {}
 /// The four sides, then the hint with a shortcut and the empty hint; open one
 /// at a time by hovering, focusing, or long-pressing it.
 Widget _variantsGrid() => Builder(
-  builder: (context) => inSimpleTooltipShortcutScope(
-    VariantsGrid(
+  builder: (context) => shortcutReport(
+    [simpleTooltipBoldShortcut],
+    child: VariantsGrid(
       sections: [
         VariantSection(
           title: 'Side',
@@ -180,7 +182,11 @@ Widget _playgroundSetup(
   BuildContext context,
   Widget child,
   StoryArgs<Widget> args,
-) => playgroundSetup(context, inSimpleTooltipShortcutScope(child), args);
+) => playgroundSetup(
+  context,
+  reportShortcuts(simpleTooltipShortcuts, child: child),
+  args,
+);
 
 final $Playground = _Story(
   args: _knobs(),
@@ -204,12 +210,10 @@ final $Variants = _Story(
 
 final $Accessibility = _Story(
   scenarios: accessibilityScenarios(
-    build: (context) => inSimpleTooltipShortcutScope(
-      _container(
-        context,
-        text: SimpleTooltipContainerTexts.detail,
-        side: StratumOverlaySide.bottom,
-      ),
+    build: (context) => _container(
+      context,
+      text: SimpleTooltipContainerTexts.detail,
+      side: StratumOverlaySide.bottom,
     ),
   ),
   args: _fixedKnobs(),
@@ -237,16 +241,13 @@ const _fieldHint = SampleText(
 );
 
 /// [children] in a padded column, with room around them for the bubble.
-Widget _stage(BuildContext context, List<Widget> children) =>
-    inSimpleTooltipShortcutScope(
-      ColumnLayout(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.xl)),
-        gap: context.theme.space.md,
-        children: children,
-      ),
-    );
+Widget _stage(BuildContext context, List<Widget> children) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.start,
+  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.xl)),
+  gap: context.theme.space.md,
+  children: children,
+);
 
 Widget _noteScene(BuildContext context) => _stage(context, [
   Text(_noteTitle.of(context)),

@@ -2994,16 +2994,18 @@ void main() {
       );
       // The item root marker adds three elements and one render object,
       // the item scope one element, and the hit target under the long-press
-      // listener one element and one render object, no layer. A handle and
-      // its Align add 180 elements, 74 render objects, and 6 layers: the
+      // listener one element and one render object, no layer. Each surface
+      // that says which presses it takes adds two elements: one in the item,
+      // three in the handle. A handle and
+      // its Align add 186 elements, 74 render objects, and 6 layers: the
       // handle's narrow box, its Center, and the redirect that grows its
       // touch area past the glyph take 3 elements and 3 render objects
       // over 177 and 71; the move menu trigger's cursor region adds one
       // element and one render object more, and the scope of its focus ring
       // and the builder of its content color two elements.
       final (perItemElements, perItemRenders, perItemLayers) = hasHandle
-          ? (216, 91, 7)
-          : (33, 16, 1);
+          ? (224, 91, 7)
+          : (35, 16, 1);
       expect(children, 50);
       expect(layers / children, perItemLayers);
       expect(elements / children, perItemElements);

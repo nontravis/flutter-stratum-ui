@@ -53,8 +53,9 @@ of a new value, or shows it at once while motion is reduced.
   reads in full, and a hidden one reads "Amount hidden" alone
 - A positive or negative color needs a sign or an arrow beside it: a debug
   build stops without one
-- Takes no focus and no tap; the full-number tooltip opens on a pointer
-  rest, a long press, or the focus of the control around the number''',
+- Takes no Tab stop; a mouse press selects unless [isSelectable] is false
+- The full-number tooltip opens on a pointer rest, a long press, or the
+  focus of the control around the number''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',
@@ -97,6 +98,7 @@ class NumberTextKnobsArgs extends StoryArgs<StratumNumberText> {
     Arg<bool>? isMono,
     Arg<bool>? isHidden,
     Arg<bool>? isRolling,
+    Arg<bool>? isSelectable,
     required Arg<Preset<String>> unitLabel,
     required Arg<Preset<String>> semanticsLabel,
     required Arg<Preset<String>> hiddenLabel,
@@ -157,6 +159,11 @@ class NumberTextKnobsArgs extends StoryArgs<StratumNumberText> {
        this.isMonoArg = $initArg('isMono', isMono, BoolArg(false))!,
        this.isHiddenArg = $initArg('isHidden', isHidden, BoolArg(false))!,
        this.isRollingArg = $initArg('isRolling', isRolling, BoolArg(false))!,
+       this.isSelectableArg = $initArg(
+         'isSelectable',
+         isSelectable,
+         BoolArg(true),
+       )!,
        this.unitLabelArg = $initArg('unitLabel', unitLabel, null)!,
        this.semanticsLabelArg = $initArg(
          'semanticsLabel',
@@ -209,6 +216,7 @@ class NumberTextKnobsArgs extends StoryArgs<StratumNumberText> {
     bool isMono = false,
     bool isHidden = false,
     bool isRolling = false,
+    bool isSelectable = true,
     required Preset<String> unitLabel,
     required Preset<String> semanticsLabel,
     required Preset<String> hiddenLabel,
@@ -255,6 +263,11 @@ class NumberTextKnobsArgs extends StoryArgs<StratumNumberText> {
        this.isMonoArg = $initArg('isMono', Arg.fixed(isMono), null)!,
        this.isHiddenArg = $initArg('isHidden', Arg.fixed(isHidden), null)!,
        this.isRollingArg = $initArg('isRolling', Arg.fixed(isRolling), null)!,
+       this.isSelectableArg = $initArg(
+         'isSelectable',
+         Arg.fixed(isSelectable),
+         null,
+       )!,
        this.unitLabelArg = $initArg('unitLabel', Arg.fixed(unitLabel), null)!,
        this.semanticsLabelArg = $initArg(
          'semanticsLabel',
@@ -344,6 +357,8 @@ class NumberTextKnobsArgs extends StoryArgs<StratumNumberText> {
 
   final Arg<bool> isRollingArg;
 
+  final Arg<bool> isSelectableArg;
+
   final Arg<Preset<String>> unitLabelArg;
 
   final Arg<Preset<String>> semanticsLabelArg;
@@ -412,6 +427,8 @@ class NumberTextKnobsArgs extends StoryArgs<StratumNumberText> {
 
   bool get isRolling => isRollingArg.value;
 
+  bool get isSelectable => isSelectableArg.value;
+
   Preset<String> get unitLabel => unitLabelArg.value;
 
   Preset<String> get semanticsLabel => semanticsLabelArg.value;
@@ -468,6 +485,7 @@ class NumberTextKnobsArgs extends StoryArgs<StratumNumberText> {
     isMonoArg,
     isHiddenArg,
     isRollingArg,
+    isSelectableArg,
     unitLabelArg,
     semanticsLabelArg,
     hiddenLabelArg,

@@ -16,10 +16,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// Shows one keyboard key as a key cap.
 ///
 /// Also called: Keycap, Kbd. A [StratumShortcutStyle.button] cap stands
-/// raised on its depth; with [pressesOnKey] it sinks while its hardware key
-/// is down and comes back on release, so a screen that teaches a shortcut
-/// answers the user's fingers. A [StratumShortcutStyle.subtle] cap is flat
-/// and never sinks.
+/// raised on its depth and sinks while its hardware key is down, so a screen
+/// that teaches a shortcut answers the user's fingers; [pressesOnKey] false
+/// keeps it still. It stays up while a person types in a focused text field.
+/// A [StratumShortcutStyle.subtle] cap is flat and never sinks.
 ///
 /// ## Use when
 ///
@@ -55,7 +55,7 @@ class StratumShortcut extends StratumStatelessWidget {
   const new({
     super.key,
     required this.keyboardKey,
-    this.pressesOnKey = false,
+    this.pressesOnKey = true,
     this.semanticLabel,
     this.style = StratumShortcutStyle.button,
     super.size,
@@ -77,8 +77,8 @@ class StratumShortcut extends StratumStatelessWidget {
 
   final StratumShortcutStyle style;
 
-  /// True: the cap sinks while its hardware key is down. False, the default,
-  /// adds no keyboard handler.
+  /// True, the default: a raised cap sinks while its hardware key is down,
+  /// unless it is dimmed. False keeps it still and adds no keyboard handler.
   final bool pressesOnKey;
 
   /// Called on a tap, Enter, or Space; null takes no focus and no tap.

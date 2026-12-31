@@ -255,6 +255,7 @@
   "sliderMaximumLabel": "ค่าสูงสุด",
   "pinCodeLengthLabel": "รหัส {length} หลัก",
   "pinReferenceLabel": "อ้างอิง: {reference}",
+  "pinFilledCountLabel": "{filled} จาก {length}",
   "playLabel": "เล่น",
   "pauseLabel": "หยุดชั่วคราว",
   "replayLabel": "เล่นอีกครั้ง",

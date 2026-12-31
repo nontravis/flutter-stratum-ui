@@ -18,7 +18,7 @@ import 'package:flutter/services.dart'
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/animations/shared_element/click_watch.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/mouse_gate.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/press_gate.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/zoom_gestures.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_hand_off.dart';
@@ -570,8 +570,10 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
                 PointerDeviceKind.mouse,
               },
               onDoubleTap: _onDoubleTap,
-              child: MouseGate(
-                isShut: _keepsClick,
+              child: PressGate(
+                isShut: (press) =>
+                    press.kind == PointerDeviceKind.mouse &&
+                    _keepsClick(press.position),
                 child: InteractiveViewer(
                   transformationController: _transformation,
                   panEnabled: _isActive,

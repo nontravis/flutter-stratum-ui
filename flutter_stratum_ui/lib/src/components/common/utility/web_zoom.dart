@@ -8,7 +8,7 @@ import 'package:flutter/rendering.dart'
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
-import 'package:flutter_stratum_ui/src/components/common/utility/mouse_gate.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/press_gate.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/zoom_gestures.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
@@ -152,8 +152,9 @@ class _WebZoomViewerState extends State<_WebZoomViewer>
     child: DoubleTapListener(
       key: _doubleTapKey,
       onDoubleTap: _onDoubleTap,
-      child: MouseGate(
-        isShut: (_) => _hasNothingToPan(),
+      child: PressGate(
+        isShut: (press) =>
+            press.kind == PointerDeviceKind.mouse && _hasNothingToPan(),
         child: InteractiveViewer(
           transformationController: _controller,
           minScale: widget.minScale,

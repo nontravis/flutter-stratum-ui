@@ -26,6 +26,7 @@ import 'package:flutter/services.dart'
         PointerExitEventListener;
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/press_surface.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_content_change.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_moving_ease.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
@@ -891,7 +892,7 @@ class ToastStackSlot extends StatelessWidget {
                   child: ToastContentOpacity(
                     opacity: pose.whole,
                     fade: contentFade,
-                    child: child,
+                    child: PressSurface(isPressable: isBack, child: child),
                   ),
                 ),
               ),

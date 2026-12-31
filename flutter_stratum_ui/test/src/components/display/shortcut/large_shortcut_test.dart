@@ -317,7 +317,7 @@ void main() {
       expect(capFill(tester, 'command').dropShadow, isNotEmpty);
     });
 
-    testWidgets('without pressesOnKey the cap ignores a held key', (
+    testWidgets('with pressesOnKey false the cap ignores a held key', (
       tester,
     ) async {
       await tester.pumpWidget(themedHost(_widget()));
@@ -332,7 +332,7 @@ void main() {
     });
 
     testWidgets('a text field with focus still receives the typed character '
-        'while the cap sinks', (tester) async {
+        'while the cap stays up', (tester) async {
       final controller = TextEditingController();
       final focus = FocusNode();
       addTearDown(controller.dispose);
@@ -374,7 +374,7 @@ void main() {
       tester.testTextInput.enterText('k');
       await tester.pumpAndSettle();
 
-      expect(capFaceRect(tester, 'K'), rest.shift(const Offset(0, capDepth)));
+      expect(capFaceRect(tester, 'K'), rest);
       expect(received.whereType<KeyDownEvent>(), hasLength(1));
       expect(controller.text, 'k');
       expect(focus.hasPrimaryFocus, isTrue);

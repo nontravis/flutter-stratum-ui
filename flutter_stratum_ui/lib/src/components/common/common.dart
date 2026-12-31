@@ -20,7 +20,7 @@ export 'overlay/overlay.dart';
 export 'responsive/responsive.dart';
 export 'splash_screen.dart';
 export 'style/style.dart';
-export 'text_entry_guard.dart';
+export 'text_entry_guard.dart' show primaryFocusInEditableText;
 export 'utility/utility.dart';
 export 'web_view/web_view.dart';
 export 'widget_settings/widget_settings.dart';

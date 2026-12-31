@@ -176,7 +176,16 @@ TextSpan numberTextSpan(
     if (parts.compactUnit.isNotEmpty)
       TextSpan(text: parts.compactUnit, style: smallStyle),
     if (suffix != null) ...[
-      if (showSuffixSpace) _gap(steps.suffixGap),
+      if (showSuffixSpace)
+        _gap(
+          steps.suffixGap,
+          // A selection takes no character from an empty box.
+          child: numberTextPlaced(
+            ' ',
+            style: smallStyle,
+            strutStyle: strutStyle,
+          ),
+        ),
       TextSpan(text: suffix, style: smallStyle),
     ],
   ];
@@ -252,7 +261,7 @@ NumberTextSample numberTextLoadingSample(
 }
 
 /// Keeps [parts] from trading places when one holds right-to-left letters or
-/// digits; other parts stay free of marks, which a copy would carry along.
+/// digits. The one after the last part lets a drag past it end after it.
 List<InlineSpan> _inReadingOrder(List<InlineSpan> parts) {
   if (!Bidi.hasAnyRtl(TextSpan(children: parts).toPlainText())) return parts;
   return [
@@ -263,10 +272,12 @@ List<InlineSpan> _inReadingOrder(List<InlineSpan> parts) {
   ];
 }
 
-WidgetSpan _gap(double width) => WidgetSpan(
-  alignment: PlaceholderAlignment.aboveBaseline,
+WidgetSpan _gap(double width, {Widget? child}) => WidgetSpan(
+  alignment: child == null
+      ? PlaceholderAlignment.aboveBaseline
+      : PlaceholderAlignment.baseline,
   baseline: TextBaseline.alphabetic,
-  child: SizedBox(width: width),
+  child: SizedBox(width: width, child: child),
 );
 
 /// The arrow with the end of its glyph, not of its box, on the baseline.

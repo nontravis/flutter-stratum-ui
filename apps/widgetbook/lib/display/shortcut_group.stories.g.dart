@@ -26,8 +26,12 @@ final StratumShortcutGroupComponent =
 action.
 
 Also called: Keyboard Shortcut, Hotkey. Place it beside the action it
-triggers. With [pressesOnKey] each cap sinks while its hardware key is
-down, so holding Command and S sinks both caps.
+triggers. Each raised cap sinks while its hardware key is down, so holding
+Command and S sinks both caps. In a group with a modifier, any other cap
+sinks only while every modifier of the group is down too, so typing its
+letter moves nothing; [pressesOnKey] false keeps every cap still.
+While a person types in a focused text field, with no Command, Control, or
+Alt down, no cap sinks.
 
 ## Use when
 
@@ -104,7 +108,7 @@ class ShortcutGroupKnobsArgs extends StoryArgs<StratumShortcutGroup> {
        this.pressesOnKeyArg = $initArg(
          'pressesOnKey',
          pressesOnKey,
-         BoolArg(false),
+         BoolArg(true),
        )!,
        this.semanticLabelArg = $initArg('semanticLabel', semanticLabel, null)!,
        this.styleArg = $initArg(
@@ -133,7 +137,7 @@ class ShortcutGroupKnobsArgs extends StoryArgs<StratumShortcutGroup> {
   ShortcutGroupKnobsArgs.fixed({
     required RequiredPreset<List<StratumKey>> keys,
     bool onColor = false,
-    bool pressesOnKey = false,
+    bool pressesOnKey = true,
     required Preset<String> semanticLabel,
     StratumShortcutStyle style = StratumShortcutStyle.button,
     WidgetSize? size = null,

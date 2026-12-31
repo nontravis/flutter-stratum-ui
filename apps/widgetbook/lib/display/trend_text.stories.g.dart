@@ -28,7 +28,8 @@ Also called: Delta, Badge Delta, Trend.
 
 [number] gives the value or the ready text, its unit, and its words. Its
 size, color, mono font, sign display, and arrow are not read, as the trend
-sets them, nor are its `isRolling`, `themeMode`, and `customStyle`.
+sets them, nor are its `isRolling`, `isSelectable`, `themeMode`, and
+`customStyle`.
 
 [mark] is a line through [values], an arrow that follows the number's sign,
 or nothing. [trendColor] says whether the move is good and colors the mark

@@ -27,7 +27,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/mouse_gate.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/press_gate.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_hand_off.dart';
@@ -192,8 +192,10 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage>
             onTap: () {},
             // The button after the text and the scrollbar keep a click that
             // slips.
-            child: MouseGate(
-              isShut: (position) => isOnControl || isOnBar(position),
+            child: PressGate(
+              isShut: (press) =>
+                  press.kind == PointerDeviceKind.mouse &&
+                  (isOnControl || isOnBar(press.position)),
               child: SelectionArea(
                 key: _selection,
                 focusNode: _selectionFocus,

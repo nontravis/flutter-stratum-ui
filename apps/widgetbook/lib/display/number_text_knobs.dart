@@ -28,6 +28,7 @@ class NumberTextKnobs {
     this.isMono = false,
     this.isHidden = false,
     this.isRolling = false,
+    this.isSelectable = true,
     required this.unitLabel,
     required this.semanticsLabel,
     required this.hiddenLabel,
@@ -64,6 +65,7 @@ class NumberTextKnobs {
   final bool isMono;
   final bool isHidden;
   final bool isRolling;
+  final bool isSelectable;
   final Preset<String> unitLabel;
   final Preset<String> semanticsLabel;
   final Preset<String> hiddenLabel;

@@ -13,7 +13,7 @@ class LargeShortcutKnobs {
   const LargeShortcutKnobs({
     required this.keyboardKey,
     this.darkKeys = false,
-    this.pressesOnKey = false,
+    this.pressesOnKey = true,
     required this.semanticLabel,
     required this.customWidth,
     required this.customHeight,

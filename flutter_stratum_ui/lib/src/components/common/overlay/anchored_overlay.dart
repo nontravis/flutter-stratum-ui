@@ -15,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_safe_ar
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_host_focus.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/press_surface.dart';
 
 /// Builds the content of an overlay once its [side] of the trigger and the
 /// [arrowOffset] of its pointer along the edge facing the trigger are known.
@@ -250,27 +251,30 @@ class _AnchoredOverlayState extends State<AnchoredOverlay>
       _closeAfterFrame();
     }
     // The overlay is built in the trigger's context, so a cut label in it
-    // would otherwise open on the focus of a control around the trigger.
+    // would otherwise open on the focus of a control around the trigger, and a
+    // number in it would leave its presses to that control.
     return ScrollKeyLayer(
       child: TooltipHostBoundary(
-        child: OverlayWindowSizeScope(
-          child: OverlaySafeArea(
-            overlaySize: info.overlaySize,
-            builder: (context, safeArea) => _PlacedLayout(
-              anchor: _Anchor(
-                trigger: trigger,
-                safeArea: safeArea,
-                side: widget.side,
-                direction: Directionality.of(context),
-                gap: widget.gap,
-                matchTriggerWidth: widget.matchTriggerWidth,
-                alignStart: point != null,
+        child: PressSurface.boundary(
+          child: OverlayWindowSizeScope(
+            child: OverlaySafeArea(
+              overlaySize: info.overlaySize,
+              builder: (context, safeArea) => _PlacedLayout(
+                anchor: _Anchor(
+                  trigger: trigger,
+                  safeArea: safeArea,
+                  side: widget.side,
+                  direction: Directionality.of(context),
+                  gap: widget.gap,
+                  matchTriggerWidth: widget.matchTriggerWidth,
+                  alignStart: point != null,
+                ),
+                kind: widget.kind,
+                content: widget.overlayBuilder,
+                revision: _revision,
+                isOpen: _isOpen,
+                onGone: _hideWhenGone,
               ),
-              kind: widget.kind,
-              content: widget.overlayBuilder,
-              revision: _revision,
-              isOpen: _isOpen,
-              onGone: _hideWhenGone,
             ),
           ),
         ),

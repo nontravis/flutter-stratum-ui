@@ -10,33 +10,32 @@ import 'package:flutter/rendering.dart'
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
 
-/// Keeps a mouse press from the gesture detector at the top of [child] while
+/// Keeps a press from the gesture detector at the top of [child] while
 /// [isShut] says so.
 ///
-/// It is for a Flutter widget whose own detector claims a mouse after 2 px and
-/// takes no setting for it, as `InteractiveViewer` and `SelectionArea` do. What
-/// lies inside that widget still hears the press, and so does everything above.
+/// It is for a Flutter widget whose own detector claims a press and takes no
+/// setting for it, as `InteractiveViewer` and `SelectionArea` do. What lies
+/// inside that widget still hears the press, and so does everything above.
 @internal
-class MouseGate extends SingleChildRenderObjectWidget {
+class PressGate extends SingleChildRenderObjectWidget {
   const new({super.key, required this.isShut, required super.child});
 
-  /// Read as a mouse button comes down at a global position, after everything
-  /// inside the detector heard the press.
-  final bool Function(Offset position) isShut;
+  /// Read at each press, after everything inside the detector heard it.
+  final bool Function(PointerDownEvent press) isShut;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderMouseGate(isShut);
+      _RenderPressGate(isShut);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) =>
-      (renderObject as _RenderMouseGate).isShut = isShut;
+      (renderObject as _RenderPressGate).isShut = isShut;
 }
 
-class _RenderMouseGate extends RenderProxyBox {
+class _RenderPressGate extends RenderProxyBox {
   new(this.isShut);
 
-  bool Function(Offset position) isShut;
+  bool Function(PointerDownEvent press) isShut;
 
   /// The listener of the topmost gesture detector: `RawGestureDetector` builds
   /// its `Listener` with both of these callbacks.
@@ -58,7 +57,7 @@ class _RenderMouseGate extends RenderProxyBox {
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
       super.hitTestChildren(
-        _GatedResult(result, _detector, (position) => isShut(position)),
+        _GatedResult(result, _detector, (press) => isShut(press)),
         position: position,
       );
 }
@@ -68,7 +67,7 @@ class _GatedResult extends BoxHitTestResult {
   new(super.result, this._detector, this._isShut) : super.wrap();
 
   final RenderPointerListener? _detector;
-  final bool Function(Offset position) _isShut;
+  final bool Function(PointerDownEvent press) _isShut;
 
   @override
   void add(HitTestEntry entry) {
@@ -78,18 +77,16 @@ class _GatedResult extends BoxHitTestResult {
   }
 }
 
-/// Hands the detector every event but a mouse press while the gate is shut.
+/// Hands the detector every event but a press while the gate is shut.
 class _Doorman implements HitTestTarget {
   const new(this._detector, this._isShut);
 
   final RenderPointerListener _detector;
-  final bool Function(Offset position) _isShut;
+  final bool Function(PointerDownEvent press) _isShut;
 
   @override
   void handleEvent(PointerEvent event, HitTestEntry entry) {
-    final isMousePress =
-        event is PointerDownEvent && event.kind == PointerDeviceKind.mouse;
-    if (isMousePress && _isShut(event.position)) return;
+    if (event is PointerDownEvent && _isShut(event)) return;
     _detector.handleEvent(
       event,
       BoxHitTestEntry(_detector, event.localPosition),

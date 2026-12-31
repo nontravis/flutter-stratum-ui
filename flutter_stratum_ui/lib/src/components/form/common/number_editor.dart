@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
 import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/text_selection_color.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/app_activity.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/select_tooltip_editor.dart';
@@ -271,7 +272,7 @@ class NumberEditorState extends State<NumberEditor>
       backgroundCursorColor: colors.text.defaults.tertiary,
       selectionColor: selectionColorWhenFocused(
         _focusNode,
-        colors.border.color.brand.withValues(alpha: 0.3),
+        textSelectionColorOf(colors),
       ),
       selectionControls: textSelectionHandlesOf(Theme.of(context).platform),
       contextMenuBuilder: selectTooltipMenuOf(

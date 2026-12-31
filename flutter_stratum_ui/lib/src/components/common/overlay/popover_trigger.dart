@@ -17,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registr
 import 'package:flutter_stratum_ui/src/components/common/overlay/popover_tap_group.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/stratum_popover_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/press_surface.dart';
 
 /// Marks [child] as a control that a popover's opening focus passes over, such
 /// as a destructive action, unless it is the popover's only control.
@@ -527,7 +528,7 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
               child: ListenableBuilder(
                 listenable: _controller,
                 builder: _buildTrigger,
-                child: widget.child,
+                child: PressSurface(child: widget.child),
               ),
             ),
           ),
