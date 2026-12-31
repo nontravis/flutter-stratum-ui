@@ -146,6 +146,50 @@ void main() {
     expect(controller.isOpen, isFalse);
   });
 
+  for (final kind in [OverlayKind.popover, OverlayKind.menu]) {
+    testWidgets('a tooltip hidden with its control stays closed once a '
+        '${kind.name} opened meanwhile, also after that one closed', (
+      tester,
+    ) async {
+      final panel = StratumOverlayController();
+      addTearDown(panel.dispose);
+      Future<void> pump({required bool isShown}) async {
+        await tester.pumpWidget(
+          _app(
+            Column(
+              children: [
+                OverlayHostVisibility(
+                  isShown: isShown,
+                  child: _anchored(controller),
+                ),
+                _anchored(
+                  panel,
+                  kind: kind,
+                  builder: (_, _, _) => const SizedBox(width: 120, height: 40),
+                  child: const SizedBox(width: 60, height: 40),
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await pump(isShown: true);
+      controller.open();
+      await tester.pumpAndSettle();
+      await pump(isShown: false);
+      panel.open();
+      await tester.pumpAndSettle();
+      panel.close();
+      await tester.pumpAndSettle();
+      await pump(isShown: true);
+
+      expect(_bubbleFinder, findsNothing);
+      expect(controller.isOpen, isFalse);
+    });
+  }
+
   group('placement', () {
     testWidgets('hands the builder the side and pointer offset and places '
         'the bubble at the origin', (tester) async {

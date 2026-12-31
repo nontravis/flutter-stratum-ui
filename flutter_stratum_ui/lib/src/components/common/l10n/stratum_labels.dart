@@ -1476,6 +1476,12 @@ abstract class StratumLabels {
   /// **'Open with'**
   String get mediaViewerOpenWith;
 
+  /// Open in new tab label: the name of the media viewer's open with action on the web, where the file opens in a browser tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in new tab'**
+  String get mediaViewerOpenInNewTab;
+
   /// Saved text: the media viewer's notice after a file is downloaded.
   ///
   /// In en, this message translates to:
@@ -1637,6 +1643,12 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'Reference: {reference}'**
   String pinReferenceLabel(String reference);
+
+  /// Pin filled count label: the part of a secure PinInput field's accessibility hint on iOS that says how many cells are filled.
+  ///
+  /// In en, this message translates to:
+  /// **'{filled} of {length}'**
+  String pinFilledCountLabel(int filled, int length);
 
   /// Play label: the name of a media player's play button while it is paused.
   ///

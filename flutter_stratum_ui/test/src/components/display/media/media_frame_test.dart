@@ -19,6 +19,7 @@ import 'package:flutter_stratum_ui/src/components/display/media/media_placeholde
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:octo_image/octo_image.dart' show OctoImage;
@@ -312,7 +313,8 @@ void main() {
         ),
       );
 
-      final handed = tester.widget<OctoImage>(find.byType(OctoImage)).image;
+      final guard = tester.widget<OctoImage>(find.byType(OctoImage)).image;
+      final handed = (guard as GuardedImage).inner;
       expect(handed, isA<CoverResizeImage>());
       final cover = handed as CoverResizeImage;
       expect(cover.inner, picture);
@@ -386,6 +388,25 @@ void main() {
           find.ancestor(of: _spinner, matching: find.byType(FadeTransition)),
         )
         .fold(1.0, (opacity, fade) => opacity * fade.opacity.value);
+
+    testWidgets('the spinner above a child follows the picture through the '
+        'one load the frame makes', (tester) async {
+      SlowPicture.loads = 0;
+      final picture = SlowPicture(await pictureOf(tester));
+
+      await tester.pumpWidget(
+        _inWidth(
+          100,
+          _frameOf(
+            picture: picture,
+            child: const SizedBox(key: Key('child')),
+          ),
+        ),
+      );
+      await tester.pump(picture.latency);
+
+      expect(SlowPicture.loads, 1);
+    });
 
     testWidgets('the spinner above a child fades out over the normal '
         'duration when the picture arrives, not in one frame', (tester) async {

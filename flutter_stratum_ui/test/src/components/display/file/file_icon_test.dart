@@ -166,6 +166,13 @@ void main() {
       }
     });
 
+    testWidgets('bare extension with a hidden mark draws its mark', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(_icon('p\u202Edf')));
+      expect(find.text('PDF'), findsOneWidget);
+    });
+
     testWidgets('name with no known extension draws a blank page', (
       tester,
     ) async {

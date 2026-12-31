@@ -588,6 +588,7 @@ void main() {
         labels.mediaViewerDownload,
         labels.mediaViewerCopy,
         labels.mediaViewerOpenWith,
+        labels.mediaViewerOpenInNewTab,
         labels.deleteLabel,
       ];
 
@@ -596,6 +597,7 @@ void main() {
         'Download failed. Try again.',
         'Copy failed. Try again.',
         'Open with failed. Try again.',
+        'Open in new tab failed. Try again.',
         'Delete failed. Try again.',
       ]);
       expect(namesOf(th).map(th.mediaViewerActionFailed), [
@@ -603,6 +605,7 @@ void main() {
         'ดาวน์โหลดไม่สำเร็จ ลองอีกครั้ง',
         'คัดลอกไม่สำเร็จ ลองอีกครั้ง',
         'เปิดด้วยไม่สำเร็จ ลองอีกครั้ง',
+        'เปิดในแท็บใหม่ไม่สำเร็จ ลองอีกครั้ง',
         'ลบไม่สำเร็จ ลองอีกครั้ง',
       ]);
       expect(namesOf(en).map(en.mediaViewerActionUnsupported), [
@@ -610,6 +613,7 @@ void main() {
         "Download doesn't work with this file.",
         "Copy doesn't work with this file.",
         "Open with doesn't work with this file.",
+        "Open in new tab doesn't work with this file.",
         "Delete doesn't work with this file.",
       ]);
       expect(namesOf(th).map(th.mediaViewerActionUnsupported), [
@@ -617,6 +621,7 @@ void main() {
         'ดาวน์โหลดใช้กับไฟล์นี้ไม่ได้',
         'คัดลอกใช้กับไฟล์นี้ไม่ได้',
         'เปิดด้วยใช้กับไฟล์นี้ไม่ได้',
+        'เปิดในแท็บใหม่ใช้กับไฟล์นี้ไม่ได้',
         'ลบใช้กับไฟล์นี้ไม่ได้',
       ]);
     });
@@ -635,6 +640,8 @@ void main() {
       expect(th.mediaViewerCopy, 'คัดลอก');
       expect(en.mediaViewerOpenWith, 'Open with');
       expect(th.mediaViewerOpenWith, 'เปิดด้วย');
+      expect(en.mediaViewerOpenInNewTab, 'Open in new tab');
+      expect(th.mediaViewerOpenInNewTab, 'เปิดในแท็บใหม่');
       expect(en.mediaViewerSaved, 'Saved');
       expect(th.mediaViewerSaved, 'บันทึกแล้ว');
       expect(en.copiedLabel, 'Copied');
@@ -732,8 +739,10 @@ void main() {
 
       expect(th.pinCodeLengthLabel(6), 'รหัส 6 หลัก');
       expect(th.pinReferenceLabel('A1B2'), 'อ้างอิง: A1B2');
+      expect(th.pinFilledCountLabel(3, 6), '3 จาก 6');
       expect(ja.pinCodeLengthLabel(6), '6-digit code');
       expect(ja.pinReferenceLabel('A1B2'), 'Reference: A1B2');
+      expect(ja.pinFilledCountLabel(3, 6), '3 of 6');
     });
   });
 }

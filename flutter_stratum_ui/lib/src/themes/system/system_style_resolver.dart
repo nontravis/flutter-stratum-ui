@@ -23,6 +23,11 @@ bool get _isWeb => debugSystemStyleIsWebOverride ?? kIsWeb;
 /// find the window as the lock before it had turned it.
 const Duration _kTurnTime = Duration(seconds: 2);
 
+// An app without the plugin, such as one in a test, answers null.
+const _navigationBarChannel = OptionalMethodChannel(
+  'stratum_ui/navigation_bar',
+);
+
 /// The base layer of the system bar style that a `StratumThemeApplication`
 /// places around its child, its hook into the one resolver of its view, and,
 /// on the outermost root of the view, the bar color strips painted over
@@ -328,6 +333,9 @@ final class _SystemStyleResolver {
   Duration? _turnBackFrame;
   (String, int)? _description;
 
+  /// The navigation icons the Android plugin last got; null before any.
+  Brightness? _navigationIcons;
+
   /// The app widget's `Title` at the last send; `WidgetsApp` builds a new
   /// one each time it rebuilds.
   Title? _sentTitle;
@@ -416,6 +424,7 @@ final class _SystemStyleResolver {
         !_isWeb &&
         (platform == TargetPlatform.android || platform == TargetPlatform.iOS);
     if (!_isWeb) SystemChrome.setSystemUIOverlayStyle(bars.overlay);
+    _sendNavigationIcons(bars.overlay.systemNavigationBarIconBrightness);
     if (mobile) {
       final barMode =
           bars.barMode ?? (_barMode == null ? null : SystemBarMode.edgeToEdge);
@@ -512,6 +521,19 @@ final class _SystemStyleResolver {
             (orientation == DeviceOrientation.landscapeLeft ||
                 orientation == DeviceOrientation.landscapeRight),
       );
+
+  /// Tells the Android plugin which navigation icons were picked, so the
+  /// window's navigation bar color matches them; [icons] is null off Android.
+  void _sendNavigationIcons(Brightness? icons) {
+    if (icons == null || icons == _navigationIcons) return;
+    _navigationIcons = icons;
+    unawaited(
+      _navigationBarChannel.invokeMethod<void>(
+        'setLightIcons',
+        icons == Brightness.light,
+      ),
+    );
+  }
 
   /// Queues [mode] as the next send, replacing any request still waiting
   /// behind an in-flight one, and starts draining the queue if nothing is

@@ -234,6 +234,16 @@ void main() {
     expect({
       for (final file in files.values) previewKindOf(file),
     }, MediaViewerPreviewKind.values.toSet());
+    // A PDF, a clip, a document, and a text file to press Copy and Open on.
+    expect(
+      files.keys,
+      containsAll([
+        'itinerary.pdf',
+        'boat-trip.mp4',
+        'lease.docx',
+        'trip-notes.txt',
+      ]),
+    );
     expect(previewKindOf(files['logo.svg']!), MediaViewerPreviewKind.none);
     expect(_bytesOf(files['empty.txt']!), isEmpty);
     expect(

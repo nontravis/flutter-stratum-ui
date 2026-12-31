@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -49,6 +50,7 @@ StratumPinInput _field({
   String? errorText,
   String? reference,
   String Function(int length)? codeLengthLabel,
+  String Function(int filled, int length)? filledCountLabel,
   ValueChanged<String>? onChanged,
 }) {
   final held = handles ?? _handles();
@@ -62,6 +64,7 @@ StratumPinInput _field({
     errorText: errorText,
     reference: reference,
     codeLengthLabel: codeLengthLabel,
+    filledCountLabel: filledCountLabel,
     onChanged: onChanged,
   );
 }
@@ -325,6 +328,124 @@ void main() {
     }
     handle.dispose();
   });
+
+  testWidgets(
+    'on iOS the hint of a secure field ends with the filled count, after the '
+    'error and a comma',
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final (code, errorText, disabled, hint) in [
+        ('427', null, false, '3 of 6'),
+        ('427', _error, false, '$_error, 3 of 6'),
+        ('', null, false, '0 of 6'),
+        ('427', null, true, '3 of 6'),
+      ]) {
+        await tester.pumpWidget(
+          _host(
+            _field(
+              handles: _handles(code),
+              secure: true,
+              errorText: errorText,
+              disabled: disabled,
+            ),
+          ),
+        );
+
+        expect(
+          _node(tester).hint,
+          hint,
+          reason: 'code: $code, error: $errorText, disabled: $disabled',
+        );
+        await tester.pumpWidget(const SizedBox());
+      }
+      handle.dispose();
+    },
+  );
+
+  testWidgets(
+    'the filled count follows each edit and announces nothing',
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_host(_field(secure: true)));
+      await _focus(tester);
+      tester.takeAnnouncements();
+
+      for (final code in ['4', '42', '427', '42']) {
+        tester.testTextInput.updateEditingValue(
+          TextEditingValue(
+            text: code,
+            selection: TextSelection.collapsed(offset: code.length),
+          ),
+        );
+        await tester.pump();
+
+        expect(_node(tester).hint, '${code.length} of 6');
+      }
+      expect(_announced(tester), isEmpty);
+      handle.dispose();
+    },
+  );
+
+  testWidgets(
+    'no count on a plain iOS field, nor a secure Android or macOS one',
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+      TargetPlatform.macOS,
+    }),
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      final secure = debugDefaultTargetPlatformOverride != TargetPlatform.iOS;
+      await tester.pumpWidget(
+        _host(_field(handles: _handles('427'), secure: secure)),
+      );
+
+      expect(_node(tester).hint, '');
+      handle.dispose();
+    },
+  );
+
+  testWidgets(
+    'the filled count reads in Thai, and a builder replaces it',
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final (language, builder, hint) in [
+        ('th', null, '3 จาก 6'),
+        ('en', (int filled, int length) => '$filled/$length', '3/6'),
+      ]) {
+        await tester.pumpWidget(
+          _host(
+            _field(
+              handles: _handles('427'),
+              secure: true,
+              filledCountLabel: builder,
+            ),
+            locale: Locale(language),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(_node(tester).hint, hint, reason: language);
+        await tester.pumpWidget(const SizedBox());
+      }
+      handle.dispose();
+    },
+  );
+
+  testWidgets(
+    'a filled count builder that returns empty text asserts',
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    (tester) async {
+      await tester.pumpWidget(
+        _host(_field(secure: true, filledCountLabel: (_, _) => '')),
+      );
+
+      expect(tester.takeException(), isAssertionError);
+    },
+  );
 
   testWidgets('a new or changed error is announced once after its frame', (
     tester,

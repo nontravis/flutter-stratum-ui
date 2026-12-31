@@ -2601,12 +2601,13 @@ void main() {
       await tester.pumpWidget(
         _host(
           PageLayout(
+            header: TextButton(onPressed: () {}, child: const Text('Head')),
             mainTop: TextButton(onPressed: () {}, child: const Text('Top')),
             body: TextButton(onPressed: () {}, child: const Text('Act')),
           ),
         ),
       );
-      for (final label in ['Top', 'Act']) {
+      for (final label in ['Head', 'Top', 'Act']) {
         expect(
           tester.getSemantics(find.text(label)),
           matchesSemantics(

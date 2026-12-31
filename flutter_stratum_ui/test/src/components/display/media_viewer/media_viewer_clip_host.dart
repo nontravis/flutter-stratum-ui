@@ -95,7 +95,8 @@ class ClipLoader {
 Future<ReadyPicture> readyPicture(WidgetTester tester) async =>
     ReadyPicture(await pictureOf(tester, width: 64, height: 48));
 
-/// Opens the viewer on [items] from a small opener that shares [openerTag].
+/// Opens the viewer on [items] from a small opener that shares [openerTag], in
+/// an app drawn at [appScale] from its top left corner.
 Future<void> openClips(
   WidgetTester tester,
   List<MediaViewerItem> items, {
@@ -110,6 +111,7 @@ Future<void> openClips(
   EdgeInsets insets = EdgeInsets.zero,
   TextDirection direction = TextDirection.ltr,
   double textScale = 1,
+  double appScale = 1,
   ThemeMode mode = ThemeMode.light,
   StratumHighContrastMode highContrast = StratumHighContrastMode.off,
   bool settle = true,
@@ -131,7 +133,11 @@ Future<void> openClips(
           highContrast: highContrast,
           child: Directionality(
             textDirection: direction,
-            child: StratumToastHost(child: child!),
+            child: Transform.scale(
+              scale: appScale,
+              alignment: Alignment.topLeft,
+              child: StratumToastHost(child: child!),
+            ),
           ),
         ),
       ),

@@ -33,11 +33,11 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../../themes/guarded_picture_fixtures.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
 import 'fake_open_with_action.dart';
-import 'guarded_picture_fixtures.dart';
 import 'load_reports.dart';
 
 const Size _tablet = Size(800, 1000);

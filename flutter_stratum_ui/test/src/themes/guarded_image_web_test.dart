@@ -5,16 +5,16 @@ import 'dart:typed_data' show Uint8List;
 import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
+import 'package:flutter_stratum_ui/src/themes/held_image.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'guarded_picture_fixtures.dart';
 
-/// [bytes] as the app's own picture and as a file the viewer holds.
+/// [bytes] as the app's own picture and as held file bytes.
 Map<String, ImageProvider> _sources(Uint8List bytes) => {
   'memory picture': MemoryImage(bytes),
-  'file': MediaViewerHeldImage(MediaViewerHeldBytes(bytes)),
+  'file': HeldImage(HeldBytes(bytes)),
 };
 
 void main() {
@@ -28,7 +28,7 @@ void main() {
 
     for (final MapEntry(:key, :value) in _sources(png).entries) {
       final outcome = await tester.runAsync(
-        () => loadOutcome(MediaViewerGuardedImage(value), browserDecode),
+        () => loadOutcome(GuardedImage(value), browserDecode),
       );
 
       expect(outcome, isNull, reason: key);
@@ -41,10 +41,7 @@ void main() {
       for (final MapEntry(:key, :value) in _sources(bytes).entries) {
         final (decode, calls) = countingDecode();
 
-        final outcome = await loadOutcome(
-          MediaViewerGuardedImage(value),
-          decode,
-        );
+        final outcome = await loadOutcome(GuardedImage(value), decode);
 
         expect(calls(), 0, reason: key);
         expect(outcome, isA<StateError>(), reason: key);
@@ -57,7 +54,7 @@ void main() {
     final outcomes = <String, Object?>{};
     for (final MapEntry(:key, :value) in _sources(plainAvif(64, 32)).entries) {
       final (decode, _) = countingDecode();
-      outcomes[key] = await loadOutcome(MediaViewerGuardedImage(value), decode);
+      outcomes[key] = await loadOutcome(GuardedImage(value), decode);
     }
 
     expect(outcomes['file'], isA<StateError>());
@@ -69,10 +66,7 @@ void main() {
     final (decode, calls) = countingDecode();
     final bytes = Uint8List.fromList('not a picture'.codeUnits);
 
-    final outcome = await loadOutcome(
-      MediaViewerGuardedImage(MemoryImage(bytes)),
-      decode,
-    );
+    final outcome = await loadOutcome(GuardedImage(MemoryImage(bytes)), decode);
 
     expect(calls(), 1);
     expect(outcome, isA<Decoded>());

@@ -36,6 +36,29 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:toastification/toastification.dart' show ToastificationItem;
 
+/// The height a notice takes at rest, which asks for a new place only where a
+/// new height moves it. Public for the host, but no barrel exports it.
+final class ToastRestHeight {
+  new(this.onMoved);
+
+  /// Runs, during a layout, once a new [value] moves the notice.
+  final VoidCallback onMoved;
+
+  /// 0 until a first layout.
+  double get value => _value;
+  double _value = 0;
+
+  /// The tallest height that moves nothing, as the last placing found it.
+  double fit = double.infinity;
+
+  /// Takes the height a layout found.
+  void report(double height) {
+    final moves = math.max(height, fit) != math.max(_value, fit);
+    _value = height;
+    if (moves) onMoved();
+  }
+}
+
 /// One float corner's peek stack: its open notices in show order, and why
 /// it shows every notice whole.
 ///
@@ -45,7 +68,8 @@ import 'package:toastification/toastification.dart' show ToastificationItem;
 /// expanded until [collapse], and a lone notice never shows expanded.
 /// Public for the host, but no barrel exports it.
 final class ToastFloatStack extends ChangeNotifier {
-  new({required this.onExpandedChanged});
+  new({required this.onExpandedChanged, required VoidCallback onMoved})
+    : restHeight = ToastRestHeight(onMoved);
 
   /// The most notices a corner shows; the host closes the oldest past it.
   static const int cap = 3;
@@ -53,6 +77,9 @@ final class ToastFloatStack extends ChangeNotifier {
   /// Runs each time [expanded] flips, so the host pauses or resumes every
   /// notice's close timer.
   final ValueChanged<bool> onExpandedChanged;
+
+  /// The height its corner takes at rest while collapsed.
+  final ToastRestHeight restHeight;
 
   final List<ToastificationItem> _notices = [];
   final Set<ToastificationItem> _compact = {};
@@ -467,6 +494,7 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
         contentChanges: _contentChanges,
         onSizeChanged: () => _restart(_motion),
         onHover: widget.stack.hoverArea,
+        onRestHeight: widget.stack.restHeight.report,
         children: [
           for (final (index, entry) in _entries.indexed)
             _SlotPose(
@@ -1391,6 +1419,7 @@ class _CornerLayout extends MultiChildRenderObjectWidget {
     required this.contentChanges,
     this.onSizeChanged,
     this.onHover,
+    this.onRestHeight,
     super.children,
   });
 
@@ -1421,6 +1450,9 @@ class _CornerLayout extends MultiChildRenderObjectWidget {
   /// Runs as the pointer comes onto the corner's hover area and leaves it.
   final _AreaHover? onHover;
 
+  /// Takes the collapsed corner's height at rest, after each layout.
+  final ValueChanged<double>? onRestHeight;
+
   @override
   _RenderCorner createRenderObject(BuildContext context) => _RenderCorner(
     atTop: atTop,
@@ -1431,6 +1463,7 @@ class _CornerLayout extends MultiChildRenderObjectWidget {
     contentChanges: contentChanges,
     onSizeChanged: onSizeChanged,
     onHover: onHover,
+    onRestHeight: onRestHeight,
   );
 
   @override
@@ -1440,6 +1473,7 @@ class _CornerLayout extends MultiChildRenderObjectWidget {
       ..contentChanges = contentChanges
       ..onSizeChanged = onSizeChanged
       ..onHover = onHover
+      ..onRestHeight = onRestHeight
       ..progress = progress
       ..atTop = atTop
       ..side = side
@@ -1471,6 +1505,7 @@ class _RenderCorner extends RenderBox
     required int contentChanges,
     required this.onSizeChanged,
     required this.onHover,
+    required this.onRestHeight,
   }) : _atTop = atTop,
        _side = side,
        _gap = gap,
@@ -1542,6 +1577,8 @@ class _RenderCorner extends RenderBox
   VoidCallback? onSizeChanged;
 
   _AreaHover? onHover;
+
+  ValueChanged<double>? onRestHeight;
 
   @override
   PointerEnterEventListener get onEnter =>
@@ -1695,6 +1732,20 @@ class _RenderCorner extends RenderBox
     size = constraints.constrain(Size(width, _heightOf(cards, t)));
     _backToFront = _orderBackToFront(cards);
     _settle(t);
+    _reportRestHeight(cards);
+  }
+
+  /// Reports the front card's height and each older one's peek, which no
+  /// ease and no open stack changes; nothing while every card leaves, so a
+  /// corner on its way out keeps its place.
+  void _reportRestHeight(List<RenderBox> cards) {
+    var height = 0.0;
+    for (final card in cards) {
+      final data = _dataOf(card);
+      if (data.leaving) continue;
+      height += data.depth == 0 ? data.natural.height : data.peek;
+    }
+    if (height > 0) onRestHeight?.call(height);
   }
 
   /// Eases each card on from where it is when the content that changed moves

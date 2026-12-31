@@ -892,6 +892,9 @@ class StratumLabelsTh extends StratumLabels {
   String get mediaViewerOpenWith => 'เปิดด้วย';
 
   @override
+  String get mediaViewerOpenInNewTab => 'เปิดในแท็บใหม่';
+
+  @override
   String get mediaViewerSaved => 'บันทึกแล้ว';
 
   @override
@@ -994,6 +997,11 @@ class StratumLabelsTh extends StratumLabels {
   @override
   String pinReferenceLabel(String reference) {
     return 'อ้างอิง: $reference';
+  }
+
+  @override
+  String pinFilledCountLabel(int filled, int length) {
+    return '$filled จาก $length';
   }
 
   @override

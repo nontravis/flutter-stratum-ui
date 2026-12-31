@@ -535,6 +535,26 @@ void main() {
       await endVideo(tester, controller);
     });
 
+    // With a length stated too short, the clip holds more past it, so the
+    // engine has to fetch there and reports no end of its own.
+    testWidgets('a seek to a stated length too short stalls, then reads as '
+        'ended', (tester) async {
+      final controller = await playingVideo(tester);
+
+      await controller.seek(engine.length);
+      await tester.pump(_tick);
+      engine
+        ..emit(VideoEventType.bufferingStart)
+        ..emit(VideoEventType.isPlayingStateUpdate, isPlaying: false);
+      await tester.pump();
+
+      expect(controller.value.isEnded, isTrue);
+      expect(controller.value.isPlaying, isFalse);
+      expect(controller.value.isBuffering, isFalse);
+      expect(controller.value.position, engine.length);
+      await endVideo(tester, controller);
+    });
+
     testWidgets('an end with a buffering event last still reads as ended', (
       tester,
     ) async {

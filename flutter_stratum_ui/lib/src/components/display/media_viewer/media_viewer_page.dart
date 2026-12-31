@@ -25,7 +25,6 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_hand_off.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_load_wait.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_slipped_clicks.dart';
@@ -36,6 +35,8 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
+import 'package:flutter_stratum_ui/src/themes/held_image.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -286,7 +287,7 @@ class MediaViewerPage extends StatelessWidget {
                     StratumTheme.of(context),
                     labels,
                     false,
-                    source: MediaViewerHeldImage(held),
+                    source: HeldImage(held),
                     onDrawn: onDrawn,
                     onFailed: onFailed,
                     load: wait,
@@ -639,10 +640,13 @@ class MediaViewerPage extends StatelessWidget {
       return _mark();
     }
     return Image(
-      image: CoverResizeImage(
+      image: GuardedImage.around(
         mediaViewerGuardedImage(context, picture),
-        box: stripPictureBox(StratumTheme.of(context).space.xl6),
-        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+        resize: (inner) => CoverResizeImage(
+          inner,
+          box: stripPictureBox(StratumTheme.of(context).space.xl6),
+          devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+        ),
       ),
       fit: BoxFit.contain,
       frameBuilder: (_, child, frame, _) {
@@ -671,11 +675,14 @@ class MediaViewerPage extends StatelessWidget {
   ImageProvider _windowSized(BuildContext context, ImageProvider image) {
     final window =
         MediaQuery.sizeOf(context) * MediaQuery.devicePixelRatioOf(context);
-    return ResizeImage(
+    return GuardedImage.around(
       image,
-      width: window.width.ceil(),
-      height: window.height.ceil(),
-      policy: ResizeImagePolicy.fit,
+      resize: (inner) => ResizeImage(
+        inner,
+        width: window.width.ceil(),
+        height: window.height.ceil(),
+        policy: ResizeImagePolicy.fit,
+      ),
     );
   }
 

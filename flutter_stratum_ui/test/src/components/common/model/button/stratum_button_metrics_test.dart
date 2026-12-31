@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('StratumButtonMetrics', () {
     final steps = {
-      WidgetSize.extraTiny: WidgetSize.small,
+      WidgetSize.extraTiny: WidgetSize.tiny,
       WidgetSize.tiny: WidgetSize.tiny,
       WidgetSize.small: WidgetSize.small,
       WidgetSize.medium: WidgetSize.medium,

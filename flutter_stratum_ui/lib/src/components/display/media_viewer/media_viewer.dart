@@ -39,6 +39,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_leaving_focus.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_menu_keys.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page_gap.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
@@ -57,6 +58,7 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -232,6 +234,12 @@ class MediaViewerState extends State<MediaViewer>
   final _chrome = MediaViewerChromeVisibility();
   final _sideButtons = MediaViewerSideButtonsVisibility();
   final _extents = MediaViewerChromeExtents();
+
+  /// The heights of the top bar and, at the bottom, of the control bar of the
+  /// video in view; 0 with no bar.
+  final _barExtents = MediaViewerChromeExtents();
+  final _playerArea = MediaViewerPlayerArea();
+  final _areasKey = GlobalKey<MediaViewerPageAreasState>();
   final _itemFocus = FocusNode(skipTraversal: true);
 
   /// Holds the focus of the whole viewer.
@@ -258,9 +266,9 @@ class MediaViewerState extends State<MediaViewer>
   late final Animation<double> _routeFade;
   late final _stripPictures = MediaViewerStripPictures(
     files: _files,
-    shrink: (picture) => MediaViewerStripImage(
+    shrink: (picture) => GuardedImage.around(
       mediaViewerGuardedImage(context, picture),
-      box: _thumbnailBox,
+      resize: (inner) => MediaViewerStripImage(inner, box: _thumbnailBox),
     ),
     boxOf: () => _thumbnailBox,
   );
@@ -334,6 +342,9 @@ class MediaViewerState extends State<MediaViewer>
 
   /// How far the chrome reaches over the item in view, shown or hidden.
   MediaViewerChromeExtents get chromeExtents => _extents;
+
+  /// Takes the box of the sound player on the page in view.
+  MediaViewerPlayerArea get playerArea => _playerArea;
 
   /// Reads a tap on an item whose own gestures keep it from the page.
   void tapItem() => _chrome.tap();
@@ -528,6 +539,8 @@ class MediaViewerState extends State<MediaViewer>
     _controlledClip.dispose();
     _scope.dispose();
     _extents.dispose();
+    _barExtents.dispose();
+    _playerArea.dispose();
     _itemFocus.dispose();
     _current.dispose();
     _aimed.dispose();
@@ -973,7 +986,7 @@ class MediaViewerState extends State<MediaViewer>
     // holds focus itself, and it asks the route to pop through the
     // navigator, so a `PopScope` stays in charge. The arrow keys page here
     // too: a zoomed item's pan action sits below and takes them first.
-    return ScrollKeyLayer(
+    final stage = ScrollKeyLayer(
       child: Semantics(
         scopesRoute: true,
         namesRoute: true,
@@ -1053,6 +1066,8 @@ class MediaViewerState extends State<MediaViewer>
                                   ),
                                   child: MediaViewerChromeFade(
                                     visibility: _chrome,
+                                    onEnd: () =>
+                                        _areasKey.currentState?.onFadeEnd(),
                                     child: ListenableBuilder(
                                       listenable: _chrome,
                                       builder: (context, child) => MediaQuery(
@@ -1109,6 +1124,14 @@ class MediaViewerState extends State<MediaViewer>
           ),
         ),
       ),
+    );
+    return MediaViewerPageAreas(
+      key: _areasKey,
+      visibility: _chrome,
+      extents: _extents,
+      barExtents: _barExtents,
+      playerArea: _playerArea,
+      child: stage,
     );
   }
 
@@ -1251,7 +1274,7 @@ class MediaViewerState extends State<MediaViewer>
   Widget _clipControls() => ValueListenableBuilder<MediaViewerClipSession?>(
     valueListenable: _controlledClip,
     builder: (context, session, _) => session == null
-        ? const SizedBox.shrink()
+        ? _noClipControls()
         : ListenableBuilder(
             key: ObjectKey(session),
             listenable: session,
@@ -1260,6 +1283,7 @@ class MediaViewerState extends State<MediaViewer>
                     session: session,
                     chrome: _chrome,
                     extents: _extents,
+                    barExtents: _barExtents,
                     hasSideButtons: _items.length > 1,
                     labels: widget.playerLabels,
                     partBuilder: (bar) => MediaViewerChromePart(
@@ -1276,8 +1300,17 @@ class MediaViewerState extends State<MediaViewer>
                       ),
                     ),
                   )
-                : const SizedBox.shrink(),
+                : _noClipControls(),
           ),
+  );
+
+  /// Stands where no bar does, and reports that it takes no room.
+  Widget _noClipControls() => Center(
+    child: MediaViewerChromeExtent(
+      extents: _barExtents,
+      isTop: false,
+      child: const SizedBox.shrink(),
+    ),
   );
 
   /// The controls inside the notch and bar [insets], each band reaching its
@@ -1302,26 +1335,30 @@ class MediaViewerState extends State<MediaViewer>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  MediaViewerBand(
-                    child: Padding(
-                      padding: sides,
-                      child: MediaViewerTopBar(
-                        items: _items,
-                        index: _aimed,
-                        actions: widget.actions,
-                        zoom: _zoom,
-                        canZoomIn: _canZoomIn,
-                        canZoomOut: _canZoomOut,
-                        onClose: _close,
-                        runner: _runner,
-                        onReadyPressed: (action, item, anchor) =>
-                            unawaited(runReady(action, item, anchor)),
-                        onFocusLeaving: _itemFocus.requestFocus,
-                        moreMenu: _moreMenu,
-                        openWithLabel: widget.openWithLabel,
-                        zoomInLabel: widget.zoomInLabel,
-                        zoomOutLabel: widget.zoomOutLabel,
-                        moreLabel: widget.moreLabel,
+                  MediaViewerChromeExtent(
+                    extents: _barExtents,
+                    isTop: true,
+                    child: MediaViewerBand(
+                      child: Padding(
+                        padding: sides,
+                        child: MediaViewerTopBar(
+                          items: _items,
+                          index: _aimed,
+                          actions: widget.actions,
+                          zoom: _zoom,
+                          canZoomIn: _canZoomIn,
+                          canZoomOut: _canZoomOut,
+                          onClose: _close,
+                          runner: _runner,
+                          onReadyPressed: (action, item, anchor) =>
+                              unawaited(runReady(action, item, anchor)),
+                          onFocusLeaving: _itemFocus.requestFocus,
+                          moreMenu: _moreMenu,
+                          openWithLabel: widget.openWithLabel,
+                          zoomInLabel: widget.zoomInLabel,
+                          zoomOutLabel: widget.zoomOutLabel,
+                          moreLabel: widget.moreLabel,
+                        ),
                       ),
                     ),
                   ),

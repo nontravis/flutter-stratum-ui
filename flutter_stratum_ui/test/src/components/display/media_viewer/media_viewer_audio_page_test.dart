@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_flight.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
@@ -125,6 +126,36 @@ void main() {
     await tester.tap(iconButton('Play'));
     await settleClips(tester);
     expect(factory.sounds.single.value.isPlaying, isTrue);
+  });
+
+  testWidgets('pointer and drag: an audio item takes no zoom by double tap, '
+      'double click, or pinch', (tester) async {
+    await openClips(tester, [
+      MediaViewerItem.file(_sound, cover: await readyPicture(tester)),
+    ], factory: factory);
+    final cover = tester.getRect(onPage(RawImage));
+    final at = cover.center;
+
+    for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
+      await tester.tapAt(at, kind: kind);
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tapAt(at, kind: kind);
+      await settleClips(tester);
+      expect(tester.getRect(onPage(RawImage)), cover, reason: kind.name);
+    }
+
+    final left = await tester.startGesture(at - const Offset(40, 0));
+    final right = await tester.startGesture(at + const Offset(40, 0));
+    for (var i = 0; i < 5; i++) {
+      await left.moveBy(const Offset(-10, 0));
+      await right.moveBy(const Offset(10, 0));
+      await tester.pump();
+    }
+    expect(tester.getRect(onPage(RawImage)), cover, reason: 'during a pinch');
+    await left.up();
+    await right.up();
+    await settleClips(tester);
+    expect(tester.getRect(onPage(RawImage)), cover, reason: 'after a pinch');
   });
 
   testWidgets('text scale: at twice the text size on a small phone the player '

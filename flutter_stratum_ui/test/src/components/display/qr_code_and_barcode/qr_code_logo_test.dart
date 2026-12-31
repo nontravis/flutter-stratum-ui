@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../../themes/guarded_picture_fixtures.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
 
@@ -126,6 +127,30 @@ void main() {
         closeTo(_versionOneLogoShare * side, 1e-6),
       );
     });
+
+    testWidgets('a logo over the decode budget is never decoded and the code '
+        'draws without it', (tester) async {
+      var grants = 0;
+      final logo = overBudgetPicture(onGranted: () => grants++);
+
+      await tester.pumpWidget(_host(StratumQrCode(data: _data, logo: logo)));
+      await letPicturesLoad(tester);
+
+      expect(grants, 0);
+      expect(find.byType(RawImage), findsNothing);
+      expect(_painted(tester).getBounds().isEmpty, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      "an app's evict of the logo reaches the picture the code drew",
+      (tester) async {
+        final logo = ReadyPicture(await pictureOf(tester));
+        await tester.pumpWidget(_host(StratumQrCode(data: _data, logo: logo)));
+
+        expect(await logo.evict(), isTrue);
+      },
+    );
 
     testWidgets('a logo raises the encode level', (tester) async {
       final logo = ReadyPicture(await pictureOf(tester));

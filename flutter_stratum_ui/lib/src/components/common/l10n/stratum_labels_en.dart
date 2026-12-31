@@ -914,6 +914,9 @@ class StratumLabelsEn extends StratumLabels {
   String get mediaViewerOpenWith => 'Open with';
 
   @override
+  String get mediaViewerOpenInNewTab => 'Open in new tab';
+
+  @override
   String get mediaViewerSaved => 'Saved';
 
   @override
@@ -1017,6 +1020,11 @@ class StratumLabelsEn extends StratumLabels {
   @override
   String pinReferenceLabel(String reference) {
     return 'Reference: $reference';
+  }
+
+  @override
+  String pinFilledCountLabel(int filled, int length) {
+    return '$filled of $length';
   }
 
   @override

@@ -77,6 +77,9 @@ class _PageAreasProbeState extends State<PageAreasProbe> {
   /// Whether a deferred notification is already waiting for the frame.
   bool _restaging = false;
 
+  /// Whether this leaf is out of the tree, where no ancestor may be looked up.
+  bool _isDeactivated = false;
+
   /// Whether the page is on stage now: its own state at the last
   /// dependency change, and no open modal layout route above it.
   ///
@@ -85,6 +88,7 @@ class _PageAreasProbeState extends State<PageAreasProbe> {
   /// nearest route only, so the registry's open routes answer, read when
   /// asked and with no dependency.
   bool get _onStage =>
+      !_isDeactivated &&
       _ownOnStage &&
       !(PageAreasRegistry.controllerOf(context)?.covers(context) ?? false);
 
@@ -108,6 +112,18 @@ class _PageAreasProbeState extends State<PageAreasProbe> {
     oldWidget.handle._release(this);
     widget.handle._probe = this;
     _restage();
+  }
+
+  @override
+  void deactivate() {
+    _isDeactivated = true;
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _isDeactivated = false;
   }
 
   @override
@@ -273,20 +289,20 @@ class PageAreasController extends ChangeNotifier {
     if (_modals.contains(route)) return;
     _modals.add(route);
     SchedulerBinding.instance.addPostFrameCallback((_) => _watch(route));
-    _wake();
+    wake();
   }
 
   /// Forgets [route], once it is popped or disposed.
   void modalClosed(ModalRoute<Object?> route) {
-    _tickers.remove(route)?.removeListener(_wake);
-    if (_modals.remove(route)) _wake();
+    _tickers.remove(route)?.removeListener(wake);
+    if (_modals.remove(route)) wake();
   }
 
   /// Whether an open modal layout route covers the page at [page]: one
   /// opened after the innermost modal the page sits inside, if any, that
-  /// the page does not sit inside, whose navigator holds the page, and no
-  /// full page buries; a modal in a nested navigator covers that navigator
-  /// only.
+  /// the page does not sit inside, whose navigator holds the page, that lies
+  /// above the page's own route there, and no full page buries; a modal in a
+  /// nested navigator covers that navigator only.
   bool covers(BuildContext page) {
     final inner = _modals.lastIndexWhere(
       (route) => _sitsInside(page, route.subtreeContext),
@@ -295,8 +311,36 @@ class PageAreasController extends ChangeNotifier {
         .skip(inner + 1)
         .any(
           (route) =>
-              _sitsInside(page, route.navigator?.context) && !_buried(route),
+              _sitsInside(page, route.navigator?.context) &&
+              _liesAbove(route, page) &&
+              !_buried(route),
         );
+  }
+
+  /// Whether [route] lies above the route that holds [page] on [route]'s
+  /// navigator, by their order in its overlay, whose children run from the
+  /// bottom up; true until [route] has built.
+  static bool _liesAbove(ModalRoute<Object?> route, BuildContext page) {
+    final subtree = route.subtreeContext;
+    if (subtree == null) return true;
+    final aroundPage = <Element>{};
+    page.visitAncestorElements(aroundPage.add);
+    var routeEntry = subtree as Element;
+    Element? overlay;
+    subtree.visitAncestorElements((element) {
+      if (aroundPage.contains(element)) {
+        overlay = element;
+        return false;
+      }
+      routeEntry = element;
+      return true;
+    });
+    var isAbove = true;
+    overlay?.visitChildren((entry) {
+      if (entry == routeEntry) isAbove = true;
+      if (aroundPage.contains(entry)) isAbove = false;
+    });
+    return isAbove;
   }
 
   /// A full page above [route] stops the tickers of its subtree, which a
@@ -312,7 +356,7 @@ class PageAreasController extends ChangeNotifier {
   void _watch(ModalRoute<Object?> route) {
     final context = route.subtreeContext;
     if (_disposed || context == null || !_modals.contains(route)) return;
-    _tickers[route] = TickerMode.getValuesNotifier(context)..addListener(_wake);
+    _tickers[route] = TickerMode.getValuesNotifier(context)..addListener(wake);
   }
 
   static bool _sitsInside(BuildContext page, BuildContext? route) {
@@ -325,7 +369,8 @@ class PageAreasController extends ChangeNotifier {
     return inside;
   }
 
-  void _wake() {
+  /// Has every reader read the areas again after this frame.
+  void wake() {
     SchedulerBinding.instance
       ..addPostFrameCallback((_) {
         if (!_disposed) version.value++;
@@ -384,7 +429,7 @@ class PageAreasController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     for (final ticker in _tickers.values) {
-      ticker.removeListener(_wake);
+      ticker.removeListener(wake);
     }
     for (final handle in _handles) {
       handle.removeListener(_handleWrote);
@@ -396,14 +441,15 @@ class PageAreasController extends ChangeNotifier {
   }
 }
 
-/// Writes [child]'s global rect into [report] whenever it changes,
-/// post-frame, so a pane drag, a resize within one window size, the
-/// keyboard, or a route transition reaches the registry with no rebuild
-/// of the page.
+/// Writes [child]'s global corner and own size into [report] whenever its place
+/// on screen changes, post-frame, so a pane drag, a resize within one window
+/// size, the keyboard, or a route transition reaches the registry with no
+/// rebuild of the page.
 class PageAreasReporter extends SingleChildRenderObjectWidget {
   const new({super.key, required this.report, required super.child});
 
-  /// Receives the child's global rect after each move that changes it.
+  /// Receives the child's global corner and its own size, which a scaled app
+  /// draws at another one, after each move or rescale.
   final ValueChanged<Rect> report;
 
   @override
@@ -473,6 +519,10 @@ class PageAreasReporterBox extends RenderProxyBox {
   }
 
   Rect? _lastRect;
+
+  /// The box as drawn, whose size a scaled app changes and [_lastRect]'s does
+  /// not.
+  Rect? _lastDrawn;
   Offset? _lastOffset;
   bool _changed = false;
   bool _detached = false;
@@ -498,8 +548,13 @@ class PageAreasReporterBox extends RenderProxyBox {
   /// Measures the global rect and reports a change after this frame.
   void _compare() {
     final rect = localToGlobal(Offset.zero) & size;
-    if (rect == _lastRect) return;
+    final drawn = MatrixUtils.transformRect(
+      getTransformTo(null),
+      Offset.zero & size,
+    );
+    if (rect == _lastRect && drawn == _lastDrawn) return;
     _lastRect = rect;
+    _lastDrawn = drawn;
     final scheduler = SchedulerBinding.instance;
     if (scheduler.schedulerPhase == SchedulerPhase.postFrameCallbacks) {
       _report(rect);
@@ -542,6 +597,7 @@ class PageAreasReporterBox extends RenderProxyBox {
   void detach() {
     _detached = true;
     _lastRect = null;
+    _lastDrawn = null;
     _lastOffset = null;
     _unlistenRoute();
     _overlayRect?.removeListener(_measure);

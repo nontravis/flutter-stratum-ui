@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
@@ -792,6 +793,7 @@ class StratumToastHostState extends State<StratumToastHost> {
     late final _OpenNotice notice;
     final item = toastification.showCustom(
       context: context,
+      overlayState: _ownOverlay(),
       alignment: alignment,
       autoCloseDuration: _closeTimeOf(context, request),
       // A float notice's own item draws nothing, so its list motion moves
@@ -808,10 +810,13 @@ class StratumToastHostState extends State<StratumToastHost> {
       // nothing and adds no height to the list.
       builder: isFloat
           ? _drawsNothing
-          : (_, item) => _ToastView(
-              key: GlobalObjectKey(item),
-              notice: notice,
-              host: this,
+          : (_, item) => _HeightReporter(
+              onHeight: _solidHeight.report,
+              child: _ToastView(
+                key: GlobalObjectKey(item),
+                notice: notice,
+                host: this,
+              ),
             ),
       callbacks: ToastificationCallbacks(onAutoCompleteCompleted: _closed),
     );
@@ -844,6 +849,47 @@ class StratumToastHostState extends State<StratumToastHost> {
     );
   }
 
+  /// The overlay of the navigator this host wraps, so a notice sits under the
+  /// host and reads the page areas and the theme the host provides.
+  ///
+  /// Null leaves the choice to `toastification`, which takes the nearest
+  /// overlay above the host when there is one: under another host, which gives
+  /// its areas there, and where the path to a navigator branches, since the
+  /// first of several, as of tabs, may be a hidden one. A navigator beside
+  /// other widgets is such a branch too, so there a notice may lie over its
+  /// footer.
+  OverlayState? _ownOverlay() {
+    if (context.findAncestorStateOfType<StratumToastHostState>() != null) {
+      return null;
+    }
+    var element = _appSubtree();
+    while (element != null) {
+      if (element case StatefulElement(:final NavigatorState state)) {
+        return state.overlay;
+      }
+      final children = <Element>[];
+      element.visitChildElements(children.add);
+      element = children.length == 1 ? children.single : null;
+    }
+    return null;
+  }
+
+  /// The element of the app's own subtree, past every part of the host.
+  Element? _appSubtree() {
+    Element? found;
+    void visit(Element element) {
+      if (found != null) return;
+      if (element.widget is _AppSubtree) {
+        found = element;
+      } else {
+        element.visitChildElements(visit);
+      }
+    }
+
+    context.visitChildElements(visit);
+    return found;
+  }
+
   /// Adds no motion and no layer: the corner runs every float motion.
   static Widget _asIs(
     BuildContext _,
@@ -862,6 +908,7 @@ class StratumToastHostState extends State<StratumToastHost> {
     final stack = _stackAt(alignment);
     _corners[alignment] = toastification.showCustom(
       context: context,
+      overlayState: _ownOverlay(),
       alignment: alignment,
       // Lands whole at once: the corner runs every enter itself.
       animationDuration: Duration.zero,
@@ -1137,8 +1184,58 @@ class StratumToastHostState extends State<StratumToastHost> {
     alignment,
     () => ToastFloatStack(
       onExpandedChanged: (expanded) => _holdStack(alignment, expanded),
+      onMoved: _placeAgain,
     ),
   );
+
+  /// Has the margins place the notices again, after this frame.
+  void _placeAgain() {
+    final context = _floatKey.currentContext;
+    if (context == null) return;
+    PageAreasRegistry.controllerOf(context)?.wake();
+  }
+
+  /// The height of the solid notice on screen.
+  late final _solidHeight = ToastRestHeight(_placeAgain);
+
+  /// The host whose notices [context], inside its overlay, draws.
+  static StratumToastHostState? _hostOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_StratumToastHostScope>()?.host;
+
+  /// Where a bottom notice of [height] from [left] to [right] rests, as a
+  /// distance above the bottom of [box]; [rest] is its place above the
+  /// keyboard, the footer, and the floating bottom.
+  ///
+  /// The place [gap] under the page's header replaces [rest] only where the
+  /// page has a header, the notice does not fit between that header and
+  /// [rest] or would there lie over what the page keeps clear, and the new
+  /// place stays above the keyboard.
+  static _BottomPlace _placeOf(
+    _ToastBox box,
+    double rest, {
+    required double height,
+    required double topInset,
+    required double gap,
+    required double left,
+    required double right,
+  }) {
+    final header = box.headerBottom;
+    if (header == null) return _BottomPlace(rest, fit: double.infinity);
+    final screen = box.size.height;
+    final room = screen - math.max(topInset, header) - gap;
+    final clear = box.keepClear;
+    var fit = room - rest;
+    // The tallest notice that does not reach up into the kept-clear part.
+    if (clear != null &&
+        clear.left < right &&
+        clear.right > left &&
+        clear.top < screen - rest) {
+      fit = math.min(fit, screen - rest - clear.bottom);
+    }
+    final underHeader = room - height;
+    final isMoved = height > 0 && height > fit && underHeader >= box.keyboard;
+    return _BottomPlace(isMoved ? underHeader : rest, fit: fit);
+  }
 
   /// Pauses every open notice at [alignment] while its stack is [expanded],
   /// and ends that pause once it collapses.
@@ -1249,11 +1346,12 @@ class StratumToastHostState extends State<StratumToastHost> {
   // throws on the duplicate key; remove when the wrapper supports more
   // than one per tree or drops the global key.
   Widget _wrapWhenNoWrapperAbove(BuildContext context, Widget child) {
+    final app = _AppSubtree(child: child);
     if (context.findAncestorWidgetOfExactType<ToastificationWrapper>() !=
         null) {
-      return child;
+      return app;
     }
-    return ToastificationWrapper(child: child);
+    return ToastificationWrapper(child: app);
   }
 
   /// The float config: no width of its own, since [_floatMargin] sizes and
@@ -1302,11 +1400,10 @@ class StratumToastHostState extends State<StratumToastHost> {
   ) {
     _OverlayPlaceNotifier.watchFrom(context);
     final viewPadding = MediaQuery.viewPaddingOf(context);
-    final frame = _FloatFrame.of(
-      context,
-      alignment.resolve(Directionality.of(context)),
-      viewPadding: viewPadding,
-    );
+    final resolved = alignment.resolve(Directionality.of(context));
+    final frame = _FloatFrame.of(context, resolved, viewPadding: viewPadding);
+    // The margin alone says which height would move the corner.
+    _hostOf(context)?._stacks[resolved]?.restHeight.fit = frame.fit;
     return frame.marginLess(viewPadding);
   }
 
@@ -1328,9 +1425,18 @@ class StratumToastHostState extends State<StratumToastHost> {
     final viewPadding = MediaQuery.viewPaddingOf(context);
     if (y < 0) return EdgeInsets.only(top: -viewPadding.top);
     final box = _ToastBox.of(context);
-    return EdgeInsets.only(
-      bottom: math.max(box.keyboard, box.bar) - viewPadding.bottom,
+    final solid = _hostOf(context)?._solidHeight;
+    final place = _placeOf(
+      box,
+      math.max(box.keyboard, box.bar),
+      height: solid?.value ?? 0,
+      topInset: viewPadding.top,
+      gap: 0,
+      left: 0,
+      right: box.size.width,
     );
+    solid?.fit = place.fit;
+    return EdgeInsets.only(bottom: place.rest - viewPadding.bottom);
   }
 
   /// The areas of the innermost registered page on the current route;
@@ -1374,6 +1480,28 @@ class StratumToastHostState extends State<StratumToastHost> {
   }
 }
 
+/// Marks where the app's own subtree starts, for the host to find it.
+///
+/// Holds no [GlobalKey] of the host's State: a new host State would then
+/// remount the app that `ToastificationWrapper`'s own key moves under it.
+class _AppSubtree extends StatelessWidget {
+  const new({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+/// Where a bottom notice rests, [rest] above the screen bottom, and [fit], the
+/// tallest one that keeps the place above the footer.
+final class _BottomPlace {
+  const new(this.rest, {required this.fit});
+
+  final double rest;
+  final double fit;
+}
+
 /// Where a float notice sits, in global coordinates: its gap from the
 /// screen's left and right edges and from the screen edge it anchors to.
 final class _FloatFrame {
@@ -1382,6 +1510,7 @@ final class _FloatFrame {
     required this.right,
     required this.edge,
     required this.atTop,
+    required this.fit,
   });
 
   /// [alignment]'s frame, read from [context]: the theme's notice width
@@ -1423,11 +1552,28 @@ final class _FloatFrame {
     });
     final atTop = alignment.y < 0;
     final below = math.max(math.max(viewPadding.bottom, box.keyboard), box.bar);
+    final place = atTop
+        ? null
+        : StratumToastHostState._placeOf(
+            box,
+            below + lg,
+            height:
+                StratumToastHostState._hostOf(context)
+                    ?._stacks[alignment]
+                    ?.restHeight
+                    .value ??
+                0,
+            topInset: viewPadding.top,
+            gap: lg,
+            left: left,
+            right: left + width,
+          );
     return _FloatFrame(
       left: left,
       right: math.max(0.0, size.width - left - width),
-      edge: atTop ? math.max(viewPadding.top, body?.top ?? 0) + lg : below + lg,
+      edge: place?.rest ?? math.max(viewPadding.top, body?.top ?? 0) + lg,
       atTop: atTop,
+      fit: place?.fit ?? double.infinity,
     );
   }
 
@@ -1439,6 +1585,9 @@ final class _FloatFrame {
 
   /// Whether the notice anchors to the top edge, else the bottom one.
   final bool atTop;
+
+  /// The tallest corner that keeps this place, as [ToastRestHeight.fit] reads.
+  final double fit;
 
   /// The margin that places the notice here once `toastification` adds
   /// [viewPadding] on every side.
@@ -1483,6 +1632,35 @@ final class _FloatFrame {
 /// of spanning the app's box: only on a desktop page.
 const Responsive<bool> _narrowsToPageBody = Responsive(false, desktop: true);
 
+/// Tells [onHeight] the height [child] lays out at, during that layout.
+class _HeightReporter extends SingleChildRenderObjectWidget {
+  const new({required this.onHeight, required super.child});
+
+  final ValueChanged<double> onHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderHeightReporter(onHeight);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant _RenderHeightReporter renderObject,
+  ) => renderObject.onHeight = onHeight;
+}
+
+class _RenderHeightReporter extends RenderProxyBox {
+  new(this.onHeight);
+
+  ValueChanged<double> onHeight;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    onHeight(size.height);
+  }
+}
+
 /// The box the notices are laid out in, that of their overlay, and what lies
 /// in it, all from its own top left corner.
 final class _ToastBox {
@@ -1491,6 +1669,8 @@ final class _ToastBox {
     required this.keyboard,
     required this.body,
     required this.bar,
+    required this.headerBottom,
+    required this.keepClear,
   });
 
   /// Reads [context] inside the overlay. The page areas and the keyboard come
@@ -1506,21 +1686,29 @@ final class _ToastBox {
         _OverlayPlace.wholeWindow();
     final size = place.sizeIn(window);
     var bar = 0.0;
+    double? headerBottom;
     for (final areas in StratumToastHostState._currentNestOf(context)) {
       for (final top in [areas.footerTop, areas.bottomTop].nonNulls) {
         bar = math.max(bar, size.height - place.heightOf(top));
       }
+      if (areas.headerBottom case final end?) {
+        headerBottom = math.max(headerBottom ?? 0, place.heightOf(end));
+      }
     }
-    final body = StratumToastHostState._currentAreasOf(context)?.body;
+    final current = StratumToastHostState._currentAreasOf(context);
+    // A page reports a rect's corner in the window, its size unscaled.
+    Rect? inBox(Rect? rect) =>
+        rect == null ? null : place.toOverlay(rect.topLeft) & rect.size;
     final inset = MediaQuery.viewInsetsOf(context).bottom;
     return _ToastBox(
       size: size,
       keyboard: inset == 0
           ? 0
           : math.max(0.0, size.height - place.heightOf(window.height - inset)),
-      // A page reports its body's corner in the window, its size unscaled.
-      body: body == null ? null : place.toOverlay(body.topLeft) & body.size,
+      body: inBox(current?.body),
       bar: bar,
+      headerBottom: headerBottom,
+      keepClear: inBox(current?.keepClear),
     );
   }
 
@@ -1536,6 +1724,13 @@ final class _ToastBox {
   /// stage sits above the box's bottom, the `bottom`'s gap under it included;
   /// zero with none.
   final double bar;
+
+  /// The lowest header end of the pages on stage; null with no header.
+  final double? headerBottom;
+
+  /// The current page's part that a bottom notice must not lie over; null with
+  /// none.
+  final Rect? keepClear;
 }
 
 /// Where the overlay of the notices lies in the window.

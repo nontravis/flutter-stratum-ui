@@ -57,7 +57,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// before or after it, a badge count, and a keyboard shortcut hint.
 ///
 /// Draws the Figma Button: one of six [StratumButtonStyle]s at the five sizes
-/// [StratumButtonMetrics] holds. The extra tiny size draws the small step, and
+/// [StratumButtonMetrics] holds. The extra tiny size draws the tiny step, and
 /// the extra huge size the huge one. The button is as wide as its content
 /// in a parent that gives no tight width, and fills a tight width with its
 /// content centered. A [label] that does not fit, or a larger text scale,
@@ -508,7 +508,7 @@ class _StratumButtonState extends State<StratumButton>
   /// tiny.
   double _horizontalSpaceOf(StratumTheme theme, WidgetSize step) =>
       switch (step) {
-        WidgetSize.extraTiny => theme.space.xs,
+        WidgetSize.extraTiny => theme.space.xs3,
         WidgetSize.tiny => theme.space.xs3,
         WidgetSize.small => theme.space.xs,
         WidgetSize.medium => theme.space.sm,
@@ -522,7 +522,7 @@ class _StratumButtonState extends State<StratumButton>
   /// arms only complete the switch; the huge step's metrics hold its 14 px.
   double _verticalSpaceOf(StratumTheme theme, WidgetSize step) =>
       switch (step) {
-        WidgetSize.extraTiny => theme.space.xs2,
+        WidgetSize.extraTiny => theme.space.xs4,
         WidgetSize.tiny => theme.space.xs4,
         WidgetSize.small => theme.space.xs2,
         WidgetSize.medium => theme.space.xs2,
@@ -534,7 +534,7 @@ class _StratumButtonState extends State<StratumButton>
   /// The corner radius of [step]: the theme's `radius.xs` at the tiny step,
   /// `radius.sm` at the small step, and `radius.md` at every larger one.
   double _radiusOf(StratumTheme theme, WidgetSize step) => switch (step) {
-    WidgetSize.extraTiny => theme.radius.sm,
+    WidgetSize.extraTiny => theme.radius.xs,
     WidgetSize.tiny => theme.radius.xs,
     WidgetSize.small => theme.radius.sm,
     WidgetSize.medium => theme.radius.md,

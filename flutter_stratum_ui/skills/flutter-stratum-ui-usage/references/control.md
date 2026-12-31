@@ -258,7 +258,7 @@ alternatives beside it takes `StratumSplitButton`; an icon over a short label ta
   `filledBrand`, or the style of the feedback surface it sits in; the one style type every button shares) at one of five
   steps held in code by `StratumButtonMetrics`: `tiny` 24 px high with a 16 px icon and 12 px type, `small` 32 px with a 16 px icon and 12 px type, `medium` 40 px with
   20 px and 14 px, `large` 48 px with 24 px and 16 px, `huge` 56 px with 24 px and 18 px (the Figma HUGE).
-  `extraTiny` draws `small`, and `extraHuge` draws `huge`.
+  `extraTiny` draws `tiny`, and `extraHuge` draws `huge`.
   `label` is required and must not be empty; a debug build asserts. `leadingIcon` and `trailingIcon` (an `IconData`, a
   `PhosphorIcons<Weight>` member) draw a glyph before and after the label, `badgeText` draws a small badge after it
   (`badgeIcon`, an `IconData`, draws a glyph before the badge text, hidden from the screen reader, and needs

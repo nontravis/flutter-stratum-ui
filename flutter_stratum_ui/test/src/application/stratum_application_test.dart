@@ -1460,6 +1460,70 @@ void main() {
     expect(find.text('pushed'), findsOneWidget);
   });
 
+  testWidgets('removing webZoom, the notices, then updateGate on a rebuild '
+      'keeps the Router State identity, with MaterialApp.router', (
+    tester,
+  ) async {
+    final controller = await _controller();
+    final provider = PlatformRouteInformationProvider(
+      initialRouteInformation: RouteInformation(uri: Uri.parse('/')),
+    );
+    final delegate = _StackRouterDelegate();
+    addTearDown(provider.dispose);
+    addTearDown(delegate.dispose);
+    Widget app({
+      required bool zoom,
+      required bool notices,
+      required bool gate,
+    }) => StratumApplication(
+      controller: controller,
+      webZoom: zoom ? (child) => StratumWebZoom(child: child) : null,
+      notices: notices,
+      updateGate: gate
+          ? (child) => StratumUpdateGate(
+              checker: _OneAnswer(Future.syncValue(UpdateStatus.upToDate)),
+              builder: (context, g) => const Text('Required'),
+              child: child,
+            )
+          : null,
+      appBuilder: (c, s) => MaterialApp.router(
+        routerConfig: RouterConfig<Object>(
+          routeInformationProvider: provider,
+          routeInformationParser: _NoOpRouteInformationParser(),
+          routerDelegate: delegate,
+        ),
+        builder: s.builder,
+      ),
+    );
+    await tester.pumpWidget(app(zoom: true, notices: true, gate: true));
+    await tester.pumpAndSettle();
+    final before = tester.state(find.byType(Router<Object>));
+
+    await tester.pumpWidget(app(zoom: false, notices: true, gate: true));
+    await tester.pumpAndSettle();
+    expect(
+      tester.state(find.byType(Router<Object>)),
+      same(before),
+      reason: 'webZoom removed',
+    );
+
+    await tester.pumpWidget(app(zoom: false, notices: false, gate: true));
+    await tester.pumpAndSettle();
+    expect(
+      tester.state(find.byType(Router<Object>)),
+      same(before),
+      reason: 'notices removed',
+    );
+
+    await tester.pumpWidget(app(zoom: false, notices: false, gate: false));
+    await tester.pumpAndSettle();
+    expect(
+      tester.state(find.byType(Router<Object>)),
+      same(before),
+      reason: 'updateGate removed',
+    );
+  });
+
   group('StratumApplication keeps a pushed route link', () {
     Widget app(
       GoRouter router,

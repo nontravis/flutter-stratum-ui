@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_browser_share_stub.dart'
     if (dart.library.js_interop) 'package:flutter_stratum_ui_media_actions/src/media_viewer_browser_share_web.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_decode_budget.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_file_name.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_local_files_stub.dart'
@@ -187,7 +188,8 @@ class MediaViewerShareAction extends MediaViewerReadyAction {
     if (platform.targetPlatform == TargetPlatform.iOS) {
       final isDecodable =
           type.startsWith('image/') &&
-          canDecodeMediaPicture(await readStart(copyPath, _headerBytes));
+          canDecodeMediaPicture(await readStart(copyPath, _headerBytes)) &&
+          await holdsSafePicture(copyPath);
       return isDecodable ? type : unknownMimeType;
     }
     // The plugin's table takes TypeScript code for a video, and the file name

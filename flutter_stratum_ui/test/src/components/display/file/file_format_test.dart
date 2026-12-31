@@ -70,6 +70,11 @@ void main() {
     expect(FileFormat.values, hasLength(_marks.length));
   });
 
+  test('hidden characters do not change the ending that is read', () {
+    expect(fileFormatOf('report.p\u202Edf'), FileFormat.pdf);
+    expect(fileFormatOf('invoice_\u202Efdp.exe'), isNull);
+  });
+
   test('each format belongs to its kind', () {
     for (final entry in _marks.entries) {
       expect(

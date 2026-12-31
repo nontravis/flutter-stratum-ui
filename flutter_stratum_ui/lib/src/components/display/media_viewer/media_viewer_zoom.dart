@@ -21,10 +21,10 @@ import 'package:flutter_stratum_ui/src/animations/shared_element/click_watch.dar
 import 'package:flutter_stratum_ui/src/components/common/utility/press_gate.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/zoom_gestures.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_hand_off.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scrollbar.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -343,7 +343,7 @@ Size _detailBox(BuildContext context) {
 ImageProvider mediaViewerGuardedImage(
   BuildContext context,
   ImageProvider picture,
-) => MediaViewerGuardedImage(picture, maxAnimatedSize: _detailBox(context));
+) => GuardedImage(picture, maxAnimatedSize: _detailBox(context));
 
 /// Wraps [picture] to decode at up to the highest zoom's size over the
 /// window, capped to a pixel budget, keeping the window's aspect ratio.
@@ -353,13 +353,16 @@ ImageProvider mediaViewerDetailImage(
   ImageProvider picture,
 ) {
   final box = _detailBox(context);
-  return ResizeImage(
-    picture is MediaViewerGuardedImage
+  return GuardedImage.around(
+    picture is GuardedImage
         ? picture
         : mediaViewerGuardedImage(context, picture),
-    width: box.width.toInt(),
-    height: box.height.toInt(),
-    policy: ResizeImagePolicy.fit,
+    resize: (inner) => ResizeImage(
+      inner,
+      width: box.width.toInt(),
+      height: box.height.toInt(),
+      policy: ResizeImagePolicy.fit,
+    ),
   );
 }
 

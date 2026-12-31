@@ -11,10 +11,10 @@ import 'package:flutter/foundation.dart' show FlutterError, FlutterErrorDetails;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
+import 'package:flutter_stratum_ui/src/themes/held_image.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'guarded_picture_fixtures.dart';
+import '../../../themes/guarded_picture_fixtures.dart';
 
 const int _mib = 1024 * 1024;
 
@@ -162,7 +162,7 @@ void main() {
       expect(bytes, hasLength(30 * _mib));
     });
 
-    MediaViewerHeldBytes heldOf(MediaViewerItem item) =>
+    HeldBytes heldOf(MediaViewerItem item) =>
         (cache.stateOf(item).value as MediaViewerFileReady).held;
 
     test('a dropped file leaves no bytes in its holder', () async {
@@ -387,7 +387,7 @@ void main() {
       test('a file is lent only within the limit, and the cache keeps nothing '
           'of it', () async {
         final item = onDisk(10);
-        MediaViewerHeldBytes? lent;
+        HeldBytes? lent;
         final length = await cache.lend(item, (held) async {
           lent = held;
           return held.bytes!.length;

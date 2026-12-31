@@ -27,20 +27,20 @@ $PageAreasCopyWith<PageAreas> get copyWith => _$PageAreasCopyWithImpl<PageAreas>
 @override
 bool operator ==(Object other) {
   final _this = this as PageAreas;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PageAreas&&(identical(other.body, _this.body) || other.body == _this.body)&&(identical(other.footerTop, _this.footerTop) || other.footerTop == _this.footerTop)&&(identical(other.bottomTop, _this.bottomTop) || other.bottomTop == _this.bottomTop)&&(identical(other.left, _this.left) || other.left == _this.left)&&(identical(other.snack, _this.snack) || other.snack == _this.snack));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PageAreas&&(identical(other.headerBottom, _this.headerBottom) || other.headerBottom == _this.headerBottom)&&(identical(other.body, _this.body) || other.body == _this.body)&&(identical(other.footerTop, _this.footerTop) || other.footerTop == _this.footerTop)&&(identical(other.bottomTop, _this.bottomTop) || other.bottomTop == _this.bottomTop)&&(identical(other.left, _this.left) || other.left == _this.left)&&(identical(other.snack, _this.snack) || other.snack == _this.snack)&&(identical(other.keepClear, _this.keepClear) || other.keepClear == _this.keepClear));
 }
 
 
 @override
 int get hashCode {
   final _this = this as PageAreas;
-  return Object.hash(runtimeType,_this.body,_this.footerTop,_this.bottomTop,_this.left,_this.snack);
+  return Object.hash(runtimeType,_this.headerBottom,_this.body,_this.footerTop,_this.bottomTop,_this.left,_this.snack,_this.keepClear);
 }
 
 @override
 String toString() {
   final _this = this as PageAreas;
-  return 'PageAreas(body: ${_this.body}, footerTop: ${_this.footerTop}, bottomTop: ${_this.bottomTop}, left: ${_this.left}, snack: ${_this.snack})';
+  return 'PageAreas(headerBottom: ${_this.headerBottom}, body: ${_this.body}, footerTop: ${_this.footerTop}, bottomTop: ${_this.bottomTop}, left: ${_this.left}, snack: ${_this.snack}, keepClear: ${_this.keepClear})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $PageAreasCopyWith<$Res>  {
   factory $PageAreasCopyWith(PageAreas value, $Res Function(PageAreas) _then) = _$PageAreasCopyWithImpl;
 @useResult
 $Res call({
- Rect? body, double? footerTop, double? bottomTop, Rect? left, WidgetStyle? snack
+ double? headerBottom, Rect? body, double? footerTop, double? bottomTop, Rect? left, WidgetStyle? snack, Rect? keepClear
 });
 
 
@@ -68,14 +68,16 @@ class _$PageAreasCopyWithImpl<$Res>
 
 /// Create a copy of PageAreas
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? body = freezed,Object? footerTop = freezed,Object? bottomTop = freezed,Object? left = freezed,Object? snack = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? headerBottom = freezed,Object? body = freezed,Object? footerTop = freezed,Object? bottomTop = freezed,Object? left = freezed,Object? snack = freezed,Object? keepClear = freezed,}) {
   return _then(PageAreas(
-body: freezed == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
+headerBottom: freezed == headerBottom ? _self.headerBottom : headerBottom // ignore: cast_nullable_to_non_nullable
+as double?,body: freezed == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
 as Rect?,footerTop: freezed == footerTop ? _self.footerTop : footerTop // ignore: cast_nullable_to_non_nullable
 as double?,bottomTop: freezed == bottomTop ? _self.bottomTop : bottomTop // ignore: cast_nullable_to_non_nullable
 as double?,left: freezed == left ? _self.left : left // ignore: cast_nullable_to_non_nullable
 as Rect?,snack: freezed == snack ? _self.snack : snack // ignore: cast_nullable_to_non_nullable
-as WidgetStyle?,
+as WidgetStyle?,keepClear: freezed == keepClear ? _self.keepClear : keepClear // ignore: cast_nullable_to_non_nullable
+as Rect?,
   ));
 }
 /// Create a copy of PageAreas

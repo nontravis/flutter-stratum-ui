@@ -16,7 +16,9 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_player/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_inline_audio_player_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/inline_audio_player.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/track_drag_scope.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_between_bars.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_extents.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_side_buttons.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_swipe.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -73,6 +75,7 @@ class MediaViewerAudioPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final space = StratumTheme.of(context).space;
+    final viewer = context.findAncestorStateOfType<MediaViewerState>();
     return MediaViewerBetweenBars.fitted(
       isInView: isInView,
       builder: (context, {required room, required middle}) => Padding(
@@ -88,17 +91,21 @@ class MediaViewerAudioPage extends StatelessWidget {
           textDirection: Directionality.of(context),
           children: [
             ExcludeSemantics(child: cover),
-            TrackDragScope(
-              onDrag: MediaViewerSwipeArea.of(context)?.holdFor,
-              child: StratumInlineAudioPlayer(
-                controller: controller,
-                // The page's group speaks for the player, which takes no empty
-                // name.
-                semanticLabel: name.isEmpty ? ' ' : name,
-                labels: labels,
-                style: StratumFieldStyle.outline,
-                size: WidgetSize.small,
-                themeMode: ThemeMode.dark,
+            MediaViewerPlayerExtent(
+              area: viewer?.playerArea,
+              isInView: isInView,
+              child: TrackDragScope(
+                onDrag: MediaViewerSwipeArea.of(context)?.holdFor,
+                child: StratumInlineAudioPlayer(
+                  controller: controller,
+                  // The page's group speaks for the player, which takes no
+                  // empty name.
+                  semanticLabel: name.isEmpty ? ' ' : name,
+                  labels: labels,
+                  style: StratumFieldStyle.outline,
+                  size: WidgetSize.small,
+                  themeMode: ThemeMode.dark,
+                ),
               ),
             ),
           ],
