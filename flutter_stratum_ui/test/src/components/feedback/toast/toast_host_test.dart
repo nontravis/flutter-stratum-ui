@@ -494,16 +494,24 @@ void main() {
     Widget page, {
     required Size window,
     double keyboard = 0,
+    double textScale = 1,
+    bool reducesMotion = false,
   }) async {
     _view(tester, window);
     _bars(tester, const FakeViewPadding(top: 47, bottom: 34));
     tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
     await tester.pumpWidget(
       MaterialApp(
-        builder: (_, child) => StratumThemeApplication(
-          themes: StratumThemeSet(light: fakeTheme),
-          themeMode: ThemeMode.light,
-          child: StratumToastHost(child: child!),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            disableAnimations: reducesMotion,
+          ),
+          child: StratumThemeApplication(
+            themes: StratumThemeSet(light: fakeTheme),
+            themeMode: ThemeMode.light,
+            child: StratumToastHost(child: child!),
+          ),
         ),
         home: page,
       ),
@@ -661,6 +669,73 @@ void main() {
       tester.getRect(_fill('Saved')).bottom,
       closeTo(844 - 34 - tester.element(_fill('Saved')).theme.space.lg, 0.01),
     );
+  });
+
+  /// A page that leaves a notice of one line at the usual text size its place
+  /// above the footer, and a taller one none.
+  const tightPage = PageLayout(
+    header: SizedBox(height: 56, child: Text('header')),
+    body: Text('body'),
+    footer: SizedBox(height: 100, child: Text('footer')),
+  );
+  const tightWindow = Size(740, 360);
+  const headerEnd = 47.0 + 56;
+
+  testWidgets('text scale: at twice the text size a notice that no longer fits '
+      'above the footer rests whole under the header', (tester) async {
+    const message = 'Saved in files';
+    Future<Rect> noticeAt(double textScale) async {
+      await pumpUnderHost(
+        tester,
+        tightPage,
+        window: tightWindow,
+        textScale: textScale,
+      );
+      tester
+          .element(find.text('body'))
+          .showToast(message: message, placement: floatBottom);
+      await tester.pumpAndSettle();
+      return tester.getRect(_fill(message));
+    }
+
+    final usual = await noticeAt(1);
+    final gap = tester.element(_fill(message)).theme.space.lg;
+    expect(usual.bottom, closeTo(tightWindow.height - 34 - 100 - gap, 0.01));
+    await tester.pumpWidget(const SizedBox());
+
+    final doubled = await noticeAt(2);
+    expect(doubled.top, closeTo(headerEnd + gap, 0.01));
+    expect(doubled.bottom, greaterThan(usual.bottom));
+    expect(doubled.bottom, lessThanOrEqualTo(tightWindow.height));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('reduced motion: a notice that grows past its room goes under '
+      'the header with no place between', (tester) async {
+    await pumpUnderHost(
+      tester,
+      tightPage,
+      window: tightWindow,
+      reducesMotion: true,
+    );
+    final notice = tester
+        .element(find.text('body'))
+        .showToast(message: 'Saved', placement: floatBottom);
+    await tester.pumpAndSettle();
+    final before = tester.getRect(_fill('Saved')).bottom;
+    final gap = tester.element(_fill('Saved')).theme.space.lg;
+    expect(before, closeTo(tightWindow.height - 34 - 100 - gap, 0.01));
+
+    const grown = 'Saved\nto the\nlibrary';
+    notice.update(message: grown);
+    final places = <double>{};
+    for (var frame = 0; frame < 30; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      final rect = tester.getRect(_fill(grown));
+      if ((rect.bottom - before).abs() > 0.01) places.add(rect.top);
+    }
+
+    expect(places, [closeTo(headerEnd + gap, 0.01)]);
   });
 
   testWidgets('a notice that grows after its screen corners were drawn is '
