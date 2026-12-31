@@ -1688,7 +1688,7 @@ when it closes.
 - **`previewKindOf(file)`** — returns the `MediaViewerPreviewKind` the viewer previews a file as: `image`, `pdf`,
   `text`, `video`, `audio`, or `none`. Any `mimeType` but an empty, `application/octet-stream`, or
   `binary/octet-stream` one decides, an unknown one too (`application/zip` is `none` whatever the name); those three
-  fall through to the extension of `name`. `html`, `eps`, and `svg` are `none`: the viewer never parses an SVG, so an
+  fall through to the extension of the cleaned `name` (see `cleanFileName`). `html`, `eps`, and `svg` are `none`: the viewer never parses an SVG, so an
   SVG file shows the cannot-preview card.
 - **File pages** — what a file item shows follows `previewKindOf`. An `image` file decodes and zooms like a picture.
   A UTF-8 `text` file shows as selectable text that scrolls and zooms, in a centered column no wider than the theme's
