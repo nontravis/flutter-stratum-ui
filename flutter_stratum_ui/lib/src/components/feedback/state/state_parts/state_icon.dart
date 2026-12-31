@@ -162,8 +162,8 @@ class StateCustomIcon extends StatelessWidget {
   const new({
     super.key,
     required this.icon,
-    required this.size,
     required this.color,
+    required this.size,
   });
 
   final Widget icon;
