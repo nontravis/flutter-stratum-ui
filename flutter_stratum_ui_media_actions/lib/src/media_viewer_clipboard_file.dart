@@ -1,13 +1,11 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
+import 'package:path/path.dart' as p;
 
 /// How often a clipboard that is read back is tried, and the wait between:
 /// another app may hold a Windows clipboard for a moment.
 const int _attempts = 5;
 const Duration _pause = Duration(milliseconds: 100);
-
-/// The slashes of a path that name no folder: a doubled one, and `/./`.
-final RegExp _idleSlashes = RegExp(r'/(\.?/)+');
 
 /// Puts the file at [path] on the clipboard of [platform] through [write], and
 /// throws when it is not there after.
@@ -69,6 +67,6 @@ Future<void> putFileOnClipboard(
 }
 
 /// [path] as Linux gives it back, which may not be how it was put.
-String _spelled(String path) => path.replaceAll(_idleSlashes, '/');
+String _spelled(String path) => p.posix.normalize(path);
 
 StateError _notTaken() => StateError('The clipboard did not take the file.');
