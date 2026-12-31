@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_look.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_reflow.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -669,3 +670,14 @@ Future<List<String?>> tabStops(WidgetTester tester, int count) async {
 /// [child] under an app that binds Tab, so a test can walk the focus order.
 Widget keyboardHost(Widget child) =>
     MaterialApp(home: Material(child: themedHost(child)));
+
+/// The width of [surface] that holds its whole inline row with the message on
+/// one line, read from a pump on a parent wide enough for one row.
+double oneLineRowWidthOf(WidgetTester tester, Finder surface) {
+  final reflow = tester.renderObject<RenderBox>(find.byType(MessageReflow));
+  RenderBox? message;
+  reflow.visitChildren((child) => message ??= child as RenderBox);
+  return tester.getSize(surface).width -
+      message!.size.width +
+      message!.getMaxIntrinsicWidth(double.infinity);
+}

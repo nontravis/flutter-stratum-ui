@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- An inline toast, `StratumInlineAlert`, or `StratumInlineCallout` whose whole message fits on one line beside its
+  buttons now keeps them in one row. A message shorter than 120 px moved the buttons under it although the row had room.
 - `StratumStateSection` and `StratumEmptyStateSection` take an `icon`, which replaces the kind's mark, the brand mark,
   and the plain magnifier. The state icon of the `search` kind now draws a neutral square and ring instead of the
   surface color.
