@@ -244,6 +244,7 @@ Open only the reference your task needs.
 | `StratumSideNavigation`         | Side navigation           | planned |
 | `StratumTopAndBottomNavigation` | Top and bottom navigation | planned |
 | `StratumTopNavigation`          | TopNavigation             | built   |
+| `StratumTopNavigationActions`   | TopNavigationActions      | planned |
 | `StratumPagination`             | Pagination                | planned |
 | `StratumTabs`                   | Tabs                      | built   |
 | `StratumTreeView`               | Tree view                 | built   |

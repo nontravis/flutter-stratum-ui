@@ -57,6 +57,9 @@
 - Fix: a `StratumBarcode` of type `itf14` drew a solid black box. It draws its bars inside a frame of one thickness.
 - New `StratumTabs.equalWidth`: every tab of a horizontal bar is as wide as its widest one, and the tabs share a
   `customWidth` with room to spare. Off by default.
+- New `StratumTopNavigationActions`: the icon actions at the end of a page or search header in one fixed order, search,
+  sort, filter, your `right` widget, more, close, and the sub menu caret. A part left out takes no space. Its caret draws
+  in the secondary icon color, `icon.default.secondary`.
 - New `StratumTopNavigation.align`: `StratumTopNavigationAlign.center` puts the center slot of a phone's base bar, or
   the icon, title, badge, and info control of its title bar, in the middle of the bar. The default, `start`, keeps the
   look.

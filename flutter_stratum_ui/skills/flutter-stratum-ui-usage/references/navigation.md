@@ -343,6 +343,49 @@ reads by `backLabel` and the forward half by `forwardLabel`, each its built-in n
 
 **Catalog path:** Navigation / Top navigation
 
+## Top navigation actions
+
+**When to use and not:** Put the icon actions of a page or search header at its end with this widget, such as in the
+`right` slot of a phone `StratumTopNavigation`. Actions that finish a flow step belong in the bottom actions instead.
+
+**Short example:** Sort, filter, and more on a list page.
+
+```dart
+StratumTopNavigation(
+  windowSize: WindowSize.mobile,
+  right: StratumTopNavigationActions(
+    sortButton: StratumSortButton(semanticLabel: 'Sort', onPressed: sort),
+    filterButton: StratumFilterButton(semanticLabel: 'Filter', onPressed: filter),
+    moreButton: StratumIconButton(
+      icon: Icons.more_horiz,
+      semanticLabel: 'More',
+      onPressed: openMore,
+    ),
+  ),
+)
+```
+
+**Key props:** `searchButton`, `sortButton`, `filterButton`, `right`, `moreButton`, `closeButton`, `showSubMenu`,
+`disabled`, and `themeMode`. The order is fixed: search, sort, filter, `right`, more, close, then the sub menu caret.
+A part left out takes no space. Show at most three actions on a phone and put the rest in the more button, and give
+every icon-only action a name of its purpose.
+
+- `showSubMenu` true draws a caret at the end; it only shows a sub menu exists and takes no press.
+- When the row is narrower than the actions, `right` clips first, then the buttons off the row's end. Each button
+  clips on its own: a button clipped whole leaves the focus order and the screen reader, while one clipped in part keeps
+  both. The `right` widget stays one part.
+- `disabled` true takes every action out of focus and refuses its tap.
+
+**Slots:** `sortButton` (`StratumSortButton`), `filterButton` (`StratumFilterButton`), and `closeButton`
+(`StratumCloseButton`) are typed; `searchButton`, `right`, and `moreButton` take any widget.
+
+**Accessibility:** Each button reads by its own name, in row order, and the caret has no screen-reader node. The sort,
+filter, and close buttons draw 40 px and grow only their tap area and screen-reader node to the platform minimum;
+`searchButton`, `right`, and `moreButton` keep their own tap target. Outside a Stratum bar or `StratumApplication`, wrap
+the actions in `HitOnlyRegion`.
+
+**Related:** Use the top navigation for the bar that holds these actions.
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).

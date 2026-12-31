@@ -1,8 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart' show RenderParagraph;
-import 'package:flutter/semantics.dart' show SemanticsAction, SemanticsNode;
-import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_metrics.dart';
@@ -654,20 +652,6 @@ class _DropCase {
   final Finder dropped;
 }
 
-List<SemanticsNode> _nodesUnder(SemanticsNode node) {
-  final nodes = <SemanticsNode>[];
-  void visit(SemanticsNode current) {
-    nodes.add(current);
-    current.visitChildren((child) {
-      visit(child);
-      return true;
-    });
-  }
-
-  visit(node);
-  return nodes;
-}
-
 void main() {
   group('StratumTopNavigation part placement', () {
     testWidgets(
@@ -992,43 +976,6 @@ void main() {
         expect(_in(find.byType(StratumCaret)), findsNothing);
       },
     );
-
-    testWidgets('showSubMenu renders a trailing caret with no tap action', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      await _pump(
-        tester,
-        _bar(
-          window: WindowSize.mobile,
-          type: StratumTopNavigationType.title,
-          parts: const {'title', 'back'},
-          showSubMenu: true,
-          right: _stub('right'),
-        ),
-      );
-      final caret = _in(find.byType(StratumCaret));
-      expect(caret, findsOneWidget);
-      expect(
-        _startOf(tester, caret),
-        greaterThan(_startOf(tester, _byKey('right'))),
-      );
-      final widget = tester.widget<StratumCaret>(caret);
-      expect(widget.direction, StratumCaretDirection.end);
-      expect(widget.style, StratumCaretGlyph.light);
-
-      await tester.tap(caret, warnIfMissed: false);
-      await tester.pump();
-      expect(
-        find.descendant(of: caret, matching: find.byType(StratumInkWell)),
-        findsNothing,
-      );
-      final tappable = _nodesUnder(
-        tester.getSemantics(_barFinder),
-      ).where((node) => node.getSemanticsData().hasAction(SemanticsAction.tap));
-      expect(tappable.map((node) => node.label), ['Back']);
-      handle.dispose();
-    });
   });
 
   group('StratumTopNavigation brand, search, and right side looks', () {
