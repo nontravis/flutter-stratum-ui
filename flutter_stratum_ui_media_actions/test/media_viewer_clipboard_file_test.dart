@@ -144,6 +144,17 @@ void main() {
     expect(reported, isEmpty);
   });
 
+  testWidgets(
+    'an error that stopped every write is the one the press ends in',
+    (tester) async {
+      emptyings = [false];
+
+      expect(await put(tester), same(_busy));
+
+      expect(calls, [for (var i = 0; i < 5; i++) 'empty']);
+    },
+  );
+
   testWidgets('a clipboard too busy to be emptied once is emptied again', (
     tester,
   ) async {

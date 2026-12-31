@@ -8,7 +8,8 @@ const int _attempts = 5;
 const Duration _pause = Duration(milliseconds: 100);
 
 /// Puts the file at [path] on the clipboard of [platform] through [write], and
-/// throws when it is not there after.
+/// throws when it is not there after, with the system's own error when that
+/// stopped every write.
 ///
 /// The plugin answers true on Windows and Linux whether or not the system took
 /// the file, so it is read back there through [read], and tried again for about
@@ -34,7 +35,7 @@ Future<void> putFileOnClipboard(
   var isWritten = false;
   var isEmptied = false;
   bool? isThere;
-  (Object, StackTrace)? unread;
+  (Object, StackTrace)? failure;
   for (var attempt = 0; attempt < _attempts; attempt++) {
     if (attempt > 0) await Future<void>.delayed(_pause);
     try {
@@ -57,11 +58,17 @@ Future<void> putFileOnClipboard(
       // Another app may have written since.
       isEmptied = false;
     } on Exception catch (error, stack) {
-      unread = (error, stack);
+      failure = (error, stack);
     }
   }
-  if (!isWritten || isThere == false) throw _notTaken();
-  if (unread case (final error, final stack)) {
+  if (!isWritten) {
+    if (failure case (final error, final stack)) {
+      Error.throwWithStackTrace(error, stack);
+    }
+    throw _notTaken();
+  }
+  if (isThere == false) throw _notTaken();
+  if (failure case (final error, final stack)) {
     reportActionError(error, stack, action: 'Copy', isExpected: true);
   }
 }
