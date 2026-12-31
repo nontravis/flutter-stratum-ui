@@ -449,6 +449,8 @@ the actions in `HitOnlyRegion`.
 
 **Related:** Use the top navigation for the bar that holds these actions.
 
+**Catalog path:** Navigation / Top and bottom navigation / Top navigation actions
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).

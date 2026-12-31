@@ -105,7 +105,12 @@ void main() {
           if (component.path == CatalogFolder.topAndBottomNavigation)
             component.name,
       ],
-      ['Top navigation', 'Title top navigation', 'Search top navigation'],
+      [
+        'Top navigation',
+        'Title top navigation',
+        'Search top navigation',
+        'Top navigation actions',
+      ],
     );
   });
 

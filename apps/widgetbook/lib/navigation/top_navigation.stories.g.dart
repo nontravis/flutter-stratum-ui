@@ -23,7 +23,8 @@ final StratumTopNavigationComponent =
       path: componentMeta.path ?? 'navigation',
       docsBuilder: componentMeta.docsBuilder,
       docComment: r'''The bar across the top of an app or site, holding the brand and the app's
-own navigation, such as menus and the account. Also called navbar or app bar.
+own navigation, such as menus and the account. Also called navbar or app
+bar.
 
 The bar spans the width of its parent, which must be bounded (inside a
 `Row`, wrap it in `Expanded`); a tight parent (`Expanded`,
