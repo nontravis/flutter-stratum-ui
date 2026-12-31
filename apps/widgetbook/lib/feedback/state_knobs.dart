@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/display/illustration/stratum_illustration.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -125,6 +126,12 @@ final stateIllustrations = <Preset<Widget>>[
   ),
   noMessagesIllustration,
   Preset('Slot', (context) => const StratumSlot(name: _illustrationLabel)),
+];
+
+/// `None` keeps the kind's mark, then an icon that takes its place.
+final stateIcons = <Preset<Widget>>[
+  const Preset.none(),
+  Preset('Bell', (context) => const Icon(PhosphorIconsRegular.bell)),
 ];
 
 /// `None`, then two colors that win over the kind's own.

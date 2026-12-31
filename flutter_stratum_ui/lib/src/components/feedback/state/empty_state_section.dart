@@ -38,6 +38,7 @@ class StratumEmptyStateSection extends StratumStatelessWidget {
     super.key,
     required this.title,
     required this.description,
+    this.icon,
     this.center = true,
     this.accent = StratumEmptyStateSectionAccent.strong,
     this.stateKind = StratumStateKind.brand,
@@ -60,6 +61,12 @@ class StratumEmptyStateSection extends StratumStatelessWidget {
 
   /// One sentence at most, for a reason that is not obvious.
   final String description;
+
+  /// Replaces the kind's mark, the brand mark, and the magnifier.
+  ///
+  /// An [Icon] with no size or color takes the section's; any other widget
+  /// keeps its look inside the glyph's box. Hidden from a screen reader.
+  final Widget? icon;
 
   /// Whether the icon sits above the text and both center, instead of the
   /// icon sitting before the text.
@@ -169,6 +176,15 @@ class StratumEmptyStateSection extends StratumStatelessWidget {
     };
   }
 
+  Color _iconColor(StratumTheme theme) {
+    final icon = theme.color.icon.defaults;
+    return switch (accent) {
+      StratumEmptyStateSectionAccent.light => icon.tertiary,
+      StratumEmptyStateSectionAccent.medium => icon.secondary,
+      StratumEmptyStateSectionAccent.strong => icon.primary,
+    };
+  }
+
   Widget _text(
     BuildContext context,
     _Step step,
@@ -212,6 +228,16 @@ class StratumEmptyStateSection extends StratumStatelessWidget {
     StratumEmptyStateSectionMetrics metrics,
   ) {
     final side = metrics.iconSide;
+    final custom = icon;
+    final hasStateIcon =
+        accent == StratumEmptyStateSectionAccent.strong && step != _Step.small;
+    if (custom != null && !hasStateIcon) {
+      return StateCustomIcon(
+        icon: custom,
+        size: side,
+        color: customStyle?.iconColor ?? _iconColor(theme),
+      );
+    }
     return switch (accent) {
       StratumEmptyStateSectionAccent.light => ExcludeSemantics(
         child: Icon(
@@ -225,6 +251,7 @@ class StratumEmptyStateSection extends StratumStatelessWidget {
           kind: stateKind,
           color: stateIconColor,
           brandMark: brandMark,
+          icon: icon,
           themeMode: themeMode,
         ),
       StratumEmptyStateSectionAccent.medium ||

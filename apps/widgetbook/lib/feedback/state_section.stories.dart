@@ -1,18 +1,16 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/illustration/stratum_illustration_name.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_actions.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_type.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/illustration/stratum_illustration.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_section.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -21,6 +19,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
@@ -29,6 +28,7 @@ import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'state_section_knobs.dart';
 import 'state_knobs.dart';
+import 'state_section_figma_examples.dart';
 
 part 'state_section.stories.g.dart';
 part 'state_section.stories.usage.g.dart';
@@ -80,7 +80,8 @@ final _docs = CatalogDocs(
   ],
   accessibility: [
     'A screen reader reads the title as a heading, then the description; '
-        'the illustration and the state icon are decorative.',
+        'the illustration, the state icon, and an icon you pass are '
+        'decorative.',
     'At the start or full width stacked, Tab reaches the primary, '
         'secondary, then tertiary action; centered, at the end, or full '
         'width, it reaches tertiary, secondary, then primary; a slot you '
@@ -137,6 +138,7 @@ StateSectionKnobsArgs _knobs() => StateSectionKnobsArgs(
     name: 'illustration',
     values: stateIllustrations,
   ),
+  icon: presetKnob('icon', stateIcons),
   brandMark: EnumArg<SlotPreset>(
     SlotPreset.none,
     name: 'brandMark',
@@ -159,6 +161,7 @@ StateSectionKnobsArgs _fixedKnobs() => StateSectionKnobsArgs.fixed(
   title: stateTitles.first,
   description: stateDescriptions.first,
   illustration: stateIllustrations.first,
+  icon: stateIcons.first,
   stateIconColor: stateIconColors.first,
   actions: stateActionPresets.first,
   customWidth: stateCustomWidths.first,
@@ -306,6 +309,21 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       ],
     ),
     VariantSection(
+      title: 'icon',
+      cells: [
+        _cell(
+          'Bell',
+          StratumStateSection(
+            title: SampleTexts.title.of(context),
+            description: SampleTexts.message.of(context),
+            icon: const Icon(PhosphorIconsRegular.bell),
+            type: StratumStateSectionType.icon,
+            center: false,
+          ),
+        ),
+      ],
+    ),
+    VariantSection(
       title: 'size',
       cells: [
         for (final size in stateSizes)
@@ -335,100 +353,6 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
   ],
 );
 
-const _shopScenario = 'E-commerce - empty cart';
-const _bankScenario = 'Banking - transactions failed to load';
-const _foodScenario = 'Food delivery - no dish matches the search';
-
-const _cartHeading = SampleText(th: 'ตะกร้าสินค้า', en: 'Your cart');
-const _cartTitle = SampleText(
-  th: 'ตะกร้าของคุณว่างเปล่า',
-  en: 'Your cart is empty',
-);
-const _cartBody = SampleText(
-  th: 'เพิ่มสินค้าที่ชอบแล้วจะแสดงที่นี่',
-  en: 'Add something you like and it shows up here.',
-);
-const _startShopping = SampleText(th: 'เริ่มช้อปปิ้ง', en: 'Start shopping');
-
-const _historyHeading = SampleText(th: 'รายการเดินบัญชี', en: 'Transactions');
-const _failTitle = SampleText(
-  th: 'โหลดรายการไม่สำเร็จ',
-  en: 'Could not load transactions',
-);
-const _failBody = SampleText(
-  th: 'ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง',
-  en: 'Check your connection and try again.',
-);
-const _retry = SampleText(th: 'ลองอีกครั้ง', en: 'Retry');
-const _getHelp = SampleText(th: 'ติดต่อเรา', en: 'Get help');
-
-const _searchHeading = SampleText(th: 'ค้นหาเมนู', en: 'Search the menu');
-const _searchTitle = SampleText(
-  th: 'ไม่พบ "ต้มข่าไก่"',
-  en: 'No match for "tom kha"',
-);
-const _searchBody = SampleText(
-  th: 'ลองสะกดคำอื่น หรือเลือกจากหมวดหมู่',
-  en: 'Try another spelling or browse the categories.',
-);
-const _browse = SampleText(th: 'ดูหมวดหมู่', en: 'Browse categories');
-
-/// A screen of [heading] over [state], the way a page shows one.
-Widget _screen(
-  BuildContext context, {
-  required SampleText heading,
-  required Widget state,
-}) => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  gap: context.theme.space.md,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [Text(heading.of(context)), state],
-);
-
-Widget _shopScene(BuildContext context) => _screen(
-  context,
-  heading: _cartHeading,
-  state: _state(
-    context,
-    type: StratumStateSectionType.illustration,
-    center: true,
-    title: _cartTitle,
-    description: _cartBody,
-    actions: quietButtons(context: context, primary: _startShopping),
-  ),
-);
-
-Widget _bankScene(BuildContext context) => _screen(
-  context,
-  heading: _historyHeading,
-  state: _state(
-    context,
-    stateKind: StratumStateKind.negative,
-    title: _failTitle,
-    description: _failBody,
-    actions: quietButtons(
-      context: context,
-      primary: _retry,
-      secondary: _getHelp,
-    ),
-  ),
-);
-
-Widget _foodScene(BuildContext context) => _screen(
-  context,
-  heading: _searchHeading,
-  state: _state(
-    context,
-    stateKind: StratumStateKind.search,
-    accent: StratumStateSectionAccent.medium,
-    center: true,
-    title: _searchTitle,
-    description: _searchBody,
-    actions: quietButtons(context: context, primary: _browse),
-  ),
-);
-
 final $Playground = _Story(
   args: _knobs(),
   setup: stateRingPlaygroundSetup,
@@ -436,6 +360,7 @@ final $Playground = _Story(
     title: args.title.valueOf(context),
     description: args.description.valueOf(context),
     illustration: args.illustration.build(context),
+    icon: args.icon.build(context),
     center: args.center,
     type: args.type,
     accent: args.accent,
@@ -465,11 +390,7 @@ final $Accessibility = _Story(
 );
 
 final $Example = _Story(
-  scenarios: exampleScenarios([
-    ExampleScenario(name: _shopScenario, scene: _shopScene),
-    ExampleScenario(name: _bankScenario, scene: _bankScene),
-    ExampleScenario(name: _foodScenario, scene: _foodScene),
-  ]),
+  scenarios: [ExampleGalleryScenario(examples: stateSectionExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
