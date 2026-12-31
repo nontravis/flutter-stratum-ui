@@ -3,7 +3,9 @@
 ## Unreleased
 
 - The media viewer's texts and a sent chat bubble's flight no longer draw with a double underline, and neither do the
-  texts of `StratumUpdateGate` screens and dialogs that bring no `Material` of their own.
+  texts of `StratumUpdateGate` screens and dialogs that bring no `Material` of their own. A bare text in the media viewer
+  or the update gate takes the theme's text style, as one on a page does, no longer that of a `DefaultTextStyle` your app
+  puts above them.
 - `MediaViewerActions.copy()` in `flutter_stratum_ui_media_actions` shows on every file item in an app and puts the file
   itself on the clipboard: a PDF, a clip, a document, a text over the size limit or not UTF-8, a picture that does not
   decode, and on Linux every picture. A picture still copies as a picture and a text as text, and the web is unchanged.
@@ -30,7 +32,7 @@
   names a smaller picture than it holds is refused too.
 - `StratumFile` shows and reads its `name` without hidden and text-direction characters, so a file name cannot pass for
   another type; a name with nothing visible left shows the kind word. The file marks of `StratumFileIcon`, the media
-  viewer, the media preview, and the chat follow the cleaned name too.
+  viewer, the media preview, and the chat follow the cleaned name too, and so does `previewKindOf`.
 - Fix: when the back control of a `StratumTopNavigation` holds focus and a change of window size or position swaps it
   for another control, the new one takes the focus. On the desktop back and forward pair, the back half takes it.
 - Fix: a floated audio player with `tiny` or `extraTiny` buttons counts the room of its Retry button as the button
@@ -158,7 +160,6 @@
   its place from the box it lies in, so it clears the page footer and centers in the page body there, where it could
   show 0 px wide or cover the footer. It also clears the footer of a page under a nested `StratumToastHost`, and a
   change of its content in an empty box throws nothing.
-  viewer, the media preview, and the chat follow the cleaned name too, and so does `previewKindOf`.
 - `StratumMediaPreview` takes `playbackFactory`: a press on a video or audio preview opens the viewer with the clip
   started, and a screen reader reads "Play video" or "Play audio" with its name.
 - On iOS 16 and later, an iPhone that lies flat, or is held upside down, now turns back to the way the app stood before
