@@ -36,7 +36,8 @@ The bar spans the width of its parent, which must be bounded: inside a
 
 - The bar holds the brand or the app's own navigation; use
   [StratumTopNavigation] instead
-- A search field takes the place of the title; use the search bar instead''',
+- A search field takes the place of the title; use
+  [StratumSearchTopNavigation] instead''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',

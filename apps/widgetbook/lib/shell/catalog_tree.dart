@@ -73,6 +73,7 @@ const _folderPageOrder = <String, List<String>>{
   CatalogFolder.topAndBottomNavigation: [
     'Top navigation',
     'Title top navigation',
+    'Search top navigation',
   ],
   CatalogFolder.fileUploader: ['Drop zone'],
   CatalogFolder.file: ['File', 'File Icon'],

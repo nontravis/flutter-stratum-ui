@@ -462,6 +462,8 @@ on Back moves to the Back control of a new look.
 
 **Related:** Use the title top navigation for a page named by a title.
 
+**Catalog path:** Navigation / Top and bottom navigation / Search top navigation
+
 ## Top navigation actions
 
 **When to use and not:** Put the icon actions of a page or search header at its end with this widget, such as in the
