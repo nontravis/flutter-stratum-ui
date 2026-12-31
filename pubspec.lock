@@ -1408,10 +1408,11 @@ packages:
   pasteboard:
     dependency: transitive
     description:
-      name: pasteboard
-      sha256: "7b1c7ed83b4ff27acced26e96b87c16ac37fb6c57d7886eb3130faccb28b2cc2"
-      url: "https://pub.dev"
-    source: hosted
+      path: "packages/pasteboard"
+      ref: "1b781a2b6ffb61f1d2541fc91c98a3870186f5a1"
+      resolved-ref: "1b781a2b6ffb61f1d2541fc91c98a3870186f5a1"
+      url: "https://github.com/MixinNetwork/flutter-plugins.git"
+    source: git
     version: "0.6.2"
   path:
     dependency: transitive

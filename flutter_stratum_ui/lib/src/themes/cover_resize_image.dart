@@ -5,6 +5,13 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
+/// A provider that changes only the size [inner] decodes at, so what the bytes
+/// of [inner] declare holds for it too.
+abstract interface class DecodeSizeImage {
+  /// The provider whose picture this one resizes.
+  ImageProvider get inner;
+}
+
 /// Decodes [inner]'s picture at the size that covers a box, never at the
 /// file's full size.
 ///
@@ -26,12 +33,14 @@ import 'package:flutter/painting.dart';
 /// not-a-number side throws an [ArgumentError] from `obtainKey`, `==`, and
 /// `hashCode`: wrap no box that has no size.
 @immutable
-class CoverResizeImage extends ImageProvider<CoverResizeImageKey> {
+class CoverResizeImage extends ImageProvider<CoverResizeImageKey>
+    implements DecodeSizeImage {
   /// Wraps [inner] for a picture drawn in [box] logical pixels at
   /// [devicePixelRatio].
   const new(this.inner, {required this.box, required this.devicePixelRatio});
 
   /// The provider that fetches and decodes the picture.
+  @override
   final ImageProvider inner;
 
   /// The laid-out size the picture covers, in logical pixels.

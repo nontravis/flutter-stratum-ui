@@ -8,7 +8,18 @@ part 'generated/page_areas.freezed.dart';
 /// The page areas a notice places itself against, in global coordinates.
 @valueModel
 class PageAreas with _$PageAreas {
-  const new({this.body, this.footerTop, this.bottomTop, this.left, this.snack});
+  const new({
+    this.headerBottom,
+    this.body,
+    this.footerTop,
+    this.bottomTop,
+    this.left,
+    this.snack,
+    this.keepClear,
+  });
+
+  /// The header slot's global bottom; null with no header.
+  final double? headerBottom;
 
   /// The body slot's global rect.
   final Rect? body;
@@ -25,4 +36,8 @@ class PageAreas with _$PageAreas {
 
   /// The page's resolved `PageLayoutStyle.snack`.
   final WidgetStyle? snack;
+
+  /// The global rect of a part away from the page's edges that a bottom notice
+  /// must not lie over; null with none.
+  final Rect? keepClear;
 }

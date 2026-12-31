@@ -262,7 +262,7 @@ class StratumTopNavigation extends StratumStatelessWidget {
       platform: platform,
       isRightSide: isRightSide,
       minimize: fullWidth ? parts.minimizeCell(theme) : null,
-      backKey: keys.back,
+      keys: keys,
     );
     final barPadding = _barPadding(theme, isTall: isTall, isMobile: isMobile);
     return TopNavigationHeight(
@@ -334,7 +334,7 @@ class StratumTopNavigation extends StratumStatelessWidget {
     required TopNavigationPlatform platform,
     required bool isRightSide,
     required Widget? minimize,
-    required GlobalKey backKey,
+    required _Keys keys,
   }) {
     final isTall = platform == TopNavigationPlatform.mobile || isRightSide;
     final backControl = _backControl(
@@ -344,9 +344,17 @@ class StratumTopNavigation extends StratumStatelessWidget {
       platform,
       isRightSide: isRightSide,
     );
+    keys.keepBackFocus(backControl?.runtimeType);
     final back = backControl == null
         ? null
-        : KeyedSubtree(key: backKey, child: backControl);
+        : KeyedSubtree(
+            key: keys.back,
+            child: Focus(
+              focusNode: keys.backFocus,
+              includeSemantics: false,
+              child: TopNavigationHitOnlyControl(child: backControl),
+            ),
+          );
     final centeredTitle =
         plan.centered && type == StratumTopNavigationType.title;
     final start = centeredTitle
@@ -618,27 +626,27 @@ class StratumTopNavigation extends StratumStatelessWidget {
     if (onBack == null) return null;
     final labels = builtInLabelsOf(context);
     final back = backLabel ?? labels.backLabel;
-    return TopNavigationHitOnlyControl(
-      child: isRightSide
-          ? StratumCloseDrawerButton(
-              semanticLabel: back,
-              edge: StratumDrawerEdge.end,
-              style: StratumButtonStyle.ghost,
-              onPressed: onBack,
-            )
-          : platform == TopNavigationPlatform.mobile
-          ? StratumBackButton(
-              semanticLabel: back,
-              style: StratumButtonStyle.ghost,
-              onPressed: onBack,
-            )
-          : StratumBackForwardButton(
-              previousSemanticLabel: back,
-              nextSemanticLabel: pair.forwardLabel ?? labels.nextLabel,
-              style: StratumButtonStyle.ghost,
-              onPreviousPressed: onBack,
-              onNextPressed: pair.onForward,
-            ),
+    if (isRightSide) {
+      return StratumCloseDrawerButton(
+        semanticLabel: back,
+        edge: StratumDrawerEdge.end,
+        style: StratumButtonStyle.ghost,
+        onPressed: onBack,
+      );
+    }
+    if (platform == TopNavigationPlatform.mobile) {
+      return StratumBackButton(
+        semanticLabel: back,
+        style: StratumButtonStyle.ghost,
+        onPressed: onBack,
+      );
+    }
+    return StratumBackForwardButton(
+      previousSemanticLabel: back,
+      nextSemanticLabel: pair.forwardLabel ?? labels.nextLabel,
+      style: StratumButtonStyle.ghost,
+      onPreviousPressed: onBack,
+      onNextPressed: pair.onForward,
     );
   }
 
@@ -663,11 +671,33 @@ class StratumTopNavigation extends StratumStatelessWidget {
   );
 }
 
-/// The keys of the parts a switch of look or align moves to another cell.
+/// The keys and focus of the parts a switch of look or align moves or swaps.
 class _Keys {
   final GlobalKey<State<StatefulWidget>> back = GlobalKey();
   final GlobalKey<State<StatefulWidget>> icon = GlobalKey();
   final GlobalKey<State<StatefulWidget>> info = GlobalKey();
+
+  /// Holds no focus itself; tells whether the back control holds it.
+  final FocusNode backFocus = FocusNode(
+    debugLabel: 'StratumTopNavigation.back',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+
+  Type? _drawnBack;
+
+  /// Gives focus to the [drawn] back control when it replaces a focused one;
+  /// on the back and forward pair, to its previous half.
+  void keepBackFocus(Type? drawn) {
+    final isSwap = _drawnBack != null && drawn != null && drawn != _drawnBack;
+    _drawnBack = drawn;
+    if (!isSwap || !backFocus.hasFocus) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      backFocus.traversalDescendants.firstOrNull?.requestFocus();
+    });
+  }
+
+  void dispose() => backFocus.dispose();
 }
 
 /// Holds the keys that keep the state and focus of those parts.
@@ -682,6 +712,12 @@ class _PartKeys extends StatefulWidget {
 
 class _PartKeysState extends State<_PartKeys> {
   final _keys = _Keys();
+
+  @override
+  void dispose() {
+    _keys.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => widget.builder(context, _keys);

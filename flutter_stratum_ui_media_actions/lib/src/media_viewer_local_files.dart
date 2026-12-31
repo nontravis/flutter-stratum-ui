@@ -2,12 +2,13 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_file_name.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Marks the file at [path] as come from the internet, so Windows warns before
 /// it runs it, as it does for a browser's download.
 Future<void> markAsDownloaded(String path) =>
-    File('$path:Zone.Identifier')
+    File('$path$windowsMarkStream')
         .writeAsString('[ZoneTransfer]\r\nZoneId=3\r\n');
 
 const String _xattrTool = '/usr/bin/xattr';
@@ -59,6 +60,9 @@ const String _copyFolderPrefix = 'stratum_media_actions_';
 /// How long a copy is left alone, since another window may still be saving it.
 const Duration _leftoverAge = Duration(days: 1);
 
+/// How long another process of this app may still be filling a copy.
+const Duration _fillingAge = Duration(minutes: 5);
+
 /// Runs [use] on a private copy of the file at [path], removed when [use] ends.
 ///
 /// A save dialog may empty its target before it reads the source, which
@@ -70,7 +74,11 @@ Future<T> withPrivateCopy<T>(
   Future<T> Function(String copyPath) use, {
   DateTime? now,
 }) async {
-  await _removeLeftoverCopies(now ?? DateTime.now(), action: 'Download');
+  await _removeLeftoverCopies(
+    now ?? DateTime.now(),
+    action: 'Download',
+    isAndroid: Platform.isAndroid,
+  );
   final folder = await Directory.systemTemp.createTemp(_copyFolderPrefix);
   try {
     final copy = await File(path).copy('${folder.path}/source');
@@ -89,42 +97,75 @@ Future<T> withPrivateCopy<T>(
 ///
 /// An app closed or killed while its dialog was open leaves a saved file's copy
 /// behind, and a copy another app was given stays for that app to read.
-Future<void> _removeLeftoverCopies(DateTime now, {required String action}) {
+Future<void> _removeLeftoverCopies(
+  DateTime now, {
+  required String action,
+  required bool isAndroid,
+}) {
   final prefixes = [
     _copyFolderPrefix,
     _openedFolderPrefix,
     _sharedFolderPrefix,
+    _clippedFolderPrefix,
   ];
   return _removeFolders(
     (folder, name) =>
         prefixes.any(name.startsWith) &&
         now.difference(folder.statSync().modified) >= _leftoverAge,
     action: action,
+    isAndroid: isAndroid,
   );
 }
 
-/// Removes each temporary folder [isDue] picks, but for one whose open or
-/// share still runs. One that cannot be removed fails nothing: Windows keeps a
-/// file another app still holds open, and a later call tries again.
+/// Removes each temporary folder [isDue] picks, but for one whose open, share,
+/// or copy still runs. One that cannot be removed fails nothing: Windows keeps
+/// a file another app still holds open, and a later call tries again.
 Future<void> _removeFolders(
   bool Function(Directory folder, String name) isDue, {
   required String action,
+  required bool isAndroid,
 }) async {
-  try {
-    await for (final entry in Directory.systemTemp.list(followLinks: false)) {
+  final folders = await _findFolders(
+    isDue,
+    action: action,
+    isAndroid: isAndroid,
+  );
+  for (final folder in folders) {
+    await _removeUnusedCopy(folder, action: action);
+  }
+}
+
+/// The temporary folders [isDue] picks, but for those in use.
+Future<List<Directory>> _findFolders(
+  bool Function(Directory folder, String name) isDue, {
+  required String action,
+  required bool isAndroid,
+}) async {
+  final found = <Directory>[];
+  void report(Object error, StackTrace stack) =>
+      reportActionError(error, stack, action: action, isExpected: true);
+  Future<void> search(Directory root) async {
+    await for (final entry in root.list(followLinks: false)) {
       if (entry is! Directory) continue;
       try {
         final name = _nameOf(entry);
         if (!_runningCopies.contains(name) && isDue(entry, name)) {
-          await entry.delete(recursive: true);
+          found.add(entry);
         }
       } on FileSystemException catch (error, stack) {
-        reportActionError(error, stack, action: action, isExpected: true);
+        report(error, stack);
       }
     }
-  } on FileSystemException catch (error, stack) {
-    reportActionError(error, stack, action: action, isExpected: true);
   }
+
+  try {
+    await search(Directory.systemTemp);
+    // An Android app's copied files sit in its cache folder.
+    if (isAndroid) await search(await getTemporaryDirectory());
+  } on Exception catch (error, stack) {
+    report(error, stack);
+  }
+  return found;
 }
 
 /// The running app's program name in letters, digits, and hyphens.
@@ -140,9 +181,15 @@ String get _openedFolderPrefix => 'media_viewer_open_with_${_appName}_';
 /// How the folder of a shared file is named, by the same rule.
 String get _sharedFolderPrefix => 'media_viewer_share_${_appName}_';
 
-/// The names of the folders whose open or share still runs, which a second
-/// viewer's must not remove.
+/// How the folder of a file put on the clipboard is named, by the same rule.
+String get _clippedFolderPrefix => 'media_viewer_copy_${_appName}_';
+
+/// The names of the folders whose open, share, or copy still runs, which a
+/// second viewer's must not remove.
 final Set<String> _runningCopies = {};
+
+/// The names of the folders this process made.
+final Set<String> _madeFolders = {};
 
 String _nameOf(Directory folder) =>
     folder.path.split(Platform.pathSeparator).last;
@@ -159,8 +206,9 @@ Future<bool> openPrivateCopy({
   required Uint8List? bytes,
   required Future<bool> Function(String copyPath) open,
 }) async {
-  await _removeOpened();
+  await _removeOpened(isAndroid: Platform.isAndroid);
   return _lendPrivateCopy(
+    root: Directory.systemTemp,
     folderPrefix: _openedFolderPrefix,
     action: 'Open with',
     name: name,
@@ -185,9 +233,15 @@ Future<T> sharePrivateCopy<T>({
   required Future<T> Function(String copyPath) share,
   required bool Function(T answer) isKept,
   DateTime? now,
+  bool? isAndroid,
 }) async {
-  await _removeLeftoverCopies(now ?? DateTime.now(), action: 'Share');
+  await _removeLeftoverCopies(
+    now ?? DateTime.now(),
+    action: 'Share',
+    isAndroid: isAndroid ?? Platform.isAndroid,
+  );
   return _lendPrivateCopy(
+    root: Directory.systemTemp,
     folderPrefix: _sharedFolderPrefix,
     action: 'Share',
     name: name,
@@ -198,7 +252,62 @@ Future<T> sharePrivateCopy<T>({
   );
 }
 
+/// Writes [bytes], or else the content of the file at [path], to a private
+/// file called [name], and runs [put], which names it on the clipboard.
+///
+/// The file goes when [put] throws. Else it stays, since the clipboard only
+/// points at it, and the files copied before this call go, but for one another
+/// process made a short while before [now], which it may still be filling. It
+/// throws too when the file is gone once [put] ends.
+///
+/// [isAndroid] replaces the running system. An Android app's file sits in its
+/// cache folder, which the clipboard's file provider maps.
+Future<void> clipPrivateCopy({
+  required String name,
+  required String? path,
+  required Uint8List? bytes,
+  required Future<void> Function(String copyPath) put,
+  bool? isAndroid,
+  bool? isWindows,
+  DateTime? now,
+}) async {
+  final onAndroid = isAndroid ?? Platform.isAndroid;
+  final prefix = _clippedFolderPrefix;
+  final time = now ?? DateTime.now();
+  // Found before this copy exists, so a later one is never among them.
+  final earlier = await _findFolders(
+    (folder, name) =>
+        name.startsWith(prefix) &&
+        (_madeFolders.contains(name) ||
+            time.difference(folder.statSync().modified) >= _fillingAge),
+    action: 'Copy',
+    isAndroid: onAndroid,
+  );
+  await _lendPrivateCopy(
+    root: onAndroid ? await getTemporaryDirectory() : Directory.systemTemp,
+    folderPrefix: prefix,
+    action: 'Copy',
+    name: name,
+    path: path,
+    bytes: bytes,
+    isWindows: isWindows,
+    use: (copyPath) async {
+      await put(copyPath);
+      // Another process of this app may have removed it, and the clipboard
+      // only points at it.
+      if (!File(copyPath).existsSync()) {
+        throw StateError('The copy is gone.');
+      }
+    },
+    isKept: (_) => true,
+  );
+  for (final folder in earlier) {
+    await _removeUnusedCopy(folder, action: 'Copy');
+  }
+}
+
 Future<T> _lendPrivateCopy<T>({
+  required Directory root,
   required String folderPrefix,
   required String action,
   required String name,
@@ -206,13 +315,18 @@ Future<T> _lendPrivateCopy<T>({
   required Uint8List? bytes,
   required Future<T> Function(String copyPath) use,
   required bool Function(T answer) isKept,
+  bool? isWindows,
 }) async {
   // Made and noted in one step, so no other run sees it in between.
-  final folder = Directory.systemTemp.createTempSync(folderPrefix);
+  final folder = root.createTempSync(folderPrefix);
   _runningCopies.add(_nameOf(folder));
+  _madeFolders.add(_nameOf(folder));
   var isStaying = false;
   try {
-    final copy = File('${folder.path}${Platform.pathSeparator}$name');
+    final fitted = (isWindows ?? Platform.isWindows)
+        ? fitWindowsPath(name, folderPath: folder.path)
+        : name;
+    final copy = File('${folder.path}${Platform.pathSeparator}$fitted');
     if (path == null) {
       await copy.writeAsBytes(bytes!);
     } else {
@@ -239,22 +353,33 @@ Future<void> _removeUnusedCopy(
   }
 }
 
-/// Removes the files this app opened or shared, except one whose open or share
-/// still runs, and on Android the copy the share plugin made of the last one.
+/// Removes the files this app opened, shared, or copied, except one whose run
+/// has not ended, and on Android the copy the share plugin made of the last
+/// one.
 ///
 /// [isAndroid] replaces the running system.
 Future<void> removeOpenedCopies({bool? isAndroid}) async {
-  await _removeOpened();
-  final prefix = _sharedFolderPrefix;
-  await _removeFolders((_, name) => name.startsWith(prefix), action: 'Share');
-  if (isAndroid ?? Platform.isAndroid) await _removePluginCopy();
+  final onAndroid = isAndroid ?? Platform.isAndroid;
+  await _removeOpened(isAndroid: onAndroid);
+  for (final (prefix, action) in [
+    (_sharedFolderPrefix, 'Share'),
+    (_clippedFolderPrefix, 'Copy'),
+  ]) {
+    await _removeFolders(
+      (_, name) => name.startsWith(prefix),
+      action: action,
+      isAndroid: onAndroid,
+    );
+  }
+  if (onAndroid) await _removePluginCopy();
 }
 
-Future<void> _removeOpened() {
+Future<void> _removeOpened({required bool isAndroid}) {
   final prefix = _openedFolderPrefix;
   return _removeFolders(
     (_, name) => name.startsWith(prefix),
     action: 'Open with',
+    isAndroid: isAndroid,
   );
 }
 

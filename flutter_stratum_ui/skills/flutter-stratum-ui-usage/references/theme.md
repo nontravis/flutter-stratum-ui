@@ -188,8 +188,14 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   the renderer does not support passes the install and fails when the art draws); and a `fill`, `stroke`, `color`,
   `text-decoration-color`, or `stop-color` value that starts with `rgb` or `hsl`, in any letter case, must be exactly
   one `rgb()`, `rgba()`, `hsl()`, or `hsla()` call the renderer reads safely: no trailing text, no number ending in
-  `.`, and no number or run of whitespace longer than 16 characters. A zip that installed before may now be
-  refused: pack it again with the offending value fixed. `Google/<Name>` fonts load as for a bundled theme. A failure throws
+  `.`, and no number or run of whitespace longer than 16 characters. A Lottie asset slot must hold only pictures whose
+  header is readable and within 256 MiB decoded (`unsafeLottie`, as for each Lottie rule here): a `data:` picture, a
+  picture packed in a `.lottie` zip, or one beside it in the theme zip, in a format `canDecodeMediaPicture` accepts.
+  The pictures of one file count together, one that several assets name once for each. Any other file an asset
+  names refuses the zip, a sound included, which the player never plays: remove it from the animation. The animation
+  must be plain JSON that nests at most 255 lists and objects, and a `.lottie` zip must read under `maxBytes` and
+  `maxEntries` with the same entry rules as the theme zip. A zip that
+  installed before may now be refused: pack it again with the offending value fixed. `Google/<Name>` fonts load as for a bundled theme. A failure throws
   `StratumRemoteThemeException` with a `code` (`StratumRemoteThemeErrorCode`), `themeFormat` carrying the theme format
   report in `formatException` (null when the file read but its theme data cannot be built). Its `path` field is entry
   text straight from the zip: escape it before your app logs or shows it, since a hostile zip crafts it.
@@ -253,7 +259,9 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   `StratumThemeAssetSlot.single` or `.pair`, each path prefixed with the folder of the file that set it;
   `forMode(dark:)` gives the file a mode shows, and `files` lists every file of the slot. A `.png`, `.jpg`, `.jpeg`,
   `.webp`, or `.gif` file draws as an image, `.svg` as an svg, and `.json` or `.lottie` as a Lottie animation.
-  Show a slot with `StratumThemeAssetView.splashScreen`, `.loading`, or `.logo`. `logo` is the brand mark that the
+  Show a slot with `StratumThemeAssetView.splashScreen`, `.loading`, or `.logo`. A Lottie file, bundled or remote, whose
+  pictures together decode to more than 256 MiB, one that several assets name counted once for each, fails to load, so
+  the slot shows its `placeholder`. `logo` is the brand mark that the
   brand state icon of `StratumStateSection` and `StratumEmptyStateSection` draws; an empty slot, or a file that fails
   to load, keeps the built-in mark. A theme sets `logo` only under `$schema: stratum-theme/v2.6.0` or later, and an
   earlier file that sets it is `unknown_key`.

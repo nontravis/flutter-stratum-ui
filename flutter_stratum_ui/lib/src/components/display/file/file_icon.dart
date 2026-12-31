@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.d
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/file_name.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_page_shape.dart';
@@ -76,7 +77,7 @@ class StratumFileIcon extends StratumStatelessWidget {
     final resolved = resolveStyle(context, const WidgetStyle(), customStyle);
     if (loading) return _skeleton(context, resolved);
     final mark = FileMark(
-      format: fileFormatOf(file) ?? fileFormatOfExtension(file),
+      format: fileFormatOf(file) ?? fileFormatOfExtension(cleanFileName(file)),
       blank: true,
       style: fileIconStyleOf(style),
       customStyle: resolved,

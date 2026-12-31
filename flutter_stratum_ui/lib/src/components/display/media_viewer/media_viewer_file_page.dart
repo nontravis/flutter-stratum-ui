@@ -14,7 +14,6 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_hand_off.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_load_wait.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager_rest.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_previewed_file.dart';
@@ -23,6 +22,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_file.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/held_image.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -93,7 +93,7 @@ class MediaViewerFilePage extends StatefulWidget {
   /// card when the bytes do not draw.
   final Widget Function(
     BuildContext context,
-    MediaViewerHeldBytes held,
+    HeldBytes held,
     MediaViewerLoadWait wait, {
     required VoidCallback onDrawn,
     required WidgetBuilder onFailed,
@@ -150,7 +150,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
 
   /// The bytes that did not draw, so the card comes out of the zoom for them
   /// alone and a file that loads again draws afresh.
-  MediaViewerHeldBytes? _undrawn;
+  HeldBytes? _undrawn;
 
   /// Whether the shared mark stood on the page as the open began, so that a
   /// flight could pair with it; null before the page shows one.
@@ -159,13 +159,13 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   /// The bytes whose content shows after a wait of its own: a text once checked
   /// and the viewer rests, a previewed file once its pages show, or a picture
   /// once decoded.
-  MediaViewerHeldBytes? _shown;
+  HeldBytes? _shown;
 
   /// The bytes whose content covers the preview, which then goes.
-  MediaViewerHeldBytes? _covering;
+  HeldBytes? _covering;
 
   /// The bytes whose content fades in over the preview now.
-  MediaViewerHeldBytes? _arriving;
+  HeldBytes? _arriving;
 
   /// The previewers that threw when asked for a kind, never asked again.
   final _broken = Set<MediaViewerPreviewer>.identity();
@@ -342,7 +342,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   }
 
   /// Marks the bytes in [held] as shown.
-  void _onShown(MediaViewerHeldBytes held) {
+  void _onShown(HeldBytes held) {
     setState(() {
       _shown = held;
       // Content with no fade of its own hides the preview at once.
@@ -353,7 +353,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
 
   /// Marks the picture in [held] as shown, after the frame that draws it, whose
   /// build still goes on.
-  void _onPictureDrawn(MediaViewerHeldBytes held) {
+  void _onPictureDrawn(HeldBytes held) {
     if (identical(held, _shown)) return;
     _shown = held;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -370,7 +370,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   }
 
   /// Ends the wait of a look that came after the content.
-  void _onLooksGone(MediaViewerHeldBytes held) {
+  void _onLooksGone(HeldBytes held) {
     if (identical(held, _shown)) _onContent();
   }
 
@@ -549,11 +549,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
 
   /// Fades the first show of [content], the file in [held], in over the
   /// preview.
-  Widget _arrivingOver(
-    MediaViewerHeldBytes held,
-    Widget content, {
-    bool isReady = true,
-  }) {
+  Widget _arrivingOver(HeldBytes held, Widget content, {bool isReady = true}) {
     if (!_hasPreview) return content;
     _arriving = held;
     return MediaViewerArrival(
@@ -575,7 +571,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     child: SizedBox.expand(child: child),
   );
 
-  Widget _preview(MediaViewerFile file, MediaViewerHeldBytes held) {
+  Widget _preview(MediaViewerFile file, HeldBytes held) {
     final previewer = _previewerOf(file);
     Widget undrawn() {
       _markUndrawn(held);
@@ -643,7 +639,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
 
   /// Moves the card out of the zoom, after the frame that found the bytes in
   /// [held] do not draw.
-  void _markUndrawn(MediaViewerHeldBytes held) {
+  void _markUndrawn(HeldBytes held) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || identical(held, _undrawn)) return;
       setState(() => _undrawn = held);

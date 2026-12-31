@@ -185,13 +185,16 @@
   `setPreferredOrientations` yourself, and never set `AppBar.systemOverlayStyle` to force the icons; set
   `statusBarIcons` instead. The application paints `statusBarColor`, and on Android `navigationBarColor` with its
   `navigationBarDividerColor` line, under the bars itself, above every page, and sends the platform transparent bar
-  colors, so a bar color shows on every Android version and on iOS; leave a bar color transparent for an edge-to-edge
-  page. `auto` icons pick light or dark against what paints under each bar, the bar color the topmost, else the
-  theme's page background; with no label set, the app widget's `title` shows, except a web router app with no
-  `title:` of its own, which builds no `Title` widget to read — pass `title:` or an app-wide `appSwitcherLabel`.
-  On the web only the label and
-  `appSwitcherColor`, the browser theme color, apply; the bar mode and the rotation lock apply on Android and iOS
-  only, and a platform that ignores a setting shows no error.
+  colors, so a bar color shows on Android and on iOS; leave a bar color transparent for an edge-to-edge page. With
+  three-button navigation on Android 15 and later, in an app that targets API 35 or later, the system covers the
+  navigation bar, a `navigationBarColor` included, with 80% black under light icons or 80% white under dark ones; set
+  `navigationBarContrast: false` to drop that strip. Never set the window's navigation bar color natively: the package
+  replaces it at its next pick. An app that opts out of edge-to-edge keeps its own bar color. `auto` icons pick light or
+  dark against what paints under each bar, the bar color the topmost, else the theme's page background; with no label
+  set, the app widget's `title` shows, except a web router app with no `title:` of its own, which builds no `Title`
+  widget to read — pass `title:` or an app-wide `appSwitcherLabel`. On the web only the label and `appSwitcherColor`,
+  the browser theme color, apply; the bar mode and the rotation lock apply on Android and iOS only, and a platform that
+  ignores a setting shows no error.
 - **Per page** — wrap any screen, or a part of it, in `SystemStyleScope(style: SystemStyle(...), child: ...)`, with
   or without a page layout and on any router: its look fields apply at a bar its child covers, and its `barMode`,
   `orientations`, and `appSwitcherLabel` apply while its child paints. A dialog or sheet over the page keeps them, a

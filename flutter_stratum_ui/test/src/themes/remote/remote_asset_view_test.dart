@@ -8,6 +8,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lottie/lottie.dart' show AssetLottie, LottieBuilder;
 
+import '../guarded_picture_fixtures.dart';
+import '../lottie_fixtures.dart';
 import 'remote_fakes.dart';
 import 'remote_test_zip.dart';
 
@@ -233,5 +235,40 @@ void main() {
             as AssetLottie;
     expect(lottie.assetName, 'stratum-remote/brand/1/anim/loading.json');
     expect(lottie.bundle, same(controller.remoteBundle));
+  });
+
+  testWidgets('a bundled Lottie slot whose picture is over the decode budget '
+      'shows the placeholder', (tester) async {
+    final placeholder = find.byKey(const ValueKey('placeholder'));
+    await tester.runAsync(() async {
+      final controller = await StratumThemeController.preload(
+        initialThemeId: 'bundled',
+        bundle: RemoteFakeBundle(
+          themes: {
+            'bundled': '$remoteSchemaLine\nassets:\n  loading: anim/a.json',
+          },
+          files: {
+            'assets/themes/bundled/anim/a.json': utf8.decode(
+              lottieFile([lottieImage(dataUri(hostilePng(10000, 10000)))]),
+            ),
+          },
+        ),
+      );
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _host(
+          const StratumThemeAssetView.loading(placeholder: _placeholder),
+          controller: controller,
+        ),
+      );
+      // The animation loads outside the test's clock.
+      for (var i = 0; i < 100 && placeholder.evaluate().isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await tester.pump();
+      }
+    });
+
+    expect(find.byType(LottieBuilder), findsOneWidget);
+    expect(placeholder, findsOneWidget);
   });
 }

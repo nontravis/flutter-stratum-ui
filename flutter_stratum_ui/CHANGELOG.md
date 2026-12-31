@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+- The media viewer's texts and a sent chat bubble's flight no longer draw with a double underline, and neither do the
+  texts of `StratumUpdateGate` screens and dialogs that bring no `Material` of their own. A bare text in the media viewer
+  or the update gate takes the theme's text style, as one on a page does, no longer that of a `DefaultTextStyle` your app
+  puts above them.
+- `MediaViewerActions.copy()` in `flutter_stratum_ui_media_actions` shows on every file item in an app and puts the file
+  itself on the clipboard: a PDF, a clip, a document, a text over the size limit or not UTF-8, a picture that does not
+  decode, and on Linux every picture. A picture still copies as a picture and a text as text, and the web is unchanged.
+  `removeOpenedCopies()` now removes the copied file too.
+- `MediaViewerActions.copy()` in an app, and the preview of the iOS share sheet, no longer decode a picture that holds
+  more than 256 MiB behind a header that names less. Copy puts the file itself on the clipboard.
+- On the web, `MediaViewerActions.openWith()` now shows for a picture, a PDF, video, audio, and text, and opens the
+  file in a new tab. It reads "Open in new tab", a new built-in label `mediaViewerOpenInNewTab`; the app's own `label`
+  or `openWithLabel` still comes first. HTML and SVG never open there, and a video or audio type the browser cannot
+  play hides the action.
+- `flutter_stratum_ui_media_actions` takes `pasteboard` from its repository until a release holds file support on iOS and
+  Android. An app with a `pasteboard` from pub.dev of its own needs a `dependency_overrides` line; see the package README.
+- A picture whose header declares more than 256 MiB decoded now shows the failed look in every component that draws
+  one, not only the media viewer and preview, and is left out of a `StratumQrCode` logo. So does an in-memory animated
+  PNG, such as a file, with a frame bigger than its canvas or outside it, or whose frames together hold more than
+  256 MiB. An in-memory picture whose header the package cannot read is left to the engine, but refused on the web, for
+  HEIF on Android, and for a file the media viewer holds.
+- A remote theme whose Lottie asset slot holds pictures over 256 MiB decoded, alone or together, or a file that is no
+  picture the package reads, a sound included, is refused at install with the new
+  `StratumRemoteThemeErrorCode.unsafeLottie` (catalog code `unsafe_lottie`). So is a Lottie file that is not plain
+  JSON, that nests deeper than the player reads, or a `.lottie` zip the install cannot read.
+- `StratumThemeAssetView` shows its placeholder for a Lottie file, bundled or remote, whose pictures together decode to
+  more than 256 MiB. Off the web the engine gives each picture's size before any of them decodes, so a file whose header
+  names a smaller picture than it holds is refused too.
+- `StratumFile` shows and reads its `name` without hidden and text-direction characters, so a file name cannot pass for
+  another type; a name with nothing visible left shows the kind word. The file marks of `StratumFileIcon`, the media
+  viewer, the media preview, and the chat follow the cleaned name too, and so does `previewKindOf`.
+- Fix: an app on `MaterialApp.router` keeps its router, and the pages it shows, when a rebuild of `StratumApplication`
+  adds or removes `webZoom` or `updateGate`, or changes `notices`.
+- Fix: when the back control of a `StratumTopNavigation` holds focus and a change of window size or position swaps it
+  for another control, the new one takes the focus. On the desktop back and forward pair, the back half takes it.
+- Fix: a floated audio player with `tiny` or `extraTiny` buttons counts the room of its Retry button as the button
+  draws it, 8 px less than before.
+- Look change: a `StratumButton` of size `extraTiny` draws the `tiny` step, 24 px high with its padding and corner
+  radius, not the 32 px `small` step. `StratumButtonMetrics.of(WidgetSize.extraTiny)` gives the tiny step too.
 - Behavior change: the media viewer's previous and next buttons show only for a mouse or trackpad that moves, for focus
   that keys moved onto one, and with a screen reader on. A finger or a stylus never sees them. While a mouse rests on
   one, both stay, and so do the controls of a playing clip.
@@ -359,6 +398,15 @@
 - A vertical `StratumTabs` bar that scrolls draws no scrollbar on web and desktop, as a horizontal one already does.
 - The previous and next buttons of the media viewer keep a dark round ground on every item, so they stay visible on a
   white picture or video.
+- Fixed: a Toast at the bottom of the screen covered the caption and the thumbnail strip of an open media viewer. It now
+  rests above them, as it does above a page's `footer`, and above the control bar of a video that has one. It takes the
+  screen edge while the viewer's controls are hidden. Where that place would lie over the player of a sound, as in a
+  short window, it rests under the top bar, or at the top of the window while the controls are hidden.
+- Changed: a bottom Toast that does not fit between a page's header and what it rests above now rests right under the
+  header, instead of covering it. It stays where it was when that place would be behind the keyboard, and on a page with
+  no header. A media viewer's top bar counts as its header.
+- Fixed: a `StratumToastHost` placed inside a page and wrapping a navigator of its own laid its notices over the `footer`
+  of the pages in that navigator.
 - New `MediaGround`, which lays content over a picture and reads the pixels under each spot, and
   `MediaGround.maybeOf(context)`, which gives a widget the `MediaGroundLook` for its own box: faint with black content
   on a bright part, strong with white content on any other part. A component that appears on it stays unseen, yet takes

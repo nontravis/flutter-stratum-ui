@@ -1,4 +1,5 @@
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/file_name.dart';
 
 /// The preview a media viewer draws for a file.
 ///
@@ -101,13 +102,14 @@ enum MediaViewerPreviewKind {
 }
 
 /// Returns the preview kind of [file]: its MIME type decides when it names a
-/// kind, else the extension of its name.
+/// kind, else the extension of the [cleanFileName] of its name.
 MediaViewerPreviewKind previewKindOf(MediaViewerFile file) {
   final mime = _normalizedMime(file.mimeType);
   if (!MediaViewerPreviewKind._genericMimeTypes.contains(mime)) {
     return _kindOfMime(mime);
   }
-  return MediaViewerPreviewKind._byExtension[_extensionOf(file.name)] ??
+  final extension = _extensionOf(cleanFileName(file.name));
+  return MediaViewerPreviewKind._byExtension[extension] ??
       MediaViewerPreviewKind.none;
 }
 

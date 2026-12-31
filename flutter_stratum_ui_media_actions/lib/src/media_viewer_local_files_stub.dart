@@ -25,6 +25,17 @@ Future<T> withPrivateCopy<T>(
 /// The stand-in on the web, where no copy is ever made.
 Future<void> removeOpenedCopies() async {}
 
+/// The stand-in on the web, where no file reaches the clipboard.
+Future<void> clipPrivateCopy({
+  required String name,
+  required String? path,
+  required Uint8List? bytes,
+  required Future<void> Function(String copyPath) put,
+  bool? isAndroid,
+  bool? isWindows,
+  DateTime? now,
+}) => throw UnsupportedError('There are no local files on the web.');
+
 /// The stand-in on the web, which has no local files.
 Future<bool> openPrivateCopy({
   required String name,

@@ -1525,4 +1525,92 @@ void main() {
       expect(tester.getSize(find.byKey(iconKey)), const Size(20, 20));
     });
   });
+
+  group('focus on the back control', () {
+    const phone = (WindowSize.mobile, StratumTopNavigationPosition.normal);
+    const desktop = (WindowSize.desktop, StratumTopNavigationPosition.normal);
+    const drawer = (WindowSize.desktop, StratumTopNavigationPosition.rightSide);
+
+    Widget bar(
+      (WindowSize, StratumTopNavigationPosition) look, {
+      Widget? right,
+    }) => StratumTopNavigation(
+      windowSize: look.$1,
+      position: look.$2,
+      type: StratumTopNavigationType.title,
+      title: 'Filters',
+      right: right,
+      onBack: _noop,
+      onForward: look == desktop ? _noop : null,
+    );
+
+    Finder glyphs((WindowSize, StratumTopNavigationPosition) look) =>
+        find.descendant(
+          of: find.byType(switch (look) {
+            phone => StratumBackButton,
+            desktop => StratumBackForwardButton,
+            _ => StratumCloseDrawerButton,
+          }),
+          matching: find.byType(Icon),
+        );
+
+    FocusNode nodeOf(WidgetTester tester, Finder glyph) {
+      final node = Focus.of(tester.element(glyph));
+      return [node, ...node.ancestors].firstWhere((n) => n.canRequestFocus);
+    }
+
+    for (final (from, to) in [
+      (phone, desktop),
+      (desktop, phone),
+      (phone, drawer),
+      (drawer, phone),
+      (desktop, drawer),
+      (drawer, desktop),
+    ]) {
+      testWidgets('stays on it when the ${from.$1.name} ${from.$2.name} look '
+          'turns into the ${to.$1.name} ${to.$2.name} one', (tester) async {
+        await _pump(tester, bar(from));
+        nodeOf(tester, glyphs(from).first).requestFocus();
+        await tester.pump();
+
+        await _pump(tester, bar(to));
+        await tester.pump();
+
+        expect(nodeOf(tester, glyphs(to).first).hasPrimaryFocus, isTrue);
+      });
+    }
+
+    testWidgets('takes it from the forward half the phone look does not draw', (
+      tester,
+    ) async {
+      await _pump(tester, bar(desktop));
+      nodeOf(tester, glyphs(desktop).last).requestFocus();
+      await tester.pump();
+
+      await _pump(tester, bar(phone));
+      await tester.pump();
+
+      expect(nodeOf(tester, glyphs(phone)).hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('does not take focus the back control did not hold', (
+      tester,
+    ) async {
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      final other = Focus(
+        focusNode: focus,
+        child: const SizedBox.square(dimension: 40),
+      );
+      await _pump(tester, bar(phone, right: other));
+      expect(nodeOf(tester, glyphs(phone)).hasFocus, isFalse);
+      focus.requestFocus();
+      await tester.pump();
+
+      await _pump(tester, bar(desktop, right: other));
+      await tester.pump();
+
+      expect(focus.hasPrimaryFocus, isTrue);
+    });
+  });
 }

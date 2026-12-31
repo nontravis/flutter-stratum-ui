@@ -103,6 +103,10 @@ class _ShowOnMountState extends State<_ShowOnMount> {
 /// The surface box of the notice holding [message].
 Finder _fill(String message) => toastSurface(message);
 
+/// A footer tall enough that a grown notice no longer fits under the status
+/// bar, and short enough that one of a single line does.
+const double _grownFooter = 185;
+
 /// Shows one notice per entry of [messages] in one tap, then settles.
 Future<void> _show(
   WidgetTester tester,
@@ -224,6 +228,20 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
     expect(find.text('Saved'), findsNothing);
+  });
+
+  testWidgets('a layer added above the host keeps the state of the app below '
+      'it', (tester) async {
+    final host = StratumToastHost(
+      child: StatefulBuilder(builder: (_, _) => const SizedBox()),
+    );
+    Widget app(Widget child) => MaterialApp(builder: (_, _) => child);
+    await tester.pumpWidget(app(host));
+    final before = tester.state(find.byType(StatefulBuilder));
+
+    await tester.pumpWidget(app(Center(child: host)));
+
+    expect(tester.state(find.byType(StatefulBuilder)), same(before));
   });
 
   testWidgets('no host above throws a FlutterError naming it', (tester) async {
@@ -404,6 +422,480 @@ void main() {
     await tester.tap(find.text('notify'));
     await tester.pumpAndSettle();
     expect(tester.getRect(_fill('Edge')).bottom, closeTo(_phone.height, 1));
+  });
+
+  /// A page with a header and a [footer], under a host, with [placement]'s
+  /// notice up.
+  Future<void> notifyOnPage(
+    WidgetTester tester, {
+    required Size window,
+    required double footer,
+    required StratumToastPlacement placement,
+  }) async {
+    _view(tester, window);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (_, child) => StratumThemeApplication(
+          themes: StratumThemeSet(light: fakeTheme),
+          themeMode: ThemeMode.light,
+          child: StratumToastHost(child: child!),
+        ),
+        home: PageLayout(
+          header: const SizedBox(height: 60, child: Text('header')),
+          body: const Text('body'),
+          footer: SizedBox(height: footer, child: const Text('footer')),
+        ),
+      ),
+    );
+    await tester.pump();
+    tester
+        .element(find.text('body'))
+        .showToast(message: 'Saved', placement: placement);
+    await tester.pumpAndSettle();
+  }
+
+  const floatBottom = StratumToastPlacement.float(
+    StratumToastCorner.bottomCenter,
+  );
+
+  for (final (name, placement, isFloat)
+      in <(String, StratumToastPlacement, bool)>[
+        ('float', floatBottom, true),
+        ('solid', _solidBottom, false),
+      ]) {
+    double gapOf(WidgetTester tester) =>
+        isFloat ? tester.element(_fill('Saved')).theme.space.lg : 0;
+
+    testWidgets('a $name notice with no room between the header and the footer '
+        'rests right under the header', (tester) async {
+      await notifyOnPage(
+        tester,
+        window: const Size(740, 360),
+        footer: 270,
+        placement: placement,
+      );
+
+      expect(
+        tester.getRect(_fill('Saved')).top,
+        closeTo(60 + gapOf(tester), 1),
+      );
+    });
+
+    for (final (kind, window) in <(String, Size)>[
+      ('phone', _phone),
+      ('desktop', const Size(1280, 800)),
+    ]) {
+      testWidgets('a $name notice that fits on a $kind page stays right above '
+          'the footer', (tester) async {
+        await notifyOnPage(
+          tester,
+          window: window,
+          footer: 100,
+          placement: placement,
+        );
+
+        expect(
+          tester.getRect(_fill('Saved')).bottom,
+          window.height - 100 - gapOf(tester),
+        );
+      });
+    }
+  }
+
+  /// [page] under a host, at [window], with the system bars of a phone.
+  Future<void> pumpUnderHost(
+    WidgetTester tester,
+    Widget page, {
+    required Size window,
+    double keyboard = 0,
+    double textScale = 1,
+    bool reducesMotion = false,
+  }) async {
+    _view(tester, window);
+    _bars(tester, const FakeViewPadding(top: 47, bottom: 34));
+    tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            disableAnimations: reducesMotion,
+          ),
+          child: StratumThemeApplication(
+            themes: StratumThemeSet(light: fakeTheme),
+            themeMode: ThemeMode.light,
+            child: StratumToastHost(child: child!),
+          ),
+        ),
+        home: page,
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> showOn(
+    WidgetTester tester,
+    StratumToastPlacement placement,
+  ) async {
+    tester
+        .element(find.text('body'))
+        .showToast(message: 'Saved', placement: placement);
+    await tester.pumpAndSettle();
+  }
+
+  for (final (name, placement, isFloat)
+      in <(String, StratumToastPlacement, bool)>[
+        ('float', floatBottom, true),
+        ('solid', _solidBottom, false),
+      ]) {
+    double gapOf(WidgetTester tester) =>
+        isFloat ? tester.element(_fill('Saved')).theme.space.lg : 0;
+
+    testWidgets('a $name notice with no room under the header stays above the '
+        'keyboard', (tester) async {
+      await pumpUnderHost(
+        tester,
+        const PageLayout(
+          header: SizedBox(height: 56, child: Text('header')),
+          body: Text('body'),
+        ),
+        window: const Size(740, 360),
+        keyboard: 200,
+      );
+
+      await showOn(tester, placement);
+
+      expect(
+        tester.getRect(_fill('Saved')).bottom,
+        closeTo(360 - 200 - gapOf(tester), 0.01),
+      );
+    });
+
+    for (final window in const [_phone, Size(1280, 800)]) {
+      testWidgets('a $name notice stays above the footer of a short page with '
+          'no header, low in a $window window', (tester) async {
+        await pumpUnderHost(
+          tester,
+          const Column(
+            children: [
+              Expanded(child: SizedBox()),
+              SizedBox(
+                height: 160,
+                child: PageLayout(
+                  body: Text('body'),
+                  footer: SizedBox(height: 60, child: Text('footer')),
+                ),
+              ),
+            ],
+          ),
+          window: window,
+        );
+
+        await showOn(tester, placement);
+
+        // The footer pads the home indicator under its own 60.
+        expect(
+          tester.getRect(_fill('Saved')).bottom,
+          closeTo(window.height - 60 - 34 - gapOf(tester), 0.01),
+        );
+      });
+    }
+  }
+
+  testWidgets('a notice rests under the header of a page around the one that '
+      'has the footer', (tester) async {
+    await pumpUnderHost(
+      tester,
+      const PageLayout(
+        header: SizedBox(height: 56, child: Text('header')),
+        body: PageLayout(
+          body: Text('body'),
+          footer: SizedBox(height: 180, child: Text('footer')),
+        ),
+      ),
+      window: const Size(740, 360),
+    );
+
+    await showOn(tester, floatBottom);
+
+    expect(
+      tester.getRect(_fill('Saved')).top,
+      closeTo(47 + 56 + tester.element(_fill('Saved')).theme.space.lg, 0.01),
+    );
+  });
+
+  testWidgets('a notice goes back above the footer once the page drops its '
+      'header', (tester) async {
+    final hasHeader = ValueNotifier(true);
+    addTearDown(hasHeader.dispose);
+    await pumpUnderHost(
+      tester,
+      ValueListenableBuilder(
+        valueListenable: hasHeader,
+        builder: (context, hasHeader, _) => PageLayout(
+          header: hasHeader
+              ? const SizedBox(height: 56, child: Text('header'))
+              : null,
+          body: const Text('body'),
+          footer: const SizedBox(height: 180, child: Text('footer')),
+        ),
+      ),
+      window: const Size(740, 360),
+    );
+    await showOn(tester, floatBottom);
+
+    hasHeader.value = false;
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getRect(_fill('Saved')).bottom,
+      closeTo(
+        360 - 34 - 180 - tester.element(_fill('Saved')).theme.space.lg,
+        0.01,
+      ),
+    );
+  });
+
+  testWidgets('a notice goes down to the screen bottom once the page drops its '
+      'footer', (tester) async {
+    final hasFooter = ValueNotifier(true);
+    addTearDown(hasFooter.dispose);
+    await pumpUnderHost(
+      tester,
+      ValueListenableBuilder(
+        valueListenable: hasFooter,
+        builder: (context, hasFooter, _) => PageLayout(
+          header: const SizedBox(height: 56, child: Text('header')),
+          body: const Text('body'),
+          footer: hasFooter
+              ? const SizedBox(height: 180, child: Text('footer'))
+              : null,
+        ),
+      ),
+      window: const Size(390, 844),
+    );
+    await showOn(tester, floatBottom);
+
+    hasFooter.value = false;
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getRect(_fill('Saved')).bottom,
+      closeTo(844 - 34 - tester.element(_fill('Saved')).theme.space.lg, 0.01),
+    );
+  });
+
+  /// A page that leaves a notice of one line at the usual text size its place
+  /// above the footer, and a taller one none.
+  const tightPage = PageLayout(
+    header: SizedBox(height: 56, child: Text('header')),
+    body: Text('body'),
+    footer: SizedBox(height: 100, child: Text('footer')),
+  );
+  const tightWindow = Size(740, 360);
+  const headerEnd = 47.0 + 56;
+
+  testWidgets('text scale: at twice the text size a notice that no longer fits '
+      'above the footer rests whole under the header', (tester) async {
+    const message = 'Saved in files';
+    Future<Rect> noticeAt(double textScale) async {
+      await pumpUnderHost(
+        tester,
+        tightPage,
+        window: tightWindow,
+        textScale: textScale,
+      );
+      tester
+          .element(find.text('body'))
+          .showToast(message: message, placement: floatBottom);
+      await tester.pumpAndSettle();
+      return tester.getRect(_fill(message));
+    }
+
+    final usual = await noticeAt(1);
+    final gap = tester.element(_fill(message)).theme.space.lg;
+    expect(usual.bottom, closeTo(tightWindow.height - 34 - 100 - gap, 0.01));
+    await tester.pumpWidget(const SizedBox());
+
+    final doubled = await noticeAt(2);
+    expect(doubled.top, closeTo(headerEnd + gap, 0.01));
+    expect(doubled.bottom, greaterThan(usual.bottom));
+    expect(doubled.bottom, lessThanOrEqualTo(tightWindow.height));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('reduced motion: a notice that grows past its room goes under '
+      'the header with no place between', (tester) async {
+    await pumpUnderHost(
+      tester,
+      tightPage,
+      window: tightWindow,
+      reducesMotion: true,
+    );
+    final notice = tester
+        .element(find.text('body'))
+        .showToast(message: 'Saved', placement: floatBottom);
+    await tester.pumpAndSettle();
+    final before = tester.getRect(_fill('Saved')).bottom;
+    final gap = tester.element(_fill('Saved')).theme.space.lg;
+    expect(before, closeTo(tightWindow.height - 34 - 100 - gap, 0.01));
+
+    const grown = 'Saved\nto the\nlibrary';
+    notice.update(message: grown);
+    final places = <double>{};
+    for (var frame = 0; frame < 30; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      final rect = tester.getRect(_fill(grown));
+      if ((rect.bottom - before).abs() > 0.01) places.add(rect.top);
+    }
+
+    expect(places, [closeTo(headerEnd + gap, 0.01)]);
+  });
+
+  testWidgets('a notice that grows after its screen corners were drawn is '
+      'placed again', (tester) async {
+    _view(tester, const Size(740, 360));
+    _bars(tester, const FakeViewPadding(top: 47));
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) {
+          final data = MediaQuery.of(context);
+          // `copyWith` takes no corner radii.
+          return MediaQuery(
+            data: MediaQueryData(
+              size: data.size,
+              padding: data.padding,
+              viewPadding: data.viewPadding,
+              displayCornerRadii: BorderRadius.circular(55),
+            ),
+            child: StratumThemeApplication(
+              themes: StratumThemeSet(light: fakeTheme),
+              themeMode: ThemeMode.light,
+              child: StratumToastHost(child: child!),
+            ),
+          );
+        },
+        // The page sees no inset, so its header ends above the status bar
+        // that the host sees.
+        home: Builder(
+          builder: (context) => MediaQuery.removeViewPadding(
+            context: context,
+            removeTop: true,
+            child: const PageLayout(
+              header: SizedBox(height: 20, child: Text('header')),
+              body: Text('body'),
+              footer: SizedBox(height: _grownFooter, child: Text('footer')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final notice = tester
+        .element(find.text('body'))
+        .showToast(message: 'Saved', placement: floatBottom);
+    await tester.pumpAndSettle();
+
+    notice.update(message: 'Saved\nto the\nlibrary');
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    final look = toastSurface('Saved\nto the\nlibrary');
+    expect(
+      tester.getRect(look).top,
+      closeTo(47 + tester.element(look).theme.space.lg, 0.01),
+    );
+  });
+
+  Future<void> pumpHostInPage(WidgetTester tester, Widget child) async {
+    _view(tester, _phone);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (_, child) => StratumThemeApplication(
+          themes: StratumThemeSet(light: fakeTheme),
+          themeMode: ThemeMode.light,
+          child: child!,
+        ),
+        home: StratumToastHost(child: child),
+      ),
+    );
+    await tester.pump();
+  }
+
+  Navigator navigatorOf(String body) => Navigator(
+    onDidRemovePage: (_) {},
+    pages: [
+      MaterialPage<void>(
+        child: PageLayout(
+          body: Text(body),
+          footer: const SizedBox(height: 100, child: Text('footer')),
+        ),
+      ),
+    ],
+  );
+
+  Future<void> showSaved(
+    WidgetTester tester,
+    String body, {
+    StratumToastCorner corner = StratumToastCorner.bottomCenter,
+    String message = 'Saved',
+  }) async {
+    tester
+        .element(find.text(body))
+        .showToast(
+          message: message,
+          placement: StratumToastPlacement.float(corner),
+        );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a host inside a page rests a notice above the footer of the '
+      'page it wraps', (tester) async {
+    await pumpHostInPage(tester, navigatorOf('body'));
+
+    await showSaved(tester, 'body');
+
+    expect(
+      tester.getRect(_fill('Saved')).bottom,
+      lessThan(_phone.height - 100),
+    );
+  });
+
+  testWidgets(
+    'a host inside a page rests a later notice above the footer too, once '
+    'the spoken text of the first stands beside the page',
+    (tester) async {
+      await pumpHostInPage(tester, navigatorOf('body'));
+      await showSaved(
+        tester,
+        'body',
+        corner: StratumToastCorner.topCenter,
+        message: 'First',
+      );
+
+      await showSaved(tester, 'body');
+
+      expect(
+        tester.getRect(_fill('Saved')).bottom,
+        lessThan(_phone.height - 100),
+      );
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets('a host inside a page shows a notice while the first of its '
+      'tabs is hidden', (tester) async {
+    await pumpHostInPage(
+      tester,
+      IndexedStack(
+        index: 1,
+        children: [navigatorOf('tab one'), navigatorOf('tab two')],
+      ),
+    );
+
+    await showSaved(tester, 'tab two');
+
+    expect(find.text('Saved').hitTestable(), findsOneWidget);
   });
 
   testWidgets('a modal layout route in a nested navigator leaves the page '
@@ -1115,6 +1607,31 @@ void main() {
     expect(notice.bottom, lessThanOrEqualTo(body.bottom));
   });
 
+  testWidgets('a notice with no room above the footer rests right under the '
+      'header of an app box away from the window origin', (tester) async {
+    _view(tester, const Size(1600, 900));
+    const box = Rect.fromLTWH(600, 150, 740, 360);
+    await tester.pumpWidget(
+      _boxedApp(
+        ValueNotifier(box),
+        PageLayout(
+          header: const SizedBox(height: 60, child: Text('header')),
+          footer: const SizedBox(height: 270, child: Text('footer')),
+          body: _button('go', (c) {
+            c
+              ..showToast(message: 'Solid', placement: _solidBottom)
+              ..showToast(message: 'Float', placement: _bottomCenter);
+          }),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    final lg = tester.element(_fill('Float')).theme.space.lg;
+    expect(tester.getRect(_fill('Solid')).top, closeTo(box.top + 60, 1));
+    expect(tester.getRect(_fill('Float')).top, closeTo(box.top + 60 + lg, 1));
+  });
+
   testWidgets('a host asked for its intrinsic height throws nothing', (
     tester,
   ) async {
@@ -1231,6 +1748,79 @@ void main() {
     final unscaled = await gaps(1);
     final scaled = await gaps(0.5);
     expect(scaled, [for (final gap in unscaled) closeTo(gap, 0.01)]);
+  });
+
+  group('in an app drawn scaled', () {
+    const window = Size(740, 360);
+
+    /// A host drawn at [scale] from its top left corner over a page with a
+    /// header, and a footer of [footer].
+    Widget scaledApp(ValueListenable<double> scale, double footer) =>
+        MaterialApp(
+          builder: (context, child) => StratumThemeApplication(
+            themes: StratumThemeSet(light: fakeTheme),
+            themeMode: ThemeMode.light,
+            child: ValueListenableBuilder(
+              valueListenable: scale,
+              child: StratumToastHost(child: child!),
+              builder: (_, scale, host) => Transform.scale(
+                scale: scale,
+                alignment: Alignment.topLeft,
+                child: host,
+              ),
+            ),
+          ),
+          home: PageLayout(
+            header: const SizedBox(height: 90, child: Text('header')),
+            body: const Text('body'),
+            footer: SizedBox(height: footer, child: const Text('footer')),
+          ),
+        );
+
+    /// The notice's top in the app's own pixels.
+    double topAt(WidgetTester tester, double scale) =>
+        tester.getRect(_fill('Saved')).top / scale;
+
+    Future<double> topOver(
+      WidgetTester tester, {
+      required double scale,
+      required double footer,
+    }) async {
+      _view(tester, window);
+      await tester.pumpWidget(scaledApp(ValueNotifier(scale), footer));
+      await showOn(tester, floatBottom);
+      final top = topAt(tester, scale);
+      await tester.pumpWidget(const SizedBox());
+      return top;
+    }
+
+    for (final (scale, footer) in [(0.5, 120.0), (1.5, 180.0)]) {
+      testWidgets('at $scale times a notice keeps the place between the header '
+          'and a footer of $footer it has unscaled', (tester) async {
+        final unscaled = await topOver(tester, scale: 1, footer: footer);
+
+        expect(
+          await topOver(tester, scale: scale, footer: footer),
+          closeTo(unscaled, 0.01),
+        );
+      });
+    }
+
+    testWidgets('a notice keeps its place as the scale changes', (
+      tester,
+    ) async {
+      _view(tester, window);
+      final scale = ValueNotifier(1.0);
+      addTearDown(scale.dispose);
+      await tester.pumpWidget(scaledApp(scale, 120));
+      await showOn(tester, floatBottom);
+      final unscaled = topAt(tester, 1);
+
+      scale.value = 0.5;
+      await tester.pumpAndSettle();
+
+      expect(topAt(tester, 0.5), closeTo(unscaled, 0.01));
+    });
   });
 
   testWidgets('a notice in an app box that ends above the window bottom rides '

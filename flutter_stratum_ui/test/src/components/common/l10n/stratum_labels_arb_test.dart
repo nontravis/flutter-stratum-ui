@@ -363,6 +363,7 @@ final _getters = <String, String Function(StratumLabels)>{
   'mediaViewerDownload': (labels) => labels.mediaViewerDownload,
   'mediaViewerCopy': (labels) => labels.mediaViewerCopy,
   'mediaViewerOpenWith': (labels) => labels.mediaViewerOpenWith,
+  'mediaViewerOpenInNewTab': (labels) => labels.mediaViewerOpenInNewTab,
   'mediaViewerSaved': (labels) => labels.mediaViewerSaved,
   'mediaViewerNoApp': (labels) => labels.mediaViewerNoApp,
   'mediaViewerActionFailed': (labels) =>
@@ -509,9 +510,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 278 built-in string kinds', () {
+  test('the table holds exactly the 279 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(278));
+    expect(_getters, hasLength(279));
   });
 
   test('the back label reads in English and Thai', () {
