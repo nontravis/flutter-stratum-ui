@@ -1,0 +1,139 @@
+import 'package:flutter_stratum_ui/src/components/common/model/avatar/stratum_avatar_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
+import 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.dart';
+import 'package:flutter_stratum_ui/src/components/display/avatar/squared_avatar.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../kit/example_gallery.dart';
+import '../kit/sample_text.dart';
+import 'avatar_knobs.dart';
+import 'image_knobs.dart' show samplePicturePath;
+
+// MARK: - Examples
+
+/// The Figma examples of the circle avatar, in Figma order.
+final List<GalleryExample> circleAvatarExamples = [
+  (
+    caption: _newMessagesCaption,
+    build: (context) => StratumCircleAvatar(
+      name: _jane.of(context),
+      image: _picture,
+      badgeCount: 6,
+      badgeLabel: avatarNewMessages.of(context),
+      size: WidgetSize.large,
+    ),
+  ),
+  (
+    caption: _onlineCaption,
+    build: (context) => StratumCircleAvatar(
+      name: _alex.of(context),
+      image: _picture,
+      statusDotColor: ColorEnum.green,
+      statusLabel: avatarOnline.of(context),
+      size: WidgetSize.large,
+    ),
+  ),
+  (
+    caption: _noPictureCaption,
+    build: (context) => StratumCircleAvatar(
+      name: _ben.of(context),
+      initials: 'BR',
+      style: StratumAvatarStyle.filled,
+      color: StratumBadgeColor.blue,
+      size: WidgetSize.large,
+    ),
+  ),
+  (
+    caption: _guestCaption,
+    build: (context) => StratumCircleAvatar(
+      name: _kim.of(context),
+      initials: 'KY',
+      style: StratumAvatarStyle.subtle,
+      color: StratumBadgeColor.gray,
+      size: WidgetSize.large,
+    ),
+  ),
+  (
+    caption: _newStoryCaption,
+    build: (context) => StratumCircleAvatar(
+      name: _mia.of(context),
+      image: _picture,
+      statusRingColor: StratumBadgeColor.violet,
+      statusLabel: _newStory.of(context),
+      size: WidgetSize.large,
+    ),
+  ),
+];
+
+/// The Figma examples of the squared avatar, in Figma order.
+final List<GalleryExample> squaredAvatarExamples = [
+  (
+    caption: _newMessagesCaption,
+    build: (context) => StratumSquaredAvatar(
+      name: _jane.of(context),
+      image: _picture,
+      badgeCount: 6,
+      badgeLabel: avatarNewMessages.of(context),
+      size: WidgetSize.large,
+    ),
+  ),
+  (
+    caption: _onlineCaption,
+    build: (context) => StratumSquaredAvatar(
+      name: _alex.of(context),
+      image: _picture,
+      statusDotColor: ColorEnum.green,
+      statusLabel: avatarOnline.of(context),
+      size: WidgetSize.large,
+    ),
+  ),
+  (
+    caption: _noPictureCaption,
+    build: (context) => StratumSquaredAvatar(
+      name: _ben.of(context),
+      initials: 'BR',
+      style: StratumAvatarStyle.filled,
+      color: StratumBadgeColor.blue,
+      size: WidgetSize.large,
+    ),
+  ),
+  (
+    caption: _guestCaption,
+    build: (context) => StratumSquaredAvatar(
+      name: _kim.of(context),
+      initials: 'KY',
+      style: StratumAvatarStyle.subtle,
+      color: StratumBadgeColor.gray,
+      size: WidgetSize.large,
+    ),
+  ),
+  (
+    caption: _newStoryCaption,
+    build: (context) => StratumSquaredAvatar(
+      name: _mia.of(context),
+      image: _picture,
+      statusRingColor: StratumBadgeColor.violet,
+      statusLabel: _newStory.of(context),
+      size: WidgetSize.large,
+    ),
+  ),
+];
+
+// MARK: - Texts
+
+const _newMessagesCaption = 'New messages from a person';
+const _onlineCaption = 'A person who is online';
+const _noPictureCaption = 'A person with no picture';
+const _guestCaption = 'A guest with no picture';
+const _newStoryCaption = 'A person with a new story';
+
+const _jane = SampleText(th: 'สมชาย ใจดี', en: 'Jane Cooper');
+const _alex = SampleText(th: 'อรุณ มีสุข', en: 'Alex Morgan');
+const _ben = SampleText(th: 'บุญเรือง รักดี', en: 'Ben Rogers');
+const _kim = SampleText(th: 'กิตติ ยอดเยี่ยม', en: 'Kim Young');
+const _mia = SampleText(th: 'มาลี ศรีสุข', en: 'Mia Clark');
+const _newStory = SampleText(th: 'มีสตอรีใหม่', en: 'new story');
+
+const _picture = AssetImage(samplePicturePath);

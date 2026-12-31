@@ -1,3 +1,5 @@
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/large_shortcut/stratum_large_shortcut_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/large_shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -14,7 +16,51 @@ import '../support/open_story.dart';
 
 final _page = StratumLargeShortcutGroupComponent;
 final _catalog = [_page];
+
+Future<void> _openGallery(WidgetTester tester) =>
+    openScenario<StratumLargeShortcutGroup>(
+      tester,
+      '${_page.fullPath}/${StoryNames.example}',
+      figmaExamplesScenarioName,
+      catalog: _catalog,
+    );
 void main() {
+  testWidgets('the Example story draws the Figma examples in order', (
+    tester,
+  ) async {
+    await _openGallery(tester);
+
+    expect(
+      tester
+          .widget<ExampleGallery>(find.byType(ExampleGallery))
+          .examples
+          .map((example) => example.caption),
+      ['Copy', 'Paste without the style'],
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('each large group draws its keys and its caps', (tester) async {
+    await _openGallery(tester);
+
+    final groups = tester
+        .widgetList<StratumLargeShortcutGroup>(
+          find.byType(StratumLargeShortcutGroup),
+        )
+        .toList();
+    expect(groups.map((g) => g.keys), [
+      const [StratumKey.command(), StratumKey.character('C')],
+      const [
+        StratumKey.shift(),
+        StratumKey.command(),
+        StratumKey.character('V'),
+      ],
+    ]);
+    expect(groups.map((g) => g.showBackground), [false, true]);
+    expect(groups.map((g) => g.darkKeys), [false, true]);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the Variants story draws every Figma darkKeys and '
       'showBackground value with every Figma key', (tester) async {
     // A window wide enough for the five Figma caps in the test font.
