@@ -6,7 +6,6 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/close_drawer_button/stratum_drawer_edge.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_forward_button/back_forward_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/close_button/close_button.dart';
@@ -162,17 +161,6 @@ StratumTitleTopNavigation _bar({
   center: center,
   actions: right == null ? null : StratumTopNavigationActions(right: right),
 );
-
-/// The color of the box the bar paints.
-Color _paintedFill(WidgetTester tester) => tester
-    .widgetList<DecoratedBox>(
-      find.descendant(of: barFinder, matching: find.byType(DecoratedBox)),
-    )
-    .map((box) => box.decoration)
-    .whereType<StyleDecoration>()
-    .map((decoration) => decoration.color)
-    .whereType<Color>()
-    .first;
 
 void main() {
   group('StratumTitleTopNavigation back control', () {
@@ -1200,7 +1188,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          contrastRatio(latestStatusIconColor(), _paintedFill(tester)),
+          contrastRatio(
+            latestStatusIconColor(),
+            paintedFill(tester, barFinder),
+          ),
           greaterThanOrEqualTo(3),
           reason: mode.name,
         );
@@ -1213,10 +1204,10 @@ void main() {
   ) async {
     const bar = StratumTitleTopNavigation(windowSize: WindowSize.desktop);
     await pumpBar(tester, bar, theme: defaultThemeSet.light);
-    final light = _paintedFill(tester);
+    final light = paintedFill(tester, barFinder);
     await pumpBar(tester, bar, theme: defaultThemeSet.dark);
     await tester.pumpAndSettle();
 
-    expect(_paintedFill(tester), isNot(isSameColorAs(light)));
+    expect(paintedFill(tester, barFinder), isNot(isSameColorAs(light)));
   });
 }

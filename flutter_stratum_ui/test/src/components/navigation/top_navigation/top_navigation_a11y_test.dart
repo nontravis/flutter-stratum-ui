@@ -1,11 +1,5 @@
-import 'package:flutter/foundation.dart'
-    show debugDefaultTargetPlatformOverride;
-import 'package:flutter/rendering.dart'
-    show RenderBox, RenderObject, SemanticsNode;
-import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/close_drawer_button/stratum_drawer_edge.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_forward_button/back_forward_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/close_drawer_button/close_drawer_button.dart';
@@ -25,8 +19,6 @@ import '../../common/fakes/fake_stratum_theme.dart';
 
 const _view = Size(400, 800);
 const _desktopView = Size(1400, 800);
-const _pageTitle = 'Settings';
-const _backSide = 40.0;
 const _reportPrefix = 'StratumTopNavigation: ';
 
 void _noop() {}
@@ -56,119 +48,15 @@ List<String> _captureReports() {
   return reports;
 }
 
-/// The nested controls on their own, with the labels the bar gives them.
-Widget _backButton() =>
-    const StratumBackButton(semanticLabel: 'Back', onPressed: _noop);
-
-Widget _closeDrawerButton() => const StratumCloseDrawerButton(
-  semanticLabel: 'Back',
-  edge: StratumDrawerEdge.end,
-  onPressed: _noop,
-);
-
-Widget _backForwardButton() => const StratumBackForwardButton(
-  previousSemanticLabel: 'Back',
-  nextSemanticLabel: 'Next',
-  onPreviousPressed: _noop,
-  onNextPressed: _noop,
-);
-
-/// A bar look that draws a Back control, with the control it draws.
-class _Look {
-  const new({
-    required this.name,
-    required this.window,
-    required this.type,
-    required this.position,
-    required this.back,
-    required this.nested,
-    this.drawsCenter = false,
-  });
-
-  final String name;
-  final WindowSize window;
-  final StratumTopNavigationType type;
-  final StratumTopNavigationPosition position;
-  final Type back;
-  final Widget Function() nested;
-
-  /// Whether the look draws the center slot.
-  final bool drawsCenter;
-}
-
-const List<_Look> _looks = [
-  _Look(
-    name: 'mobile title',
-    window: WindowSize.mobile,
-    type: StratumTopNavigationType.title,
-    position: StratumTopNavigationPosition.normal,
-    back: StratumBackButton,
-    nested: _backButton,
-  ),
-  _Look(
-    name: 'mobile search',
-    window: WindowSize.mobile,
-    type: StratumTopNavigationType.search,
-    position: StratumTopNavigationPosition.normal,
-    back: StratumBackButton,
-    nested: _backButton,
-  ),
-  _Look(
-    name: 'right side',
-    window: WindowSize.desktop,
-    type: StratumTopNavigationType.title,
-    position: StratumTopNavigationPosition.rightSide,
-    back: StratumCloseDrawerButton,
-    nested: _closeDrawerButton,
-  ),
-  _Look(
-    name: 'desktop title',
-    window: WindowSize.desktop,
-    type: StratumTopNavigationType.title,
-    position: StratumTopNavigationPosition.normal,
-    back: StratumBackForwardButton,
-    nested: _backForwardButton,
-    drawsCenter: true,
-  ),
-];
-
-StratumTopNavigation _bar({
-  required _Look look,
-  String? title = _pageTitle,
-  String? backLabel,
-  String? forwardLabel,
-  VoidCallback? onBack = _noop,
-  VoidCallback? onForward = _noop,
-  Widget? left,
-  Widget? center,
-  Widget? right,
-}) => StratumTopNavigation(
-  windowSize: look.window,
-  type: look.type,
-  position: look.position,
-  fullWidth: true,
-  title: look.type == StratumTopNavigationType.search ? null : title,
-  backLabel: backLabel,
-  forwardLabel: forwardLabel,
-  onBack: onBack,
-  onForward: look.back == StratumBackForwardButton ? onForward : null,
-  left: left,
-  center: center,
-  right: right,
-);
-
-Widget _host(
-  Widget bar, {
-  Locale locale = const Locale('en'),
-  TextDirection textDirection = TextDirection.ltr,
-}) => themedHost(
-  Localizations(
-    locale: locale,
-    delegates: const [DefaultWidgetsLocalizations.delegate],
-    child: Directionality(textDirection: textDirection, child: bar),
-  ),
-  textDirection: textDirection,
-);
+Widget _host(Widget bar, {TextDirection textDirection = TextDirection.ltr}) =>
+    themedHost(
+      Localizations(
+        locale: const Locale('en'),
+        delegates: const [DefaultWidgetsLocalizations.delegate],
+        child: Directionality(textDirection: textDirection, child: bar),
+      ),
+      textDirection: textDirection,
+    );
 
 /// [bar] under the app's default Tab keys, in a focused scope so the first
 /// Tab press reaches the keys.
@@ -186,21 +74,6 @@ Widget _keyboardHost(
   textDirection: textDirection,
 );
 
-/// A focus stop the bar's slot holds, named [node]'s debug label.
-Widget _stop(FocusNode node) =>
-    Focus(focusNode: node, child: const SizedBox(width: 40, height: 40));
-
-/// Presses Tab [count] times and returns the debug label each press reaches.
-Future<List<String?>> _tabLabels(WidgetTester tester, int count) async {
-  final labels = <String?>[];
-  for (var step = 0; step < count; step++) {
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.pump();
-    labels.add(FocusManager.instance.primaryFocus?.debugLabel);
-  }
-  return labels;
-}
-
 Future<void> _pump(
   WidgetTester tester,
   Widget host, {
@@ -212,43 +85,7 @@ Future<void> _pump(
   await tester.pumpWidget(host);
 }
 
-/// The tap target guideline of [platform].
-AccessibilityGuideline _guidelineOf(TargetPlatform platform) =>
-    switch (platform) {
-      TargetPlatform.android => androidTapTargetGuideline,
-      TargetPlatform.iOS => iOSTapTargetGuideline,
-      _ => const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
-    };
-
-Size _viewOf(_Look look) =>
-    look.window == WindowSize.mobile ? _view : _desktopView;
-
 Finder get _barFinder => find.byType(StratumTopNavigation);
-
-Finder _back(_Look look) =>
-    find.descendant(of: _barFinder, matching: find.byType(look.back));
-
-/// The semantics nodes under [node], itself first, in tree order.
-List<SemanticsNode> _nodesUnder(SemanticsNode node) {
-  final nodes = <SemanticsNode>[];
-  void visit(SemanticsNode current) {
-    nodes.add(current);
-    current.visitChildren((child) {
-      visit(child);
-      return true;
-    });
-  }
-
-  visit(node);
-  return nodes;
-}
-
-SemanticsNode _named(WidgetTester tester, String label) =>
-    _nodesUnder(tester.getSemantics(_barFinder))
-        .singleWhere((node) => node.label == label);
-
-bool _isButton(SemanticsNode node) =>
-    node.getSemanticsData().flagsCollection.isButton;
 
 /// A title long enough to be cut in a narrow row.
 const _longTitle = 'A very long page title for the settings area of the app';
@@ -478,30 +315,6 @@ Rect _paintedRect(RenderBox box) {
 
 void main() {
   group('StratumTopNavigation back control', () {
-    testWidgets('null onBack renders no back widget', (tester) async {
-      for (final look in _looks) {
-        await _pump(
-          tester,
-          _host(_bar(look: look, onBack: null, onForward: null)),
-          view: _viewOf(look),
-        );
-        expect(_back(look), findsNothing, reason: look.name);
-      }
-    });
-
-    testWidgets('a mobile or normal look renders StratumBackButton alone', (
-      tester,
-    ) async {
-      for (final look in _looks.where(
-        (look) => look.back == StratumBackButton,
-      )) {
-        await _pump(tester, _host(_bar(look: look)), view: _viewOf(look));
-        expect(_back(look), findsOneWidget, reason: look.name);
-        expect(find.byType(StratumBackForwardButton), findsNothing);
-        expect(find.byType(StratumCloseDrawerButton), findsNothing);
-      }
-    });
-
     testWidgets('a base or brand bar draws no back control', (tester) async {
       final reports = _captureReports();
       for (final window in [WindowSize.mobile, WindowSize.desktop]) {
@@ -544,152 +357,6 @@ void main() {
         }
       }
     });
-
-    testWidgets('desktop search renders StratumBackForwardButton', (
-      tester,
-    ) async {
-      _captureReports();
-      await _pump(
-        tester,
-        _host(
-          const StratumTopNavigation(
-            windowSize: WindowSize.desktop,
-            type: StratumTopNavigationType.search,
-            onBack: _noop,
-          ),
-        ),
-        view: _desktopView,
-      );
-      expect(find.byType(StratumBackForwardButton), findsOneWidget);
-    });
-  });
-
-  group('StratumTopNavigation accessibility gate', () {
-    for (final look in _looks) {
-      for (final (locale, back, next) in const [
-        (Locale('en'), 'Back', 'Next'),
-        (Locale('th'), 'ย้อนกลับ', 'ถัดไป'),
-      ]) {
-        testWidgets(
-          'screen reader: the ${look.name} back control is named by the '
-          '${locale.languageCode} built-in Back label',
-          (tester) async {
-            final handle = tester.ensureSemantics();
-            await _pump(
-              tester,
-              _host(_bar(look: look), locale: locale),
-              view: _viewOf(look),
-            );
-            expect(_isButton(_named(tester, back)), isTrue);
-            if (look.back == StratumBackForwardButton) {
-              expect(_isButton(_named(tester, next)), isTrue);
-            }
-            handle.dispose();
-          },
-        );
-      }
-
-      testWidgets(
-        'screen reader: backLabel names the ${look.name} back control in '
-        'place of the built-in label',
-        (tester) async {
-          final handle = tester.ensureSemantics();
-          await _pump(
-            tester,
-            _host(_bar(look: look, backLabel: 'Previous page')),
-            view: _viewOf(look),
-          );
-          expect(_isButton(_named(tester, 'Previous page')), isTrue);
-          expect(
-            _nodesUnder(tester.getSemantics(_barFinder))
-                .where((node) => node.label == 'Back'),
-            isEmpty,
-          );
-          handle.dispose();
-        },
-      );
-    }
-
-    testWidgets(
-      'keyboard and focus: Tab reaches the back control, then the slot '
-      'controls, then the trailing parts, with no focus node of the bar',
-      (tester) async {
-        for (final look in _looks) {
-          final hasCenter = look.drawsCenter;
-          final names = [if (hasCenter) 'center', 'right'];
-          final nodes = [for (final name in names) FocusNode(debugLabel: name)];
-          addTearDown(() {
-            for (final node in nodes) {
-              node.dispose();
-            }
-          });
-          await tester.pumpWidget(const SizedBox.shrink());
-          await _pump(
-            tester,
-            _keyboardHost(
-              _bar(
-                look: look,
-                center: hasCenter ? _stop(nodes.first) : null,
-                right: _stop(nodes.last),
-              ),
-            ),
-            view: _viewOf(look),
-          );
-          final backStops = look.back == StratumBackForwardButton ? 2 : 1;
-          final order = await _tabLabels(tester, backStops + names.length);
-          expect(
-            order.take(backStops),
-            everyElement(isNot(anyOf('center', 'right'))),
-            reason: look.name,
-          );
-          expect(order.skip(backStops), names, reason: look.name);
-        }
-      },
-    );
-
-    testWidgets(
-      'target size: the back control draws its own box on every platform, '
-      'never larger than its nested button, and its hit area meets the '
-      'guideline',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        addTearDown(() => debugDefaultTargetPlatformOverride = null);
-        for (final platform in [
-          TargetPlatform.android,
-          TargetPlatform.iOS,
-          TargetPlatform.macOS,
-          TargetPlatform.windows,
-        ]) {
-          debugDefaultTargetPlatformOverride = platform;
-          for (final look in _looks) {
-            final reason = '${look.name} $platform';
-            await _pump(tester, _host(_bar(look: look)), view: _viewOf(look));
-            final size = tester.getSize(_back(look));
-            expect(size.height, _backSide, reason: reason);
-            expect(size.width, greaterThanOrEqualTo(_backSide), reason: reason);
-            await _pump(tester, _host(look.nested()), view: _viewOf(look));
-            final nested = tester.getSize(find.byType(look.back));
-            expect(
-              nested.height,
-              greaterThanOrEqualTo(size.height),
-              reason: reason,
-            );
-            expect(
-              nested.width,
-              greaterThanOrEqualTo(size.width),
-              reason: reason,
-            );
-            await _pump(tester, _host(_bar(look: look)), view: _viewOf(look));
-            try {
-              await expectLater(tester, meetsGuideline(_guidelineOf(platform)));
-            } on TestFailure catch (failure) {
-              fail('$reason: ${failure.message}');
-            }
-          }
-        }
-        handle.dispose();
-      },
-    );
   });
 
   group('StratumTopNavigation give-way order of a title row', () {

@@ -1,3 +1,4 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/navigation/top_navigation/search_top_navigation.dart';
 /// @docImport 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 library;
 
@@ -58,7 +59,8 @@ const double _centerFloor = 200;
 ///
 /// - The bar holds the brand or the app's own navigation; use
 ///   [StratumTopNavigation] instead
-/// - A search field takes the place of the title; use the search bar instead
+/// - A search field takes the place of the title; use
+///   [StratumSearchTopNavigation] instead
 class StratumTitleTopNavigation extends StratumStatelessWidget {
   /// Creates the header of a page; a part left out takes no space.
   const new({

@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/control/close_button/close_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/filter_button/filter_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
@@ -464,3 +465,24 @@ const sectionCount = 6;
 
 /// The messages the title bar reports while building.
 List<String> titleReports() => captureReports('StratumTitleTopNavigation');
+
+/// The widths a give-way sweep steps through, from a full row down to 0.
+final List<double> bareWidths = [
+  3000,
+  2000,
+  for (var width = 1400.0; width > 300; width -= 60) width,
+  for (var width = 300.0; width > 60; width -= 20) width,
+  for (var width = 60.0; width > 0; width -= 6) width,
+  0,
+];
+
+/// The color of the box the bar [bar] finds paints.
+Color paintedFill(WidgetTester tester, Finder bar) => tester
+    .widgetList<DecoratedBox>(
+      find.descendant(of: bar, matching: find.byType(DecoratedBox)),
+    )
+    .map((box) => box.decoration)
+    .whereType<StyleDecoration>()
+    .map((decoration) => decoration.color)
+    .whereType<Color>()
+    .first;

@@ -3,10 +3,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart'
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
-import 'package:flutter_stratum_ui/src/components/control/filter_button/filter_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
-import 'package:flutter_stratum_ui/src/components/control/sort_button/sort_button.dart';
-import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -47,6 +44,12 @@ const _touch = TargetPlatformVariant({
   TargetPlatform.iOS,
 });
 
+/// The types this file still covers.
+final List<StratumTopNavigationType> _types = [
+  for (final type in StratumTopNavigationType.values)
+    if (type != StratumTopNavigationType.search) type,
+];
+
 typedef _Slot = Widget Function(WindowSize window, Widget slot);
 
 /// One layout path of the bar: `bar` puts a slot child in the slot that path
@@ -75,19 +78,6 @@ final List<_Path> _paths = [
       windowSize: WindowSize.desktop,
       type: StratumTopNavigationType.title,
       center: slot,
-    ),
-  ),
-  (
-    name: 'mobile search right',
-    floor: 72,
-    bar: (slot) => StratumTopNavigation(
-      windowSize: WindowSize.mobile,
-      type: StratumTopNavigationType.search,
-      searchField: const StratumTextInput(
-        placeholder: 'Search',
-        size: WidgetSize.medium,
-      ),
-      right: slot,
     ),
   ),
   (
@@ -298,20 +288,10 @@ void main() {
     tester,
   ) async {
     final cases = <({Widget bar, double floor})>[
-      for (final type in StratumTopNavigationType.values) ...[
+      for (final type in _types) ...[
         (
-          bar: _bar(
-            windowSize: WindowSize.desktop,
-            type: type,
-            position: type == StratumTopNavigationType.search
-                ? StratumTopNavigationPosition.rightSide
-                : StratumTopNavigationPosition.normal,
-          ),
-          floor:
-              type == StratumTopNavigationType.brand ||
-                  type == StratumTopNavigationType.search
-              ? 72
-              : 64,
+          bar: _bar(windowSize: WindowSize.desktop, type: type),
+          floor: type == StratumTopNavigationType.brand ? 72 : 64,
         ),
         (bar: _bar(windowSize: WindowSize.mobile, type: type), floor: 72),
       ],
@@ -341,13 +321,11 @@ void main() {
       const normal = StratumTopNavigationPosition.normal;
       const rightSide = StratumTopNavigationPosition.rightSide;
       final looks = [
-        for (final type in StratumTopNavigationType.values)
-          (type, WindowSize.mobile, normal),
+        for (final type in _types) (type, WindowSize.mobile, normal),
         (StratumTopNavigationType.base, WindowSize.desktop, normal),
         (StratumTopNavigationType.brand, WindowSize.desktop, normal),
         (StratumTopNavigationType.title, WindowSize.desktop, normal),
         (StratumTopNavigationType.title, WindowSize.desktop, rightSide),
-        (StratumTopNavigationType.search, WindowSize.desktop, rightSide),
       ];
       for (final (type, window, position) in looks) {
         for (final primary in [true, false]) {
@@ -798,16 +776,6 @@ void main() {
             title: 'Filters',
             searchButton: platformSearch(),
           ),
-          'search': StratumTopNavigation(
-            windowSize: WindowSize.mobile,
-            type: StratumTopNavigationType.search,
-            fullWidth: true,
-            searchField: const StratumTextInput(
-              placeholder: 'Search',
-              size: WidgetSize.medium,
-            ),
-            right: platformSearch(),
-          ),
         };
         for (final MapEntry(key: name, value: bar) in cases.entries) {
           await _pump(tester, bar, view: const Size(400, 800));
@@ -826,46 +794,6 @@ void main() {
   });
 
   group('Figma sizes', () {
-    testWidgets(
-      'the search field fills the room the fixed parts leave on a 380 px row',
-      (tester) async {
-        for (final window in [WindowSize.mobile, WindowSize.desktop]) {
-          await _pump(
-            tester,
-            StratumTopNavigation(
-              windowSize: window,
-              type: StratumTopNavigationType.search,
-              position: window == WindowSize.mobile
-                  ? StratumTopNavigationPosition.normal
-                  : StratumTopNavigationPosition.rightSide,
-              fullWidth: true,
-              onBack: _noop,
-              searchField: const StratumTextInput(),
-              sortButton: const StratumSortButton(
-                semanticLabel: 'Sort',
-                onPressed: _noop,
-              ),
-              filterButton: const StratumFilterButton(
-                semanticLabel: 'Filter',
-                onPressed: _noop,
-              ),
-              right: const SizedBox(key: Key('right'), width: 77, height: 40),
-            ),
-            view: const Size(380, 800),
-          );
-
-          final right = tester.getRect(find.byKey(const Key('right')));
-          expect(
-            tester.getSize(find.byType(StratumTextInput)).width,
-            149,
-            reason: window.name,
-          );
-          expect(right.left, 295, reason: window.name);
-          expect(right.right, 372, reason: window.name);
-        }
-      },
-    );
-
     testWidgets('the mobile brand title sits 12 px after the logo', (
       tester,
     ) async {

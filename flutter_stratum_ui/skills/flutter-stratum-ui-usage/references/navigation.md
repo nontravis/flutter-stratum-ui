@@ -410,6 +410,58 @@ leaves the focus order and the screen reader, and focus on Back moves to the Bac
 
 **Catalog path:** Navigation / Top and bottom navigation / Title top navigation
 
+## Search top navigation
+
+**When to use and not:** Put `StratumSearchTopNavigation` at the top of a search page, where the search field takes the
+place of the page title on a phone or in a side panel. When search is one action beside a title, give the search button
+to `StratumTitleTopNavigation` instead.
+
+**Short example:** A product search page with Back, sort, and filter.
+
+```dart
+StratumSearchTopNavigation(
+  searchField: StratumTextInput(
+    label: 'Search products',
+    placeholder: 'Name or code',
+    size: WidgetSize.medium,
+    onSubmitted: search,
+  ),
+  onBack: () => Navigator.of(context).pop(),
+  actions: StratumTopNavigationActions(
+    sortButton: StratumSortButton(semanticLabel: 'Sort', onPressed: sort),
+    filterButton: StratumFilterButton(semanticLabel: 'Filter', onPressed: filter),
+  ),
+)
+```
+
+**Key props:** `searchField` (required), `backLabel`, `actions`, `position`, `fullWidth`, `primary`, `windowSize`,
+`themeMode`, and `onBack`.
+
+- The bar spans the width its parent gives, which must be bounded: inside a `Row`, wrap it in `Expanded`.
+- At `position: StratumTopNavigationPosition.normal`, the default, every window draws the phone look; there is no
+  desktop look. On a window larger than a phone `rightSide` draws the right-side look, as in a drawer; a phone window
+  ignores `position`.
+- **Back control:** `onBack` shows it: a back button, or a close drawer button on the right side. Without `onBack`
+  nothing draws. `backLabel` replaces the built-in Back name.
+- Give `searchField` the outline style and the medium size, or leave the size unset; a debug build reports any other
+  look, and the field still draws.
+- A debug build also reports a `searchButton` in `actions`, which the bar does not show.
+- `primary` true, the default, draws the bar at the top of the screen; pass `false` inside a modal or sheet, which
+  trims the top inset from 20 to 12 px and the height floor from 72 to 64 px. `fullWidth` false stops the row at the
+  theme's content width and centres it.
+- A row too narrow for its parts gives up room in this order: the field down to its least width, then the `right` slot
+  of the actions, then the other actions off the row's end. Back keeps its size.
+- The bar draws no hairline and no minimize button.
+
+**Slots:** `searchField` (`StratumTextInput`) and `actions` (`StratumTopNavigationActions`) are typed.
+
+**Accessibility:** The bar reads as one container with no heading; Back reads by `backLabel`, or its built-in name when
+null. The field takes its screen-reader name from its `label`, which draws above the box and makes the bar higher; a
+`placeholder` alone gives it no name. A part clipped to nothing leaves the focus order and the screen reader, and focus
+on Back moves to the Back control of a new look.
+
+**Related:** Use the title top navigation for a page named by a title.
+
 ## Top navigation actions
 
 **When to use and not:** Put the icon actions of a page or search header at its end with this widget, such as in the

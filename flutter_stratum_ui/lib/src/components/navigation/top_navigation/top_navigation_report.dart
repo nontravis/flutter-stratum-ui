@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 
 /// Reports [notes] as one error of the bar named [widgetName], or nothing when
@@ -31,5 +33,19 @@ List<String> minimizeButtonNotes(StratumIconButton? button) {
   return [
     if (button.style != StratumButtonStyle.ghost) wrongStyle,
     if (size != WidgetSize.large) wrongSize,
+  ];
+}
+
+/// What is wrong with the look of a search [field]: it should be outline, and
+/// medium or unsized.
+List<String> searchFieldNotes(StratumTextInput field) {
+  final size = field.size;
+  final wrongStyle =
+      'searchField uses style ${field.style.name}; it should use the outline '
+      'style.';
+  return [
+    if (field.style != StratumFieldStyle.outline) wrongStyle,
+    if (size != null && size != WidgetSize.medium)
+      'searchField uses size ${size.name}; it should use the medium size.',
   ];
 }

@@ -2,6 +2,7 @@ export 'breadcrumb/breadcrumb.dart';
 export 'navigation/navigation.dart';
 export 'pagination/pagination.dart';
 export 'tabs/tabs.dart';
+export 'top_navigation/search_top_navigation.dart';
 export 'top_navigation/title_top_navigation.dart';
 export 'top_navigation/top_navigation.dart';
 export 'top_navigation/top_navigation_actions.dart'

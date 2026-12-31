@@ -241,6 +241,7 @@ Open only the reference your task needs.
 | Class                           | Figma name                | Status  |
 |---------------------------------|---------------------------|---------|
 | `StratumBreadcrumb`             | Breadcrumb                | built   |
+| `StratumSearchTopNavigation`    | SearchTopNavigation       | planned |
 | `StratumSideNavigation`         | Side navigation           | planned |
 | `StratumTopAndBottomNavigation` | Top and bottom navigation | planned |
 | `StratumTopNavigation`          | TopNavigation             | built   |

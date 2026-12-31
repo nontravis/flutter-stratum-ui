@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New: `StratumSearchTopNavigation`, the header of a search page, with Back, `searchField`, and `actions`. Unlike the
+  `search` type of `StratumTopNavigation`, it draws the phone look at every window size at the normal position, with no
+  desktop look, and it shows no search button from its actions.
 - New: `StratumTitleTopNavigation`, the header of one page, with Back, the page's icon and title, and `actions`. Unlike
   the `title` type of `StratumTopNavigation`, a desktop bar shows its actions, a bar with no title keeps its icon, badge,
   and info button at their size and gives its breadcrumbs their own width, a part the window does not draw is left out
