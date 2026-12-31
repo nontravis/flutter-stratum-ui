@@ -1,16 +1,15 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
+import 'package:path/path.dart' as p;
 
 /// How often a clipboard that is read back is tried, and the wait between:
 /// another app may hold a Windows clipboard for a moment.
 const int _attempts = 5;
 const Duration _pause = Duration(milliseconds: 100);
 
-/// The slashes of a path that name no folder: a doubled one, and `/./`.
-final RegExp _idleSlashes = RegExp(r'/(\.?/)+');
-
 /// Puts the file at [path] on the clipboard of [platform] through [write], and
-/// throws when it is not there after.
+/// throws when it is not there after, with the system's own error when that
+/// stopped every write.
 ///
 /// The plugin answers true on Windows and Linux whether or not the system took
 /// the file, so it is read back there through [read], and tried again for about
@@ -36,7 +35,7 @@ Future<void> putFileOnClipboard(
   var isWritten = false;
   var isEmptied = false;
   bool? isThere;
-  (Object, StackTrace)? unread;
+  (Object, StackTrace)? failure;
   for (var attempt = 0; attempt < _attempts; attempt++) {
     if (attempt > 0) await Future<void>.delayed(_pause);
     try {
@@ -59,16 +58,22 @@ Future<void> putFileOnClipboard(
       // Another app may have written since.
       isEmptied = false;
     } on Exception catch (error, stack) {
-      unread = (error, stack);
+      failure = (error, stack);
     }
   }
-  if (!isWritten || isThere == false) throw _notTaken();
-  if (unread case (final error, final stack)) {
+  if (!isWritten) {
+    if (failure case (final error, final stack)) {
+      Error.throwWithStackTrace(error, stack);
+    }
+    throw _notTaken();
+  }
+  if (isThere == false) throw _notTaken();
+  if (failure case (final error, final stack)) {
     reportActionError(error, stack, action: 'Copy', isExpected: true);
   }
 }
 
 /// [path] as Linux gives it back, which may not be how it was put.
-String _spelled(String path) => path.replaceAll(_idleSlashes, '/');
+String _spelled(String path) => p.posix.normalize(path);
 
 StateError _notTaken() => StateError('The clipboard did not take the file.');

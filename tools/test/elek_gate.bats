@@ -44,3 +44,23 @@ over_the_limit() {
     [ "$(tail -1 "${LOG}")" = "limit . ${HOME}/.cache/flutter_stratum_ui/elek/main" ]
   done
 }
+
+@test "the catalog's cache changes with each face its tests measure in" {
+  over_the_limit 0
+  local package="${REPO}/flutter_stratum_ui" face
+  local fonts="${REPO}/apps/example/assets/google_fonts"
+  local faces=("${package}/test/fixtures/fonts/InterVariable.ttf" "${fonts}/inter/Inter-Regular.ttf"
+    "${fonts}/inter/Inter-SemiBold.ttf" "${fonts}/kanit/Kanit-Regular.ttf" "${fonts}/kanit/Kanit-SemiBold.ttf")
+  mkdir -p "${REPO}/apps/widgetbook/lib" "${REPO}/apps/widgetbook/test" "${package}/assets/themes/default" \
+    "${package}/test/fixtures/fonts" "${fonts}/inter" "${fonts}/kanit"
+  echo a >"${REPO}/apps/widgetbook/lib/a.g.dart"
+  echo yaml >"${package}/assets/themes/default/theme.yaml"
+  echo name >"${package}/pubspec.yaml"
+  for face in "${faces[@]}"; do echo old >"${face}"; done
+  tools/elek_gate.sh apps/widgetbook
+  for face in "${faces[@]}"; do
+    echo new >"${face}"
+    tools/elek_gate.sh apps/widgetbook
+  done
+  [ "$(grep -o 'elek/widgetbook.*' "${LOG}" | sort -u | wc -l)" -eq 6 ]
+}

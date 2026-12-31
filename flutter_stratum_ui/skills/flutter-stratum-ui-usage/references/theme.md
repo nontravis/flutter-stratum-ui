@@ -259,7 +259,9 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   `StratumThemeAssetSlot.single` or `.pair`, each path prefixed with the folder of the file that set it;
   `forMode(dark:)` gives the file a mode shows, and `files` lists every file of the slot. A `.png`, `.jpg`, `.jpeg`,
   `.webp`, or `.gif` file draws as an image, `.svg` as an svg, and `.json` or `.lottie` as a Lottie animation.
-  Show a slot with `StratumThemeAssetView.splashScreen`, `.loading`, or `.logo`. `logo` is the brand mark that the
+  Show a slot with `StratumThemeAssetView.splashScreen`, `.loading`, or `.logo`. A Lottie file, bundled or remote, whose
+  pictures together decode to more than 256 MiB, one that several assets name counted once for each, fails to load, so
+  the slot shows its `placeholder`. `logo` is the brand mark that the
   brand state icon of `StratumStateSection` and `StratumEmptyStateSection` draws; an empty slot, or a file that fails
   to load, keeps the built-in mark. A theme sets `logo` only under `$schema: stratum-theme/v2.6.0` or later, and an
   earlier file that sets it is `unknown_key`.

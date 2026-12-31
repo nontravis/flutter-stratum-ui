@@ -48,8 +48,13 @@ main() {
   elif [[ "${package_dir}" == "${root}/apps/widgetbook" ]]; then
     name=widgetbook
     prefix="apps/widgetbook/"
-    # Read by its catalog tests from the package; elek fingerprints neither file.
-    outside_inputs=(../../flutter_stratum_ui/assets/themes/default/theme.yaml ../../flutter_stratum_ui/pubspec.yaml)
+    # Read by its catalog tests from the package, and the faces they measure in; elek fingerprints none of them.
+    outside_inputs=(../../flutter_stratum_ui/assets/themes/default/theme.yaml ../../flutter_stratum_ui/pubspec.yaml
+      ../../flutter_stratum_ui/test/fixtures/fonts/InterVariable.ttf
+      ../example/assets/google_fonts/inter/Inter-Regular.ttf
+      ../example/assets/google_fonts/inter/Inter-SemiBold.ttf
+      ../example/assets/google_fonts/kanit/Kanit-Regular.ttf
+      ../example/assets/google_fonts/kanit/Kanit-SemiBold.ttf)
   else
     echo "elek: unknown package dir ${package_dir}" >&2
     return 2

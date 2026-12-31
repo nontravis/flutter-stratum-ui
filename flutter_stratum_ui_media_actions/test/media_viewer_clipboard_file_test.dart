@@ -144,6 +144,25 @@ void main() {
     expect(reported, isEmpty);
   });
 
+  testWidgets(
+    'an error that stopped every write is the one the press ends in',
+    (tester) async {
+      emptyings = [false];
+
+      // The channel makes the error anew from its code and message.
+      expect(
+        await put(tester),
+        isA<PlatformException>().having(
+          (error) => error.message,
+          'message',
+          _busy.message,
+        ),
+      );
+
+      expect(calls, [for (var i = 0; i < 5; i++) 'empty']);
+    },
+  );
+
   testWidgets('a clipboard too busy to be emptied once is emptied again', (
     tester,
   ) async {
@@ -154,22 +173,19 @@ void main() {
     expect(calls, ['empty', 'empty', 'write', 'read']);
   });
 
-  testWidgets('a Linux path with a double slash inside is found under the '
-      'spelling the clipboard gives back', (tester) async {
-    reads = [
-      ['/tmp/copy/a.zip'],
-    ];
+  testWidgets('a Linux path with idle slashes or a parent segment is found '
+      'under the spelling the clipboard gives back', (tester) async {
+    for (final path in ['/tmp//copy/./a.zip', '/tmp/other/../copy/a.zip']) {
+      calls.clear();
 
-    expect(
-      await put(
-        tester,
-        platform: TargetPlatform.linux,
-        path: '/tmp//copy/./a.zip',
-      ),
-      isNull,
-    );
+      expect(
+        await put(tester, platform: TargetPlatform.linux, path: path),
+        isNull,
+        reason: path,
+      );
 
-    expect(calls, ['write', 'read']);
+      expect(calls, ['write', 'read'], reason: path);
+    }
   });
 
   testWidgets('macOS, which answers for itself, is written once', (

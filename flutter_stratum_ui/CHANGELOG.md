@@ -8,6 +8,8 @@
   itself on the clipboard: a PDF, a clip, a document, a text over the size limit or not UTF-8, a picture that does not
   decode, and on Linux every picture. A picture still copies as a picture and a text as text, and the web is unchanged.
   `removeOpenedCopies()` now removes the copied file too.
+- `MediaViewerActions.copy()` in an app, and the preview of the iOS share sheet, no longer decode a picture that holds
+  more than 256 MiB behind a header that names less. Copy puts the file itself on the clipboard.
 - On the web, `MediaViewerActions.openWith()` now shows for a picture, a PDF, video, audio, and text, and opens the
   file in a new tab. It reads "Open in new tab", a new built-in label `mediaViewerOpenInNewTab`; the app's own `label`
   or `openWithLabel` still comes first. HTML and SVG never open there, and a video or audio type the browser cannot
@@ -23,6 +25,9 @@
   picture the package reads, a sound included, is refused at install with the new
   `StratumRemoteThemeErrorCode.unsafeLottie` (catalog code `unsafe_lottie`). So is a Lottie file that is not plain
   JSON, that nests deeper than the player reads, or a `.lottie` zip the install cannot read.
+- `StratumThemeAssetView` shows its placeholder for a Lottie file, bundled or remote, whose pictures together decode to
+  more than 256 MiB. Off the web the engine gives each picture's size before any of them decodes, so a file whose header
+  names a smaller picture than it holds is refused too.
 - `StratumFile` shows and reads its `name` without hidden and text-direction characters, so a file name cannot pass for
   another type; a name with nothing visible left shows the kind word. The file marks of `StratumFileIcon`, the media
   viewer, the media preview, and the chat follow the cleaned name too.
@@ -153,6 +158,7 @@
   its place from the box it lies in, so it clears the page footer and centers in the page body there, where it could
   show 0 px wide or cover the footer. It also clears the footer of a page under a nested `StratumToastHost`, and a
   change of its content in an empty box throws nothing.
+  viewer, the media preview, and the chat follow the cleaned name too, and so does `previewKindOf`.
 - `StratumMediaPreview` takes `playbackFactory`: a press on a video or audio preview opens the viewer with the clip
   started, and a screen reader reads "Play video" or "Play audio" with its name.
 - On iOS 16 and later, an iPhone that lies flat, or is held upside down, now turns back to the way the app stood before

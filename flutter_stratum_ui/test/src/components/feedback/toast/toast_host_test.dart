@@ -634,6 +634,35 @@ void main() {
     );
   });
 
+  testWidgets('a notice goes down to the screen bottom once the page drops its '
+      'footer', (tester) async {
+    final hasFooter = ValueNotifier(true);
+    addTearDown(hasFooter.dispose);
+    await pumpUnderHost(
+      tester,
+      ValueListenableBuilder(
+        valueListenable: hasFooter,
+        builder: (context, hasFooter, _) => PageLayout(
+          header: const SizedBox(height: 56, child: Text('header')),
+          body: const Text('body'),
+          footer: hasFooter
+              ? const SizedBox(height: 180, child: Text('footer'))
+              : null,
+        ),
+      ),
+      window: const Size(390, 844),
+    );
+    await showOn(tester, floatBottom);
+
+    hasFooter.value = false;
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getRect(_fill('Saved')).bottom,
+      closeTo(844 - 34 - tester.element(_fill('Saved')).theme.space.lg, 0.01),
+    );
+  });
+
   testWidgets('a notice that grows after its screen corners were drawn is '
       'placed again', (tester) async {
     _view(tester, const Size(740, 360));

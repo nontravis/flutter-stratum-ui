@@ -1682,6 +1682,8 @@ when it closes.
 - **`canDecodeMediaPicture(bytes)`** — true when the header names a picture (PNG, JPEG, GIF, WebP, BMP, HEIF still)
   within the viewer's 256 MiB decode budget, and false for an AVIF, for any other format, and for an animated PNG
   with a frame outside its canvas or frames that together pass the budget; ask it before you decode a stranger's picture yourself.
+  It reads the header alone, and macOS and iOS can find a bigger picture behind a small header, so check the size in the
+  `getTargetSize` callback of your decode as well.
 - **`cleanFileName(name)`** — a stranger's file name without control, hidden, and text-direction characters, a line
   break or a run of spaces cut to one space, and half of a character replaced by U+FFFD; empty when nothing visible is left. The card shows and reads its file's
   name this way, cut in the middle past 255 characters, or the kind of file when the name is empty. Call it before your
@@ -1689,7 +1691,7 @@ when it closes.
 - **`previewKindOf(file)`** — returns the `MediaViewerPreviewKind` the viewer previews a file as: `image`, `pdf`,
   `text`, `video`, `audio`, or `none`. Any `mimeType` but an empty, `application/octet-stream`, or
   `binary/octet-stream` one decides, an unknown one too (`application/zip` is `none` whatever the name); those three
-  fall through to the extension of `name`. `html`, `eps`, and `svg` are `none`: the viewer never parses an SVG, so an
+  fall through to the extension of the cleaned `name` (see `cleanFileName`). `html`, `eps`, and `svg` are `none`: the viewer never parses an SVG, so an
   SVG file shows the cannot-preview card.
 - **File pages** — what a file item shows follows `previewKindOf`. An `image` file decodes and zooms like a picture.
   A UTF-8 `text` file shows as selectable text that scrolls and zooms, in a centered column no wider than the theme's
