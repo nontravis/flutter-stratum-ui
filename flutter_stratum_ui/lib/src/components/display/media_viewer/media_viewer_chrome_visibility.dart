@@ -271,8 +271,8 @@ class MediaViewerChromeFade extends StatelessWidget {
   const new({
     super.key,
     required this.visibility,
-    this.onEnd,
     required this.child,
+    this.onEnd,
   });
 
   /// The state that decides whether [child] shows.
@@ -300,8 +300,8 @@ class MediaViewerFade extends StatelessWidget {
     super.key,
     required this.isShown,
     this.blocksActions = true,
-    this.onEnd,
     required this.child,
+    this.onEnd,
   });
 
   /// Whether a hidden [child] refuses semantic actions as it does pointers.
