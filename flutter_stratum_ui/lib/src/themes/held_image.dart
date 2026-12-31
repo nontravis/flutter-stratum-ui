@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_image_header.dart';
+import 'package:flutter_stratum_ui/src/themes/picture_header.dart';
 
 /// The bytes of one load of a file, with the animated codecs and the image
 /// cache entries made from them, which [clear] lets go of.
@@ -12,12 +12,12 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 /// the bytes after the clear, and no later load can hit its entries. An
 /// animated codec keeps its own copy of them for as long as the image cache
 /// keeps its stream, so the holder disposes it.
-class MediaViewerHeldBytes {
+class HeldBytes {
   /// Holds [bytes].
   new(Uint8List bytes) : _bytes = bytes;
 
   Uint8List? _bytes;
-  MediaViewerImageHeader? _header;
+  PictureHeader? _header;
   final _codecs = <_HeldCodec>{};
   final _streams = <_HeldStream>{};
 
@@ -25,10 +25,10 @@ class MediaViewerHeldBytes {
   Uint8List? get bytes => _bytes;
 
   /// What the header of the bytes says, read once, or null after [clear].
-  MediaViewerImageHeader? get header {
+  PictureHeader? get header {
     final bytes = _bytes;
     if (bytes == null) return null;
-    return _header ??= readMediaViewerImageHeader(bytes);
+    return _header ??= readPictureHeader(bytes);
   }
 
   /// How many animated codecs made from the bytes are not disposed.
@@ -70,7 +70,7 @@ class _HeldStream extends MultiFrameImageStreamCompleter {
     _held._streams.add(this);
   }
 
-  final MediaViewerHeldBytes _held;
+  final HeldBytes _held;
   final _evictors = <ImageErrorListener>[];
 
   /// Keeps [listener] past the first frame, when the framework drops it: each
@@ -147,26 +147,23 @@ class _HeldCodec implements ui.Codec {
 ///
 /// A decode asked for after the holder is cleared fails with a [StateError].
 @immutable
-class MediaViewerHeldImage extends ImageProvider<MediaViewerHeldImage> {
+class HeldImage extends ImageProvider<HeldImage> {
   /// Draws from [held].
   const new(this.held);
 
   /// The holder of the encoded picture.
-  final MediaViewerHeldBytes held;
+  final HeldBytes held;
 
   @override
-  Future<MediaViewerHeldImage> obtainKey(ImageConfiguration configuration) =>
-      SynchronousFuture<MediaViewerHeldImage>(this);
+  Future<HeldImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture<HeldImage>(this);
 
   @override
-  ImageStreamCompleter loadImage(
-    MediaViewerHeldImage key,
-    ImageDecoderCallback decode,
-  ) =>
+  ImageStreamCompleter loadImage(HeldImage key, ImageDecoderCallback decode) =>
       _HeldStream(
         held,
         codec: _load(decode),
-        debugLabel: 'MediaViewerHeldImage(${describeIdentity(held)})',
+        debugLabel: 'HeldImage(${describeIdentity(held)})',
       )..addEphemeralErrorListener(
         (_, _) => scheduleMicrotask(
           () => PaintingBinding.instance.imageCache.evict(key),
@@ -183,7 +180,7 @@ class MediaViewerHeldImage extends ImageProvider<MediaViewerHeldImage> {
 
   @override
   bool operator ==(Object other) =>
-      other is MediaViewerHeldImage && identical(other.held, held);
+      other is HeldImage && identical(other.held, held);
 
   @override
   int get hashCode => identityHashCode(held);

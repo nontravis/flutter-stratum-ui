@@ -222,6 +222,33 @@ void main() {
       expect(File(p.join(_app.path, 'brand.zip')).existsSync(), isFalse);
     });
 
+    test('pack and check refuse a lottie file that is no JSON with the '
+        "app's own code and message", () async {
+      final theme = {
+        'theme.yaml': '$_schema\nassets:\n  loading: anim/a.json\n',
+        'anim/a.json': '{',
+      };
+      _folder('brand', theme);
+      _zip('other.zip', theme);
+
+      for (final command in [
+        ['pack', 'brand'],
+        ['check', 'other.zip'],
+      ]) {
+        final run = await _run(command);
+
+        expect(run.code, exitFailed, reason: '$command');
+        expect(run.out, isEmpty, reason: '$command');
+        expect(
+          run.err.last,
+          'unsafe_lottie: lottie file "anim/a.json" is no JSON the install '
+          'can read',
+          reason: '$command',
+        );
+      }
+      expect(File(p.join(_app.path, 'brand.zip')).existsSync(), isFalse);
+    });
+
     test('pack refuses a folder whose loading svg expands its references past '
         'the cap with exit 1, an empty stdout, and no zip', () async {
       _folder('brand', {..._theme(), 'images/logo.svg': _expandingSvg});

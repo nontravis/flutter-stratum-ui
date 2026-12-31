@@ -24,8 +24,14 @@ final StratumFileComponent = Component<StratumFile, StoryArgs<StratumFile>>(
 
 Also called: File Chip, Attachment.
 
-The mark follows the extension of [name], read after its last dot and
-compared without case: a known extension, such as `pdf`, shows that
+A file name can hold characters nobody sees and marks that turn the text
+around, which make a program look like a picture. The row shows, reads, and
+marks [name] without them, with a line break or a run of spaces as one
+space, and a very long name loses its middle. When nothing visible is left,
+the row shows the kind word in the name's place.
+
+The mark follows the extension of that cleaned name, read after its last dot
+and compared without case: a known extension, such as `pdf`, shows that
 format's label in the format's color. Any other name, including one with
 no extension or a trailing dot, shows the glyph of [kind], or the plain
 file glyph when [kind] is null.
@@ -57,9 +63,10 @@ motion; reduced motion swaps them at once and stops the shimmer.
 
 ## Accessibility
 
-- Reads as one node, "name, kind word, details", with the whole [name]
-  even when a narrow row shortens it in the middle; the kind word is built
-  in, in English and Thai, and the mark is hidden from the screen reader
+- Reads as one node, "name, kind word, details", with the whole cleaned
+  name even when a narrow row shortens it in the middle; with no name left,
+  "kind word, details". The kind word is built in, in English and Thai, and
+  the mark is hidden from the screen reader
 - Reads [loadingLabel], else the built-in loading label, while [loading]
 - With [onPressed], reads as one button, takes focus, and activates on tap,
   Enter, and Space; the platform's tap-target size sets the target, so the

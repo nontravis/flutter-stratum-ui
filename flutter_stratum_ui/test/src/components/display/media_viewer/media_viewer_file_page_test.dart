@@ -31,22 +31,23 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
+import 'package:flutter_stratum_ui/src/themes/held_image.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_svg/flutter_svg.dart' show SvgPicture;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../../themes/guarded_picture_fixtures.dart';
 import '../../common/fakes/cursor_probe.dart' show cursorAt;
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
 import 'fake_open_with_action.dart';
-import 'guarded_picture_fixtures.dart';
 import 'load_reports.dart';
 
 const Size _phone = Size(390, 844);
@@ -1286,8 +1287,8 @@ void main() {
     matching: find.byType(MediaViewerZoom),
   );
 
-  /// Every picture of the file page decoded from the loaded bytes.
-  List<ResizeImage> decodesOf(WidgetTester tester) => tester
+  /// Every guard of the file page over a resize of the loaded bytes, as drawn.
+  List<GuardedImage> drawnDecodesOf(WidgetTester tester) => tester
       .widgetList<Image>(
         find.descendant(
           of: find.byType(MediaViewerFilePage),
@@ -1295,19 +1296,27 @@ void main() {
         ),
       )
       .map((image) => image.image)
-      .where((image) => sourceOf(image) is MediaViewerHeldImage)
-      .whereType<ResizeImage>()
+      .whereType<GuardedImage>()
+      .where(
+        (guard) => guard.inner is ResizeImage && sourceOf(guard) is HeldImage,
+      )
       .toList();
 
+  /// The resize under each of [drawnDecodesOf].
+  List<ResizeImage> decodesOf(WidgetTester tester) => [
+    for (final guard in drawnDecodesOf(tester)) guard.inner as ResizeImage,
+  ];
+
   /// The bytes holder a file page's decode draws from.
-  MediaViewerHeldBytes heldOf(ImageProvider decode) =>
-      (sourceOf(decode) as MediaViewerHeldImage).held;
+  HeldBytes heldOf(ImageProvider decode) =>
+      (sourceOf(decode) as HeldImage).held;
 
   ResizeImage detailOf(WidgetTester tester, ImageProvider decode) =>
-      mediaViewerDetailImage(
-        tester.element(find.byType(MediaViewerFilePage)),
-        sourceOf(decode),
-      ) as ResizeImage;
+      (mediaViewerDetailImage(
+            tester.element(find.byType(MediaViewerFilePage)),
+            sourceOf(decode),
+          ) as GuardedImage).inner
+          as ResizeImage;
 
   MediaViewerZoomController zoomOf(WidgetTester tester) =>
       tester.state<MediaViewerState>(find.byType(MediaViewer)).zoom;
@@ -1485,7 +1494,7 @@ void main() {
         zoomOf(tester).zoomIn();
         await tester.pump();
         await settleLoad(tester);
-        decodes.addAll(decodesOf(tester));
+        decodes.addAll(drawnDecodesOf(tester));
       }
       Future<List<bool>> cached() async => [
         for (final decode in decodes)
@@ -1850,6 +1859,7 @@ void main() {
     for (final (name, data) in [
       ('does not decode', Uint8List.fromList('not a picture'.codeUnits)),
       ('has a header over the budget', hostilePng(16000, 16000)),
+      ('is an AVIF', realAvif()),
       ('has a readable header and corrupt data', corruptPng()),
     ]) {
       testWidgets('a file that loaded but does not draw shows its card '
@@ -2115,15 +2125,13 @@ void main() {
 
           completer.complete(png);
           final picture = find.byWidgetPredicate(
-            (widget) =>
-                widget is Image &&
-                sourceOf(widget.image) is MediaViewerHeldImage,
+            (widget) => widget is Image && sourceOf(widget.image) is HeldImage,
           );
           final both = await overlaps(
             tester,
             find.descendant(
               of: find.byType(MediaViewerFilePage),
-              matching: drawnFrom((source) => source is MediaViewerHeldImage),
+              matching: drawnFrom((source) => source is HeldImage),
             ),
           );
 

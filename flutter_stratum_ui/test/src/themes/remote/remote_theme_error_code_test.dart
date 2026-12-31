@@ -14,6 +14,7 @@ void main() {
       'theme_format',
       'missing_entry',
       'unsafe_svg',
+      'unsafe_lottie',
     ]);
   });
 

@@ -21,13 +21,14 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../../themes/guarded_picture_fixtures.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
-import 'guarded_picture_fixtures.dart';
 
 const Size _window = Size(390, 844);
 
@@ -203,7 +204,8 @@ void main() {
       );
       await tester.pump();
 
-      final decoded = tester.widget<Image>(shownAs(preview)).image;
+      final guard = tester.widget<Image>(shownAs(preview)).image;
+      final decoded = (guard as GuardedImage).inner;
       expect(decoded, isA<ResizeImage>());
       decoded as ResizeImage;
       expect(decoded.width, _window.width);
@@ -228,7 +230,7 @@ void main() {
 
       final decoded = tester
           .widgetList<Image>(shownAs(picture))
-          .map((image) => image.image)
+          .map((image) => (image.image as GuardedImage).inner)
           .whereType<ResizeImage>()
           .reduce((a, b) => a.width! > b.width! ? a : b);
       expect(decoded.width! * decoded.height!, lessThanOrEqualTo(budget));

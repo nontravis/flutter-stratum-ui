@@ -299,6 +299,38 @@ void main() {
       }, variant: TargetPlatformVariant.only(_desktop));
     }
 
+    testWidgets('beside the drawn panel a mouse click leaves the picture '
+        'alone, and a pen sets the level', (tester) async {
+      final (controller, mouse) = await open(tester);
+      final track = tester.getRect(_slider);
+
+      for (final across in [-21.5, -12.5, 12.5, 21.5]) {
+        await mouse.moveTo(tester.getCenter(button('Mute')));
+        await tester.pumpAndSettle();
+        final at = Offset(track.center.dx + across, track.center.dy);
+        controller.commands.clear();
+
+        await mouse.moveTo(at);
+        await mouse.down(at);
+        await mouse.up();
+        await tester.pump();
+
+        expect(controller.commands, isEmpty, reason: '$across');
+      }
+
+      for (final across in [-21.5, 21.5]) {
+        await mouse.moveTo(tester.getCenter(button('Mute')));
+        await controller.setVolume(0.5);
+        await tester.pumpAndSettle();
+        await tester.tapAt(
+          Offset(track.center.dx + across, track.top - 6),
+          kind: PointerDeviceKind.stylus,
+        );
+        await tester.pumpAndSettle();
+        expect(controller.value.volume, 1, reason: 'a pen at $across');
+      }
+    }, variant: TargetPlatformVariant.only(_desktop));
+
     testWidgets('a press on the time track beside the panel seeks', (
       tester,
     ) async {

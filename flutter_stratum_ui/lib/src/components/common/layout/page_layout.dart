@@ -587,6 +587,9 @@ class _PageLayoutState extends State<PageLayout>
     if (widget.loading != oldWidget.loading) _moveFocusForLoading();
     _closeDrawerGoneInline();
     _rebuildDrawerPage();
+    final isHeaderGone = widget.header == null && oldWidget.header != null;
+    final isFooterGone = widget.footer == null && oldWidget.footer != null;
+    if (isHeaderGone || isFooterGone) _dropGoneBars();
     // A swapped-in controller takes the stored widths as at a first build.
     final stored = _binding.rekey(widget.setting);
     _restore(stored ?? (swapped ? _binding.stored() : null));
@@ -669,6 +672,18 @@ class _PageLayoutState extends State<PageLayout>
     SchedulerBinding.instance.addPostFrameCallback((_) => write());
   }
 
+  /// Takes back the room of a header or a footer that is gone, which no slot
+  /// reports.
+  void _dropGoneBars() => _deferRegistry(() {
+    if (!mounted) return;
+    _writeAreas(
+      (areas) => areas?.copyWith(
+        headerBottom: widget.header == null ? null : areas.headerBottom,
+        footerTop: widget.footer == null ? null : areas.footerTop,
+      ),
+    );
+  });
+
   /// Writes the slot [update] changes into this page's handle, so the
   /// host's margin builders read the innermost current page's areas.
   void _writeAreas(PageAreas? Function(PageAreas? areas) update) {
@@ -696,13 +711,7 @@ class _PageLayoutState extends State<PageLayout>
       if (!mounted) return;
       final latest = _snackStyle;
       _writeAreas(
-        (areas) => PageAreas(
-          body: areas?.body,
-          footerTop: areas?.footerTop,
-          bottomTop: areas?.bottomTop,
-          left: areas?.left,
-          snack: latest,
-        ),
+        (areas) => (areas ?? const PageAreas()).copyWith(snack: latest),
       );
     });
   }
@@ -1371,37 +1380,25 @@ class _PageLayoutState extends State<PageLayout>
   Widget _reportedSlot(_Slot which, Widget child) => PageAreasReporter(
     report: (rect) {
       switch (which) {
+        case _Slot.header:
+          _writeAreas(
+            (areas) => (areas ?? const PageAreas()).copyWith(
+              headerBottom: _globalEndOf(rect),
+            ),
+          );
         case _Slot.body:
           _writeAreas(
-            (areas) => PageAreas(
-              body: rect,
-              footerTop: areas?.footerTop,
-              bottomTop: areas?.bottomTop,
-              left: areas?.left,
-              snack: areas?.snack,
-            ),
+            (areas) => (areas ?? const PageAreas()).copyWith(body: rect),
           );
         case _Slot.footer:
           _writeAreas(
-            (areas) => PageAreas(
-              body: areas?.body,
-              footerTop: rect.top,
-              bottomTop: areas?.bottomTop,
-              left: areas?.left,
-              snack: areas?.snack,
-            ),
+            (areas) =>
+                (areas ?? const PageAreas()).copyWith(footerTop: rect.top),
           );
         case _Slot.left:
           _writeAreas(
-            (areas) => PageAreas(
-              body: areas?.body,
-              footerTop: areas?.footerTop,
-              bottomTop: areas?.bottomTop,
-              left: rect,
-              snack: areas?.snack,
-            ),
+            (areas) => (areas ?? const PageAreas()).copyWith(left: rect),
           );
-        case _Slot.header:
         case _Slot.mainTop:
         case _Slot.top:
         case _Slot.tab:
@@ -1413,6 +1410,14 @@ class _PageLayoutState extends State<PageLayout>
     },
     child: child,
   );
+
+  /// The global bottom of a slot reported as [rect], whose size a scaled app
+  /// draws at another one.
+  double _globalEndOf(Rect rect) {
+    final page = context.findRenderObject()! as RenderBox;
+    final corner = page.globalToLocal(rect.topLeft);
+    return page.localToGlobal(corner + Offset(0, rect.height)).dy;
+  }
 
   /// Whether [PageLayout.bottom] floats apart from the page's edges: a medium
   /// or larger window; a compact one spans the center column.
@@ -1513,13 +1518,7 @@ class _PageLayoutState extends State<PageLayout>
     final top = _bottomShown ? _bottomRect?.top : null;
     if (_bottomShown && top == null) return;
     _writeAreas(
-      (areas) => PageAreas(
-        body: areas?.body,
-        footerTop: areas?.footerTop,
-        bottomTop: top,
-        left: areas?.left,
-        snack: areas?.snack,
-      ),
+      (areas) => (areas ?? const PageAreas()).copyWith(bottomTop: top),
     );
   });
 
@@ -1785,10 +1784,11 @@ class _PageLayoutState extends State<PageLayout>
       ],
     );
     final footer = slot(_Slot.footer, page.footer, style.footer);
+    final header = slot(_Slot.header, page.header, style.header);
     return ColumnLayout(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ?slot(_Slot.header, page.header, style.header),
+        ?((header == null) ? null : _reportedSlot(_Slot.header, header)),
         Expanded(
           child: _sideSplit(
             PageDrawerSide.left,

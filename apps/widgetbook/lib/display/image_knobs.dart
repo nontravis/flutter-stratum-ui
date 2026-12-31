@@ -1,3 +1,5 @@
+import 'dart:typed_data' show Uint8List;
+
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_loading_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
@@ -73,6 +75,31 @@ final imagePresets = <Preset<ImageProvider>>[
     (context) => StratumNetworkImage('https://picsum.photos/id/1015/800/600'),
   ),
   const Preset.none(),
+];
+
+/// The head of a PNG that declares 16000 by 16000 pixels, over the decode
+/// limit. It is held in memory, so it is refused on the web too.
+final tooLargePicture = MemoryImage(
+  Uint8List.fromList(const [
+    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, // signature
+    0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, // header chunk
+    0, 0, 0x3E, 0x80, // width
+    0, 0, 0x3E, 0x80, // height
+  ]),
+);
+
+/// Picks [tooLargePicture], on the Image and the avatar pages.
+final tooLargePreset = Preset<ImageProvider>(
+  'Too large (16000 × 16000)',
+  (context) => tooLargePicture,
+);
+
+/// The Image page's pictures: [imagePresets] with [tooLargePreset] before
+/// `None`.
+final imagePagePresets = <Preset<ImageProvider>>[
+  ...imagePresets.take(imagePresets.length - 1),
+  tooLargePreset,
+  imagePresets.last,
 ];
 
 /// `None`, then the ThumbHash of a sunset picture, which a box with no picture

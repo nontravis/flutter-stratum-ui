@@ -2,51 +2,114 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 /// What the header of an encoded picture says.
-sealed class MediaViewerImageHeader {
+sealed class PictureHeader {
   const new();
 }
 
 /// A header that declares a picture of [width] by [height] pixels.
-final class MediaViewerImageSize extends MediaViewerImageHeader {
+final class PictureSize extends PictureHeader {
   /// Creates a declared size.
-  const new(this.width, this.height);
+  const new(this.width, this.height, {this.framePixels = 0});
 
   /// The declared width in pixels.
   final int width;
 
   /// The declared height in pixels.
   final int height;
+
+  /// The pixels of every frame together, where the engine keeps them all; 0
+  /// for a still picture and for a format it keeps one frame of.
+  final int framePixels;
+
+  /// The most pixels the decoded picture takes at once.
+  int get decodedPixels => math.max(width * height, framePixels);
+}
+
+/// An AVIF still that declares [size], or a HEIC still that names the AVIF
+/// brand.
+///
+/// Apart from a [PictureSize], since few places can draw one: only a size over
+/// the budget settles it, and a caller that shows no AVIF refuses the rest.
+final class PictureAvif extends PictureHeader {
+  /// Creates the verdict on an AVIF of [size].
+  const new(this.size);
+
+  /// The declared size.
+  final PictureSize size;
 }
 
 /// Bytes of a format this reader does not know.
-final class MediaViewerImageUnknown extends MediaViewerImageHeader {
+final class PictureUnknown extends PictureHeader {
   /// Creates the unknown verdict.
   const new();
 }
 
+/// A picture the reader reads and refuses for what it declares besides its
+/// size.
+final class PictureRejected extends PictureHeader {
+  /// Creates the refused verdict.
+  const new();
+}
+
 /// Bytes of a known format whose header is cut short or malformed.
-final class MediaViewerImageUnreadable extends MediaViewerImageHeader {
+final class PictureUnreadable extends PictureHeader {
   /// Creates the unreadable verdict.
   const new();
 }
 
+/// Whether a picture of [header] decodes over the budget, is refused for what
+/// else it declares, or cannot be read, so the guard refuses it. An unknown
+/// format, or an AVIF within the budget, is not refused here; the guard itself
+/// refuses both for held bytes.
+bool isRefusedHeader(PictureHeader header) => switch (header) {
+  // A side over the budget alone settles it before the product can overflow.
+  PictureSize(:final width, :final height) =>
+    width > kMaxDecodedPicturePixels ||
+        height > kMaxDecodedPicturePixels ||
+        width * height > kMaxDecodedPicturePixels,
+  PictureAvif(:final size) => isRefusedHeader(size),
+  PictureRejected() || PictureUnreadable() => true,
+  PictureUnknown() => false,
+};
+
+/// Whether the header of [bytes] declares a picture the decode budget allows:
+/// false for an AVIF and for an unknown format too.
+bool isDecodablePicture(Uint8List bytes) {
+  final header = readPictureHeader(bytes);
+  return header is PictureSize && !isRefusedHeader(header);
+}
+
+/// Whether [bytes] are an ISO base media file, the container of HEIF and AVIF.
+bool isIsoMediaFile(Uint8List bytes) => _startsWith(bytes, _isoFileType, 4);
+
 /// Reads the pixel size [bytes] declare, without decoding any pixel.
 ///
 /// Reads PNG (APNG too), JPEG, GIF, WebP (lossy, lossless, and extended), BMP,
-/// and HEIF; any other format, AVIF among them, gives
-/// [MediaViewerImageUnknown]. Every read is bounds-checked: bytes that run out,
-/// or a length field that does not fit, give [MediaViewerImageUnreadable], as
-/// does a HEIF file of any but the plain still layout. Never throws.
-MediaViewerImageHeader readMediaViewerImageHeader(Uint8List bytes) {
+/// and HEIF; an AVIF gives [PictureAvif], and any other format
+/// [PictureUnknown]. Every read is bounds-checked: bytes that run out,
+/// or a length field that does not fit, give [PictureUnreadable], as
+/// do a HEIF file of any but the plain still layout. An AVIF of any other
+/// layout, an image sequence among them, is unknown. An animated PNG with a
+/// frame outside its canvas, or whose frames together pass
+/// [kMaxDecodedPicturePixels], gives [PictureRejected]. Never throws.
+PictureHeader readPictureHeader(Uint8List bytes) {
   final view = ByteData.sublistView(bytes);
-  if (_startsWith(bytes, _isoFileType, 4)) return _readHeif(view);
+  if (isIsoMediaFile(bytes)) return _readHeif(view);
   if (_startsWith(bytes, _pngSignature)) return _readPng(view);
   if (_startsWith(bytes, _jpegSignature)) return _readJpeg(view);
   if (_startsWith(bytes, _gifSignature)) return _readGif(view);
   if (_isWebP(bytes)) return _readWebP(view);
   if (_startsWith(bytes, _bmpSignature)) return _readBmp(view);
-  return const MediaViewerImageUnknown();
+  return const PictureUnknown();
 }
+
+/// The most bytes a picture may decode to: width x height x 4.
+const int kMaxDecodedPictureBytes = 256 * 1024 * 1024;
+
+const int _bytesPerPixel = 4;
+
+/// The most pixels a picture may hold: [kMaxDecodedPictureBytes] as RGBA.
+const int kMaxDecodedPicturePixels = kMaxDecodedPictureBytes ~/ _bytesPerPixel;
 
 const List<int> _pngSignature = [
   0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, //
@@ -69,25 +132,85 @@ bool _isWebP(Uint8List bytes) =>
     _startsWith(bytes, 'WEBP'.codeUnits, 8);
 
 /// The size of [width] by [height], or unreadable when either is not above 0.
-MediaViewerImageHeader _sizeOf(int width, int height) => width > 0 && height > 0
-    ? MediaViewerImageSize(width, height)
-    : const MediaViewerImageUnreadable();
+PictureHeader _sizeOf(int width, int height, {int framePixels = 0}) =>
+    width > 0 && height > 0
+    ? PictureSize(width, height, framePixels: framePixels)
+    : const PictureUnreadable();
 
-MediaViewerImageHeader _readPng(ByteData view) {
+PictureHeader _readPng(ByteData view) {
   // Signature, chunk length, 'IHDR', then width and height.
   const needed = 24;
-  if (view.lengthInBytes < needed) return const MediaViewerImageUnreadable();
+  if (view.lengthInBytes < needed) return const PictureUnreadable();
   final isHeaderChunk = view.getUint32(12) == 0x49484452; // 'IHDR'
-  if (!isHeaderChunk) return const MediaViewerImageUnreadable();
-  return _sizeOf(view.getUint32(16), view.getUint32(20));
+  if (!isHeaderChunk) return const PictureUnreadable();
+  final width = view.getUint32(16);
+  final height = view.getUint32(20);
+  return _walkPngFrames(view, width, height);
 }
 
-/// The canvas the first frame of a GIF needs: the logical screen, grown to
-/// hold the frame at its offset, as the decoders size it.
-MediaViewerImageHeader _readGif(ByteData view) {
+/// Walks the animation frames of a PNG of a [width] by [height] canvas: its
+/// size when the walk finds nothing against them, [PictureRejected] for a frame
+/// outside the canvas or for the one whose pixels take the frames together past
+/// [kMaxDecodedPicturePixels], and [PictureUnreadable] for a chunk that runs
+/// past the bytes or a frame chunk cut short.
+///
+/// The engine sizes each frame's pixels from that frame's own region, takes
+/// them before it checks the region, keeps those of every frame while the codec
+/// lives, and takes a frame that comes before the animation chunk too. Chunks
+/// are skipped by their length, and a still picture is walked no further than
+/// its data.
+PictureHeader _walkPngFrames(ByteData view, int width, int height) {
+  const imageData = 0x49444154; // IDAT
+  const animation = 0x6163544C; // acTL
+  const frameControl = 0x6663544C; // fcTL
+  const end = 0x49454E44; // IEND
+  const frameControlLength = 26;
+  // The length and type before a chunk's data, and the checksum after it.
+  const overhead = 12;
+  // The signature and the header chunk.
+  var offset = 8 + overhead + 13;
+  var isAnimated = false;
+  var hasImage = false;
+  var framePixels = 0;
+  while (offset + 8 <= view.lengthInBytes) {
+    final length = view.getUint32(offset);
+    final type = view.getUint32(offset + 4);
+    if (type == imageData && !isAnimated) break;
+    if (type == end && hasImage) break;
+    if (length > view.lengthInBytes - offset - overhead) {
+      return const PictureUnreadable();
+    }
+    if (type == animation) isAnimated = true;
+    if (type == imageData) hasImage = true;
+    if (type == frameControl) {
+      if (length < frameControlLength) return const PictureUnreadable();
+      // A sequence number, then the frame's size and its place.
+      final data = offset + 8;
+      final frameWidth = view.getUint32(data + 4);
+      final frameHeight = view.getUint32(data + 8);
+      final isOutside =
+          view.getUint32(data + 12) + frameWidth > width ||
+          view.getUint32(data + 16) + frameHeight > height;
+      // A side over the budget alone settles it before the product can
+      // overflow.
+      if (isOutside ||
+          frameWidth > kMaxDecodedPicturePixels ||
+          frameHeight > kMaxDecodedPicturePixels ||
+          frameWidth * frameHeight > kMaxDecodedPicturePixels - framePixels) {
+        return const PictureRejected();
+      }
+      framePixels += frameWidth * frameHeight;
+      hasImage = true;
+    }
+    offset += overhead + length;
+  }
+  return _sizeOf(width, height, framePixels: framePixels);
+}
+
+PictureHeader _readGif(ByteData view) {
   const screenEnd = 13;
   final length = view.lengthInBytes;
-  if (length < screenEnd) return const MediaViewerImageUnreadable();
+  if (length < screenEnd) return const PictureUnreadable();
   final packed = view.getUint8(10);
   final hasColorTable = packed & 0x80 != 0;
   var offset = screenEnd + (hasColorTable ? 3 * (1 << ((packed & 7) + 1)) : 0);
@@ -96,10 +219,10 @@ MediaViewerImageHeader _readGif(ByteData view) {
     switch (view.getUint8(offset)) {
       case 0x21:
         final next = _skipGifExtension(view, offset);
-        if (next == null) return const MediaViewerImageUnreadable();
+        if (next == null) return const PictureUnreadable();
         offset = next;
       case 0x2C: // image descriptor: left, top, width, height
-        if (offset + 10 > length) return const MediaViewerImageUnreadable();
+        if (offset + 10 > length) return const PictureUnreadable();
         final left = view.getUint16(offset + 1, Endian.little);
         final top = view.getUint16(offset + 3, Endian.little);
         final width = view.getUint16(offset + 5, Endian.little);
@@ -109,10 +232,10 @@ MediaViewerImageHeader _readGif(ByteData view) {
           math.max(view.getUint16(8, Endian.little), top + height),
         );
       default: // a trailer, or bytes that are no block
-        return const MediaViewerImageUnreadable();
+        return const PictureUnreadable();
     }
   }
-  return const MediaViewerImageUnreadable();
+  return const PictureUnreadable();
 }
 
 const _gifGraphicControlLabel = 0xF9;
@@ -158,50 +281,50 @@ bool _hasAsciiAt(ByteData view, int offset, String text) {
   return true;
 }
 
-MediaViewerImageHeader _readBmp(ByteData view) {
+PictureHeader _readBmp(ByteData view) {
   const coreHeaderSize = 12;
-  if (view.lengthInBytes < 18) return const MediaViewerImageUnreadable();
+  if (view.lengthInBytes < 18) return const PictureUnreadable();
   final headerSize = view.getUint32(14, Endian.little);
   if (headerSize == coreHeaderSize) {
-    if (view.lengthInBytes < 22) return const MediaViewerImageUnreadable();
+    if (view.lengthInBytes < 22) return const PictureUnreadable();
     return _sizeOf(
       view.getUint16(18, Endian.little),
       view.getUint16(20, Endian.little),
     );
   }
-  if (view.lengthInBytes < 26) return const MediaViewerImageUnreadable();
+  if (view.lengthInBytes < 26) return const PictureUnreadable();
   final width = view.getInt32(18, Endian.little);
   final height = view.getInt32(22, Endian.little);
   // A negative height marks a top-down bitmap.
   return _sizeOf(width, height.abs());
 }
 
-MediaViewerImageHeader _readWebP(ByteData view) {
-  if (view.lengthInBytes < 16) return const MediaViewerImageUnreadable();
+PictureHeader _readWebP(ByteData view) {
+  if (view.lengthInBytes < 16) return const PictureUnreadable();
   final format = view.getUint32(12);
   switch (format) {
     case 0x56503820: // 'VP8 '
-      if (view.lengthInBytes < 30) return const MediaViewerImageUnreadable();
+      if (view.lengthInBytes < 30) return const PictureUnreadable();
       final hasStartCode =
           view.getUint8(23) == 0x9D &&
           view.getUint8(24) == 0x01 &&
           view.getUint8(25) == 0x2A;
-      if (!hasStartCode) return const MediaViewerImageUnreadable();
+      if (!hasStartCode) return const PictureUnreadable();
       return _sizeOf(
         view.getUint16(26, Endian.little) & 0x3FFF,
         view.getUint16(28, Endian.little) & 0x3FFF,
       );
     case 0x5650384C: // 'VP8L'
       if (view.lengthInBytes < 25 || view.getUint8(20) != 0x2F) {
-        return const MediaViewerImageUnreadable();
+        return const PictureUnreadable();
       }
       final bits = view.getUint32(21, Endian.little);
       return _sizeOf((bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1);
     case 0x56503858: // 'VP8X'
-      if (view.lengthInBytes < 30) return const MediaViewerImageUnreadable();
+      if (view.lengthInBytes < 30) return const PictureUnreadable();
       return _sizeOf(_uint24(view, 24) + 1, _uint24(view, 27) + 1);
   }
-  return const MediaViewerImageUnreadable();
+  return const PictureUnreadable();
 }
 
 int _uint24(ByteData view, int offset) =>
@@ -212,7 +335,7 @@ int _uint24(ByteData view, int offset) =>
 /// Finds the first frame header the way a decoder does: skips bytes that
 /// are no marker, runs of `FF`, and stuffed `FF 00` pairs, then reads a
 /// marker and jumps over its segment.
-MediaViewerImageHeader _readJpeg(ByteData view) {
+PictureHeader _readJpeg(ByteData view) {
   final length = view.lengthInBytes;
   var offset = 2;
   // Each step moves forward at least one byte, so the walk ends.
@@ -223,18 +346,18 @@ MediaViewerImageHeader _readJpeg(ByteData view) {
     while (offset < length && view.getUint8(offset) == 0xFF) {
       offset++;
     }
-    if (offset >= length) return const MediaViewerImageUnreadable();
+    if (offset >= length) return const PictureUnreadable();
     final marker = view.getUint8(offset++);
     final isStandalone =
         marker == 0x00 || marker == 0x01 || (marker >= 0xD0 && marker <= 0xD8);
     if (isStandalone) continue;
     // End of image, or start of the scan, before any frame header.
     if (marker == 0xD9 || marker == 0xDA) {
-      return const MediaViewerImageUnreadable();
+      return const PictureUnreadable();
     }
-    if (offset + 2 > length) return const MediaViewerImageUnreadable();
+    if (offset + 2 > length) return const PictureUnreadable();
     final segmentLength = view.getUint16(offset);
-    if (segmentLength < 2) return const MediaViewerImageUnreadable();
+    if (segmentLength < 2) return const PictureUnreadable();
     final isFrameHeader =
         marker >= 0xC0 &&
         marker <= 0xCF &&
@@ -244,7 +367,7 @@ MediaViewerImageHeader _readJpeg(ByteData view) {
     if (isFrameHeader) {
       // Length, precision, height, width.
       if (segmentLength < 8 || offset + 7 > length) {
-        return const MediaViewerImageUnreadable();
+        return const PictureUnreadable();
       }
       return _sizeOf(view.getUint16(offset + 5), view.getUint16(offset + 3));
     }
@@ -252,12 +375,16 @@ MediaViewerImageHeader _readJpeg(ByteData view) {
   }
 }
 
-MediaViewerImageHeader _readHeif(ByteData view) {
+PictureHeader _readHeif(ByteData view) {
+  final reader = _HeifReader(view);
+  PictureHeader header;
   try {
-    return _HeifReader(view).read();
+    header = reader.read();
   } on _RefusedHeif {
-    return const MediaViewerImageUnreadable();
+    header = const PictureUnreadable();
   }
+  if (!reader.isAvif) return header;
+  return header is PictureSize ? PictureAvif(header) : const PictureUnknown();
 }
 
 // The names of brands, boxes, and items, as the number their 4 letters make.
@@ -319,7 +446,7 @@ class _BoxBody {
   final int end;
 }
 
-/// Reads the size of a HEIF still from its boxes.
+/// Reads the size of a HEIF or AVIF still from its boxes.
 ///
 /// Decoders walk a file each in their own way, so this reads the one plain
 /// layout that phones and encoders write and refuses every other box, rather
@@ -327,12 +454,15 @@ class _BoxBody {
 /// that Android's extractor opens for boxes. The size is the largest width and
 /// height over the size boxes and the grid and overlay canvases.
 ///
-/// Limit: the size coded in the HEVC settings (`hvcC`) and picture data is not
-/// read, so one larger than its size box passes as the smaller.
+/// Limit: the size coded in the codec settings (`hvcC`, `av1C`) and picture
+/// data is not read, so one larger than its size box passes as the smaller.
 class _HeifReader {
   new(this._view);
 
   final ByteData _view;
+
+  /// Whether a brand or a picture read so far is of AVIF.
+  bool isAvif = false;
 
   int _width = 0;
   int _height = 0;
@@ -351,10 +481,10 @@ class _HeifReader {
   static const _longBoxHeaderLength = 16;
   static const _versionLength = 4;
 
-  MediaViewerImageHeader read() {
+  PictureHeader read() {
     final length = _view.lengthInBytes;
     _openBox(0, length, isTopLevel: true);
-    if (!_isHeif(_bodyStart, _boxEnd)) return const MediaViewerImageUnknown();
+    if (!_isPicture(_bodyStart, _boxEnd)) return const PictureUnknown();
     _BoxBody? meta;
     // Too few bytes for a box header end the file.
     for (var at = _boxEnd; length - at >= _boxHeaderLength; at = _boxEnd) {
@@ -372,24 +502,24 @@ class _HeifReader {
     return _readMeta(meta);
   }
 
-  /// Whether the brands from [start] to [end] name a HEIF picture and no AVIF.
-  bool _isHeif(int start, int end) {
+  /// Whether the brands from [start] to [end] name a HEIF or AVIF picture.
+  bool _isPicture(int start, int end) {
     const minorVersionOffset = 4;
     // Writers list about 10 brands of 4 bytes.
     const maxLength = 4096;
     if (end - start > maxLength) throw const _RefusedHeif();
-    var isHeif = false;
+    var isPicture = false;
     for (var at = start; at + 4 <= end; at += 4) {
       if (at == start + minorVersionOffset) continue;
       switch (_view.getUint32(at)) {
         case _avif || _avis:
-          return false;
+          isPicture = isAvif = true;
         case _heic || _heix || _heim || _heis || _hevc || _hevx:
         case _mif1 || _msf1:
-          isHeif = true;
+          isPicture = true;
       }
     }
-    return isHeif;
+    return isPicture;
   }
 
   // MARK: - Boxes
@@ -415,7 +545,7 @@ class _HeifReader {
     _boxEnd = offset + length;
   }
 
-  MediaViewerImageHeader _readMeta(_BoxBody meta) {
+  PictureHeader _readMeta(_BoxBody meta) {
     // Decoders disagree on whether one with flags holds plain boxes.
     if (_uint(meta.start, _versionLength, meta.end) != 0) {
       throw const _RefusedHeif();
@@ -451,11 +581,7 @@ class _HeifReader {
           throw const _RefusedHeif();
       }
     }
-    if (infos != null) {
-      final canvasOffsets = _readItems(infos);
-      if (canvasOffsets == null) return const MediaViewerImageUnknown();
-      _readCanvases(canvasOffsets, locations, data);
-    }
+    if (infos != null) _readCanvases(_readItems(infos), locations, data);
     return _sizeOf(_width, _height);
   }
 
@@ -502,10 +628,10 @@ class _HeifReader {
   // MARK: - Items
 
   /// How far into its data each grid and overlay in [infos] holds its canvas,
-  /// by item, or null when an item is an AV1 picture.
+  /// by item.
   ///
   /// Refuses an item of a type that may hold a size this reader does not know.
-  Map<int, int>? _readItems(_BoxBody infos) {
+  Map<int, int> _readItems(_BoxBody infos) {
     const gridCanvasOffset = 4;
     const overlayCanvasOffset = 10;
     final end = infos.end;
@@ -541,7 +667,9 @@ class _HeifReader {
           throw const _RefusedHeif();
       }
     }
-    return hasAv1 ? null : canvasOffsets;
+    // Last, so a HEIC whose list cannot be read stays unreadable.
+    if (hasAv1) isAvif = true;
+    return canvasOffsets;
   }
 
   /// Reads the canvas of every item in [canvasOffsets]: its data declares it

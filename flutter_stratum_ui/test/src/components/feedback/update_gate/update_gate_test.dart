@@ -378,6 +378,28 @@ void main() {
   });
 
   group('replace the app with a full screen', () {
+    for (final answer in [UpdateStatus.required, UpdateStatus.available]) {
+      testWidgets("the app's text draws no decoration where the $answer "
+          'builder gives no page', (tester) async {
+        final checker = _Checker();
+        await tester.pumpWidget(
+          _app(checker, builder: (_, _) => const Center(child: Text('Bare'))),
+        );
+        checker.answer(answer);
+        await tester.pumpAndSettle();
+
+        final text = find.descendant(
+          of: find.text('Bare'),
+          matching: find.byType(RichText),
+        );
+        expect(
+          tester.widget<RichText>(text).text.style?.decoration ??
+              TextDecoration.none,
+          TextDecoration.none,
+        );
+      });
+    }
+
     testWidgets("required replaces the navigator with the app's "
         'force update screen', (tester) async {
       final checker = _Checker();

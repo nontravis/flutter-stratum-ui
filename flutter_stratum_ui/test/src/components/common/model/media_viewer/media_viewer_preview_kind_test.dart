@@ -177,4 +177,15 @@ void main() {
       MediaViewerPreviewKind.text,
     );
   });
+
+  test('hidden characters and spaces after the extension change no kind, as '
+      'they change no file mark', () {
+    for (final name in ['a.png ', 'a.png\u200B', 'a.p\u202Eng']) {
+      expect(
+        previewKindOf(_file(name)),
+        MediaViewerPreviewKind.image,
+        reason: name,
+      );
+    }
+  });
 }

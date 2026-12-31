@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/themes/config/theme_asset.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
+import 'package:flutter_stratum_ui/src/themes/guarded_image.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_asset_view.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
@@ -63,8 +64,9 @@ Widget _boxed(
   ),
 );
 
+/// What the guard over the drawn picture draws.
 ImageProvider _drawn(WidgetTester tester) =>
-    tester.widget<Image>(find.byType(Image)).image;
+    (tester.widget<Image>(find.byType(Image)).image as GuardedImage).inner;
 
 void main() {
   final rasterTheme = _withLoading(

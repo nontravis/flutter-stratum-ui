@@ -742,23 +742,27 @@ class _StratumChatViewState extends State<StratumChatView> {
         .copyWith(color: theme.color.text.defaults.primaryOnColor);
     late final OverlayEntry entry;
     entry = OverlayEntry(
-      builder: (_) => ChatSendFlight(
-        text: text,
-        from: from,
-        to: to,
-        vertical: vertical,
-        horizontal: horizontal,
-        direction: direction,
-        fill: outgoingChatFill(context, theme),
-        textStyle: style,
-        padding: padding,
-        radius: theme.radius.md,
-        onDone: () {
-          _flights.remove(entry);
-          entry
-            ..remove()
-            ..dispose();
-        },
+      // The app's overlay gives its entries no text style of their own.
+      builder: (_) => Material(
+        type: MaterialType.transparency,
+        child: ChatSendFlight(
+          text: text,
+          from: from,
+          to: to,
+          vertical: vertical,
+          horizontal: horizontal,
+          direction: direction,
+          fill: outgoingChatFill(context, theme),
+          textStyle: style,
+          padding: padding,
+          radius: theme.radius.md,
+          onDone: () {
+            _flights.remove(entry);
+            entry
+              ..remove()
+              ..dispose();
+          },
+        ),
       ),
     );
     _flights.add(entry);

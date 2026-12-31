@@ -11,6 +11,7 @@ import 'package:flutter_stratum_ui_media_actions/src/media_viewer_share_action.d
 import 'package:flutter_test/flutter_test.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'hidden_picture.dart';
 import 'own_temp_folder.dart';
 
 /// Fails the test on any read, so an action that touches it is caught.
@@ -219,6 +220,20 @@ void main() {
       ]);
     },
   );
+
+  test('iOS draws no preview of a picture that names a smaller size than it '
+      'holds', () async {
+    for (final side in [100, 9000]) {
+      final hidden = hiddenPicture(side);
+      expect(canDecodeMediaPicture(hidden), isTrue);
+      await share(TargetPlatform.iOS, _item('a.png'), file: () async => hidden);
+    }
+
+    expect(sheets.map((sheet) => sheet.mimeTypeOverrides!.single), [
+      'image/png',
+      'application/octet-stream',
+    ]);
+  }, testOn: 'mac-os');
 
   test('a closed sheet ends as cancelled, and a system that does not tell as '
       'done', () async {

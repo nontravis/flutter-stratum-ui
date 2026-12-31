@@ -24,15 +24,19 @@ StratumThemeSource get remotePackageDefault => const StratumThemeSource(
 );
 
 /// An app bundle with the package default theme and the app themes
-/// `themes` (id to file text), with an asset manifest listing them; no
-/// `dart:io`, so it runs on the web. Counts reads in [reads].
+/// `themes` (id to file text) and other text `files` (key to text), with an
+/// asset manifest listing them; no `dart:io`, so it runs on the web. Counts
+/// reads in [reads].
 class RemoteFakeBundle extends AssetBundle {
-  new({Map<String, String> themes = const {}})
-    : _texts = {
-        remotePackageDefaultKey: defaultThemeYaml,
-        for (final MapEntry(:key, :value) in themes.entries)
-          'assets/themes/$key/theme.yaml': value,
-      };
+  new({
+    Map<String, String> themes = const {},
+    Map<String, String> files = const {},
+  }) : _texts = {
+         remotePackageDefaultKey: defaultThemeYaml,
+         for (final MapEntry(:key, :value) in themes.entries)
+           'assets/themes/$key/theme.yaml': value,
+         ...files,
+       };
 
   final Map<String, String> _texts;
 

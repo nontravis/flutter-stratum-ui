@@ -35,8 +35,11 @@ main() {
   elif [[ "${package_dir}" == "${root}/flutter_stratum_ui_media_actions" ]]; then
     name=media_actions
     prefix="flutter_stratum_ui_media_actions/"
-    # Read by its viewer tests from the main package; elek does not fingerprint it.
-    outside_inputs=(../flutter_stratum_ui/assets/themes/default/theme.yaml)
+    # Read by its viewer tests from the main package, and the faces one measures a label in from an app; elek
+    # fingerprints none of them.
+    outside_inputs=(../flutter_stratum_ui/assets/themes/default/theme.yaml
+      ../apps/test_perf/assets/google_fonts/inter/Inter-Regular.ttf
+      ../apps/test_perf/assets/google_fonts/inter/Inter-SemiBold.ttf)
   elif [[ "${package_dir}" == "${root}/flutter_stratum_ui_media" ]]; then
     name=media
     prefix="flutter_stratum_ui_media/"
@@ -45,8 +48,13 @@ main() {
   elif [[ "${package_dir}" == "${root}/apps/widgetbook" ]]; then
     name=widgetbook
     prefix="apps/widgetbook/"
-    # Read by its catalog tests from the package; elek fingerprints neither file.
-    outside_inputs=(../../flutter_stratum_ui/assets/themes/default/theme.yaml ../../flutter_stratum_ui/pubspec.yaml)
+    # Read by its catalog tests from the package, and the faces they measure in; elek fingerprints none of them.
+    outside_inputs=(../../flutter_stratum_ui/assets/themes/default/theme.yaml ../../flutter_stratum_ui/pubspec.yaml
+      ../../flutter_stratum_ui/test/fixtures/fonts/InterVariable.ttf
+      ../example/assets/google_fonts/inter/Inter-Regular.ttf
+      ../example/assets/google_fonts/inter/Inter-SemiBold.ttf
+      ../example/assets/google_fonts/kanit/Kanit-Regular.ttf
+      ../example/assets/google_fonts/kanit/Kanit-SemiBold.ttf)
   else
     echo "elek: unknown package dir ${package_dir}" >&2
     return 2

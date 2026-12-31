@@ -14,7 +14,7 @@ import 'package:flutter/foundation.dart'
         visibleForTesting;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
+import 'package:flutter_stratum_ui/src/themes/held_image.dart';
 
 /// Where one item's file stands in a [MediaViewerFileCache].
 sealed class MediaViewerFileState {
@@ -36,13 +36,13 @@ final class MediaViewerFileLoading extends MediaViewerFileState {
 
 /// The file is in memory as [bytes].
 final class MediaViewerFileReady extends MediaViewerFileState {
-  new(this.bytes) : held = MediaViewerHeldBytes(bytes);
+  new(this.bytes) : held = HeldBytes(bytes);
 
   final Uint8List bytes;
 
   /// The holder a picture decodes [bytes] from; the cache clears it when it
   /// lets the file go.
-  final MediaViewerHeldBytes held;
+  final HeldBytes held;
 }
 
 /// The file is over [kMediaViewerMaxPreviewBytes], so the cache holds none of
@@ -158,7 +158,7 @@ class MediaViewerFileCache {
   /// with no report.
   Future<T?> lend<T extends Object>(
     MediaViewerItem item,
-    Future<T?> Function(MediaViewerHeldBytes held) use,
+    Future<T?> Function(HeldBytes held) use,
   ) async {
     if (_isDisposed) return null;
     final state = _entryOf(item).state.value;
@@ -179,7 +179,7 @@ class MediaViewerFileCache {
     if (length != null && _isTooLarge(length)) return null;
     final bytes = await source.readAsBytes();
     if (_isTooLarge(bytes.length)) return null;
-    final held = MediaViewerHeldBytes(bytes);
+    final held = HeldBytes(bytes);
     try {
       return await use(held);
     } finally {

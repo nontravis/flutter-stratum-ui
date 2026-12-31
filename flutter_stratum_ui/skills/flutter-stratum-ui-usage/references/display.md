@@ -210,6 +210,8 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
 - **`image`** — any `ImageProvider`: an asset, `StratumNetworkImage(url)` for a web address, or bytes in memory;
   null draws the box with no picture. The picture decodes at the box's size in device pixels, never at the file's full
   size, and is never stretched.
+- **Picture size limit** — as in [Media viewer](#media-viewer), every component that draws a picture, avatar, chat, and
+  theme assets included, shows its failed look for a header over 256 MiB decoded; a moving picture under it still plays.
 - **`semanticLabel`** — the alt text a screen reader reads once, as an image, whether the picture loads, shows, is
   missing, or fails; the node carries no value and no state. While the empty or failed look shows, the same node reads
   the look's visible label after the alt text, such as "Beach at dusk" then "Image unavailable", whole at any text scale.
@@ -322,7 +324,8 @@ reads; not for product numbers in bars, and not for a picture (use `StratumImage
   zone included, 40 px on a 200 px card, so a larger image shrinks to that and a smaller one keeps its size. A short
   text takes less: 10%, 15%, and 18.5% at QR versions 1 to 3, and 19% at version 13. The code draws no module within one
   module of that square, and a logo raises the error correction from level M to H so the code still scans. Null draws
-  no logo. The image's loading and errors stay Flutter's.
+  no logo. A logo that fails, or whose header declares over 256 MiB decoded, draws nothing and the code still
+  scans.
 - **`customSize`** — one value that sets both sides of the white card, modules and their quiet zone together; null is
   200 px, and a value below 120 draws at 120 px. A parent that gives less room shrinks the card, still
   square, while the state text and Refresh button keep their size. A value that is not finite stops a debug build.
@@ -1112,7 +1115,8 @@ not an image the user should see (use `StratumImage`). `StratumFileIcon` is the 
   of `kind`, or the plain file glyph when `kind` is null. A long name shortens in the middle on one line and keeps its
   extension, and the shortened name shows in full, extension included, in a tooltip on a pointer rest, on a pressable
   item's keyboard focus, or on a long press, which never presses the item. The tooltip needs an `Overlay` above the
-  file, as an app's `MaterialApp` or `WidgetsApp` gives.
+  file, as an app's `MaterialApp` or `WidgetsApp` gives. Hidden and text-direction characters are never shown or read,
+  and a name with nothing visible left shows the kind word, so pass a stranger's file name as it is.
 - **`kind`** — a `StratumFileKind`: `bitmap`, `vector`, `video`, `docs`, `spreadsheet`, `music`, `code`, or `other`; the
   glyph and tint of a name with no format mark.
 - **`style`** — a `StratumFileStyle`: `outline` (default, a tile that is white in every theme, with a hairline),
@@ -1676,7 +1680,10 @@ when it closes.
   path has no limit off the web, since the engine reads it from the disk as it plays. Actions take any size. Bound the download
   of your own loader, and pass `byteSize` when you know it.
 - **`canDecodeMediaPicture(bytes)`** — true when the header names a picture (PNG, JPEG, GIF, WebP, BMP, HEIF still)
-  within the viewer's 256 MiB decode budget, and false for any other format, AVIF among them; ask it before you decode a stranger's picture yourself.
+  within the viewer's 256 MiB decode budget, and false for an AVIF, for any other format, and for an animated PNG
+  with a frame outside its canvas or frames that together pass the budget; ask it before you decode a stranger's picture yourself.
+  It reads the header alone, and macOS and iOS can find a bigger picture behind a small header, so check the size in the
+  `getTargetSize` callback of your decode as well.
 - **`cleanFileName(name)`** — a stranger's file name without control, hidden, and text-direction characters, a line
   break or a run of spaces cut to one space, and half of a character replaced by U+FFFD; empty when nothing visible is left. The card shows and reads its file's
   name this way, cut in the middle past 255 characters, or the kind of file when the name is empty. Call it before your
@@ -1684,7 +1691,7 @@ when it closes.
 - **`previewKindOf(file)`** — returns the `MediaViewerPreviewKind` the viewer previews a file as: `image`, `pdf`,
   `text`, `video`, `audio`, or `none`. Any `mimeType` but an empty, `application/octet-stream`, or
   `binary/octet-stream` one decides, an unknown one too (`application/zip` is `none` whatever the name); those three
-  fall through to the extension of `name`. `html`, `eps`, and `svg` are `none`: the viewer never parses an SVG, so an
+  fall through to the extension of the cleaned `name` (see `cleanFileName`). `html`, `eps`, and `svg` are `none`: the viewer never parses an SVG, so an
   SVG file shows the cannot-preview card.
 - **File pages** — what a file item shows follows `previewKindOf`. An `image` file decodes and zooms like a picture.
   A UTF-8 `text` file shows as selectable text that scrolls and zooms, in a centered column no wider than the theme's
@@ -1736,10 +1743,13 @@ when it closes.
 - **Picture size limit** — a picture whose header declares a decoded size over 256 MiB (width × height × 4 bytes), or
   whose header the engine cannot read, decodes nothing: an image item shows the failed look, and a file shows the
   cannot-preview card with no Retry. An in-memory picture, such as a file, is checked first by reading its PNG, JPEG,
-  GIF (up to its first frame), WebP, BMP, or HEIF still header; a file in any other format, AVIF and HEIF image
-  sequences included, shows the cannot-preview card on every platform; a GIF whose graphic control or loop count block
-  has a length browsers read apart is refused on every platform. On the web that is the only check: any other picture decodes
-  unchecked there. A picture of more than one frame, such as an animated GIF, whose header is wider or taller than
+  GIF (up to its first frame), WebP, BMP, HEIF still, or AVIF still header. A file whose header that read cannot make
+  out, an AVIF, a HEIF image sequence, or any other format shows the cannot-preview card on every platform, as does a
+  GIF whose graphic control or loop count block has a length browsers read apart. A `MemoryImage` of a known format
+  whose header that read cannot make out is left to the engine, except on the web and for HEIF on Android, where
+  nothing checks the size before the decode. An animated PNG with a frame bigger than its canvas or outside it, or
+  whose frames together hold more than 256 MiB, is refused everywhere the header is read. On the web that is the only
+  check: any other picture decodes unchecked there. A picture of more than one frame, such as an animated GIF, whose header is wider or taller than
   the zoom range needs also shows the failed look or the card, since shrinking it would still hold every frame; on
   the web that rule applies only to an in-memory picture in a format the header reader knows.
 - **`tag`** — a widget on the opener's screen wrapped in a `SharedElement` with the same tag makes the
@@ -1805,15 +1815,23 @@ when it closes.
 - **`MediaViewerActions.copy()`** — from the same package: copies a picture file as a picture (PNG on every
   platform; Android and iOS copy one over 16 megapixels smaller, and
   off the web no side passes 8192 pixels) and a UTF-8 text file as text, up to 256 KiB on
-  Android and 8 MiB elsewhere. It hides for a text known to be longer, so pass `byteSize`; one that turns out longer, a
-  text that is not UTF-8, and a picture that `canDecodeMediaPicture` refuses or that does not decode end in the
-  "Copy doesn't work with this file." Toast. It shows only on those two kinds, never on Linux, and never on a web page the browser gives no clipboard
-  (plain `http` from another machine); `label` replaces "Copy". Android needs
-  the file provider its README lists.
+  Android and 8 MiB elsewhere. In an app it shows on every file item and copies any other file as the file itself, so it
+  pastes into a folder or another app: a PDF, a clip, a document, a program, a longer text or one that is not UTF-8, a
+  picture that does not decode, and every picture on Linux. The clipboard points at a private copy, removed at the next
+  Copy of a file, by `MediaViewerActions.removeOpenedCopies()`, and after a day, so do not call that right after a copy.
+  On the web it shows for a picture or a text only, never on a page the browser gives no clipboard (plain `http` from
+  another machine), and hides for a text known to be too long, so pass `byteSize`; a longer text, an empty one, one that is
+  not UTF-8, and a picture that does not decode end there in the "Copy doesn't work with this file." Toast. `label` replaces "Copy".
+  Android needs the file provider its README lists, and an app with a pub.dev `pasteboard` of its own needs the
+  `dependency_overrides` line there.
 - **`MediaViewerActions.openWith()`** — from the same package: opens a copy of the item's file in another app, on
   Android in the person's default app for the type its extension names when one is set, else from the system's list of
   apps; on iOS in a preview with a share button first, or from the "Open in" menu for a type with no preview; and in
-  the default app on desktop. It hides on the web, and for a file that runs, installs, or leads to a program on any
+  the default app on desktop. On the web it opens the file in a new tab instead and reads "Open in new tab"
+  (`label` or `openWithLabel` still replaces that), for a picture (JPEG, PNG, GIF, WebP), a PDF, text, or video or audio the
+  browser may play (Chrome plays no `.mov`, `.avi`, or `.opus`), never HTML or SVG; text of any kind shows as plain text. A picture or a PDF that does not start as one ends in the
+  "doesn't work with this file" Toast, and a tab the browser blocks in the error Toast with Retry. In an app it hides for
+  a file that runs, installs, or leads to a program on any
   platform (`.exe`, `.js`, `.sh`, `.apk`, and the like). On Linux it shows only for known document, picture, video, and
   audio extensions. Elsewhere web pages and SVG pictures do open, and so do Office documents that can hold macros
   (`.docm`, `.xlsm`); the old `.doc`, `.xls`, and `.ppt`, and `.odt`, `.ods`, and `.odp`, can hold them too and open on

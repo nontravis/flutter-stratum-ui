@@ -268,17 +268,25 @@ class MediaViewerChromeVisibility extends ChangeNotifier
 /// The fade runs on the theme's normal motion and jumps when motion is
 /// reduced.
 class MediaViewerChromeFade extends StatelessWidget {
-  const new({super.key, required this.visibility, required this.child});
+  const new({
+    super.key,
+    required this.visibility,
+    required this.child,
+    this.onEnd,
+  });
 
   /// The state that decides whether [child] shows.
   final MediaViewerChromeVisibility visibility;
+
+  /// Runs as a fade in or out ends, during the build when motion is reduced.
+  final VoidCallback? onEnd;
 
   /// The chrome to fade.
   final Widget child;
 
   @override
   Widget build(BuildContext context) =>
-      MediaViewerFade(isShown: visibility, child: child);
+      MediaViewerFade(isShown: visibility, onEnd: onEnd, child: child);
 }
 
 /// Fades its child with [isShown]; a hidden child takes no pointer but stays
@@ -293,6 +301,7 @@ class MediaViewerFade extends StatelessWidget {
     required this.isShown,
     this.blocksActions = true,
     required this.child,
+    this.onEnd,
   });
 
   /// Whether a hidden [child] refuses semantic actions as it does pointers.
@@ -300,6 +309,9 @@ class MediaViewerFade extends StatelessWidget {
 
   /// Whether [child] shows.
   final ValueListenable<bool> isShown;
+
+  /// Runs as a fade in or out ends, during the build when motion is reduced.
+  final VoidCallback? onEnd;
 
   /// What to fade.
   final Widget child;
@@ -315,6 +327,7 @@ class MediaViewerFade extends StatelessWidget {
           opacity: isShown ? 1 : 0,
           duration: duration,
           curve: curveOf(level),
+          onEnd: onEnd,
           alwaysIncludeSemantics: true,
           child: child,
         );

@@ -1,5 +1,6 @@
 package dev.stratum.stratum_ui
 
+import android.os.Build
 import android.webkit.WebView
 import androidx.webkit.JavaScriptExecutionException
 import androidx.webkit.JavaScriptReplyProxy
@@ -8,6 +9,8 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import androidx.webkit.WebViewOutcomeReceiver
 import io.flutter.embedding.engine.plugins.FlutterPlugin
+import io.flutter.embedding.engine.plugins.activity.ActivityAware
+import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugins.webviewflutter.WebViewFlutterAndroidExternalApi
@@ -34,14 +37,19 @@ import java.lang.ref.WeakReference
  *
  * Engine detach does the same.
  *
- * The plugin also holds the [StratumKeyboardProbe] of the engine.
+ * The plugin also holds the [StratumKeyboardProbe] and the
+ * [StratumNavigationBar] of the engine, and hands the latter each activity
+ * that attaches.
  */
-class StratumUiPlugin :
-    FlutterPlugin,
+class StratumUiPlugin(
+    private val sdkInt: Int = Build.VERSION.SDK_INT,
+) : FlutterPlugin,
+    ActivityAware,
     MethodChannel.MethodCallHandler {
     private var binding: FlutterPlugin.FlutterPluginBinding? = null
     private var channel: MethodChannel? = null
     private var keyboardProbe: StratumKeyboardProbe? = null
+    private var navigationBar: StratumNavigationBar? = null
 
     /**
      * The reply proxy of the latest main-frame message of each WebView, by
@@ -65,15 +73,30 @@ class StratumUiPlugin :
                 it.setMethodCallHandler(this)
             }
         keyboardProbe = StratumKeyboardProbe(binding.binaryMessenger, binding.applicationContext)
+        navigationBar = StratumNavigationBar(binding.binaryMessenger, sdkInt)
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         reset()
         keyboardProbe?.dispose()
         keyboardProbe = null
+        navigationBar?.dispose()
+        navigationBar = null
         channel?.setMethodCallHandler(null)
         channel = null
         this.binding = null
+    }
+
+    override fun onAttachedToActivity(binding: ActivityPluginBinding) {
+        navigationBar?.activity = binding.activity
+    }
+
+    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) = onAttachedToActivity(binding)
+
+    override fun onDetachedFromActivityForConfigChanges() = onDetachedFromActivity()
+
+    override fun onDetachedFromActivity() {
+        navigationBar?.activity = null
     }
 
     override fun onMethodCall(

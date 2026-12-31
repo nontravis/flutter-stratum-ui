@@ -859,7 +859,7 @@ Future<RemoteThemeFailure?> checkSvgFiles(
   for (final path in {...paths}.toList()..sort()) {
     final failure = await checkFile(path, entries[path]!);
     if (failure != null) return failure;
-    if (slice.elapsed >= svgSliceBudget) await _yieldSlice(slice);
+    if (slice.elapsed >= svgSliceBudget) await yieldSlice(slice);
   }
   return null;
 }
@@ -967,7 +967,7 @@ final class _SvgFileCheck {
           unitsSinceClockCheck >= svgCodeUnitsPerClockCheck) {
         eventsSinceClockCheck = 0;
         unitsSinceClockCheck = 0;
-        if (slice.elapsed >= sliceBudget) await _yieldSlice(slice);
+        if (slice.elapsed >= sliceBudget) await yieldSlice(slice);
       }
       _dash.feed(event);
       final failure = _checkEvent(event);
@@ -1059,7 +1059,7 @@ final class _SvgFileCheck {
 }
 
 /// Gives the event loop back and starts a new slice on [slice].
-Future<void> _yieldSlice(Stopwatch slice) async {
+Future<void> yieldSlice(Stopwatch slice) async {
   await Future<void>.delayed(Duration.zero);
   slice.reset();
 }
