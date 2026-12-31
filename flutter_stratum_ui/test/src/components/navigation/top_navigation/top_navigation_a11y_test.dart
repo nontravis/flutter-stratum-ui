@@ -23,8 +23,9 @@ import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcru
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_trailing_separator.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_clip_focus.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_end.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
-import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_parts.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_slots.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_title_split.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
@@ -458,6 +459,17 @@ Widget _focusPart(String name) => Focus(
   key: Key(name),
   debugLabel: name,
   child: const SizedBox(width: 40, height: 40),
+);
+
+/// A focusable, named 40 px part.
+Widget _namedStop(String name, FocusNode node) => Semantics(
+  label: name,
+  button: true,
+  child: Focus(
+    key: Key(name),
+    focusNode: node,
+    child: const SizedBox(width: 40, height: 40),
+  ),
 );
 
 /// A slot keyed [name]: a 16 px gap, then three focus stops, so a cell that
@@ -2328,6 +2340,190 @@ void main() {
         }
         expect(clippedAt.keys, containsAll(['right', 'after', 'before']));
         handle.dispose();
+      },
+    );
+
+    for (final width in const [320.0, 360.0]) {
+      for (final direction in TextDirection.values) {
+        testWidgets('keyboard and focus: on a ${width.toInt()} px phone with '
+            '${direction.name} text each end button leaves the focus order and '
+            'the semantics tree alone once none of it shows', (tester) async {
+          final handle = tester.ensureSemantics();
+          final nodes = {
+            for (final name in ['search', 'right', 'more'])
+              name: FocusNode(debugLabel: name),
+          };
+          addTearDown(() {
+            for (final node in nodes.values) {
+              node.dispose();
+            }
+          });
+          final row = _SweepRow(
+            name: 'mobile title',
+            bar: StratumTopNavigation(
+              windowSize: WindowSize.mobile,
+              type: StratumTopNavigationType.title,
+              fullWidth: true,
+              title: _longTitle,
+              onBack: _noop,
+              infoButton: _part('info'),
+              searchButton: _namedStop('search', nodes['search']!),
+              sortButton: const StratumSortButton(
+                semanticLabel: 'sort',
+                onPressed: _noop,
+              ),
+              filterButton: const StratumFilterButton(
+                semanticLabel: 'filter',
+                onPressed: _noop,
+              ),
+              right: _namedStop('right', nodes['right']!),
+              moreButton: _namedStop('more', nodes['more']!),
+              closeButton: const StratumCloseButton(
+                semanticLabel: 'close',
+                onPressed: _noop,
+              ),
+            ),
+            parts: {
+              'search': _inBar(find.byKey(const Key('search'))),
+              'sort': _inBar(find.byType(StratumSortButton)),
+              'filter': _inBar(find.byType(StratumFilterButton)),
+              'right': _inBar(find.byKey(const Key('right'))),
+              'more': _inBar(find.byKey(const Key('more'))),
+              'close': _inBar(find.byType(StratumCloseButton)),
+            },
+          );
+
+          final shot = await _snapshot(
+            tester,
+            row,
+            width: width,
+            direction: direction,
+            scale: 1,
+          );
+          await tester.pump();
+
+          final labels = {
+            for (final node in _nodesUnder(tester.getSemantics(_barFinder)))
+              node.label,
+          };
+          for (final name in row.parts.keys) {
+            final isShown = shot.paintedWidth(name) > _tol;
+            expect(labels.contains(name), isShown, reason: name);
+            expect(
+              _focusableIn(tester, row.parts[name]!),
+              isShown ? isNotEmpty : isEmpty,
+              reason: name,
+            );
+          }
+          if (width == 320) {
+            expect(
+              row.parts.keys.where((name) => shot.paintedWidth(name) <= _tol),
+              isNotEmpty,
+            );
+            expect(
+              row.parts.keys.where(
+                (name) =>
+                    shot.isClipped(name) && shot.paintedWidth(name) > _tol,
+              ),
+              isNotEmpty,
+            );
+          }
+          handle.dispose();
+        });
+      }
+    }
+
+    testWidgets(
+      'keyboard and focus: a button that comes or goes leaves the focus of the '
+      'buttons beside it',
+      (tester) async {
+        final node = FocusNode(debugLabel: 'more');
+        addTearDown(node.dispose);
+        Future<void> pumpBar({
+          required bool hasSort,
+          required bool hasFilter,
+        }) async {
+          await _pump(
+            tester,
+            _host(
+              StratumTopNavigation(
+                windowSize: WindowSize.mobile,
+                type: StratumTopNavigationType.title,
+                fullWidth: true,
+                title: _pageTitle,
+                onBack: _noop,
+                sortButton: hasSort
+                    ? const StratumSortButton(
+                        semanticLabel: 'sort',
+                        onPressed: _noop,
+                      )
+                    : null,
+                filterButton: hasFilter
+                    ? const StratumFilterButton(
+                        semanticLabel: 'filter',
+                        onPressed: _noop,
+                      )
+                    : null,
+                moreButton: _namedStop('more', node),
+              ),
+            ),
+          );
+          await tester.pump();
+        }
+
+        await pumpBar(hasSort: true, hasFilter: false);
+        node.requestFocus();
+        await tester.pump();
+        expect(node.hasPrimaryFocus, isTrue);
+
+        await pumpBar(hasSort: true, hasFilter: true);
+        expect(node.hasPrimaryFocus, isTrue, reason: 'filter added');
+
+        await pumpBar(hasSort: false, hasFilter: true);
+        expect(node.hasPrimaryFocus, isTrue, reason: 'sort removed');
+      },
+    );
+
+    testWidgets(
+      'keyboard and focus: a button removed from a group leaves the focus of '
+      'the button after it in that group',
+      (tester) async {
+        Future<void> pumpBar({required bool hasSort}) async {
+          await _pump(
+            tester,
+            _host(
+              StratumTopNavigation(
+                windowSize: WindowSize.mobile,
+                type: StratumTopNavigationType.title,
+                fullWidth: true,
+                title: _pageTitle,
+                onBack: _noop,
+                sortButton: hasSort
+                    ? const StratumSortButton(
+                        semanticLabel: 'sort',
+                        onPressed: _noop,
+                      )
+                    : null,
+                filterButton: const StratumFilterButton(
+                  semanticLabel: 'filter',
+                  onPressed: _noop,
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+        }
+
+        await pumpBar(hasSort: true);
+        final node = _focusableIn(
+          tester,
+          _inBar(find.byType(StratumFilterButton)),
+        ).single..requestFocus();
+        await tester.pump();
+        expect(node.hasPrimaryFocus, isTrue);
+
+        await pumpBar(hasSort: false);
+        expect(node.hasPrimaryFocus, isTrue, reason: 'sort removed');
       },
     );
   });

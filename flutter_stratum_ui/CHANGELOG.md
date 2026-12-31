@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix: in a crowded `StratumTopNavigation`, each end button that shows not at all now leaves the focus order and the
+  screen reader by itself, and one that shows in part keeps both. The `right` widget stays one part.
 - The media viewer's texts and a sent chat bubble's flight no longer draw with a double underline, and neither do the
   texts of `StratumUpdateGate` screens and dialogs that bring no `Material` of their own. A bare text in the media viewer
   or the update gate takes the theme's text style, as one on a page does, no longer that of a `DefaultTextStyle` your app

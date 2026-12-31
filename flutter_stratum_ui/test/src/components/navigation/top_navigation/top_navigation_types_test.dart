@@ -23,8 +23,9 @@ import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcru
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_fit.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_separator.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_end.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
-import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_parts.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_slots.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_title_split.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
