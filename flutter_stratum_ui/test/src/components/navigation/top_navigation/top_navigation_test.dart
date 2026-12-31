@@ -1,54 +1,63 @@
+import 'dart:ui' show Tristate;
+
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_actions.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../../themes/system/system_style_fakes.dart';
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import 'top_navigation_harness.dart';
 
 const _hairline = 0.5;
 
-Widget _bar({
+/// The bar, or its brand constructor when [isBrand].
+StratumTopNavigation _bar({
   WindowSize? windowSize,
-  StratumTopNavigationType type = StratumTopNavigationType.base,
-  StratumTopNavigationPosition position = StratumTopNavigationPosition.normal,
+  bool isBrand = false,
   bool fullWidth = false,
   bool primary = true,
+  StratumIconButton? minimizeButton,
   Widget? left,
+  Widget? brand,
   Widget? center,
   Widget? right,
-}) => StratumTopNavigation(
-  windowSize: windowSize,
-  type: type,
-  position: position,
-  fullWidth: fullWidth,
-  primary: primary,
-  left: left,
-  center: center,
-  right: right,
-);
-
-void _noop() {}
+}) => isBrand
+    ? StratumTopNavigation.brand(
+        windowSize: windowSize,
+        fullWidth: fullWidth,
+        primary: primary,
+        minimizeButton: minimizeButton,
+        brand: brand,
+        center: center,
+        right: right,
+      )
+    : StratumTopNavigation(
+        windowSize: windowSize,
+        fullWidth: fullWidth,
+        primary: primary,
+        minimizeButton: minimizeButton,
+        left: left,
+        center: center,
+        right: right,
+      );
 
 const _touch = TargetPlatformVariant({
   TargetPlatform.android,
   TargetPlatform.iOS,
 });
-
-/// The types this file still covers.
-final List<StratumTopNavigationType> _types = [
-  for (final type in StratumTopNavigationType.values)
-    if (type != StratumTopNavigationType.search) type,
-];
 
 typedef _Slot = Widget Function(WindowSize window, Widget slot);
 
@@ -71,15 +80,15 @@ final List<_Path> _paths = [
         floor: floor,
         bar: (slot) => build(window, slot),
       ),
-  (
-    name: 'desktop title center',
-    floor: 64,
-    bar: (slot) => _bar(
-      windowSize: WindowSize.desktop,
-      type: StratumTopNavigationType.title,
-      center: slot,
+  for (final (window, floor) in <(WindowSize, double)>[
+    (WindowSize.desktop, 72),
+    (WindowSize.mobile, 72),
+  ])
+    (
+      name: 'brand slot on ${window.name}',
+      floor: floor,
+      bar: (slot) => _bar(windowSize: window, isBrand: true, brand: slot),
     ),
-  ),
   (
     name: 'capped base with minimizeButton left',
     floor: 64,
@@ -90,7 +99,7 @@ final List<_Path> _paths = [
         semanticLabel: 'Minimize',
         style: StratumButtonStyle.ghost,
         size: WidgetSize.large,
-        onPressed: _noop,
+        onPressed: noop,
       ),
       left: slot,
     ),
@@ -111,17 +120,18 @@ Widget _inColumn(Widget bar) =>
 
 final Finder _barFinder = find.byType(StratumTopNavigation);
 
+/// The bar's own semantics node.
+Finder get _barNode =>
+    find.descendant(of: _barFinder, matching: find.byType(Semantics)).first;
+
 Finder _boxes() =>
     find.descendant(of: _barFinder, matching: find.byType(ContainerLayout));
 
 WidgetStyle _barStyle(WidgetTester tester) =>
     tester.widget<ContainerLayout>(_boxes().first).style!;
 
-StratumTheme _tokens(WidgetTester tester) => StratumTheme.of(
-  tester.element(
-    find.descendant(of: _barFinder, matching: find.byType(RowLayout)).first,
-  ),
-);
+StratumTheme _tokens(WidgetTester tester) =>
+    StratumTheme.of(tester.element(_barFinder));
 
 Future<void> _pump(
   WidgetTester tester,
@@ -169,7 +179,7 @@ void main() {
         await _pump(tester, _bar(windowSize: entry.key));
         final space = _tokens(tester).space;
         final isMobile =
-            topNavigationPlatformOf(entry.key) == TopNavigationPlatform.mobile;
+            topNavigationLookOf(entry.key) == TopNavigationLook.phone;
         expect(tester.getSize(_barFinder).height, entry.value);
         expect(
           _barStyle(tester).padding,
@@ -215,15 +225,7 @@ void main() {
   testWidgets('theme look: the bar background follows the theme', (
     tester,
   ) async {
-    Color painted() => tester
-        .widgetList<DecoratedBox>(
-          find.descendant(of: _barFinder, matching: find.byType(DecoratedBox)),
-        )
-        .map((box) => box.decoration)
-        .whereType<StyleDecoration>()
-        .map((decoration) => decoration.color)
-        .whereType<Color>()
-        .first;
+    Color painted() => paintedFill(tester, _barFinder);
 
     await _pump(tester, _bar(), theme: defaultThemeSet.light);
     final light = painted();
@@ -246,23 +248,17 @@ void main() {
   ) async {
     final cases = <({Widget bar, bool drawn})>[
       (bar: _bar(windowSize: WindowSize.desktop), drawn: true),
-      (
-        bar: _bar(
-          windowSize: WindowSize.desktop,
-          type: StratumTopNavigationType.title,
-          position: StratumTopNavigationPosition.rightSide,
-        ),
-        drawn: false,
-      ),
+      (bar: _bar(windowSize: WindowSize.desktop, isBrand: true), drawn: true),
+      (bar: _bar(windowSize: WindowSize.mobile, fullWidth: true), drawn: true),
+      (bar: _bar(windowSize: WindowSize.mobile), drawn: false),
       (
         bar: _bar(
           windowSize: WindowSize.mobile,
-          type: StratumTopNavigationType.title,
+          isBrand: true,
+          fullWidth: true,
         ),
         drawn: false,
       ),
-      (bar: _bar(windowSize: WindowSize.mobile, fullWidth: true), drawn: true),
-      (bar: _bar(windowSize: WindowSize.mobile), drawn: false),
     ];
     for (final (index, entry) in cases.indexed) {
       await _pump(tester, entry.bar);
@@ -288,21 +284,10 @@ void main() {
     tester,
   ) async {
     final cases = <({Widget bar, double floor})>[
-      for (final type in _types) ...[
-        (
-          bar: _bar(windowSize: WindowSize.desktop, type: type),
-          floor: type == StratumTopNavigationType.brand ? 72 : 64,
-        ),
-        (bar: _bar(windowSize: WindowSize.mobile, type: type), floor: 72),
-      ],
-      (
-        bar: _bar(
-          windowSize: WindowSize.desktop,
-          type: StratumTopNavigationType.title,
-          position: StratumTopNavigationPosition.rightSide,
-        ),
-        floor: 72,
-      ),
+      (bar: _bar(windowSize: WindowSize.desktop), floor: 64),
+      (bar: _bar(windowSize: WindowSize.desktop, isBrand: true), floor: 72),
+      (bar: _bar(windowSize: WindowSize.mobile), floor: 72),
+      (bar: _bar(windowSize: WindowSize.mobile, isBrand: true), floor: 72),
     ];
     for (final (index, entry) in cases.indexed) {
       await _pump(tester, entry.bar);
@@ -318,75 +303,51 @@ void main() {
     'every look keeps the heights and paddings Figma draws, trimming no inset '
     'for a tap target',
     (tester) async {
-      const normal = StratumTopNavigationPosition.normal;
-      const rightSide = StratumTopNavigationPosition.rightSide;
-      final looks = [
-        for (final type in _types) (type, WindowSize.mobile, normal),
-        (StratumTopNavigationType.base, WindowSize.desktop, normal),
-        (StratumTopNavigationType.brand, WindowSize.desktop, normal),
-        (StratumTopNavigationType.title, WindowSize.desktop, normal),
-        (StratumTopNavigationType.title, WindowSize.desktop, rightSide),
-      ];
-      for (final (type, window, position) in looks) {
-        for (final primary in [true, false]) {
-          final isMobile = window == WindowSize.mobile;
-          final isTall =
-              isMobile || position == StratumTopNavigationPosition.rightSide;
-          final reason =
-              '${type.name} ${window.name} ${position.name} '
-              'primary $primary';
-          await _pump(
-            tester,
-            _bar(
-              windowSize: window,
-              type: type,
-              position: position,
-              primary: primary,
-              fullWidth: true,
-            ),
-          );
-          final space = _tokens(tester).space;
-          final rowStyle = tester
-              .widget<ContainerLayout>(_boxes().at(1))
-              .style!;
+      for (final window in [WindowSize.mobile, WindowSize.desktop]) {
+        for (final isBrand in [false, true]) {
+          for (final primary in [true, false]) {
+            final isMobile = window == WindowSize.mobile;
+            final reason = '${window.name} brand $isBrand primary $primary';
+            await _pump(
+              tester,
+              _bar(
+                windowSize: window,
+                isBrand: isBrand,
+                primary: primary,
+                fullWidth: true,
+              ),
+            );
+            final space = _tokens(tester).space;
+            final rowStyle = tester
+                .widget<ContainerLayout>(_boxes().at(1))
+                .style!;
 
-          expect(rowStyle.minHeight, 40, reason: reason);
-          if (isTall) {
+            expect(rowStyle.minHeight, 40, reason: reason);
             expect(
               _barStyle(tester).padding,
-              EdgeInsetsDirectional.only(
-                top: primary ? space.lg : space.sm,
-                bottom: space.sm,
-                start: isMobile && type == StratumTopNavigationType.brand
-                    ? space.pageSpaceHalf
-                    : 0,
-              ),
+              isMobile
+                  ? EdgeInsetsDirectional.only(
+                      top: primary ? space.lg : space.sm,
+                      bottom: space.sm,
+                    )
+                  : EdgeInsetsDirectional.symmetric(horizontal: space.xs),
               reason: reason,
             );
             expect(
               rowStyle.padding,
-              EdgeInsetsDirectional.symmetric(
-                horizontal: position == rightSide ? 8 : space.pageSpaceHalf,
-              ),
+              isMobile
+                  ? EdgeInsetsDirectional.symmetric(
+                      horizontal: space.pageSpaceHalf,
+                    )
+                  : EdgeInsetsDirectional.symmetric(
+                      horizontal: space.pageSpace,
+                      vertical: 12,
+                    ),
               reason: reason,
             );
             expect(
               tester.getSize(_barFinder).height,
-              primary ? 72 : 64,
-              reason: reason,
-            );
-          } else {
-            expect(
-              rowStyle.padding,
-              EdgeInsetsDirectional.symmetric(
-                horizontal: space.pageSpace,
-                vertical: 12,
-              ),
-              reason: reason,
-            );
-            expect(
-              tester.getSize(_barFinder).height,
-              type == StratumTopNavigationType.brand ? 72 : 64,
+              isMobile ? (primary ? 72 : 64) : (isBrand ? 72 : 64),
               reason: reason,
             );
           }
@@ -422,7 +383,6 @@ void main() {
           tester,
           _bar(
             windowSize: WindowSize.desktop,
-            type: StratumTopNavigationType.base,
             fullWidth: true,
             left: combo.contains('left') ? slot('left') : null,
             center: combo.contains('center') ? slot('center') : null,
@@ -454,93 +414,6 @@ void main() {
       }
     }
   });
-
-  testWidgets(
-    'padding rows follow the variant: brand start, title width, '
-    'right side',
-    (tester) async {
-      final cases =
-          <
-            ({
-              Widget bar,
-              EdgeInsetsDirectional Function(StratumTheme) barPadding,
-              EdgeInsetsDirectional Function(StratumTheme) rowPadding,
-            })
-          >[
-            (
-              bar: _bar(
-                windowSize: WindowSize.mobile,
-                type: StratumTopNavigationType.brand,
-              ),
-              barPadding: (t) => EdgeInsetsDirectional.only(
-                top: t.space.lg,
-                bottom: t.space.sm,
-                start: t.space.pageSpaceHalf,
-              ),
-              rowPadding: (t) => EdgeInsetsDirectional.symmetric(
-                horizontal: t.space.pageSpaceHalf,
-              ),
-            ),
-            (
-              bar: _bar(
-                windowSize: WindowSize.desktop,
-                type: StratumTopNavigationType.title,
-              ),
-              barPadding: (t) =>
-                  EdgeInsetsDirectional.symmetric(horizontal: t.space.xs2),
-              rowPadding: (t) => EdgeInsetsDirectional.symmetric(
-                horizontal: t.space.pageSpace,
-                vertical: 12,
-              ),
-            ),
-            (
-              bar: _bar(
-                windowSize: WindowSize.desktop,
-                type: StratumTopNavigationType.title,
-                fullWidth: true,
-              ),
-              barPadding: (t) =>
-                  EdgeInsetsDirectional.symmetric(horizontal: t.space.xs),
-              rowPadding: (t) => EdgeInsetsDirectional.symmetric(
-                horizontal: t.space.pageSpace,
-                vertical: 12,
-              ),
-            ),
-            (
-              bar: _bar(
-                windowSize: WindowSize.desktop,
-                type: StratumTopNavigationType.title,
-                position: StratumTopNavigationPosition.rightSide,
-              ),
-              barPadding: (t) => EdgeInsetsDirectional.only(
-                top: t.space.lg,
-                bottom: t.space.sm,
-              ),
-              rowPadding: (t) =>
-                  const EdgeInsetsDirectional.symmetric(horizontal: 8),
-            ),
-          ];
-      for (final (index, entry) in cases.indexed) {
-        await _pump(tester, entry.bar);
-        final theme = _tokens(tester);
-        expect(
-          _barStyle(tester).padding,
-          entry.barPadding(theme),
-          reason: 'bar $index',
-        );
-        expect(
-          tester.widget<ContainerLayout>(_boxes().at(1)).style!.padding,
-          entry.rowPadding(theme),
-          reason: 'row $index',
-        );
-      }
-    },
-    variant: const TargetPlatformVariant({
-      TargetPlatform.android,
-      TargetPlatform.iOS,
-      TargetPlatform.macOS,
-    }),
-  );
 
   testWidgets('scrolling a sibling list leaves the bar decoration unchanged', (
     tester,
@@ -761,21 +634,23 @@ void main() {
       icon: Icons.search,
       semanticLabel: 'Search',
       style: StratumButtonStyle.ghost,
-      onPressed: _noop,
+      onPressed: noop,
     );
 
     testWidgets(
       'a mobile look given a 48 px platform-target search control grows by its '
       'excess and clips nothing',
       (tester) async {
-        final cases = <String, StratumTopNavigation>{
-          'title': StratumTopNavigation(
-            windowSize: WindowSize.mobile,
-            type: StratumTopNavigationType.title,
-            fullWidth: true,
-            title: 'Filters',
-            searchButton: platformSearch(),
-          ),
+        final cases = <String, Widget>{
+          for (final isBrand in [false, true])
+            'brand $isBrand': _bar(
+              windowSize: WindowSize.mobile,
+              isBrand: isBrand,
+              fullWidth: true,
+              right: StratumTopNavigationActions(
+                searchButton: platformSearch(),
+              ),
+            ),
         };
         for (final MapEntry(key: name, value: bar) in cases.entries) {
           await _pump(tester, bar, view: const Size(400, 800));
@@ -794,25 +669,6 @@ void main() {
   });
 
   group('Figma sizes', () {
-    testWidgets('the mobile brand title sits 12 px after the logo', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        const StratumTopNavigation(
-          windowSize: WindowSize.mobile,
-          type: StratumTopNavigationType.brand,
-          fullWidth: true,
-          title: 'Title',
-          brand: SizedBox(key: Key('logo'), width: 40, height: 40),
-        ),
-        view: const Size(380, 800),
-      );
-
-      final logo = tester.getRect(find.byKey(const Key('logo')));
-      expect(tester.getRect(find.text('Title')).left - logo.right, 12);
-    });
-
     testWidgets('the minimize glyph draws at the theme tertiary icon color', (
       tester,
     ) async {
@@ -826,7 +682,7 @@ void main() {
             semanticLabel: 'Minimize',
             style: StratumButtonStyle.ghost,
             size: WidgetSize.large,
-            onPressed: _noop,
+            onPressed: noop,
           ),
         ),
         view: const Size(1200, 800),
@@ -843,5 +699,308 @@ void main() {
       );
       expect(icon.color, theme.color.icon.defaults.tertiary);
     });
+  });
+
+  testWidgets('a phone brand bar draws the brand, the center, and the right '
+      'slot, with no hairline and no heading', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _pump(
+      tester,
+      _bar(
+        windowSize: WindowSize.mobile,
+        isBrand: true,
+        fullWidth: true,
+        brand: boxPart('brand'),
+        center: boxPart('center'),
+        right: boxPart('right'),
+      ),
+      view: phoneView,
+    );
+
+    for (final name in ['brand', 'center', 'right']) {
+      expect(find.byKey(partKey(name)), findsOneWidget, reason: name);
+    }
+    expect(_barStyle(tester).border, isNull);
+    expect(
+      nodesUnder(tester.getSemantics(_barNode))
+          .where((node) => node.getSemanticsData().flagsCollection.isHeader),
+      isEmpty,
+    );
+    handle.dispose();
+  });
+
+  testWidgets('a phone bar leaves out the minimize button, and a desktop bar '
+      'ignores the center align, with no report', (tester) async {
+    final reports = captureReports('StratumTopNavigation');
+    for (final isBrand in [false, true]) {
+      await _pump(
+        tester,
+        _bar(
+          windowSize: WindowSize.mobile,
+          isBrand: isBrand,
+          minimizeButton: barMinimizeButton,
+        ),
+        view: phoneView,
+      );
+      expect(find.byWidget(barMinimizeButton), findsNothing);
+    }
+
+    // A center that takes a share of the room it is given shows whether the
+    // bar holds the center at its desktop width or lets it hug.
+    const center = FractionallySizedBox(
+      widthFactor: 0.5,
+      child: SizedBox(key: Key('center'), height: 40),
+    );
+    final rects = <List<Rect>>[];
+    for (final align in StratumTopNavigationAlign.values) {
+      await _pump(
+        tester,
+        StratumTopNavigation(
+          windowSize: WindowSize.desktop,
+          align: align,
+          left: boxPart('left'),
+          center: center,
+          right: boxPart('right'),
+        ),
+        view: const Size(600, 800),
+      );
+      rects.add([
+        for (final name in ['left', 'center', 'right'])
+          tester.getRect(find.byKey(partKey(name))),
+      ]);
+    }
+    expect(rects.last, rects.first);
+    expect(reports, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('screen reader: the bar reads as one container with its controls '
+      'in row order', (tester) async {
+    final handle = tester.ensureSemantics();
+    Widget button(String name) => StratumIconButton(
+      icon: Icons.star,
+      semanticLabel: name,
+      style: StratumButtonStyle.ghost,
+      onPressed: noop,
+    );
+    await _pump(
+      tester,
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _bar(
+            windowSize: WindowSize.desktop,
+            fullWidth: true,
+            minimizeButton: barMinimizeButton,
+            left: button('Catalog'),
+            center: button('Search'),
+            right: button('Profile'),
+          ),
+          const Text('After the bar'),
+        ],
+      ),
+      view: wideView,
+    );
+
+    final bar = tester.getSemantics(_barNode);
+    final buttons = nodesUnder(bar).where(isButtonNode).toList();
+    expect(
+      [for (final node in buttons) node.label],
+      ['Minimize', 'Catalog', 'Search', 'Profile'],
+    );
+    expect([
+      for (final node in buttons)
+        node.getSemanticsData().flagsCollection.isEnabled,
+    ], everyElement(Tristate.isTrue));
+    expect(bar.label, isEmpty);
+    expect(
+      nodesUnder(bar).where((node) => node.label == 'After the bar'),
+      isEmpty,
+    );
+    handle.dispose();
+  });
+
+  testWidgets('keyboard and focus: Tab runs minimize, left, center, right', (
+    tester,
+  ) async {
+    final nodes = [
+      for (final name in ['left', 'center', 'right'])
+        FocusNode(debugLabel: name),
+    ];
+    addTearDown(() {
+      for (final node in nodes) {
+        node.dispose();
+      }
+    });
+    for (final direction in TextDirection.values) {
+      await tester.pumpWidget(const SizedBox());
+      await pumpHost(
+        tester,
+        keyboardHost(
+          _bar(
+            windowSize: WindowSize.desktop,
+            fullWidth: true,
+            minimizeButton: barMinimizeButton,
+            left: focusStop(nodes[0]),
+            center: focusStop(nodes[1]),
+            right: focusStop(nodes[2]),
+          ),
+          textDirection: direction,
+        ),
+        view: wideView,
+      );
+
+      await tabLabels(tester, 1);
+      expect(
+        isWithin(
+          FocusManager.instance.primaryFocus!.context! as Element,
+          tester.element(find.byWidget(barMinimizeButton)),
+        ),
+        isTrue,
+      );
+      expect(await tabLabels(tester, 3), ['left', 'center', 'right']);
+    }
+  });
+
+  testWidgets('contrast and labels: a brand bar with a menu text and actions '
+      'passes text contrast and names each control', (tester) async {
+    final handle = tester.ensureSemantics();
+    Widget text(String value) => Builder(
+      builder: (context) => Text(
+        value,
+        style: TextStyle(
+          color: StratumTheme.of(context).color.text.defaults.primary,
+        ),
+      ),
+    );
+    for (final window in [WindowSize.mobile, WindowSize.desktop]) {
+      await _pump(
+        tester,
+        _bar(
+          windowSize: window,
+          isBrand: true,
+          brand: text('Stratum'),
+          center: text('Menu'),
+          right: const StratumTopNavigationActions(
+            sortButton: barSortButton,
+            filterButton: barFilterButton,
+            closeButton: barCloseButton,
+          ),
+        ),
+        view: window == WindowSize.mobile ? phoneView : wideView,
+      );
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    }
+    handle.dispose();
+  });
+
+  testWidgets('text scale: at 200 percent a phone brand bar and a desktop bar '
+      'show no overflow', (tester) async {
+    const oneLineEllipsisCaption = Text(
+      'A long caption of the brand and the menu',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    for (final (window, view) in [
+      (WindowSize.mobile, phoneView),
+      (WindowSize.desktop, wideView),
+    ]) {
+      await pumpWide(
+        tester,
+        _bar(
+          windowSize: window,
+          isBrand: window == WindowSize.mobile,
+          brand: oneLineEllipsisCaption,
+          left: oneLineEllipsisCaption,
+          center: oneLineEllipsisCaption,
+          right: const StratumTopNavigationActions(
+            sortButton: barSortButton,
+            filterButton: barFilterButton,
+            closeButton: barCloseButton,
+          ),
+        ),
+        view: view,
+        textScale: 2,
+      );
+      expect(tester.takeException(), isNull, reason: window.name);
+    }
+  });
+
+  testWidgets(
+    'target size: the minimize button of a desktop bar meets the platform '
+    'guideline',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        _bar(
+          windowSize: WindowSize.desktop,
+          fullWidth: true,
+          minimizeButton: barMinimizeButton,
+        ),
+        view: wideView,
+      );
+      await expectLater(
+        tester,
+        meetsGuideline(guidelineOf(defaultTargetPlatform)),
+      );
+      handle.dispose();
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+      TargetPlatform.macOS,
+    }),
+  );
+
+  testWidgets('mouse cursor: the minimize button shows the adaptive clickable '
+      'cursor and the bar itself none', (tester) async {
+    final tapSurface = await plainInkWellCursor(tester, themedHost);
+    await _pump(
+      tester,
+      withCursorSentinel(
+        _bar(
+          windowSize: WindowSize.desktop,
+          fullWidth: true,
+          minimizeButton: barMinimizeButton,
+        ),
+      ),
+      view: wideView,
+    );
+    expect(
+      await cursorAt(
+        tester,
+        tester.getCenter(find.byWidget(barMinimizeButton)),
+      ),
+      tapSurface,
+    );
+    expect(
+      await cursorAt(tester, tester.getCenter(_barFinder)),
+      sentinelCursor,
+    );
+  });
+
+  testWidgets('system bar icons: on a phone page the status bar icons hold 3:1 '
+      'on the bar in light and dark mode', (tester) async {
+    systemBarsView(tester);
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      await tester.pumpWidget(
+        systemStyleApp(
+          themeMode: mode,
+          home: const Align(
+            alignment: Alignment.topCenter,
+            child: StratumTopNavigation.brand(windowSize: WindowSize.mobile),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        contrastRatio(latestStatusIconColor(), paintedFill(tester, _barFinder)),
+        greaterThanOrEqualTo(3),
+        reason: mode.name,
+      );
+    }
   });
 }

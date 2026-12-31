@@ -8,9 +8,5 @@ export 'top_navigation/top_navigation.dart';
 export 'top_navigation/top_navigation_actions.dart'
     hide TopNavigationActionsScope;
 export 'top_navigation/top_navigation_options.dart'
-    hide
-        TopNavigationLook,
-        TopNavigationPlatform,
-        topNavigationLookOf,
-        topNavigationPlatformOf;
+    hide TopNavigationLook, topNavigationLookOf;
 export 'tree_view/tree_view.dart';

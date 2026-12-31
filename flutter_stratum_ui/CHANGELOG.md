@@ -2,15 +2,39 @@
 
 ## Unreleased
 
-- New: `StratumSearchTopNavigation`, the header of a search page, with Back, `searchField`, and `actions`. Unlike the
-  `search` type of `StratumTopNavigation`, it draws the phone look at every window size at the normal position, with no
-  desktop look, and it shows no search button from its actions.
-- New: `StratumTitleTopNavigation`, the header of one page, with Back, the page's icon and title, and `actions`. Unlike
-  the `title` type of `StratumTopNavigation`, a desktop bar shows its actions, a bar with no title keeps its icon, badge,
-  and info button at their size and gives its breadcrumbs their own width, a part the window does not draw is left out
-  with no debug report, and the desktop side inset is the same whether or not the bar is full width.
-- Fix: in a crowded `StratumTopNavigation`, each end button that shows not at all now leaves the focus order and the
-  screen reader by itself, and one that shows in part keeps both. The `right` widget stays one part.
+- Breaking: `StratumTopNavigation` is the brand and menu bar only, with a `.brand` constructor; the title and search
+  bars are their own widgets.
+
+  | Old public name | New public name |
+  |---|---|
+  | `StratumTopNavigationType.base` | `StratumTopNavigation(…)` |
+  | `StratumTopNavigationType.brand` | `StratumTopNavigation.brand(…)` |
+  | `StratumTopNavigationType.title` | `StratumTitleTopNavigation(…)` |
+  | `StratumTopNavigationType.search` | `StratumSearchTopNavigation(…)` |
+  | `StratumTopNavigation.type` | removed; the class or constructor says it |
+  | `StratumTopNavigation.position` | `StratumTitleTopNavigation.position`, `StratumSearchTopNavigation.position` |
+  | `.onBack`, `.backLabel` | the same names on the title and search bars |
+  | `.onForward`, `.forwardLabel`, `.breadcrumbs`, `.icon`, `.title`, `.badge`, `.infoButton` | the same names on `StratumTitleTopNavigation` |
+  | `.searchField` | `StratumSearchTopNavigation.searchField`, required |
+  | `.searchButton`, `.sortButton`, `.filterButton`, `.moreButton`, `.closeButton`, `.showSubMenu` | the same names on `StratumTopNavigationActions` |
+  | `.right` of a title or search bar | `StratumTopNavigationActions.right` |
+
+  `StratumTopNavigationPosition` and `StratumTopNavigationAlign` stay.
+- Look change: a phone brand bar draws no title, logo box, or buttons of its own; give its name in `brand` and its
+  buttons in `right`.
+- Look change: a crowded `StratumTopNavigation` gives up room from the center, then `left` or `brand`, then `right`.
+- A part the window does not draw is left out of `StratumTopNavigation` with no debug error. A debug build still names
+  the actions the other bars hide: the `searchButton` on `StratumSearchTopNavigation`, and the `sortButton` and
+  `filterButton` on a centered phone `StratumTitleTopNavigation`.
+- New: `StratumSearchTopNavigation`, the header of a search page, with Back, `searchField`, and `actions`. It draws the
+  phone look at every window size at the normal position, with no desktop look, and it shows no search button from its
+  actions.
+- New: `StratumTitleTopNavigation`, the header of one page, with Back, the page's icon and title, and `actions`. A
+  desktop bar shows its actions, a bar with no title keeps its icon, badge, and info button at their size and gives its
+  breadcrumbs their own width, a part the window does not draw is left out with no debug report, and the desktop side
+  inset is the same whether or not the bar is full width.
+- Fix: in a crowded bar, each button of `StratumTopNavigationActions` that shows not at all now leaves the focus order
+  and the screen reader by itself, and one that shows in part keeps both. Its `right` widget stays one part.
 - The media viewer's texts and a sent chat bubble's flight no longer draw with a double underline, and neither do the
   texts of `StratumUpdateGate` screens and dialogs that bring no `Material` of their own. A bare text in the media viewer
   or the update gate takes the theme's text style, as one on a page does, no longer that of a `DefaultTextStyle` your app
@@ -44,8 +68,9 @@
   viewer, the media preview, and the chat follow the cleaned name too, and so does `previewKindOf`.
 - Fix: an app on `MaterialApp.router` keeps its router, and the pages it shows, when a rebuild of `StratumApplication`
   adds or removes `webZoom` or `updateGate`, or changes `notices`.
-- Fix: when the back control of a `StratumTopNavigation` holds focus and a change of window size or position swaps it
-  for another control, the new one takes the focus. On the desktop back and forward pair, the back half takes it.
+- Fix: when the back control of a `StratumTitleTopNavigation` or a `StratumSearchTopNavigation` holds focus and a
+  change of window size or position swaps it for another control, the new one takes the focus. On the desktop back and
+  forward pair of a title bar, the back half takes it.
 - Fix: a floated audio player with `tiny` or `extraTiny` buttons counts the room of its Retry button as the button
   draws it, 8 px less than before.
 - Look change: a `StratumButton` of size `extraTiny` draws the `tiny` step, 24 px high with its padding and corner
@@ -67,9 +92,9 @@
 - New `StratumTopNavigationActions`: the icon actions at the end of a page or search header in one fixed order, search,
   sort, filter, your `right` widget, more, close, and the sub menu caret. A part left out takes no space. Its caret draws
   in the secondary icon color, `icon.default.secondary`.
-- New `StratumTopNavigation.align`: `StratumTopNavigationAlign.center` puts the center slot of a phone's base bar, or
-  the icon, title, badge, and info control of its title bar, in the middle of the bar. The default, `start`, keeps the
-  look.
+- New `align` on `StratumTopNavigation` and `StratumTitleTopNavigation`: `StratumTopNavigationAlign.center` puts the
+  center slot of a phone's brand and menu bar, or the icon, title, badge, and info control of its title bar, in the
+  middle of the bar. The default, `start`, keeps the look.
 - New `showFullLoading`: covers the whole app with the full loading layer while one task runs, then returns its value
   or throws its error.
 - Look change: a menu row hides its shortcut keys when they would cut its label to less than half the row's width, as in

@@ -302,8 +302,8 @@ StratumTitleTopNavigation _playgroundBar(
 ) {
   final isCenteredPhone =
       args.align == StratumTopNavigationAlign.center &&
-      topNavigationPlatformOf(args.windowSize ?? context.windowSize) ==
-          TopNavigationPlatform.mobile;
+      topNavigationLookOf(args.windowSize ?? context.windowSize) ==
+          TopNavigationLook.phone;
   final actions = args.actions.build(context);
   return StratumTitleTopNavigation(
     backLabel: _textOrNull(args.backLabel),

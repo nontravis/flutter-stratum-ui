@@ -486,3 +486,173 @@ Color paintedFill(WidgetTester tester, Finder bar) => tester
     .map((decoration) => decoration.color)
     .whereType<Color>()
     .first;
+
+/// The row of the start, center, and end cells of [bar], the innermost one.
+RenderTopNavigationSlots rowOf(WidgetTester tester, Finder bar) =>
+    tester.renderObject(
+      find.descendant(of: bar, matching: find.byType(TopNavigationSlots)).last,
+    );
+
+/// Where a slot row and its start, center, and end cells sit on screen.
+class SlotRow {
+  const new({
+    required this.row,
+    required this.start,
+    required this.center,
+    required this.end,
+    required this.direction,
+  });
+
+  final Rect row;
+  final Rect start;
+  final Rect center;
+  final Rect end;
+  final TextDirection direction;
+
+  /// How far [rect] begins from the row's start edge in reading order.
+  double startOf(Rect rect) => direction == TextDirection.ltr
+      ? rect.left - row.left
+      : row.right - rect.right;
+
+  /// How far [rect] ends from the row's end edge in reading order.
+  double endOf(Rect rect) => direction == TextDirection.ltr
+      ? row.right - rect.right
+      : rect.left - row.left;
+}
+
+/// The innermost slot row of [bar], or the outermost when not [innermost].
+SlotRow slotRowOf(
+  WidgetTester tester,
+  TextDirection direction, {
+  required Finder bar,
+  bool innermost = true,
+}) {
+  final rows = find.descendant(
+    of: bar,
+    matching: find.byType(TopNavigationSlots),
+  );
+  final slots = tester.renderObject<RenderTopNavigationSlots>(
+    innermost ? rows.last : rows.first,
+  );
+  final start = slots.firstChild!;
+  return SlotRow(
+    row: boxRect(slots),
+    start: boxRect(start),
+    center: boxRect(slots.childAfter(start)!),
+    end: boxRect(slots.lastChild!),
+    direction: direction,
+  );
+}
+
+/// Expects the start and end cells at the row's edges and the center
+/// filling the room between them, [gap] from each.
+void expectCenterFills(SlotRow slots, {required double gap, String? reason}) {
+  expect(
+    slots.startOf(slots.start),
+    closeTo(0, layoutTolerance),
+    reason: reason,
+  );
+  expect(slots.endOf(slots.end), closeTo(0, layoutTolerance), reason: reason);
+  expect(
+    slots.center.width,
+    closeTo(
+      slots.row.width - slots.start.width - slots.end.width - 2 * gap,
+      layoutTolerance,
+    ),
+    reason: reason,
+  );
+  expect(
+    slots.startOf(slots.center),
+    closeTo(slots.start.width + gap, layoutTolerance),
+    reason: reason,
+  );
+}
+
+/// A bar with a focus stop in every start-side slot its look draws, and
+/// where each of those parts is.
+class StartFocusLook {
+  const new({
+    required this.name,
+    required this.bar,
+    required this.parts,
+    this.gapped = const {},
+  });
+
+  final String name;
+  final Widget bar;
+  final Map<String, Finder> parts;
+
+  /// The parts that open with a gap holding no stop.
+  final Set<String> gapped;
+}
+
+/// Pumps [bar] in a row [width] px wide under the app's keys, then the frame
+/// in which the bar settles which parts take focus.
+Future<void> pumpStartFocus(
+  WidgetTester tester,
+  Widget bar,
+  double width,
+  TextDirection direction,
+) async {
+  await pumpHost(
+    tester,
+    keyboardHost(inRow(bar, width), textDirection: direction),
+    view: const Size(4000, 800),
+  );
+  await tester.pump();
+}
+
+/// Narrows each of [looks], in both directions, and expects a start part of
+/// [bar] to take focus only while the row shows one of its stops.
+Future<void> sweepStartFocus(
+  WidgetTester tester,
+  List<StartFocusLook> looks, {
+  required Finder bar,
+}) async {
+  for (final look in looks) {
+    for (final direction in TextDirection.values) {
+      await tester.pumpWidget(const SizedBox());
+      await pumpStartFocus(tester, look.bar, 1400, direction);
+      final nodes = {
+        for (final MapEntry(:key, :value) in look.parts.entries)
+          key: focusableIn(tester, value),
+      };
+      final hidden = <String>{};
+      final showsNoStop = <String>{};
+      for (var width = 600.0; width >= 0; width -= 4) {
+        await pumpStartFocus(tester, look.bar, width, direction);
+        final row = rowOf(tester, bar);
+        for (final MapEntry(key: name, value: partNodes) in nodes.entries) {
+          expect(partNodes, isNotEmpty, reason: '${look.name} $name');
+          final part = look.parts[name]!;
+          final shows = paintedRect(tester.renderObject(part))
+              .intersect(roomOf(tester, part));
+          final isShown = partNodes.any(
+            (node) => node.rect.intersect(shows).width > sweepTolerance,
+          );
+          if (!isShown) hidden.add(name);
+          if (!isShown && shows.width > sweepTolerance) showsNoStop.add(name);
+          for (final node in partNodes) {
+            expect(
+              node.canRequestFocus,
+              isShown,
+              reason:
+                  '${look.name} ${direction.name} $name at $width: '
+                  '${node.rect} vs ${boxRect(row)}',
+            );
+          }
+        }
+      }
+      expect(
+        hidden,
+        look.parts.keys.toSet(),
+        reason: '${look.name} ${direction.name}: every part clips away',
+      );
+      expect(
+        showsNoStop,
+        containsAll(look.gapped),
+        reason: '${look.name} ${direction.name}: a cell shows a gap only',
+      );
+    }
+  }
+}

@@ -29,10 +29,6 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import 'top_navigation_harness.dart';
 
-/// The row of the bar's start, center, and end cells.
-RenderTopNavigationSlots _titleRow(WidgetTester tester) =>
-    tester.renderObject(inBar(find.byType(TopNavigationSlots)));
-
 /// The width in px a center slot holds before the row gives it up.
 const _centerHolds = 200.0;
 
@@ -168,19 +164,9 @@ _sweepCases() sync* {
   }
 }
 
-/// A bar with a focus stop in every start-side slot its look draws, and
-/// where each of those parts is.
-class _StartFocusLook {
-  const new({required this.name, required this.bar, required this.parts});
-
-  final String name;
-  final StratumTitleTopNavigation bar;
-  final Map<String, Finder> parts;
-}
-
 /// The looks whose start side clips below its floor, desktop title first.
-List<_StartFocusLook> _startFocusLooks() => [
-  _StartFocusLook(
+List<StartFocusLook> _startFocusLooks() => [
+  StartFocusLook(
     name: 'desktop title',
     bar: StratumTitleTopNavigation(
       windowSize: WindowSize.desktop,
@@ -201,7 +187,7 @@ List<_StartFocusLook> _startFocusLooks() => [
       'info': inBar(find.byKey(const Key('info'))),
     },
   ),
-  _StartFocusLook(
+  StartFocusLook(
     name: 'mobile title',
     bar: StratumTitleTopNavigation(
       windowSize: WindowSize.mobile,
@@ -218,22 +204,6 @@ List<_StartFocusLook> _startFocusLooks() => [
     },
   ),
 ];
-
-/// Pumps [bar] in a row [width] px wide under the app's keys, then the frame
-/// in which the bar settles which parts take focus.
-Future<void> _pumpStartFocus(
-  WidgetTester tester,
-  StratumTitleTopNavigation bar,
-  double width,
-  TextDirection direction,
-) async {
-  await pumpHost(
-    tester,
-    keyboardHost(inRow(bar, width), textDirection: direction),
-    view: const Size(4000, 800),
-  );
-  await tester.pump();
-}
 
 const _desktopIconBox = 20.0;
 
@@ -257,79 +227,6 @@ final _longCrumbs = StratumBreadcrumb(
       StratumBreadcrumbItem(label: 'Section number $index', onPressed: noop),
   ],
 );
-
-/// Where a slot row and its start, center, and end cells sit on screen.
-class _SlotRow {
-  const new({
-    required this.row,
-    required this.start,
-    required this.center,
-    required this.end,
-    required this.direction,
-  });
-
-  final Rect row;
-  final Rect start;
-  final Rect center;
-  final Rect end;
-  final TextDirection direction;
-
-  /// How far [rect] begins from the row's start edge in reading order.
-  double startOf(Rect rect) => direction == TextDirection.ltr
-      ? rect.left - row.left
-      : row.right - rect.right;
-
-  /// How far [rect] ends from the row's end edge in reading order.
-  double endOf(Rect rect) => direction == TextDirection.ltr
-      ? row.right - rect.right
-      : rect.left - row.left;
-}
-
-/// The innermost slot row of the bar, or the outermost when not
-/// [innermost].
-_SlotRow _slotRow(
-  WidgetTester tester,
-  TextDirection direction, {
-  bool innermost = true,
-}) {
-  final rows = inBar(find.byType(TopNavigationSlots));
-  final slots = tester.renderObject<RenderTopNavigationSlots>(
-    innermost ? rows.last : rows.first,
-  );
-  Rect rectOf(RenderBox box) => box.localToGlobal(Offset.zero) & box.size;
-  final start = slots.firstChild!;
-  return _SlotRow(
-    row: rectOf(slots),
-    start: rectOf(start),
-    center: rectOf(slots.childAfter(start)!),
-    end: rectOf(slots.lastChild!),
-    direction: direction,
-  );
-}
-
-/// Expects the start and end cells at the row's edges and the center
-/// filling the room between them, [gap] from each.
-void _expectCenterFills(_SlotRow slots, {required double gap, String? reason}) {
-  expect(
-    slots.startOf(slots.start),
-    closeTo(0, layoutTolerance),
-    reason: reason,
-  );
-  expect(slots.endOf(slots.end), closeTo(0, layoutTolerance), reason: reason);
-  expect(
-    slots.center.width,
-    closeTo(
-      slots.row.width - slots.start.width - slots.end.width - 2 * gap,
-      layoutTolerance,
-    ),
-    reason: reason,
-  );
-  expect(
-    slots.startOf(slots.center),
-    closeTo(slots.start.width + gap, layoutTolerance),
-    reason: reason,
-  );
-}
 
 /// A breadcrumb trail of [count] sections, each about 110 px wide at the
 /// default text scale.
@@ -697,10 +594,10 @@ void main() {
         ];
         for (final bar in bars) {
           await tester.pumpWidget(const SizedBox());
-          await _pumpStartFocus(tester, bar, 1400, TextDirection.ltr);
+          await pumpStartFocus(tester, bar, 1400, TextDirection.ltr);
           for (final width in const [300.0, 200.0, 120.0, 90.0, 60.0, 0.0]) {
-            await _pumpStartFocus(tester, bar, width, TextDirection.ltr);
-            final row = _titleRow(tester);
+            await pumpStartFocus(tester, bar, width, TextDirection.ltr);
+            final row = rowOf(tester, barFinder);
             for (var press = 0; press <= 12; press++) {
               if (press > 0) {
                 await tester.sendKeyEvent(LogicalKeyboardKey.tab);
@@ -732,48 +629,7 @@ void main() {
       'keyboard and focus: a start part the row clips or squeezes to nothing '
       'takes no focus, and one that shows any of itself takes it, in both '
       'directions',
-      (tester) async {
-        for (final look in _startFocusLooks()) {
-          for (final direction in TextDirection.values) {
-            await tester.pumpWidget(const SizedBox());
-            await _pumpStartFocus(tester, look.bar, 1400, direction);
-            final nodes = {
-              for (final MapEntry(:key, :value) in look.parts.entries)
-                key: focusableIn(tester, value),
-            };
-            final hidden = <String>{};
-            for (var width = 600.0; width >= 0; width -= 4) {
-              await _pumpStartFocus(tester, look.bar, width, direction);
-              final row = _titleRow(tester);
-              for (final MapEntry(key: name, value: partNodes)
-                  in nodes.entries) {
-                expect(partNodes, isNotEmpty, reason: '${look.name} $name');
-                final part = look.parts[name]!;
-                final shows = paintedRect(tester.renderObject(part))
-                    .intersect(roomOf(tester, part));
-                final isShown = partNodes.any(
-                  (node) => node.rect.intersect(shows).width > sweepTolerance,
-                );
-                if (!isShown) hidden.add(name);
-                for (final node in partNodes) {
-                  expect(
-                    node.canRequestFocus,
-                    isShown,
-                    reason:
-                        '${look.name} ${direction.name} $name at $width: '
-                        '${node.rect} vs ${boxRect(row)}',
-                  );
-                }
-              }
-            }
-            expect(
-              hidden,
-              look.parts.keys.toSet(),
-              reason: '${look.name} ${direction.name}: every part clips away',
-            );
-          }
-        }
-      },
+      (tester) => sweepStartFocus(tester, _startFocusLooks(), bar: barFinder),
     );
 
     testWidgets(
@@ -783,8 +639,8 @@ void main() {
         final look = _startFocusLooks().first;
         for (final direction in TextDirection.values) {
           await tester.pumpWidget(const SizedBox());
-          await _pumpStartFocus(tester, look.bar, 200, direction);
-          final row = _titleRow(tester);
+          await pumpStartFocus(tester, look.bar, 200, direction);
+          final row = rowOf(tester, barFinder);
           expect(row.clipsOverflow, isTrue);
           focusableIn(tester, look.parts['minimize']!).first.requestFocus();
           await tester.pump();
@@ -820,23 +676,23 @@ void main() {
           for (final MapEntry(key: name, value: narrow) in clippedAt.entries) {
             final at = '${direction.name} $name';
             await tester.pumpWidget(const SizedBox());
-            await _pumpStartFocus(tester, look.bar, 1400, direction);
+            await pumpStartFocus(tester, look.bar, 1400, direction);
             final stop = focusableIn(tester, look.parts[name]!).first;
 
-            await _pumpStartFocus(tester, look.bar, narrow, direction);
+            await pumpStartFocus(tester, look.bar, narrow, direction);
             stop.requestFocus();
             await tester.pump();
             expect(stop.hasFocus, isFalse, reason: '$at: request while hidden');
 
-            await _pumpStartFocus(tester, look.bar, 1400, direction);
+            await pumpStartFocus(tester, look.bar, 1400, direction);
             stop.requestFocus();
             await tester.pump();
             expect(stop.hasFocus, isTrue, reason: '$at: request while shown');
 
-            await _pumpStartFocus(tester, look.bar, narrow, direction);
+            await pumpStartFocus(tester, look.bar, narrow, direction);
             expect(stop.hasFocus, isFalse, reason: '$at: held as row shrinks');
 
-            await _pumpStartFocus(tester, look.bar, 1400, direction);
+            await pumpStartFocus(tester, look.bar, 1400, direction);
             stop.requestFocus();
             await tester.pump();
             expect(stop.hasFocus, isTrue, reason: '$at: after the row widens');
@@ -850,14 +706,16 @@ void main() {
       'keeps focus',
       (tester) async {
         final look = _startFocusLooks().first;
-        await _pumpStartFocus(tester, look.bar, 1400, TextDirection.ltr);
+        await pumpStartFocus(tester, look.bar, 1400, TextDirection.ltr);
         final info = focusableIn(tester, look.parts['info']!).single
           ..requestFocus();
         await tester.pump();
         var sawPartial = false;
         for (var width = 600.0; width >= 0 && !sawPartial; width -= 2) {
-          await _pumpStartFocus(tester, look.bar, width, TextDirection.ltr);
-          final shown = info.rect.intersect(boxRect(_titleRow(tester))).width;
+          await pumpStartFocus(tester, look.bar, width, TextDirection.ltr);
+          final shown = info.rect
+              .intersect(boxRect(rowOf(tester, barFinder)))
+              .width;
           if (shown <= sweepTolerance ||
               shown >= info.rect.width - sweepTolerance) {
             continue;
@@ -1372,9 +1230,9 @@ void main() {
             textDirection: direction,
           );
           expect(tester.takeException(), isNull, reason: direction.name);
-          final slots = _slotRow(tester, direction);
+          final slots = slotRowOf(tester, direction, bar: barFinder);
           expect(slots.center.width, greaterThan(0), reason: direction.name);
-          _expectCenterFills(slots, gap: _desktopGap, reason: direction.name);
+          expectCenterFills(slots, gap: _desktopGap, reason: direction.name);
         }
       },
     );
@@ -1757,12 +1615,20 @@ void main() {
         expect(inBar(find.text('Section number 0')).evaluate().length, 1);
         expect(breadcrumbFitRow(tester).scrolls, isFalse);
         expect(
-          _slotRow(tester, TextDirection.ltr).center.width,
+          slotRowOf(tester, TextDirection.ltr, bar: barFinder).center.width,
           greaterThan(_centerFloor),
         );
 
-        final start = _slotRow(tester, TextDirection.ltr).start.width;
-        final end = _slotRow(tester, TextDirection.ltr).end.width;
+        final start = slotRowOf(
+          tester,
+          TextDirection.ltr,
+          bar: barFinder,
+        ).start.width;
+        final end = slotRowOf(
+          tester,
+          TextDirection.ltr,
+          bar: barFinder,
+        ).end.width;
         final holds = start + end + _centerFloor + 2 * _desktopGap;
         // Narrower by less than the trail can give: the trail shrinks and the
         // center keeps its floor.
@@ -1775,7 +1641,7 @@ void main() {
         expect(trail.size.width, lessThan(natural));
         expect(trail.size.width, greaterThan(least));
         expect(
-          _slotRow(tester, TextDirection.ltr).center.width,
+          slotRowOf(tester, TextDirection.ltr, bar: barFinder).center.width,
           closeTo(_centerFloor, 1),
         );
       },
@@ -1799,7 +1665,7 @@ void main() {
           );
 
           final split = titleSplit(tester);
-          final slots = _slotRow(tester, TextDirection.ltr);
+          final slots = slotRowOf(tester, TextDirection.ltr, bar: barFinder);
           expect(tester.takeException(), isNull, reason: '$width');
           expect(
             split.firstChild!.size.width,
@@ -1839,7 +1705,10 @@ void main() {
         await pumpWide(tester, bar, view: Size(least - 40, 800));
 
         expect(tester.takeException(), isNull);
-        expect(_slotRow(tester, TextDirection.ltr).center.width, 0);
+        expect(
+          slotRowOf(tester, TextDirection.ltr, bar: barFinder).center.width,
+          0,
+        );
       },
     );
 
@@ -1882,7 +1751,7 @@ void main() {
         );
 
         final split = titleSplit(tester);
-        final slots = _slotRow(tester, direction);
+        final slots = slotRowOf(tester, direction, bar: barFinder);
         final group = boxRect(split.lastChild!);
         final trail = boxRect(split.firstChild!);
         expect(tester.takeException(), isNull, reason: direction.name);

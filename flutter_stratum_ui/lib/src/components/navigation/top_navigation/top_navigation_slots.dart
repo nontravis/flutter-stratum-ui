@@ -36,8 +36,8 @@ enum TopNavigationYield {
   /// cell's controls whole.
   endSlot,
 
-  /// The start cell's slot, the left slot, shrinks to nothing, clipping its
-  /// content, with the cell's fixed parts whole.
+  /// The start cell's slot, such as the left or brand part, shrinks to nothing,
+  /// clipping its content, with the cell's fixed parts whole.
   startSlot,
 }
 
@@ -53,13 +53,13 @@ const List<TopNavigationYield> topNavigationTitleGiveWay = [
   TopNavigationYield.scroll,
 ];
 
-/// The order a row with no title gives up room in: the center, then the right
-/// slot, then the left slot, each down to nothing; the end cell's controls
-/// clip last.
-const List<TopNavigationYield> topNavigationBareGiveWay = [
+/// The order the brand and menu bar gives up room in: the center, then the left
+/// or brand part, then the right slot, each down to nothing; the end cell's
+/// controls clip last.
+const List<TopNavigationYield> topNavigationBarGiveWay = [
   TopNavigationYield.center,
-  TopNavigationYield.endSlot,
   TopNavigationYield.startSlot,
+  TopNavigationYield.endSlot,
   TopNavigationYield.endCell,
 ];
 
@@ -69,14 +69,6 @@ const List<TopNavigationYield> topNavigationBareGiveWay = [
 const List<TopNavigationYield> topNavigationCenteredTitleGiveWay = [
   TopNavigationYield.rightSlot,
   TopNavigationYield.title,
-  TopNavigationYield.endCell,
-];
-
-/// The order a centered title row with no title gives up room in: the right
-/// slot, then the badge and info control beside the icon, then the end cell.
-const List<TopNavigationYield> topNavigationCenteredBareGiveWay = [
-  TopNavigationYield.endSlot,
-  TopNavigationYield.startSlot,
   TopNavigationYield.endCell,
 ];
 
@@ -149,8 +141,8 @@ class TopNavigationSlots extends MultiChildRenderObjectWidget {
 
   /// Whether the center keeps its own width, on the row's middle when it fits
   /// between the two sides, in place of filling the room they leave. With a
-  /// [giveWay], its title entry then narrows the center, to the floor of a
-  /// [TopNavigationStagedCell].
+  /// [giveWay], its center entry then narrows the center to nothing, and its
+  /// title entry to the floor of a [TopNavigationStagedCell].
   final bool centerHugs;
 
   @override
@@ -464,10 +456,6 @@ class RenderTopNavigationSlots extends RenderBox
         case TopNavigationYield.endSlot:
           final taken = math.min(lacking, endWidth - end.floor);
           endWidth -= taken;
-          lacking -= taken;
-        case TopNavigationYield.startSlot when hugging != null:
-          final taken = math.min(lacking, centerWidth - hugging.floor);
-          centerWidth -= taken;
           lacking -= taken;
         case TopNavigationYield.startSlot:
           final taken = math.min(lacking, startWidth - start.floor);

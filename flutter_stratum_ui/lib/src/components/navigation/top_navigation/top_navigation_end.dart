@@ -90,8 +90,8 @@ class TopNavigationEnd extends StatelessWidget {
   );
 }
 
-/// The start cell of a row with no title: the parts that keep their size, the
-/// start-edge controls, the brand, and the minimize button, then the left slot,
+/// The start cell of a row with no title: the parts that keep their size, such
+/// as the minimize button, then the slot, such as the left or brand part,
 /// which shrinks and clips its content when the row is too narrow.
 ///
 /// Asks the slot for its least intrinsic width only when the row is too short
@@ -103,7 +103,7 @@ class TopNavigationLead extends StatelessWidget {
   /// The parts that keep their size.
   final Widget fixed;
 
-  /// The left slot, or the title-less cluster.
+  /// The part that shrinks and clips.
   final Widget slot;
 
   @override
