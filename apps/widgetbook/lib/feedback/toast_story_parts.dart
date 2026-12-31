@@ -32,8 +32,8 @@ import '../kit/variants_grid.dart';
 import 'message_knobs.dart';
 
 /// What the Toast, Inline toast, and Compact toast pages share: the knob
-/// presets, the Variants grid, the Accessibility states, and the Example scenes, each
-/// taking the layout of the page that draws it.
+/// presets, the Variants grid, the Accessibility states, and the Compact toast's
+/// Example scenes.
 
 /// The name of the slot that stands in for an app toast look.
 const _lookSlot = 'app toast look';
@@ -619,7 +619,7 @@ List<AccessibilityState> toastKindStates(StratumToastLayout layout) => [
               kind: FeedbackState.info,
               layout: layout,
               isBusy: true,
-              message: toastExampleNotices[_uploadScenario],
+              message: _busyMessage,
             ),
           ),
         ),
@@ -649,27 +649,11 @@ const toastBusySwipeAlternative = GestureAlternative(
   ),
 );
 
-const _foodScenario = 'Food delivery: rider is arriving';
-const _bankScenario = 'Banking: transfer failed, retry';
-const _chatScenario = 'Chat: message sent while offline';
-const _uploadScenario = 'File storage: upload, then its outcome';
-
-/// The text of the notice each Example scenario shows over its screen.
-const toastExampleNotices = {
-  _foodScenario: SampleText(
-    th: 'ไรเดอร์สมชายใกล้ถึงแล้ว อีก 3 นาที',
-    en: 'Rider Somchai is almost there, 3 minutes away',
-  ),
-  _bankScenario: SampleText(
-    th: 'โอนเงิน ฿1,250 ไม่สำเร็จ',
-    en: 'The ฿1,250 transfer did not go through',
-  ),
-  _chatScenario: SampleText(
-    th: 'ข้อความจะถูกส่งเมื่อกลับมาออนไลน์',
-    en: 'Your message sends when you are back online',
-  ),
-  _uploadScenario: SampleText(th: 'กำลังอัปโหลดไฟล์', en: 'Uploading the file'),
-};
+/// The text of the busy notice of the Accessibility states.
+const _busyMessage = SampleText(
+  th: 'กำลังอัปโหลดไฟล์',
+  en: 'Uploading the file',
+);
 
 const _linkScenario = 'Chat: link copied';
 const _pictureScenario = 'Gallery: picture copied';
@@ -691,22 +675,6 @@ const _sharedLink = SampleText(
 const _albumTitle = SampleText(th: 'อัลบั้มของฉัน', en: 'My album');
 const _picturePart = 'picture';
 
-const _callRider = SampleText(th: 'โทรหาไรเดอร์', en: 'Call rider');
-const _retry = SampleText(th: 'ลองอีกครั้ง', en: 'Retry');
-
-const _shopName = SampleText(
-  th: 'ร้านข้าวมันไก่ป้าแดง',
-  en: 'Pa Daeng Chicken Rice',
-);
-const _orderEta = SampleText(th: 'ถึงเวลา 14:30', en: 'Arrives at 14:30');
-const _riderName = SampleText(th: 'ไรเดอร์สมชาย', en: 'Rider Somchai');
-const _mapPart = 'order map';
-
-const _transferTitle = SampleText(th: 'ตรวจสอบการโอน', en: 'Review transfer');
-const _transferAmount = SampleText(th: '฿1,250', en: '฿1,250');
-const _recipient = SampleText(th: 'ถึง คุณสมศรี ใจดี', en: 'To Somsri Jaidee');
-const _transferTime = SampleText(th: 'วันนี้ 14:30', en: 'Today 14:30');
-
 const _chatName = SampleText(th: 'พี่แดง', en: 'Daeng');
 const _chatMessages = [
   SampleText(th: 'ถึงร้านกี่โมงคะ', en: 'What time do you get to the shop?'),
@@ -717,11 +685,6 @@ const _chatMessages = [
 const _filesTitle = SampleText(th: 'ไฟล์ของฉัน', en: 'My files');
 const _fileName = SampleText(th: 'รายงานประจำปี.pdf', en: 'Annual report.pdf');
 const _fileSize = SampleText(th: '2.4 MB', en: '2.4 MB');
-
-const _uploaded = SampleText(
-  th: 'อัปโหลดไฟล์เรียบร้อยแล้ว',
-  en: 'File uploaded',
-);
 
 /// How long a scene's busy notice works before its outcome.
 const _workTime = Duration(seconds: 3);
@@ -738,16 +701,12 @@ class _ReplayableNotice extends StatefulWidget {
   const _ReplayableNotice({
     required this.message,
     required this.kind,
-    required this.layout,
-    this.action,
     this.outcome,
     required this.child,
   });
 
   final SampleText message;
   final FeedbackState kind;
-  final StratumToastLayout layout;
-  final SampleText? action;
   final SampleText? outcome;
   final Widget child;
 
@@ -805,20 +764,13 @@ class _ReplayableNoticeState extends State<_ReplayableNotice> {
 
   /// Closes the notice on show, if any, and shows it in the current language.
   void _show() {
-    final action = widget.action;
     final outcome = widget.outcome;
     _workTimer?.cancel();
     context.dismissAllToasts();
     final notice = context.showToast(
       message: widget.message.of(context),
       kind: widget.kind,
-      layout: widget.layout,
-      primaryButton: action == null
-          ? null
-          : StratumButton(
-              label: action.of(context),
-              onPressed: reportCallback(context, 'onPressed'),
-            ),
+      layout: StratumToastLayout.compact,
       isBusy: outcome != null,
     );
     if (outcome == null) return;
@@ -832,85 +784,24 @@ class _ReplayableNoticeState extends State<_ReplayableNotice> {
   }
 }
 
-/// One root host over [screen], which shows [message] as a notice of kind
-/// [kind] and layout [layout] on open, with an action labelled [action] when
-/// set.
+/// One root host over [screen], which shows [message] as a pill of kind
+/// [kind] on open.
 Widget _screenWithNotice({
   required SampleText message,
   required FeedbackState kind,
-  required StratumToastLayout layout,
-  SampleText? action,
   SampleText? outcome,
   required Widget screen,
 }) => StratumToastHost(
   child: _ReplayableNotice(
     message: message,
     kind: kind,
-    layout: layout,
-    action: action,
     outcome: outcome,
     child: screen,
   ),
 );
 
-Widget _foodScene(BuildContext context, StratumToastLayout layout) =>
-    _screenWithNotice(
-      message: toastExampleNotices[_foodScenario]!,
-      kind: FeedbackState.info,
-      layout: layout,
-      action: _callRider,
-      screen: Builder(
-        builder: (context) => ColumnLayout(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          gap: context.theme.space.md,
-          style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-          children: [
-            const StratumSlot(name: _mapPart, height: 160),
-            Text(_shopName.of(context)),
-            RowLayout(
-              gap: context.theme.space.sm,
-              children: [
-                const Icon(PhosphorIconsRegular.motorcycle),
-                Flexible(
-                  child: ColumnLayout(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(_riderName.of(context)),
-                      Text(_orderEta.of(context)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-
-Widget _bankScene(BuildContext context, StratumToastLayout layout) =>
-    _screenWithNotice(
-      message: toastExampleNotices[_bankScenario]!,
-      kind: FeedbackState.negative,
-      layout: layout,
-      action: _retry,
-      screen: Builder(
-        builder: (context) => ColumnLayout(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          gap: context.theme.space.sm,
-          style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-          children: [
-            Text(_transferTitle.of(context)),
-            Text(_transferAmount.of(context)),
-            Text(_recipient.of(context)),
-            Text(_transferTime.of(context)),
-          ],
-        ),
-      ),
-    );
-
 /// The chat with [status] beside its name, and [link] as its last message.
-Widget _chatScreen(IconData status, {SampleText? link}) => Builder(
+Widget _chatScreen(IconData status, {required SampleText link}) => Builder(
   builder: (context) => ColumnLayout(
     crossAxisAlignment: CrossAxisAlignment.start,
     gap: context.theme.space.sm,
@@ -920,7 +811,7 @@ Widget _chatScreen(IconData status, {SampleText? link}) => Builder(
         gap: context.theme.space.sm,
         children: [Icon(status), Text(_chatName.of(context))],
       ),
-      for (final message in [..._chatMessages, ?link])
+      for (final message in [..._chatMessages, link])
         ContainerLayout(
           style: WidgetStyle(
             padding: EdgeInsets.all(context.theme.space.sm),
@@ -951,34 +842,15 @@ final Widget _filesScreen = Builder(
   ),
 );
 
-Widget _chatScene(BuildContext context, StratumToastLayout layout) =>
-    _screenWithNotice(
-      message: toastExampleNotices[_chatScenario]!,
-      kind: FeedbackState.warning,
-      layout: layout,
-      screen: _chatScreen(PhosphorIconsRegular.wifiSlash),
-    );
-
-Widget _uploadScene(BuildContext context, StratumToastLayout layout) =>
-    _screenWithNotice(
-      message: toastExampleNotices[_uploadScenario]!,
-      kind: FeedbackState.info,
-      layout: layout,
-      outcome: _uploaded,
-      screen: _filesScreen,
-    );
-
 Widget _linkScene(BuildContext context) => _screenWithNotice(
   message: _pillNotices[_linkScenario]!,
   kind: FeedbackState.positive,
-  layout: StratumToastLayout.compact,
   screen: _chatScreen(PhosphorIconsRegular.chatCircle, link: _sharedLink),
 );
 
 Widget _pictureScene(BuildContext context) => _screenWithNotice(
   message: _pillNotices[_pictureScenario]!,
   kind: FeedbackState.positive,
-  layout: StratumToastLayout.compact,
   screen: Builder(
     builder: (context) => ColumnLayout(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -995,24 +867,13 @@ Widget _pictureScene(BuildContext context) => _screenWithNotice(
 Widget _copyScene(BuildContext context) => _screenWithNotice(
   message: _pillNotices[_copyScenario]!,
   kind: FeedbackState.info,
-  layout: StratumToastLayout.compact,
   outcome: _copied,
   screen: _filesScreen,
 );
 
-/// The Example scenes of a page of [layout], by scenario name, in order.
-///
-/// The pill has scenes of its own: the others carry buttons or long texts.
-Map<String, WidgetBuilder> toastExampleScenes(StratumToastLayout layout) =>
-    layout == StratumToastLayout.compact
-    ? const {
-        _linkScenario: _linkScene,
-        _pictureScenario: _pictureScene,
-        _copyScenario: _copyScene,
-      }
-    : {
-        _foodScenario: (context) => _foodScene(context, layout),
-        _bankScenario: (context) => _bankScene(context, layout),
-        _chatScenario: (context) => _chatScene(context, layout),
-        _uploadScenario: (context) => _uploadScene(context, layout),
-      };
+/// The Example scenes of the Compact toast page, by scenario name, in order.
+const Map<String, WidgetBuilder> compactToastExampleScenes = {
+  _linkScenario: _linkScene,
+  _pictureScenario: _pictureScene,
+  _copyScenario: _copyScene,
+};

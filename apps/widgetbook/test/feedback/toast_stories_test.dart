@@ -3,6 +3,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/s
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_box.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_stack.dart'
@@ -20,11 +21,7 @@ import 'package:stratum_ui_widgetbook/feedback/inline_toast.stories.dart'
     as inline_toast;
 import 'package:stratum_ui_widgetbook/feedback/toast.stories.dart';
 import 'package:stratum_ui_widgetbook/feedback/toast_story_parts.dart'
-    show
-        toastExampleNotices,
-        toastOneLineMessage,
-        toastShowAgain,
-        toastVariantNodeIds;
+    show toastOneLineMessage, toastShowAgain, toastVariantNodeIds;
 import 'package:stratum_ui_widgetbook/kit/preset.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
@@ -32,6 +29,7 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/motion_readout.dart';
 import '../support/open_story.dart';
+import 'gallery_support.dart';
 
 final _page = '${CatalogFolder.toast}/Toast';
 final _playground = '$_page/Playground';
@@ -86,7 +84,10 @@ Future<void> _closeStory(WidgetTester tester) async {
   await tester.pump(_noticeCloseTime);
 }
 
-const _uploadScenario = 'File storage: upload, then its outcome';
+final _compactExample = '${CatalogFolder.toast}/Compact toast/Example';
+final _compactCatalog = <Component>[compact_toast.StratumToastHostComponent];
+const _copyScenario = 'Files - copy, then its outcome';
+const _linkCopiedThai = 'คัดลอกลิงก์แล้ว';
 
 /// Figma's value of each color, by the name in a node id key.
 const _figmaColors = {
@@ -95,27 +96,6 @@ const _figmaColors = {
   'NEGATIVE': '🔴 NEGATIVE',
   'WARNING': '🟡 WARNING',
   'POSITIVE': '🟢 POSITIVE',
-};
-
-/// What an Example scenario draws besides its notice, in Thai.
-class _SceneTexts {
-  const _SceneTexts({required this.screen, this.action});
-
-  final String screen;
-  final String? action;
-}
-
-const _sceneTexts = {
-  'Food delivery: rider is arriving': _SceneTexts(
-    screen: 'ไรเดอร์สมชาย',
-    action: 'โทรหาไรเดอร์',
-  ),
-  'Banking: transfer failed, retry': _SceneTexts(
-    screen: '฿1,250',
-    action: 'ลองอีกครั้ง',
-  ),
-  'Chat: message sent while offline': _SceneTexts(screen: 'พี่แดง'),
-  _uploadScenario: _SceneTexts(screen: 'รายงานประจำปี.pdf'),
 };
 
 void main() {
@@ -138,37 +118,6 @@ void main() {
         'solid bottom',
       ],
     );
-  });
-
-  testWidgets('each Example scenario shows its notice over its own screen in '
-      'Thai', (tester) async {
-    for (final MapEntry(key: name, value: text)
-        in toastExampleNotices.entries) {
-      await openScenario<StratumToastHost>(
-        tester,
-        '$_page/Example',
-        name.replaceFirst(': ', ' - '),
-        toolbar: {
-          'viewport': {'name': 'mobile'},
-          'locale': {'name': 'th'},
-        },
-        catalog: _catalog,
-      );
-      // A busy notice draws frames without end, so the open itself already
-      // ran 2 s of the upload scene's 3 s of work.
-      if (name != _uploadScenario) {
-        await tester.pump(const Duration(seconds: 1));
-      }
-
-      expect(find.text(text.th), findsOneWidget, reason: name);
-      final drawn = _sceneTexts[name]!;
-      expect(find.text(drawn.screen), findsOneWidget, reason: name);
-      if (drawn.action case final action?) {
-        expect(find.text(action), findsOneWidget, reason: name);
-      }
-      expect(tester.takeException(), isNull, reason: name);
-      await _closeStory(tester);
-    }
   });
 
   testWidgets('the buttons and the link report their callbacks, and the '
@@ -290,37 +239,13 @@ void main() {
     await _closeStory(tester);
   });
 
-  testWidgets('the upload scene goes from busy to its outcome', (tester) async {
-    await openScenario<StratumToastHost>(
-      tester,
-      '$_page/Example',
-      _uploadScenario.replaceFirst(': ', ' - '),
-      toolbar: {
-        'viewport': {'name': 'mobile'},
-        'locale': {'name': 'th'},
-      },
-      catalog: _catalog,
-    );
-    expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
-    expect(find.text('กำลังอัปโหลดไฟล์'), findsOneWidget);
-
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pump(const Duration(milliseconds: 500));
-
-    expect(find.text('อัปโหลดไฟล์เรียบร้อยแล้ว'), findsOneWidget);
-    expect(find.byIcon(PhosphorIconsFill.checkCircle), findsOneWidget);
-    expect(find.byType(StratumSpinnerIndeterminate), findsNothing);
-    expect(find.byType(StratumToastPlainLook), findsOneWidget);
-    await _closeStory(tester);
-  });
-
-  testWidgets('showing the upload again, then leaving while it works, leaves '
+  testWidgets('showing the copy again, then leaving while it works, leaves '
       'no timer', (tester) async {
     await openScenario<StratumToastHost>(
       tester,
-      '$_page/Example',
-      _uploadScenario.replaceFirst(': ', ' - '),
-      catalog: _catalog,
+      _compactExample,
+      _copyScenario,
+      catalog: _compactCatalog,
     );
 
     // Before the first run's work ends, so only a cancel stops its timer.
@@ -329,6 +254,37 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     // Lets the closed notice go, short of the end of the first run's work.
     await tester.pump(const Duration(milliseconds: 600));
+  });
+
+  testWidgets('the Toast Example story draws the Figma examples in order', (
+    tester,
+  ) async {
+    await openGallery<StratumToastPlainLook>(tester, StratumToastHostComponent);
+
+    expect(captionsOf(tester), [
+      'An invoice downloads',
+      'A message from a friend',
+      'A quota is almost used up',
+      'A protected document',
+    ]);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a close button and an action each close their notice, which '
+      'Show again brings back', (tester) async {
+    await openGallery<StratumToastPlainLook>(tester, StratumToastHostComponent);
+    final looks = find.byType(StratumToastPlainLook);
+    final showAgain = find.widgetWithText(StratumButton, 'Show again');
+
+    await press(tester, find.bySemanticsLabel('Close').first);
+    expect(looks, findsNWidgets(3));
+    await press(tester, showAgain);
+    expect(looks, findsNWidgets(4));
+
+    await press(tester, find.widgetWithText(StratumButton, 'Edit doc'));
+    expect(find.text('Edit doc called'), findsOneWidget);
+    expect(looks, findsNWidgets(3));
+    await tester.pumpWidget(const SizedBox());
   });
 
   for (final (page, component) in [
@@ -352,19 +308,16 @@ void main() {
   }
 
   group('the Example notice', () {
-    const scenario = 'Food delivery: rider is arriving';
-    final notice = toastExampleNotices[scenario]!;
-
-    Future<void> openFood(WidgetTester tester) async {
+    Future<void> openLink(WidgetTester tester) async {
       await openScenario<StratumToastHost>(
         tester,
-        '$_page/Example',
-        scenario.replaceFirst(": ", " - "),
+        _compactExample,
+        'Chat - link copied',
         toolbar: {
           'viewport': {'name': 'mobile'},
           'locale': {'name': 'th'},
         },
-        catalog: _catalog,
+        catalog: _compactCatalog,
       );
       await tester.pump(const Duration(seconds: 1));
     }
@@ -372,28 +325,29 @@ void main() {
     testWidgets('switches to the toolbar language the Developer picks', (
       tester,
     ) async {
-      await openFood(tester);
-      expect(find.text(notice.th), findsOneWidget);
+      await openLink(tester);
+      expect(find.text(_linkCopiedThai), findsOneWidget);
 
-      WidgetbookState.of(tester.element(find.text(notice.th))).updateQueryField(
-        groupName: 'locale',
-        fieldName: 'name',
-        fieldValue: 'en',
-      );
+      WidgetbookState.of(tester.element(find.text(_linkCopiedThai)))
+          .updateQueryField(
+            groupName: 'locale',
+            fieldName: 'name',
+            fieldValue: 'en',
+          );
       await _pumpNoticeIn(tester);
 
-      expect(find.text(notice.en), findsOneWidget);
-      expect(find.text(notice.th), findsNothing);
+      expect(find.text('Link copied'), findsOneWidget);
+      expect(find.text(_linkCopiedThai), findsNothing);
       expect(tester.takeException(), isNull);
       await _closeStory(tester);
     });
 
     testWidgets('comes back on the Show again action after it closes '
         'itself', (tester) async {
-      await openFood(tester);
+      await openLink(tester);
       await tester.pump(_noticeCloseTime);
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text(notice.th), findsNothing);
+      expect(find.text(_linkCopiedThai), findsNothing);
       final semantics = tester.ensureSemantics();
       try {
         expect(
@@ -407,7 +361,7 @@ void main() {
       await tester.tap(find.text(toastShowAgain.th));
       await _pumpNoticeIn(tester);
 
-      expect(find.text(notice.th), findsOneWidget);
+      expect(find.text(_linkCopiedThai), findsOneWidget);
       expect(tester.takeException(), isNull);
       await _closeStory(tester);
     });

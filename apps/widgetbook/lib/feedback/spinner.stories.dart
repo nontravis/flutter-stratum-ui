@@ -1,9 +1,7 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_type.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -14,6 +12,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -24,6 +23,7 @@ import '../shell/catalog_section.dart';
 import 'loading_feedback_knob.dart';
 import 'loading_range_knob.dart';
 import 'spinner_knobs.dart';
+import 'loading_figma_examples.dart';
 
 part 'spinner.stories.g.dart';
 part 'spinner.stories.usage.g.dart';
@@ -247,91 +247,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _notesScenario = 'Notes: saving a draft';
-const _bankScenario = 'Banking: confirming a transfer';
-const _foodScenario = 'Food delivery: finding a rider';
-
-const _noteTitle = SampleText(th: 'บันทึกประชุมทีม', en: 'Team meeting notes');
-const _noteBody = SampleText(
-  th: 'สรุปงานสัปดาห์นี้และสิ่งที่ต้องทำต่อ',
-  en: "This week's summary and what to do next",
-);
-const _saving = SampleText(th: 'กำลังบันทึก', en: 'Saving');
-
-const _transferTitle = SampleText(th: 'โอนเงิน', en: 'Transfer');
-const _transferAmount = SampleText(
-  th: '฿1,250 ถึง คุณสมศรี',
-  en: '฿1,250 to Somsri',
-);
-const _confirming = SampleText(
-  th: 'กำลังยืนยันการโอน',
-  en: 'Confirming the transfer',
-);
-
-const _shopName = SampleText(
-  th: 'ร้านข้าวมันไก่ป้าแดง',
-  en: 'Pa Daeng Chicken Rice',
-);
-const _shopOrder = SampleText(
-  th: 'ข้าวมันไก่ 2 กล่อง',
-  en: '2 chicken rice boxes',
-);
-const _finding = SampleText(th: 'กำลังหาไรเดอร์', en: 'Finding a rider');
-
-Widget _notesScene(BuildContext context) => ColumnLayout(
-  mainAxisSize: MainAxisSize.min,
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.md,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_noteTitle.of(context)),
-    Text(_noteBody.of(context)),
-    StratumSpinner(
-      size: WidgetSize.small,
-      label: _saving.of(context),
-      showLabel: true,
-    ),
-  ],
-);
-
-Widget _bankScene(BuildContext context) => ColumnLayout(
-  mainAxisSize: MainAxisSize.min,
-  gap: context.theme.space.md,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_transferTitle.of(context)),
-    Text(_transferAmount.of(context)),
-    StratumSpinner(
-      size: WidgetSize.large,
-      label: _confirming.of(context),
-      showLabel: true,
-    ),
-  ],
-);
-
-Widget _foodScene(BuildContext context) => ColumnLayout(
-  mainAxisSize: MainAxisSize.min,
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.md,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_shopName.of(context)),
-    Text(_shopOrder.of(context)),
-    StratumSpinner(
-      size: WidgetSize.medium,
-      colored: true,
-      label: _finding.of(context),
-      showLabel: true,
-    ),
-  ],
-);
-
 final $Example = _Story(
-  scenarios: exampleScenarios([
-    ExampleScenario(name: _notesScenario, scene: _notesScene),
-    ExampleScenario(name: _bankScenario, scene: _bankScene),
-    ExampleScenario(name: _foodScenario, scene: _foodScene),
-  ]),
+  scenarios: [ExampleGalleryScenario(examples: spinnerExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

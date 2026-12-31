@@ -1,10 +1,7 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_inline_callout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/callout/inline_callout.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -18,6 +15,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -26,6 +24,7 @@ import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'message_knobs.dart';
 import 'inline_callout_knobs.dart';
+import 'callout_figma_examples.dart';
 
 part 'inline_callout.stories.g.dart';
 part 'inline_callout.stories.usage.g.dart';
@@ -271,92 +270,6 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
   ],
 );
 
-const _bankScenario = 'Banking - exchange rate beside an amount';
-const _foodScenario = 'Food delivery - allergen note on a dish';
-const _fitnessScenario = 'Fitness - tip beside a workout setting';
-
-const _exchangeHeading = SampleText(th: 'แลกเงินเยน', en: 'Exchange yen');
-const _exchangeAmount = SampleText(th: 'จำนวน ฿10,000', en: 'Amount ฿10,000');
-const _rateBody = SampleText(
-  th: 'อัตราแลกเปลี่ยนอาจเปลี่ยนก่อนโอนเสร็จ',
-  en: 'The rate may change before the transfer finishes.',
-);
-const _seeRates = SampleText(th: 'ดูอัตรา', en: 'See rates');
-
-const _dishName = SampleText(
-  th: 'ผัดไทยกุ้งสด ฿120',
-  en: 'Shrimp pad thai ฿120',
-);
-const _dishSide = SampleText(th: 'เพิ่มไข่ดาว ฿10', en: 'Add a fried egg ฿10');
-const _nutsTitle = SampleText(th: 'มีถั่วลิสง', en: 'Contains peanuts');
-const _nutsBody = SampleText(
-  th: 'ปรุงในครัวที่ใช้ถั่วลิสงร่วมกัน',
-  en: 'Cooked in a kitchen that handles peanuts.',
-);
-
-const _workoutHeading = SampleText(th: 'ตั้งค่าการวิ่ง', en: 'Run settings');
-const _workoutPace = SampleText(
-  th: 'ความเร็ว 6:00 นาที/กม.',
-  en: 'Pace 6:00 /km',
-);
-const _paceBody = SampleText(
-  th: 'เริ่มช้า ๆ 5 นาทีแรกเพื่ออบอุ่นร่างกาย',
-  en: 'Start slowly for the first 5 minutes to warm up.',
-);
-const _gotIt = SampleText(th: 'เข้าใจแล้ว', en: 'Got it');
-
-/// A screen of [heading] and [lines] around [callout], the way a page shows
-/// one.
-Widget _screen(
-  BuildContext context, {
-  required SampleText heading,
-  required List<SampleText> lines,
-  required Widget callout,
-}) => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(heading.of(context)),
-    for (final line in lines) Text(line.of(context)),
-    callout,
-  ],
-);
-
-Widget _bankScene(BuildContext context) => _screen(
-  context,
-  heading: _exchangeHeading,
-  lines: const [_exchangeAmount],
-  callout: StratumInlineCallout(
-    description: _rateBody.of(context),
-    link: quietLinkText(_seeRates, context),
-  ),
-);
-
-Widget _foodScene(BuildContext context) => _screen(
-  context,
-  heading: _dishName,
-  lines: const [_dishSide],
-  callout: StratumInlineCallout(
-    title: _nutsTitle.of(context),
-    description: _nutsBody.of(context),
-    accent: StratumFeedbackAccent.medium,
-    size: WidgetSize.medium,
-  ),
-);
-
-Widget _fitnessScene(BuildContext context) => _screen(
-  context,
-  heading: _workoutHeading,
-  lines: const [_workoutPace],
-  callout: StratumInlineCallout(
-    description: _paceBody.of(context),
-    primaryButton: quietButton(_gotIt, context),
-    onClose: () {},
-  ),
-);
-
 final $Playground = _Story(
   args: _knobs(),
   setup: playgroundSetup,
@@ -393,11 +306,7 @@ final $Accessibility = _Story(
 );
 
 final $Example = _Story(
-  scenarios: exampleScenarios([
-    ExampleScenario(name: _bankScenario, scene: _bankScene),
-    ExampleScenario(name: _foodScenario, scene: _foodScene),
-    ExampleScenario(name: _fitnessScenario, scene: _fitnessScene),
-  ]),
+  scenarios: [ExampleGalleryScenario(examples: inlineCalloutExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

@@ -1,30 +1,25 @@
 import 'dart:math' as math;
 
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/custom_scroll_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/illustration/stratum_illustration_name.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_close_button/stratum_modal_close_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
-import 'package:flutter_stratum_ui/src/components/display/illustration/stratum_illustration.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/marketing_modal/marketing_modal.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/marketing_modal/show_marketing_modal.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -35,6 +30,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -45,6 +41,7 @@ import '../kit/style_presets.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'marketing_modal_knobs.dart';
+import 'marketing_modal_figma_examples.dart';
 
 part 'marketing_modal.stories.g.dart';
 part 'marketing_modal.stories.usage.g.dart';
@@ -156,7 +153,6 @@ const _primaryLabel = SampleText(th: 'เริ่มทดลองใช้', 
 const _secondaryLabel = SampleText(th: 'ไว้ทีหลัง', en: 'Maybe later');
 const _tertiaryLabel = SampleText(th: 'ดูรายละเอียด', en: 'View details');
 const _emailLabel = SampleText(th: 'อีเมล', en: 'Email');
-const _subscribeLabel = SampleText(th: 'สมัครรับข่าว', en: 'Subscribe');
 const _pictureLabel = SampleText(th: 'ชายหาดยามเย็น', en: 'Beach at dusk');
 
 StratumImage _picture(BuildContext context) => StratumImage(
@@ -649,175 +645,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _showOffer = SampleText(th: 'ดูข้อเสนอ', en: 'Show the offer');
-
-const _upgradeTitle = SampleText(
-  th: 'ถึงเวลาอัปเกรดแล้ว',
-  en: 'Time for an upgrade',
-);
-const _upgradeBody = SampleText(
-  th: 'รับพื้นที่เก็บรูปเพิ่มและเครื่องมือแต่งภาพใหม่',
-  en: 'Get more photo storage and new editing tools.',
-);
-const _upgradeAction = SampleText(th: 'อัปเกรดเลย', en: 'Upgrade now');
-const _newsTitle = SampleText(th: 'ติดตาม Stratum', en: 'Subscribe to Stratum');
-const _newsBody = SampleText(
-  th: 'รับข่าวคอมโพเนนต์ใหม่เดือนละครั้ง',
-  en: 'Get news of new components once a month.',
-);
-const _premiumTitle = SampleText(
-  th: 'อัปเกรดเป็น Premium',
-  en: 'Upgrade to Premium',
-);
-const _premiumBody = SampleText(
-  th: 'โปรเจกต์ไม่จำกัดและบริการช่วยเหลือแบบเร่งด่วน',
-  en: 'Unlimited projects and priority support.',
-);
-const _folderTitle = SampleText(
-  th: 'ลองใช้โฟลเดอร์ร่วม',
-  en: 'Try shared folders',
-);
-const _folderBody = SampleText(
-  th: 'ทำงานกับไฟล์เดียวกันได้ทั้งทีม',
-  en: 'Work on the same files with your whole team.',
-);
-const _folderAction = SampleText(th: 'สร้างโฟลเดอร์', en: 'Create folder');
-const _homeTitle = SampleText(th: 'หน้าร้านของคุณ', en: 'Your store');
-const _showAgain = SampleText(
-  th: 'แสดงข้อเสนออีกครั้ง',
-  en: 'Show the offer again',
-);
-
-/// A button of an opened offer: it reports [label] and closes the route.
-StratumButton _offerButton(BuildContext route, SampleText label) {
-  final report = reportCallback(route, label.en);
-  return _button(
-    route,
-    label,
-    onPressed: () {
-      report();
-      Navigator.of(route).pop();
-    },
-  );
-}
-
-StratumMarketingModal _upgradeOffer(BuildContext route) =>
-    StratumMarketingModal(
-      title: _upgradeTitle.of(route),
-      description: _upgradeBody.of(route),
-      media: _picture(route),
-      position: StratumMarketingModalPosition.top,
-      actionsPosition: StratumBottomActionsPosition.vertical,
-      primaryButton: _offerButton(route, _upgradeAction),
-    );
-
-StratumMarketingModal _newsOffer(BuildContext route) => StratumMarketingModal(
-  title: _newsTitle.of(route),
-  description: _newsBody.of(route),
-  icon: const Icon(PhosphorIconsFill.envelopeSimple),
-  textInput: _emailField(route),
-  primaryButton: _offerButton(route, _subscribeLabel),
-);
-
-StratumMarketingModal _premiumOffer(BuildContext route) {
-  final upgrade = _offerButton(route, _upgradeAction);
-  return StratumMarketingModal(
-    title: _premiumTitle.of(route),
-    description: _premiumBody.of(route),
-    illustration: StratumIllustration.decorative(
-      // The catalog theme has no upgrade illustration file; done stands in.
-      StratumIllustrationName.done,
-      width: _illustrationSize.width,
-      height: _illustrationSize.height,
-    ),
-    position: StratumMarketingModalPosition.top,
-    actionsPosition: StratumBottomActionsPosition.vertical,
-    primaryButton: StratumButton(
-      label: upgrade.label,
-      leadingIcon: PhosphorIconsRegular.crown,
-      onPressed: upgrade.onPressed,
-    ),
-    secondaryButton: _offerButton(route, _secondaryLabel),
-  );
-}
-
-/// An app screen whose button opens [offer] over it.
-Widget _offerScene(WidgetBuilder offer) => _RouteStage(
-  modal: offer,
-  screen: (context, open) => Center(
-    child: _button(
-      context,
-      _showOffer,
-      onPressed: () => open(showMarketingModal<void>),
-    ),
-  ),
-);
-
-/// A home page with an offer card that leaves at its close button.
-class _StorePage extends StatefulWidget {
-  const _StorePage();
-
-  @override
-  State<_StorePage> createState() => _StorePageState();
-}
-
-class _StorePageState extends State<_StorePage> {
-  var _shown = true;
-
-  @override
-  Widget build(BuildContext context) => ColumnLayout(
-    scroll: const Scroll(),
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    gap: context.theme.space.md,
-    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-    children: [
-      Semantics(header: true, child: Text(_homeTitle.of(context))),
-      if (_shown)
-        StratumMarketingModal(
-          title: _folderTitle.of(context),
-          description: _folderBody.of(context),
-          primaryButton: _button(
-            context,
-            _folderAction,
-            onPressed: reportCallback(context, _folderAction.en),
-          ),
-          onClose: () => setState(() => _shown = false),
-        )
-      else
-        Center(
-          child: _button(
-            context,
-            _showAgain,
-            onPressed: () => setState(() => _shown = true),
-          ),
-        ),
-    ],
-  );
-}
-
 final $Example = _Story(
-  scenarios: exampleScenarios([
-    ExampleScenario(
-      name: 'Photo app: time for an upgrade',
-      scene: (_) => _offerScene(_upgradeOffer),
-      needsWholeStage: true,
-    ),
-    ExampleScenario(
-      name: 'News: subscribe to Stratum',
-      scene: (_) => _offerScene(_newsOffer),
-      needsWholeStage: true,
-    ),
-    ExampleScenario(
-      name: 'Software: upgrade to Premium',
-      scene: (_) => _offerScene(_premiumOffer),
-      needsWholeStage: true,
-    ),
-    ExampleScenario(
-      name: 'Store: an offer card on the home page',
-      scene: (_) => const _StorePage(),
-      needsWholeStage: true,
-    ),
-  ]),
+  scenarios: [ExampleGalleryScenario(examples: marketingModalExamples)],
   args: _fixedKnobs(),
   builder: _playgroundModal,
   setup: exampleSetup,

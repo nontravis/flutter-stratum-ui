@@ -1,15 +1,16 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_position.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/marketing_modal/marketing_modal.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/feedback/marketing_modal.stories.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:widgetbook/widgetbook.dart' show Story;
 
 import '../support/open_catalog_path.dart';
+import 'gallery_support.dart';
 
 const _toolbar = {
   'viewport': {'name': 'desktop'},
@@ -27,13 +28,6 @@ Future<void> _open(WidgetTester tester, String path) => openCatalogPath(
   catalog: [StratumMarketingModalComponent],
 );
 
-Future<void> _openScenario(WidgetTester tester, String name) => _open(
-  tester,
-  _story(StoryNames.example).scenarios
-      .singleWhere((scenario) => scenario.name == name)
-      .path,
-);
-
 Iterable<StratumMarketingModal> _modals(WidgetTester tester) =>
     tester.widgetList<StratumMarketingModal>(
       find.byType(StratumMarketingModal, skipOffstage: false),
@@ -44,27 +38,6 @@ String _graphicOf(StratumMarketingModal modal) => modal.media != null
     : modal.illustration != null
     ? 'ILLUSTRATION'
     : 'ICON';
-
-/// Pumps through a route's transition; a photo that has not decoded keeps a
-/// loading look moving, so the tree never settles.
-Future<void> _pumpFrames(WidgetTester tester) async {
-  for (var frame = 0; frame < 10; frame++) {
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-}
-
-/// Opens the modal of the scenario [name] by its button and returns it.
-Future<StratumMarketingModal> _openOffer(
-  WidgetTester tester,
-  String name,
-) async {
-  await _openScenario(tester, name);
-  expect(_modals(tester), isEmpty);
-  await tester.tap(find.widgetWithText(StratumButton, 'Show the offer'));
-  await _pumpFrames(tester);
-  expect(tester.takeException(), isNull);
-  return _modals(tester).single;
-}
 
 void main() {
   testWidgets('Variants draws the nine position and graphic pairs and the '
@@ -135,51 +108,54 @@ void main() {
     expect(find.textContaining('onClose'), findsWidgets);
   });
 
-  testWidgets('the upgrade offer opens with a photo on top and one button', (
+  testWidgets('the Example story draws the Figma examples in order', (
     tester,
   ) async {
-    final modal = await _openOffer(tester, 'Photo app - time for an upgrade');
+    await openGallery<StratumMarketingModal>(
+      tester,
+      StratumMarketingModalComponent,
+    );
 
-    expect(modal.media, isNotNull);
-    expect(modal.position, StratumMarketingModalPosition.top);
-    expect(modal.actionsPosition, StratumBottomActionsPosition.vertical);
-    expect(modal.secondaryButton, isNull);
+    expect(captionsOf(tester), [
+      'Upgrade the plan',
+      'Subscribe to a newsletter',
+      'Upgrade to Premium',
+    ]);
+    expect(
+      [
+        for (final modal in _modals(tester))
+          '${modal.position.name} ${_graphicOf(modal)} '
+              '${modal.primaryButton?.label}',
+      ],
+      [
+        'top IMAGE_VIDEO Get in touch',
+        'start ICON Subscribe',
+        'top ILLUSTRATION Upgrade now',
+      ],
+    );
+    expect(find.bySemanticsLabel('Email'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the newsletter offer opens with an email field at the start', (
-    tester,
-  ) async {
-    final modal = await _openOffer(tester, 'News - subscribe to Stratum');
+  testWidgets('a modal leaves at its close button or Maybe later, and Show '
+      'again brings it back', (tester) async {
+    await openGallery<StratumMarketingModal>(
+      tester,
+      StratumMarketingModalComponent,
+    );
+    final showAgain = find.widgetWithText(StratumButton, 'Show again');
 
-    expect(modal.icon, isNotNull);
-    expect(modal.position, StratumMarketingModalPosition.start);
-    expect(modal.textInput, isNotNull);
-    expect(modal.primaryButton?.label, 'Subscribe');
-  });
+    await press(tester, find.bySemanticsLabel('Close').first);
+    expect(_modals(tester), hasLength(2));
+    await press(tester, showAgain);
+    expect(_modals(tester), hasLength(3));
 
-  testWidgets('the Premium offer opens with an illustration and two stacked '
-      'buttons', (tester) async {
-    final modal = await _openOffer(tester, 'Software - upgrade to Premium');
+    await press(tester, find.widgetWithText(StratumButton, 'Maybe later'));
+    expect(_modals(tester), hasLength(2));
+    await press(tester, showAgain);
 
-    expect(modal.illustration, isNotNull);
-    expect(modal.position, StratumMarketingModalPosition.top);
-    expect(modal.actionsPosition, StratumBottomActionsPosition.vertical);
-    expect(modal.secondaryButton?.label, 'Maybe later');
-
-    await tester.tap(find.widgetWithText(StratumButton, 'Maybe later'));
-    await tester.pumpAndSettle();
-    expect(_modals(tester), isEmpty);
-  });
-
-  testWidgets('the card in a page leaves the page when its close button is '
-      'pressed', (tester) async {
-    await _openScenario(tester, 'Store - an offer card on the home page');
-    expect(_modals(tester), hasLength(1));
-
-    await tester.tap(find.bySemanticsLabel('Close'));
-    await tester.pumpAndSettle();
-
-    expect(_modals(tester), isEmpty);
-    expect(tester.takeException(), isNull);
+    await press(tester, find.widgetWithText(StratumButton, 'Get in touch'));
+    expect(find.text('Get in touch called'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 }

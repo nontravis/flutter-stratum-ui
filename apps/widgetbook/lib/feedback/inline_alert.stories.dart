@@ -1,11 +1,7 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_inline_alert_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/alert/inline_alert.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
@@ -20,6 +16,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -28,6 +25,7 @@ import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'message_knobs.dart';
 import 'inline_alert_knobs.dart';
+import 'alert_figma_examples.dart';
 
 part 'inline_alert.stories.g.dart';
 part 'inline_alert.stories.usage.g.dart';
@@ -328,100 +326,6 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
   ],
 );
 
-const _bankScenario = 'Banking - amount over the limit in a transfer form';
-const _shopScenario = 'E-commerce - item out of stock in the cart';
-const _chatScenario = 'Chat - message failed to send';
-
-const _transferHeading = SampleText(th: 'โอนเงิน', en: 'Transfer');
-const _amountPart = 'amount field';
-const _limitBody = SampleText(
-  th: 'จำนวนเงินเกินวงเงินต่อวัน ฿50,000',
-  en: 'The amount is over your ฿50,000 daily limit.',
-);
-const _useLimit = SampleText(th: 'ใช้วงเงิน', en: 'Use limit');
-
-const _cartHeading = SampleText(th: 'ตะกร้าสินค้า', en: 'Your cart');
-const _cartRow = SampleText(
-  th: 'ผ้าซิ่นไหมมัดหมี่ ฿1,250',
-  en: 'Silk mudmee skirt ฿1,250',
-);
-const _stockTitle = SampleText(th: 'เหลือ 1 ชิ้น', en: 'Only 1 left');
-const _stockBody = SampleText(
-  th: 'ลดจำนวนเพื่อสั่งซื้อต่อ',
-  en: 'Reduce the quantity to continue.',
-);
-const _cartTotal = SampleText(th: 'รวม ฿1,250', en: 'Total ฿1,250');
-
-const _chatName = SampleText(th: 'พี่แดง', en: 'Daeng');
-const _chatLine = SampleText(
-  th: 'ถึงร้านกี่โมงคะ',
-  en: 'What time do you get here?',
-);
-const _failedBody = SampleText(
-  th: 'ส่งข้อความไม่สำเร็จ',
-  en: 'The message did not send.',
-);
-const _resend = SampleText(th: 'ส่งอีกครั้ง', en: 'Resend');
-
-/// A screen of [heading] and the [body] widgets, the way a page shows them.
-Widget _screen(
-  BuildContext context, {
-  required SampleText heading,
-  required List<Widget> body,
-}) => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [Text(heading.of(context)), ...body],
-);
-
-Widget _bankScene(BuildContext context) => _screen(
-  context,
-  heading: _transferHeading,
-  body: [
-    const StratumSlot(name: _amountPart, height: 48),
-    StratumInlineAlert(
-      feedbackState: FeedbackState.negative,
-      description: _limitBody.of(context),
-      announce: false,
-      primaryButton: quietButton(_useLimit, context),
-    ),
-  ],
-);
-
-Widget _shopScene(BuildContext context) => _screen(
-  context,
-  heading: _cartHeading,
-  body: [
-    Text(_cartRow.of(context)),
-    StratumInlineAlert(
-      feedbackState: FeedbackState.warning,
-      title: _stockTitle.of(context),
-      description: _stockBody.of(context),
-      announce: false,
-      accent: StratumFeedbackAccent.medium,
-      size: WidgetSize.medium,
-    ),
-    Text(_cartTotal.of(context)),
-  ],
-);
-
-Widget _chatScene(BuildContext context) => _screen(
-  context,
-  heading: _chatName,
-  body: [
-    Text(_chatLine.of(context)),
-    StratumInlineAlert(
-      feedbackState: FeedbackState.negative,
-      description: _failedBody.of(context),
-      announce: false,
-      primaryButton: quietButton(_resend, context),
-      onClose: () {},
-    ),
-  ],
-);
-
 final $Playground = _Story(
   args: _knobs(),
   setup: playgroundSetup,
@@ -461,11 +365,7 @@ final $Accessibility = _Story(
 );
 
 final $Example = _Story(
-  scenarios: exampleScenarios([
-    ExampleScenario(name: _bankScenario, scene: _bankScene),
-    ExampleScenario(name: _shopScenario, scene: _shopScene),
-    ExampleScenario(name: _chatScenario, scene: _chatScene),
-  ]),
+  scenarios: [ExampleGalleryScenario(examples: inlineAlertExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
