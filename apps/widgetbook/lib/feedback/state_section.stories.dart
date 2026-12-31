@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/display/illustration/stratum_i
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_section.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -80,7 +81,8 @@ final _docs = CatalogDocs(
   ],
   accessibility: [
     'A screen reader reads the title as a heading, then the description; '
-        'the illustration and the state icon are decorative.',
+        'the illustration, the state icon, and an icon you pass are '
+        'decorative.',
     'At the start or full width stacked, Tab reaches the primary, '
         'secondary, then tertiary action; centered, at the end, or full '
         'width, it reaches tertiary, secondary, then primary; a slot you '
@@ -137,6 +139,7 @@ StateSectionKnobsArgs _knobs() => StateSectionKnobsArgs(
     name: 'illustration',
     values: stateIllustrations,
   ),
+  icon: presetKnob('icon', stateIcons),
   brandMark: EnumArg<SlotPreset>(
     SlotPreset.none,
     name: 'brandMark',
@@ -159,6 +162,7 @@ StateSectionKnobsArgs _fixedKnobs() => StateSectionKnobsArgs.fixed(
   title: stateTitles.first,
   description: stateDescriptions.first,
   illustration: stateIllustrations.first,
+  icon: stateIcons.first,
   stateIconColor: stateIconColors.first,
   actions: stateActionPresets.first,
   customWidth: stateCustomWidths.first,
@@ -306,6 +310,21 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       ],
     ),
     VariantSection(
+      title: 'icon',
+      cells: [
+        _cell(
+          'Bell',
+          StratumStateSection(
+            title: SampleTexts.title.of(context),
+            description: SampleTexts.message.of(context),
+            icon: const Icon(PhosphorIconsRegular.bell),
+            type: StratumStateSectionType.icon,
+            center: false,
+          ),
+        ),
+      ],
+    ),
+    VariantSection(
       title: 'size',
       cells: [
         for (final size in stateSizes)
@@ -436,6 +455,7 @@ final $Playground = _Story(
     title: args.title.valueOf(context),
     description: args.description.valueOf(context),
     illustration: args.illustration.build(context),
+    icon: args.icon.build(context),
     center: args.center,
     type: args.type,
     accent: args.accent,

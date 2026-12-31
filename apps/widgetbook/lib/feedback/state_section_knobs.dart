@@ -16,6 +16,7 @@ class StateSectionKnobs {
     required this.title,
     required this.description,
     required this.illustration,
+    required this.icon,
     this.center = true,
     this.accent = StratumStateSectionAccent.strong,
     this.stateKind = StratumStateKind.positive,
@@ -33,6 +34,7 @@ class StateSectionKnobs {
   final RequiredPreset<String> title;
   final RequiredPreset<String> description;
   final Preset<Widget> illustration;
+  final Preset<Widget> icon;
   final bool center;
   final StratumStateSectionAccent accent;
   final StratumStateKind stateKind;

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `StratumStateSection` and `StratumEmptyStateSection` take an `icon`, which replaces the kind's mark, the brand mark,
+  and the plain magnifier. The state icon of the `search` kind now draws a neutral square and ring instead of the
+  surface color.
 - Every component that takes a shortcut now answers its keys for 100 ms. A button shows its pressed look, and so does a
   menu row that draws no key caps, or is too narrow to show them; a row or a tooltip that draws raised caps sinks them
   instead. The four dropdowns, the text input, and the tag input show the look of focus and take no focus. A disabled
