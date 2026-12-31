@@ -17,8 +17,8 @@ mixin _$StratumEmptyStateSectionCustomStyle {
 
 /// The color of the title.
  Color? get titleColor;/// The color of the description.
- Color? get descriptionColor;/// The color of the light accent's search icon; the state icon follows
-/// its own color.
+ Color? get descriptionColor;/// The color of the light accent's search icon, and of a passed icon drawn
+/// without a square; the state icon follows its own color.
  Color? get iconColor;
 /// Create a copy of StratumEmptyStateSectionCustomStyle
 /// with the given fields replaced by the non-null parameter values.
@@ -96,8 +96,8 @@ class _StratumEmptyStateSectionCustomStyle implements StratumEmptyStateSectionCu
 @override final  Color? titleColor;
 /// The color of the description.
 @override final  Color? descriptionColor;
-/// The color of the light accent's search icon; the state icon follows
-/// its own color.
+/// The color of the light accent's search icon, and of a passed icon drawn
+/// without a square; the state icon follows its own color.
 @override final  Color? iconColor;
 
 /// Create a copy of StratumEmptyStateSectionCustomStyle
