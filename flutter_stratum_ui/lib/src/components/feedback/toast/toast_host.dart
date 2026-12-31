@@ -260,9 +260,6 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// The show context below the solid config; solid notices read it.
   final GlobalKey _solidKey = GlobalKey(debugLabel: 'StratumToastHost.solid');
 
-  /// The app's own subtree, with none of the host's parts around it.
-  final GlobalKey _childKey = GlobalKey(debugLabel: 'StratumToastHost.child');
-
   /// What reads a notice aloud on Android, over the host's child.
   final GlobalKey<ToastLiveRegionState> _liveRegionKey = GlobalKey(
     debugLabel: 'StratumToastHost.liveRegion',
@@ -865,7 +862,7 @@ class StratumToastHostState extends State<StratumToastHost> {
     if (context.findAncestorStateOfType<StratumToastHostState>() != null) {
       return null;
     }
-    var element = _childKey.currentContext as Element?;
+    var element = _appSubtree();
     while (element != null) {
       if (element case StatefulElement(:final NavigatorState state)) {
         return state.overlay;
@@ -875,6 +872,22 @@ class StratumToastHostState extends State<StratumToastHost> {
       element = children.length == 1 ? children.single : null;
     }
     return null;
+  }
+
+  /// The element of the app's own subtree, past every part of the host.
+  Element? _appSubtree() {
+    Element? found;
+    void visit(Element element) {
+      if (found != null) return;
+      if (element.widget is _AppSubtree) {
+        found = element;
+      } else {
+        element.visitChildElements(visit);
+      }
+    }
+
+    context.visitChildElements(visit);
+    return found;
   }
 
   /// Adds no motion and no layer: the corner runs every float motion.
@@ -1333,7 +1346,7 @@ class StratumToastHostState extends State<StratumToastHost> {
   // throws on the duplicate key; remove when the wrapper supports more
   // than one per tree or drops the global key.
   Widget _wrapWhenNoWrapperAbove(BuildContext context, Widget child) {
-    final app = KeyedSubtree(key: _childKey, child: child);
+    final app = _AppSubtree(child: child);
     if (context.findAncestorWidgetOfExactType<ToastificationWrapper>() !=
         null) {
       return app;
@@ -1465,6 +1478,19 @@ class StratumToastHostState extends State<StratumToastHost> {
     }
     return true;
   }
+}
+
+/// Marks where the app's own subtree starts, for the host to find it.
+///
+/// Holds no [GlobalKey] of the host's State: a new host State would then
+/// remount the app that `ToastificationWrapper`'s own key moves under it.
+class _AppSubtree extends StatelessWidget {
+  const new({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
 }
 
 /// Where a bottom notice rests, [rest] above the screen bottom, and [fit], the

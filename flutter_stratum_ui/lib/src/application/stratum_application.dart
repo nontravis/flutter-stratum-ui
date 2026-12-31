@@ -41,9 +41,9 @@ import 'package:flutter_stratum_ui/src/themes/typography/patched_font_metrics.da
 ///   a settings controller this app uses must already be loaded.
 /// - A rebuild that flips [controller] from null to non-null, or that
 ///   adds or removes [updateGate], [webZoom], or [notices], keeps the app
-///   widget [appBuilder] returns mounted; the navigator inside it stays
-///   mounted because the app widget's own GlobalObjectKey on its navigator
-///   keeps it. From non-null to null, a fresh theme preload starts, showing
+///   widget [appBuilder] returns mounted, and so what it hands
+///   [StratumAppConfig.builder]: its navigator, or its router with the pages
+///   shown. From non-null to null, a fresh theme preload starts, showing
 ///   its loading frame, and the app remounts fresh once it settles. State
 ///   inside a removed layer goes with it. The notice host and [StratumWebZoom]
 ///   carry no key of their own, so that rebuild remounts them fresh: an open
@@ -426,13 +426,19 @@ class _StratumApplicationState extends State<StratumApplication> {
   /// `StratumThemeApplication`, [StratumApplication.updateGate], the
   /// notice host, [StratumApplication.webZoom], the modal page header scope
   /// (always, whatever [StratumApplication.notices] says), the root
-  /// [HitOnlyRegion], then the
-  /// navigator `stratum.builder` is given.
+  /// [HitOnlyRegion], then the navigator or router `stratum.builder` is
+  /// given, keyed so it moves when a layer above it comes or goes: Flutter
+  /// keys a navigator itself, but no router.
   TransitionBuilder _inner(StratumThemeController controller) {
     return (context, child) {
       Widget w = ModalPageHeaderScope(
         builder: buildModalPageHeader,
-        child: HitOnlyRegion(child: child ?? const SizedBox.shrink()),
+        child: HitOnlyRegion(
+          child: KeyedSubtree(
+            key: GlobalObjectKey(context),
+            child: child ?? const SizedBox.shrink(),
+          ),
+        ),
       );
       final zoom = widget.webZoom;
       if (zoom != null) w = zoom(w);

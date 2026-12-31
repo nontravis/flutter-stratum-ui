@@ -33,6 +33,8 @@
 - `StratumFile` shows and reads its `name` without hidden and text-direction characters, so a file name cannot pass for
   another type; a name with nothing visible left shows the kind word. The file marks of `StratumFileIcon`, the media
   viewer, the media preview, and the chat follow the cleaned name too, and so does `previewKindOf`.
+- Fix: an app on `MaterialApp.router` keeps its router, and the pages it shows, when a rebuild of `StratumApplication`
+  adds or removes `webZoom` or `updateGate`, or changes `notices`.
 - Fix: when the back control of a `StratumTopNavigation` holds focus and a change of window size or position swaps it
   for another control, the new one takes the focus. On the desktop back and forward pair, the back half takes it.
 - Fix: a floated audio player with `tiny` or `extraTiny` buttons counts the room of its Retry button as the button

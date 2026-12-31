@@ -230,6 +230,20 @@ void main() {
     expect(find.text('Saved'), findsNothing);
   });
 
+  testWidgets('a layer added above the host keeps the state of the app below '
+      'it', (tester) async {
+    final host = StratumToastHost(
+      child: StatefulBuilder(builder: (_, _) => const SizedBox()),
+    );
+    Widget app(Widget child) => MaterialApp(builder: (_, _) => child);
+    await tester.pumpWidget(app(host));
+    final before = tester.state(find.byType(StatefulBuilder));
+
+    await tester.pumpWidget(app(Center(child: host)));
+
+    expect(tester.state(find.byType(StatefulBuilder)), same(before));
+  });
+
   testWidgets('no host above throws a FlutterError naming it', (tester) async {
     late BuildContext context;
     await tester.pumpWidget(
