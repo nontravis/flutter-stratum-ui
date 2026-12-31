@@ -1,24 +1,11 @@
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/avatar/stratum_avatar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/avatar/stratum_avatar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chip_style/stratum_chip_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/counter/stratum_counter_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
-import 'package:flutter_stratum_ui/src/components/display/avatar/avatar_initials.dart'
-    as initials;
 import 'package:flutter_stratum_ui/src/components/display/avatar/squared_avatar.dart';
-import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -39,6 +26,8 @@ import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'avatar_knobs.dart';
 import 'image_knobs.dart' show samplePicturePath;
+import 'avatar_figma_examples.dart';
+import '../kit/example_gallery.dart';
 
 part 'squared_avatar.stories.g.dart';
 part 'squared_avatar.stories.usage.g.dart';
@@ -383,188 +372,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _projectScenario = 'Project tool - team picked in a filter';
-const _chatScenario = 'Team chat - workspace switcher';
-const _shopScenario = 'Food delivery - shop logo that fails to load';
-
-/// One workspace of the switcher scene.
-class _Workspace {
-  const _Workspace({
-    required this.name,
-    required this.members,
-    required this.unread,
-  });
-
-  final SampleText name;
-  final SampleText members;
-  final int unread;
-}
-
-const _workspaces = [
-  _Workspace(
-    name: SampleText(th: 'บริษัท ฟ้าใส จำกัด', en: 'Acme Studio'),
-    members: SampleText(th: 'สมาชิก 12 คน', en: '12 members'),
-    unread: 5,
-  ),
-  _Workspace(
-    name: SampleText(th: 'ทีมพัฒนาแอป', en: 'App team'),
-    members: SampleText(th: 'สมาชิก 4 คน', en: '4 members'),
-    unread: 0,
-  ),
-  _Workspace(
-    name: SampleText(th: 'ร้านกาแฟดอยช้าง', en: 'Doi Chang Coffee'),
-    members: SampleText(th: 'สมาชิก 28 คน', en: '28 members'),
-    unread: 24,
-  ),
-];
-
-const _teamsTitle = SampleText(th: 'งานของทีม', en: 'Tasks by team');
-const _teams = [
-  SampleText(th: 'ทีมออกแบบ', en: 'Design team'),
-  SampleText(th: 'ทีมการตลาด', en: 'Marketing team'),
-];
-
-/// One shop of the delivery scene; [hasLogo] picks a logo that fails to load.
-class _Shop {
-  const _Shop({
-    required this.name,
-    required this.detail,
-    required this.hasLogo,
-  });
-
-  final SampleText name;
-  final SampleText detail;
-  final bool hasLogo;
-}
-
-const _shopsTitle = SampleText(th: 'ร้านใกล้คุณ', en: 'Shops near you');
-const _shops = [
-  _Shop(
-    name: SampleText(th: 'ข้าวมันไก่เจ๊จิ๋ม', en: 'Jim Chicken Rice'),
-    detail: SampleText(th: 'ส่งใน 25 นาที · ฿80', en: '25 min · ฿80'),
-    hasLogo: true,
-  ),
-  _Shop(
-    name: SampleText(th: 'ผลไม้บ้านสวน', en: 'Baan Suan Fruits'),
-    detail: SampleText(th: 'ส่งใน 40 นาที · ฿120', en: '40 min · ฿120'),
-    hasLogo: false,
-  ),
-];
-
-/// A surface the scene draws its rows on.
-Widget _card(BuildContext context, {required List<Widget> children}) =>
-    ContainerLayout(
-      style: WidgetStyle(
-        backgroundColor: context.theme.color.background.defaults.surface,
-        borderRadius: BorderRadius.circular(context.theme.radius.lg),
-        padding: SpaceDirectional.insetAll(context.theme.space.md),
-      ),
-      child: ColumnLayout(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        gap: context.theme.space.sm,
-        children: children,
-      ),
-    );
-
-/// One row: [leading], then [title] over [subtitle].
-Widget _row(
-  BuildContext context,
-  Widget leading,
-  String title,
-  String subtitle,
-) => RowLayout(
-  crossAxisAlignment: CrossAxisAlignment.center,
-  gap: context.theme.space.sm,
-  children: [
-    leading,
-    Flexible(
-      child: ColumnLayout(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title),
-          Text(
-            subtitle,
-            style: StratumTextStyle.body.s12.colorSecondary.build(context),
-          ),
-        ],
-      ),
-    ),
-  ],
-);
-
-Widget _projectScene(BuildContext context) => _card(
-  context,
-  children: [
-    Text(_teamsTitle.of(context)),
-    WrapLayout(
-      gap: 8,
-      runGap: 8,
-      children: [
-        for (final team in _teams)
-          StratumTag(
-            label: team.of(context),
-            lead: StratumIconContent.squareAvatar(
-              initials: initials.avatarInitials(
-                team.of(context),
-                single: false,
-              ),
-              color: StratumBadgeColor.fromSeed(team.en),
-            ),
-            leadStyle: StratumIconStyle.filled,
-            onRemove: () {},
-          ),
-      ],
-    ),
-  ],
-);
-
-Widget _chatScene(BuildContext context) => _card(
-  context,
-  children: [
-    for (final workspace in _workspaces)
-      _row(
-        context,
-        StratumSquaredAvatar(
-          name: workspace.name.of(context),
-          style: StratumAvatarStyle.filled,
-          color: StratumBadgeColor.fromSeed(workspace.name.en),
-          size: WidgetSize.large,
-          badgeCount: workspace.unread,
-          onPressed: () {},
-        ),
-        workspace.name.of(context),
-        workspace.members.of(context),
-      ),
-  ],
-);
-
-Widget _shopScene(BuildContext context) => _card(
-  context,
-  children: [
-    Text(_shopsTitle.of(context)),
-    for (final shop in _shops)
-      _row(
-        context,
-        StratumSquaredAvatar.decorative(
-          name: shop.name.of(context),
-          image: shop.hasLogo ? avatarFailingPicture : null,
-          style: StratumAvatarStyle.subtle,
-          color: StratumBadgeColor.fromSeed(shop.name.en),
-          size: WidgetSize.large,
-        ),
-        shop.name.of(context),
-        shop.detail.of(context),
-      ),
-  ],
-);
-
 final $Example = _Story(
-  scenarios: exampleScenarios([
-    ExampleScenario(name: _projectScenario, scene: _projectScene),
-    ExampleScenario(name: _chatScenario, scene: _chatScene),
-    ExampleScenario(name: _shopScenario, scene: _shopScene),
-  ]),
+  scenarios: [ExampleGalleryScenario(examples: squaredAvatarExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

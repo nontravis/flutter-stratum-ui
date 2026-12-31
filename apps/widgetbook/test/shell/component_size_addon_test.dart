@@ -147,8 +147,8 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the Variants, Example, and Accessibility stories follow the '
-      'toolbar size', (tester) async {
+  testWidgets('the Variants and Accessibility stories follow the toolbar '
+      'size', (tester) async {
     const toolbar = {
       'component-size': {'size': 'huge'},
     };
@@ -160,18 +160,6 @@ void main() {
       toolbar: toolbar,
     );
     _expectBadgesAt(tester, WidgetSize.huge, StoryNames.variants);
-
-    final example = _badge.stories.singleWhere(
-      (story) => story.name == StoryNames.example,
-    );
-    await openScenario<StratumBadge>(
-      tester,
-      '${_badge.fullPath}/${StoryNames.example}',
-      example.scenarios.first.name,
-      catalog: [_badge],
-      toolbar: toolbar,
-    );
-    _expectBadgesAt(tester, WidgetSize.huge, StoryNames.example);
 
     for (final name in [StoryNames.targetSize, StoryNames.everyTheme]) {
       await openAccessibilityScenario<StratumBadge>(

@@ -1,14 +1,9 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_variant.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge_close_button/stratum_badge_close_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chip_style/stratum_chip_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -30,6 +25,8 @@ import '../kit/slot_preset.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'badge_knobs.dart';
+import 'badges_and_tags_figma_examples.dart';
+import '../kit/example_gallery.dart';
 
 part 'badge.stories.g.dart';
 part 'badge.stories.usage.g.dart';
@@ -354,198 +351,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _trackerScenario = 'Project tracker - task status';
-const _deliveryScenario = 'Food delivery - order progress';
-const _shopScenario = 'Online store - order status';
-
-const _taskDesign = SampleText(th: 'ออกแบบหน้าชำระเงิน', en: 'Design checkout');
-const _taskApi = SampleText(th: 'เชื่อมต่อ API สต็อก', en: 'Connect stock API');
-const _taskTest = SampleText(th: 'ทดสอบบนมือถือ', en: 'Test on phones');
-const _tasksTitle = SampleText(th: 'งานสปรินต์นี้', en: 'This sprint');
-
-const _orderShop = SampleText(
-  th: 'ร้านข้าวมันไก่เจ๊อ้อย',
-  en: 'Auntie Oi Chicken Rice',
-);
-const _orderLine = SampleText(
-  th: 'ข้าวมันไก่ 2 ชุด ฿120',
-  en: '2 chicken rice sets ฿120',
-);
-const _orderEta = SampleText(th: 'ถึงใน 12 นาที', en: 'Arrives in 12 min');
-const _onTheWay = SampleText(th: 'กำลังจัดส่ง', en: 'On the way');
-const _paid = SampleText(th: 'ชำระแล้ว', en: 'Paid');
-
-const _orderNumber = SampleText(th: 'คำสั่งซื้อ #2041', en: 'Order #2041');
-const _orderTotal = SampleText(th: 'รวม ฿1,290', en: 'Total ฿1,290');
-const _promoTitle = SampleText(th: 'โปรโมชันวันนี้', en: 'Today only');
-const _newMenu = SampleText(th: 'เมนูใหม่', en: 'New');
-const _limited = SampleText(th: 'จำนวนจำกัด', en: 'Limited');
-const _paymentPending = SampleText(th: 'รอชำระเงิน', en: 'Payment pending');
-const _freeShipping = SampleText(th: 'ส่งฟรี', en: 'Free shipping');
-
-/// A surface the scene draws its rows on.
-Widget _card(BuildContext context, {required List<Widget> children}) =>
-    ContainerLayout(
-      style: WidgetStyle(
-        backgroundColor: context.theme.color.background.defaults.surface,
-        borderRadius: BorderRadius.circular(context.theme.radius.lg),
-        padding: SpaceDirectional.insetAll(context.theme.space.md),
-      ),
-      child: ColumnLayout(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        gap: context.theme.space.sm,
-        children: children,
-      ),
-    );
-
-/// One task: its title, and its status beside it, wrapping under it when the
-/// row is narrow.
-Widget _task(BuildContext context, SampleText title, Widget status) =>
-    WrapLayout(
-      gap: 8,
-      runGap: 4,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [Text(title.of(context)), status],
-    );
-
-Widget _trackerScene(BuildContext context) => _card(
-  context,
-  children: [
-    Text(_tasksTitle.of(context)),
-    _task(
-      context,
-      _taskDesign,
-      StratumBadge(
-        label: _done.of(context),
-        color: StratumBadgeColor.green,
-        icon: const Icon(PhosphorIconsRegular.star),
-      ),
-    ),
-    _task(
-      context,
-      _taskApi,
-      StratumBadge(
-        label: _inReview.of(context),
-        variant: StratumBadgeVariant.subtle,
-        color: StratumBadgeColor.amber,
-      ),
-    ),
-    _task(
-      context,
-      _taskTest,
-      StratumBadge(
-        label: _blocked.of(context),
-        variant: StratumBadgeVariant.outline,
-        color: StratumBadgeColor.red,
-      ),
-    ),
-  ],
-);
-
-Widget _deliveryScene(BuildContext context) => _card(
-  context,
-  children: [
-    Text(_orderShop.of(context)),
-    Text(_orderLine.of(context)),
-    WrapLayout(
-      gap: 8,
-      runGap: 4,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        StratumBadge(
-          label: _onTheWay.of(context),
-          color: StratumBadgeColor.orange,
-        ),
-        StratumBadge(
-          label: _paid.of(context),
-          variant: StratumBadgeVariant.ghost,
-          color: StratumBadgeColor.green,
-        ),
-        Text(_orderEta.of(context)),
-      ],
-    ),
-    onBrandSurface(
-      context,
-      WrapLayout(
-        gap: 8,
-        runGap: 4,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Text(
-            _promoTitle.of(context),
-            style: StratumTextStyle.body.colorPrimaryOnColor.build(context),
-          ),
-          StratumBadge(
-            label: _newMenu.of(context),
-            variant: StratumBadgeVariant.subtle,
-            color: StratumBadgeColor.white,
-          ),
-          StratumBadge(
-            label: _freeShipping.of(context),
-            variant: StratumBadgeVariant.outline,
-            color: StratumBadgeColor.white,
-          ),
-          StratumBadge(
-            label: _limited.of(context),
-            variant: StratumBadgeVariant.ghost,
-            color: StratumBadgeColor.white,
-          ),
-        ],
-      ),
-    ),
-  ],
-);
-
-/// The pending-payment badge of the shop scene, gone once its close button
-/// is pressed.
-class _PendingBadge extends StatefulWidget {
-  const new();
-
-  @override
-  State<_PendingBadge> createState() => _PendingBadgeState();
-}
-
-class _PendingBadgeState extends State<_PendingBadge> {
-  bool _removed = false;
-
-  @override
-  Widget build(BuildContext context) => _removed
-      ? const SizedBox.shrink()
-      : StratumBadge(
-          label: _paymentPending.of(context),
-          variant: StratumBadgeVariant.subtle,
-          color: StratumBadgeColor.amber,
-          onRemove: () => setState(() => _removed = true),
-        );
-}
-
-Widget _shopScene(BuildContext context) => _card(
-  context,
-  children: [
-    Text(_orderNumber.of(context)),
-    Text(_orderTotal.of(context)),
-    WrapLayout(
-      gap: 8,
-      runGap: 8,
-      children: [
-        const _PendingBadge(),
-        StratumBadge(
-          label: _freeShipping.of(context),
-          variant: StratumBadgeVariant.ghost,
-          color: StratumBadgeColor.green,
-        ),
-      ],
-    ),
-  ],
-);
-
 final $Example = _Story(
-  scenarios: exampleScenarios([
-    ExampleScenario(name: _trackerScenario, scene: _trackerScene),
-    ExampleScenario(name: _deliveryScenario, scene: _deliveryScene),
-    ExampleScenario(name: _shopScenario, scene: _shopScene),
-  ]),
+  scenarios: [ExampleGalleryScenario(examples: badgeExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

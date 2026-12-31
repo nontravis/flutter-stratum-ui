@@ -1,13 +1,9 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chip_style/stratum_chip_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/status_dot/stratum_status_dot_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/status_indicator/stratum_dot_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/status_indicator/stratum_status_indicator_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/status_indicator/stratum_status_indicator_variant.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/status_indicator.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
@@ -27,6 +23,8 @@ import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'status_indicator_knobs.dart';
+import 'badges_and_tags_figma_examples.dart';
+import '../kit/example_gallery.dart';
 
 part 'status_indicator.stories.g.dart';
 part 'status_indicator.stories.usage.g.dart';
@@ -78,7 +76,6 @@ final componentMeta = ComponentMeta(
 
 const _online = SampleText(th: 'ออนไลน์', en: 'Online');
 const _away = SampleText(th: 'ไม่อยู่', en: 'Away');
-const _offline = SampleText(th: 'ออฟไลน์', en: 'Offline');
 const _failed = SampleText(th: 'ชำระเงินไม่สำเร็จ', en: 'Payment failed');
 const _long = SampleText(
   th: 'กำลังรอการอนุมัติจากผู้จัดการฝ่ายบัญชีและฝ่ายกฎหมายของบริษัท',
@@ -251,116 +248,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _settingsScenario = 'Settings - connection status';
-const _orderScenario = 'Online store - order status';
-const _supportScenario = 'Help desk - agent availability';
-
-const _settingsTitle = SampleText(th: 'การเชื่อมต่อ', en: 'Connection');
-const _orderOne = SampleText(th: 'คำสั่งซื้อ #1042', en: 'Order #1042');
-const _orderTwo = SampleText(th: 'คำสั่งซื้อ #1043', en: 'Order #1043');
-const _orderThree = SampleText(th: 'คำสั่งซื้อ #1044', en: 'Order #1044');
-const _paid = SampleText(th: 'ชำระเงินแล้ว', en: 'Paid');
-const _shipping = SampleText(th: 'กำลังจัดส่ง', en: 'Shipping');
-const _supportTitle = SampleText(th: 'ทีมดูแลลูกค้า', en: 'Support team');
-const _busy = SampleText(th: 'ไม่ว่าง', en: 'Busy');
-
-/// A surface the scene draws its rows on.
-Widget _card(BuildContext context, {required List<Widget> children}) =>
-    ContainerLayout(
-      style: WidgetStyle(
-        backgroundColor: context.theme.color.background.defaults.surface,
-        borderRadius: BorderRadius.circular(context.theme.radius.lg),
-        padding: SpaceDirectional.insetAll(context.theme.space.md),
-      ),
-      child: ColumnLayout(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        gap: context.theme.space.sm,
-        children: children,
-      ),
-    );
-
-Widget _settingsScene(BuildContext context) => _card(
-  context,
-  children: [
-    Text(_settingsTitle.of(context)),
-    StratumStatusIndicator(label: _online.of(context)),
-  ],
-);
-
-/// One order and its one status.
-Widget _orderRow(
-  BuildContext context, {
-  required SampleText order,
-  required StratumStatusIndicator status,
-}) => WrapLayout(
-  crossAxisAlignment: WrapCrossAlignment.center,
-  gap: 12,
-  runGap: 4,
-  children: [Text(order.of(context)), status],
-);
-
-Widget _orderScene(BuildContext context) => _card(
-  context,
-  children: [
-    _orderRow(
-      context,
-      order: _orderOne,
-      status: StratumStatusIndicator(label: _paid.of(context)),
-    ),
-    _orderRow(
-      context,
-      order: _orderTwo,
-      status: StratumStatusIndicator(
-        label: _shipping.of(context),
-        color: ColorEnum.amber,
-      ),
-    ),
-    _orderRow(
-      context,
-      order: _orderThree,
-      status: StratumStatusIndicator(
-        label: _failed.of(context),
-        color: ColorEnum.red,
-      ),
-    ),
-  ],
-);
-
-Widget _supportScene(BuildContext context) => _card(
-  context,
-  children: [
-    Text(_supportTitle.of(context)),
-    WrapLayout(
-      gap: 8,
-      runGap: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        StratumStatusIndicator(
-          label: _online.of(context),
-          variant: StratumStatusIndicatorVariant.ghost,
-        ),
-        StratumStatusIndicator(
-          label: _busy.of(context),
-          variant: StratumStatusIndicatorVariant.ghost,
-          color: ColorEnum.red,
-        ),
-        StratumStatusIndicator(
-          label: _offline.of(context),
-          variant: StratumStatusIndicatorVariant.ghost,
-          color: ColorEnum.gray,
-        ),
-      ],
-    ),
-  ],
-);
-
 final $Example = _Story(
-  scenarios: exampleScenarios([
-    ExampleScenario(name: _settingsScenario, scene: _settingsScene),
-    ExampleScenario(name: _orderScenario, scene: _orderScene),
-    ExampleScenario(name: _supportScenario, scene: _supportScene),
-  ]),
+  scenarios: [ExampleGalleryScenario(examples: statusIndicatorExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

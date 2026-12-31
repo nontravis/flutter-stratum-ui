@@ -1,17 +1,10 @@
 import 'package:flutter/services.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut_group/stratum_shortcut_group_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
@@ -29,6 +22,8 @@ import '../kit/style_presets.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'shortcut_group_knobs.dart';
+import 'shortcut_figma_examples.dart';
+import '../kit/example_gallery.dart';
 
 part 'shortcut_group.stories.g.dart';
 part 'shortcut_group.stories.usage.g.dart';
@@ -229,131 +224,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _editorScenario = 'Code editor: command palette entries';
-const _slidesScenario = 'Presentation: presenter bar on a brand surface';
-const _shopScenario = 'E-commerce: quick product search tip';
-
-const _palette = SampleText(th: 'แถบคำสั่ง', en: 'Command palette');
-const _openFile = SampleText(th: 'เปิดไฟล์ main.dart', en: 'Open main.dart');
-const _findAll = SampleText(th: 'ค้นหาในทุกไฟล์', en: 'Find in all files');
-
-const _nextSlide = SampleText(th: 'สไลด์ถัดไป', en: 'Next slide');
-const _endShow = SampleText(th: 'จบการนำเสนอ', en: 'End the show');
-const _slidePart = 'slide preview';
-
-const _searchTip = SampleText(
-  th: 'ค้นหาสินค้าได้เร็วขึ้น กด',
-  en: 'Search products faster, press',
-);
-const _cartPart = 'product grid, 128 items from ฿59';
-
-/// One menu row: [label] at the start and its shortcut at the end.
-Widget _menuRow(
-  BuildContext context,
-  SampleText label,
-  List<StratumKey> keys,
-) => RowLayout(
-  gap: context.theme.space.md,
-  children: [
-    Expanded(child: Text(label.of(context))),
-    StratumShortcutGroup(
-      keys: keys,
-      style: StratumShortcutStyle.subtle,
-      size: WidgetSize.small,
-    ),
-  ],
-);
-
-/// The width of the editor's menu, in px.
-const _menuWidth = 300.0;
-
-Widget _editorScene(BuildContext context) => Align(
-  alignment: Alignment.topCenter,
-  heightFactor: 1,
-  child: ContainerLayout(
-    style: const WidgetStyle(width: _menuWidth),
-    child: ColumnLayout(
-      mainAxisSize: MainAxisSize.min,
-      gap: context.theme.space.sm,
-      style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-      children: [
-        _menuRow(context, _palette, _commandShiftP),
-        _menuRow(context, _openFile, const [
-          StratumKey.command(),
-          StratumKey.character('P'),
-        ]),
-        _menuRow(context, _findAll, const [
-          StratumKey.command(),
-          StratumKey.shift(),
-          StratumKey.character('F'),
-        ]),
-      ],
-    ),
-  ),
-);
-
-Widget _slidesScene(BuildContext context) {
-  final onColorText = StratumTextStyle.body.colorPrimaryOnColor.build(context);
-  return ColumnLayout(
-    mainAxisSize: MainAxisSize.min,
-    gap: context.theme.space.md,
-    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-    children: [
-      const StratumSlot(name: _slidePart),
-      // Each hint keeps its text beside its keys, and a hint that does not
-      // fit the bar's width moves to the next line.
-      WrapLayout(
-        gap: context.theme.space.md,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        style: WidgetStyle(
-          backgroundColor: context.theme.color.brand.normal,
-          borderRadius: BorderRadius.circular(context.theme.radius.md),
-          padding: EdgeInsets.all(context.theme.space.sm),
-        ),
-        children: [
-          for (final (label, key) in const [
-            (_nextSlide, StratumKey.character('→')),
-            (_endShow, StratumKey.character('Esc')),
-          ])
-            WrapLayout(
-              gap: context.theme.space.md,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(label.of(context), style: onColorText),
-                StratumShortcutGroup(keys: [key], onColor: true),
-              ],
-            ),
-        ],
-      ),
-    ],
-  );
-}
-
-Widget _shopScene(BuildContext context) => ColumnLayout(
-  mainAxisSize: MainAxisSize.min,
-  gap: context.theme.space.md,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    WrapLayout(
-      gap: context.theme.space.sm,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text(_searchTip.of(context)),
-        const StratumShortcutGroup(
-          keys: [StratumKey.command(), StratumKey.character('K')],
-        ),
-      ],
-    ),
-    const StratumSlot(name: _cartPart),
-  ],
-);
-
 final $Example = _Story(
-  scenarios: exampleScenarios([
-    ExampleScenario(name: _editorScenario, scene: _editorScene),
-    ExampleScenario(name: _slidesScenario, scene: _slidesScene),
-    ExampleScenario(name: _shopScenario, scene: _shopScene),
-  ]),
+  scenarios: [ExampleGalleryScenario(examples: shortcutGroupExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
