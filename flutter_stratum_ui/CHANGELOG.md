@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- On an iPhone with rounded screen corners and iOS 26 or later, a modal that names no type, such as one from
+  `showAutoModal`, now opens as a floating modal. The package read the screen corner radius as 0 there, so it opened a
+  bottom sheet. `showSheetModal` still opens a bottom sheet.
 - The media viewer's texts and a sent chat bubble's flight no longer draw with a double underline, and neither do the
   texts of `StratumUpdateGate` screens and dialogs that bring no `Material` of their own. A bare text in the media viewer
   or the update gate takes the theme's text style, as one on a page does, no longer that of a `DefaultTextStyle` your app
