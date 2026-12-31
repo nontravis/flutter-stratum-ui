@@ -389,6 +389,12 @@ class MenuItemRow extends StratumStatelessWidget {
 
   final WidgetSize _step;
 
+  /// One per element that builds the row, so it lives as long as that element.
+  static final Expando<MenuRowEndFit> _endFits = Expando<MenuRowEndFit>();
+
+  static MenuRowEndFit _endFitOf(BuildContext context) =>
+      _endFits[context] ??= MenuRowEndFit();
+
   /// Whether the row for [item] takes focus at [context]: a pressable row
   /// that is neither disabled nor loading, and not inert. A heading with no
   /// submenu, a divider, and a text field take none.
@@ -789,7 +795,7 @@ class MenuItemRow extends StratumStatelessWidget {
         focusNode: focusNode,
         drawsRing: drawsFocusRing,
         hovered: isHighlighted ?? regionHovered,
-        isPressed: _showsKeyPress(row, hint),
+        isPressed: _showsKeyPress(context, row, hint),
         child: heading == null
             ? _content(context, theme, row, hint)
             : ExcludeSemantics(child: _headingContent(context, theme, heading)),
@@ -827,10 +833,13 @@ class MenuItemRow extends StratumStatelessWidget {
     );
   }
 
-  /// Whether [row] shows a press its keys caused: only with no caps, which
-  /// sink by themselves.
-  bool _showsKeyPress(_RowParts row, ShortcutHint hint) =>
-      hint.isPressed && hint.capsKeys == null && !row.disabled && !row.loading;
+  /// Whether [row] shows a press its keys caused: only with no caps on screen,
+  /// as shown ones sink by themselves.
+  bool _showsKeyPress(BuildContext context, _RowParts row, ShortcutHint hint) =>
+      hint.isPressed &&
+      (hint.capsKeys == null || _endFitOf(context).isEndHidden) &&
+      !row.disabled &&
+      !row.loading;
 
   /// [child] with the key names that end its name reported; a loading row's
   /// name drops them, so it reports none.
@@ -927,7 +936,7 @@ class MenuItemRow extends StratumStatelessWidget {
           onHover: onHover,
           focusNode: focusNode,
           drawsRing: drawsFocusRing,
-          isPressed: _showsKeyPress(row, hint),
+          isPressed: _showsKeyPress(context, row, hint),
           tapTargetSize: TapTargetSize.hitOnly,
           child: ColumnLayout(
             mainAxisSize: MainAxisSize.min,
@@ -1475,6 +1484,7 @@ class MenuItemRow extends StratumStatelessWidget {
           // taller than it must not move that line.
           badgeOverhangs: true,
           hidesEnd: true,
+          endFit: _endFitOf(context),
           label: _label(context, theme, row),
           badge: showsExtras && badge != null
               ? _dimmed(
