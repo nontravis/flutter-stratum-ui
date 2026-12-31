@@ -343,6 +343,71 @@ reads by `backLabel` and the forward half by `forwardLabel`, each its built-in n
 
 **Catalog path:** Navigation / Top navigation
 
+## Title top navigation
+
+**When to use and not:** Put `StratumTitleTopNavigation` at the top of a page, or of a surface such as a modal or a
+drawer, when the bar names it: Back, the page's icon and title, and the actions of that page. For the brand or the
+app's own navigation use `StratumTopNavigation`.
+
+**Short example:** A page header with Back and a more button.
+
+```dart
+StratumTitleTopNavigation(
+  title: 'Settings',
+  onBack: () => Navigator.of(context).pop(),
+  actions: StratumTopNavigationActions(
+    moreButton: StratumIconButton(
+      icon: Icons.more_horiz,
+      semanticLabel: 'More',
+      onPressed: openMore,
+    ),
+  ),
+)
+```
+
+**Key props:** `backLabel`, `forwardLabel`, `breadcrumbs`, `icon`, `title`, `badge`, `infoButton`, `center`, `actions`,
+`minimizeButton`, `position`, `align`, `fullWidth`, `primary`, `windowSize`, `themeMode`, `onBack`, and `onForward`.
+
+- The bar spans the width its parent gives, which must be bounded: inside a `Row`, wrap it in `Expanded`.
+- A window of watch or mobile size draws the phone look and a larger window the desktop look, from `windowSize` or the
+  nearest window size scope. On a larger window `position: StratumTopNavigationPosition.rightSide` draws the right-side
+  look, as in a drawer; a phone window ignores `position`.
+- **Back control:** `onBack` shows it: a back button on the phone look, a close drawer button on the right side, and a
+  back and forward pair on the desktop look. `onForward` runs on the pair's forward half; null draws it disabled.
+  Without `onBack` nothing draws, `onForward` alone shows no pair. `backLabel` and `forwardLabel` replace the built-in
+  Back and Next names.
+- `breadcrumbs`, `center`, and `minimizeButton` show on the desktop look only; another look leaves them out with no
+  report. `breadcrumbs` holds the parent pages only: the bar draws it after the back and forward pair, then one
+  trailing separator, then the icon and the title, so leave the current page out of it. Give every item, the last
+  included, its `onPressed`: the bar ends the trail at a parent link.
+- An empty `title` counts as none. The desktop look draws a smaller title than the other two, and a hairline under
+  the bar.
+- The desktop look shows every given action at the end of its row, search, sort, filter, more, and close included.
+- `align: StratumTopNavigationAlign.center` applies to the phone look only: the icon, title, badge, and info control
+  sit together in the middle of the bar, and a title takes all the room between the two sides. A side that reaches into
+  the middle moves them just clear. A centered title shows no sort or filter button, and a debug build names each one
+  the app gave.
+- Pass `minimizeButton` as a `StratumIconButton` with `style: StratumButtonStyle.ghost` and `size: WidgetSize.large`;
+  a debug build reports any other look, and the button still draws. A capped row draws it outside the row, 8 px in from
+  the bar's start edge; a full-width bar draws it as the row's first part.
+- `primary` true, the default, draws the bar at the top of the screen; pass `false` inside a modal or sheet, which
+  trims the top inset and height floor of the phone and right-side looks from 20 and 72 px to 12 and 64 px. The desktop
+  look is at least 64 px high. `fullWidth` false stops the row at the theme's content width and centres it.
+- A row too narrow for its parts gives up room in this order, each part to its floor before the next moves: the
+  breadcrumbs to their least width, then the `center` from 200 px to 0, the `right` slot of the actions to its content's
+  least width, then the title to its first four characters and an ellipsis. Only a row narrower than all of those clips
+  the actions off the row's end. A bar with no title follows the same order without the title's step. The back control,
+  icon, badge, and info control keep their size.
+
+**Slots:** `breadcrumbs` (`StratumBreadcrumb`), `badge` (`StratumBadge`), `actions` (`StratumTopNavigationActions`),
+and `minimizeButton` (`StratumIconButton`) are typed; `icon`, `infoButton`, and `center` take any widget.
+
+**Accessibility:** The bar reads as one container and its `title` as a heading cut to one line; the back control reads
+by `backLabel` and the forward half by `forwardLabel`, each its built-in name when null. A part clipped to nothing
+leaves the focus order and the screen reader, and focus on Back moves to the Back control of a new look.
+
+**Related:** Use the top navigation actions for the buttons at the end of the bar.
+
 ## Top navigation actions
 
 **When to use and not:** Put the icon actions of a page or search header at its end with this widget, such as in the

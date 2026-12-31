@@ -1,3 +1,4 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/navigation/top_navigation/title_top_navigation.dart';
 /// @docImport 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 library;
 
@@ -54,7 +55,7 @@ class TopNavigationActionsScope extends InheritedWidget {
 ///
 /// ## Use when
 ///
-/// - Inside `StratumTitleTopNavigation` and `StratumSearchTopNavigation`, or
+/// - Inside [StratumTitleTopNavigation] and `StratumSearchTopNavigation`, or
 ///   in the right slot of [StratumTopNavigation] on a phone
 ///
 /// ## Don't use when

@@ -230,7 +230,7 @@ class RenderTopNavigationTitleSplit extends RenderBox
     final plan = _plan(constraints, ChildLayoutHelper.layoutChild, dry: false);
     size = plan.size;
     _extent = plan.extent;
-    final separatorStart = plan.widths.crumbs;
+    final separatorStart = plan.crumbs.width;
     _place(_crumbs, 0, plan.crumbs);
     _place(_separator, separatorStart, plan.separator);
     _place(_title, separatorStart + plan.separator.width + _gap, plan.title);

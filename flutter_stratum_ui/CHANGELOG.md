@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- New: `StratumTitleTopNavigation`, the header of one page, with Back, the page's icon and title, and `actions`. Unlike
+  the `title` type of `StratumTopNavigation`, a desktop bar shows its actions, a bar with no title keeps its icon, badge,
+  and info button at their size and gives its breadcrumbs their own width, a part the window does not draw is left out
+  with no debug report, and the desktop side inset is the same whether or not the bar is full width.
 - Fix: in a crowded `StratumTopNavigation`, each end button that shows not at all now leaves the focus order and the
   screen reader by itself, and one that shows in part keeps both. The `right` widget stays one part.
 - The media viewer's texts and a sent chat bubble's flight no longer draw with a double underline, and neither do the

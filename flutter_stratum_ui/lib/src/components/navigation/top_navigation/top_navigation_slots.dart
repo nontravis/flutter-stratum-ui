@@ -89,6 +89,16 @@ const List<TopNavigationYield> topNavigationSearchGiveWay = [
   TopNavigationYield.endCell,
 ];
 
+/// The cell [box] is, or the one its chain of proxy boxes holds: a Stratum
+/// widget used as a cell sits below the boxes its base wraps it in.
+TopNavigationStagedCell topNavigationStagedCellOf(RenderBox box) {
+  var cell = box;
+  while (cell is! TopNavigationStagedCell && cell is RenderProxyBox) {
+    cell = cell.child!;
+  }
+  return cell as TopNavigationStagedCell;
+}
+
 /// Lays out the start, center, and end cells of a bar row.
 ///
 /// Without a [giveWay] it works the way Flutter's navigation toolbar does: the
@@ -316,8 +326,8 @@ class RenderTopNavigationSlots extends RenderBox
     ChildLayouter layoutChild, {
     required bool dry,
   }) {
-    final start = _start as TopNavigationStagedCell;
-    final end = _end as TopNavigationStagedCell;
+    final start = topNavigationStagedCellOf(_start);
+    final end = topNavigationStagedCellOf(_end);
     if (!dry) _setShort(start: false, end: false);
     final TopNavigationCellWidths endWidths;
     final TopNavigationCellWidths startWidths;
@@ -382,8 +392,8 @@ class RenderTopNavigationSlots extends RenderBox
   /// which a parent may do to its children only inside a layout callback.
   void _setShort({required bool start, required bool end}) {
     invokeLayoutCallback<BoxConstraints>((_) {
-      final startCell = _start;
-      final endCell = _end;
+      final startCell = topNavigationStagedCellOf(_start);
+      final endCell = topNavigationStagedCellOf(_end);
       if (startCell is RenderTopNavigationEnd) startCell.isShort = start;
       if (endCell is RenderTopNavigationEnd) endCell.isShort = end;
     });

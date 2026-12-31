@@ -52,3 +52,29 @@ TopNavigationPlatform topNavigationPlatformOf(WindowSize size) =>
       WindowSize.desktop ||
       WindowSize.bigDesktop => TopNavigationPlatform.desktop,
     };
+
+/// The look a page or search header draws.
+enum TopNavigationLook {
+  /// The look of a watch or phone window.
+  phone,
+
+  /// The look of a header above a side drawer on a wider window.
+  rightSide,
+
+  /// The look of a header on a tablet or wider window.
+  desktop,
+}
+
+/// Returns the header look of a window of [size] at [position]; a watch or
+/// phone window ignores [position].
+TopNavigationLook topNavigationLookOf(
+  WindowSize size, {
+  StratumTopNavigationPosition position = StratumTopNavigationPosition.normal,
+}) {
+  if (topNavigationPlatformOf(size) == TopNavigationPlatform.mobile) {
+    return TopNavigationLook.phone;
+  }
+  return position == StratumTopNavigationPosition.rightSide
+      ? TopNavigationLook.rightSide
+      : TopNavigationLook.desktop;
+}
