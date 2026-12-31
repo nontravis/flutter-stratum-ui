@@ -146,8 +146,9 @@ final class _Pictures {
 ///
 /// The player decodes every asset as a picture, whatever type the asset names,
 /// and the system's decoders read more formats than the header reader, some
-/// with a free start. On the web nothing gives the size of such a picture before
-/// it decodes. So no file the reader does not know is let by, a sound included.
+/// with a free start. On the web nothing gives the size of such a picture
+/// before it decodes. So no file the reader does not know is let by, a sound
+/// included.
 int _pixelsIn(Uint8List file) => switch (readPictureHeader(file)) {
   final PictureSize size when !isRefusedHeader(size) => size.decodedPixels,
   PictureUnknown() || PictureAvif() => throw const RefusedLottie(
