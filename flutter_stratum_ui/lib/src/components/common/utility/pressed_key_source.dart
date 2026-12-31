@@ -32,6 +32,10 @@ final class PressedKeySource extends ChangeNotifier
   /// another app, so a seed from that record leaves them out.
   Set<LogicalKeyboardKey> _clearedKeys = const {};
 
+  /// The character each held key typed at its press, for the keys that typed
+  /// one while the source watched.
+  final Map<LogicalKeyboardKey, String> _typedByKey = {};
+
   /// The held keys a focused text field took, as decided at each key's press,
   /// whatever the focus does afterwards.
   final Set<LogicalKeyboardKey> _fieldKeys = {};
@@ -54,6 +58,11 @@ final class PressedKeySource extends ChangeNotifier
 
   /// The keys held down now that no focused text field took.
   Set<LogicalKeyboardKey> get keysOutsideFields => value.difference(_fieldKeys);
+
+  /// The characters the keys of [keysOutsideFields] typed, which a cap of a
+  /// typed character matches as a shortcut scope does.
+  Iterable<String> get typedOutsideFields =>
+      keysOutsideFields.map((key) => _typedByKey[key]).nonNulls;
 
   static final Set<LogicalKeyboardKey> _commandingKeys = {
     LogicalKeyboardKey.controlLeft,
@@ -180,6 +189,7 @@ final class PressedKeySource extends ChangeNotifier
     lifecycle.dispose();
     _lifecycle = null;
     _down = const {};
+    _typedByKey.clear();
     _fieldKeys.clear();
     _seededKeys.clear();
   }
@@ -206,24 +216,41 @@ final class PressedKeySource extends ChangeNotifier
     }
     if (event is KeyDownEvent) {
       _seededKeys.remove(key);
+      _keepTyped(event);
       _decide(event);
       _set({..._down, key});
     } else if (event is KeyUpEvent) {
       _seededKeys.remove(key);
+      _typedByKey.remove(key);
       _fieldKeys.remove(key);
       if (_down.contains(key)) _set(_down.difference({key}));
-    } else if (_seededKeys.contains(key) &&
-        !_fieldKeys.contains(key) &&
-        keyTypesText(key, event.character)) {
-      _decide(event);
-      if (_fieldKeys.contains(key)) _notify();
+    } else if (_seededKeys.contains(key)) {
+      // A key held since before the first listener tells its character only
+      // by a repeat.
+      var changed = _keepTyped(event);
+      if (!_fieldKeys.contains(key) && keyTypesText(key, event.character)) {
+        _decide(event);
+        changed = changed || _fieldKeys.contains(key);
+      }
+      if (changed) _notify();
     }
     return false;
+  }
+
+  /// Keeps the character [event] typed, and answers whether it changed.
+  bool _keepTyped(KeyEvent event) {
+    final character = event.character;
+    if (character == null || _typedByKey[event.logicalKey] == character) {
+      return false;
+    }
+    _typedByKey[event.logicalKey] = character;
+    return true;
   }
 
   void _onLifecycleChange(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed || _down.isEmpty) return;
     _clearedKeys = {..._clearedKeys, ..._down};
+    _typedByKey.clear();
     _fieldKeys.clear();
     _seededKeys.clear();
     _set(const {});

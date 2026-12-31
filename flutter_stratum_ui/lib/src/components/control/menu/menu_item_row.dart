@@ -265,13 +265,16 @@ class _RowParts {
   bool isInertFor(ShortcutHint hint) =>
       hint.isInert && !hasMorePopover && !loading;
 
-  /// What the row draws, reads, and runs for its shortcut at [context].
-  ShortcutHint hintAt(BuildContext context) => ShortcutHint.of(
-    context,
-    shortcut,
-    componentDisabled: disabled,
-    ownAction: ownAction,
-  );
+  /// What the row draws, reads, and runs for its shortcut at [context]; with
+  /// [readsPress], also whether its keys ran it, which rebuilds [context].
+  ShortcutHint hintAt(BuildContext context, {bool readsPress = false}) =>
+      ShortcutHint.of(
+        context,
+        shortcut,
+        componentDisabled: disabled,
+        ownAction: ownAction,
+        readsPress: readsPress,
+      );
 
   /// Whether the nested control is on.
   final bool value;
@@ -755,7 +758,7 @@ class MenuItemRow extends StratumStatelessWidget {
     bool? regionHovered,
   }) {
     final plain = _RowParts.of(item);
-    final hint = plain.hintAt(context);
+    final hint = plain.hintAt(context, readsPress: true);
     final row = plain.isInertFor(hint)
         ? _RowParts.of(item, isInert: true)
         : plain;
@@ -786,6 +789,7 @@ class MenuItemRow extends StratumStatelessWidget {
         focusNode: focusNode,
         drawsRing: drawsFocusRing,
         hovered: isHighlighted ?? regionHovered,
+        isPressed: _showsKeyPress(row, hint),
         child: heading == null
             ? _content(context, theme, row, hint)
             : ExcludeSemantics(child: _headingContent(context, theme, heading)),
@@ -823,6 +827,11 @@ class MenuItemRow extends StratumStatelessWidget {
     );
   }
 
+  /// Whether [row] shows a press its keys caused: only with no caps, which
+  /// sink by themselves.
+  bool _showsKeyPress(_RowParts row, ShortcutHint hint) =>
+      hint.isPressed && hint.capsKeys == null && !row.disabled && !row.loading;
+
   /// [child] with the key names that end its name reported; a loading row's
   /// name drops them, so it reports none.
   Widget _reporting(
@@ -837,7 +846,8 @@ class MenuItemRow extends StratumStatelessWidget {
 
   /// One tap surface around [child], tinted by its own pointer; a null [onTap]
   /// takes no press, focus, or tint. [hovered] draws the hover tint, or none,
-  /// in place of the pointer's.
+  /// in place of the pointer's, and [isPressed] draws the press tint with no
+  /// pointer on it.
   Widget _surface(
     BuildContext context,
     StratumTheme theme, {
@@ -850,6 +860,7 @@ class MenuItemRow extends StratumStatelessWidget {
     required bool drawsRing,
     TapTargetSize tapTargetSize = TapTargetSize.shrinkWrap,
     bool? hovered,
+    bool isPressed = false,
     required Widget child,
   }) {
     final animation = _animationOf(context, theme);
@@ -873,9 +884,10 @@ class MenuItemRow extends StratumStatelessWidget {
               ? null
               : _fillOf(
                   theme,
-                  hovered == null
-                      ? surface
-                      : surface.copyWith(hovered: hovered),
+                  surface.copyWith(
+                    hovered: hovered ?? surface.hovered,
+                    pressed: surface.pressed || isPressed,
+                  ),
                 ),
           animationStyle: animation,
         ),
@@ -915,6 +927,7 @@ class MenuItemRow extends StratumStatelessWidget {
           onHover: onHover,
           focusNode: focusNode,
           drawsRing: drawsFocusRing,
+          isPressed: _showsKeyPress(row, hint),
           tapTargetSize: TapTargetSize.hitOnly,
           child: ColumnLayout(
             mainAxisSize: MainAxisSize.min,

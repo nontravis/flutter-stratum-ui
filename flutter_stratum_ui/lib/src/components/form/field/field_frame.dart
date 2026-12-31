@@ -50,6 +50,7 @@ class StratumFieldFrame extends StatefulWidget {
     this.successText,
     this.drawsFocusRing = true,
     this.usesFieldLook = true,
+    this.showsFocusLook = false,
     required this.builder,
     this.labelSize,
     this.style = StratumFieldStyle.outline,
@@ -100,6 +101,12 @@ class StratumFieldFrame extends StatefulWidget {
   /// no disabled component above fading it, also draws a disabled fill of its
   /// own.
   final bool usesFieldLook;
+
+  /// Whether the border and the ring show the focused look without the focus,
+  /// for a field whose shortcut its keys just ran; a disabled field shows
+  /// none. [StratumFieldFrameState.isFocused] still tells the real focus.
+  @internal
+  final bool showsFocusLook;
 
   /// Draws the box from the frame's look, inside the focus ring; a media
   /// ground around the field ends at it.
@@ -188,20 +195,21 @@ class _StratumFieldFrameState extends State<StratumFieldFrame> {
     final restBorder = shaded
         ? colors.border.control.shaded
         : colors.border.defaults.normal;
+    final looksFocused = focused || widget.showsFocusLook;
     final border = disabled
         ? restBorder
         : switch (status) {
             StratumFieldStatus.error => colors.border.color.negative,
             StratumFieldStatus.warning => colors.border.color.warning,
             StratumFieldStatus.success => colors.border.color.positive,
-            null when focused => colors.border.defaults.active,
+            null when looksFocused => colors.border.defaults.active,
             null when hovered => colors.border.defaults.hover,
             null => restBorder,
           };
     final isFocused = focused && !disabled;
     final isHovered = hovered && !disabled;
     final isShadedRest =
-        shaded && (disabled || (status == null && !focused && !hovered));
+        shaded && (disabled || (status == null && !looksFocused && !hovered));
     return StratumFieldFrameState(
       isFocused: isFocused,
       isHovered: isHovered,
@@ -221,7 +229,7 @@ class _StratumFieldFrameState extends State<StratumFieldFrame> {
       animationStyle: context.reducesMotion
           ? AnimationStyle.noAnimation
           : theme.animation.fast,
-      ringState: isFocused
+      ringState: looksFocused && !disabled
           ? FullWidgetState.focused
           : isHovered
           ? FullWidgetState.hovered

@@ -76,6 +76,8 @@ final _docs = CatalogDocs(
         'then the loading label, or the percent once progress shows.',
     'The hover and press change jumps when motion is reduced, and the '
         'spinner stops on a still frame.',
+    'When the keys run its shortcut, the button shows its pressed look for '
+        '100 ms, with nothing announced; a disabled or loading one shows none.',
   ],
 );
 

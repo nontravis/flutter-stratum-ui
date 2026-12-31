@@ -73,6 +73,9 @@ final _docs = CatalogDocs(
         'never the spinner.',
     'A status message is announced when it appears and carries a glyph, so '
         'color is never the only cue.',
+    'When the keys run its shortcut, the field shows its focused '
+        'border for 100 ms and takes no focus by itself, with nothing '
+        'announced; a disabled or loading field shows none.',
   ],
 );
 

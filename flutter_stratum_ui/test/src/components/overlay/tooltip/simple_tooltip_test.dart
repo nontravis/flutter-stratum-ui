@@ -696,4 +696,37 @@ void main() {
       );
     }
   });
+
+  testWidgets('shortcut press: a bubble whose caps are hidden draws the same', (
+    tester,
+  ) async {
+    final runs = <int>[];
+    final shortcut = _open(runs: runs);
+    await tester.pumpWidget(
+      _themeHost(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Focus(autofocus: true, child: SizedBox.square(dimension: 10)),
+            _widget(shortcut: shortcut),
+          ],
+        ),
+        declared: [shortcut],
+        visibility: StratumShortcutHintVisibility.never,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final decoration = _decoration(tester);
+    final bounds = tester.getRect(_subject);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+
+    expect(runs, hasLength(1));
+    expect(_decoration(tester), decoration);
+    expect(tester.getRect(_subject), bounds);
+    await tester.pump(const Duration(milliseconds: 100));
+  });
 }

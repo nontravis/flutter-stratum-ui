@@ -428,10 +428,10 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
   replaces its text as on any modifier.
 - **`StratumKey.character(String, {logicalKey})`** — a key by its character, case ignored. These spellings name their own
   keys: `Esc` or `Escape`; `Space` or a single space; `↑`, `↓`, `←`, `→`; `Return`, `Enter`, or `↵`; `Backspace` or
-  `⌫`. `logicalKey` names the key for any other character. A shifted symbol or a keypad key matches only through
-  `logicalKey`, since a key's own label is its unshifted character:
-  `StratumKey.character('?', logicalKey: LogicalKeyboardKey.slash)`, or `LogicalKeyboardKey.numpad1` for a keypad
-  `1`. An empty character asserts in debug builds.
+  `⌫`. A key also matches the character it types, so `StratumKey.character('?')` runs and sinks on Shift and /.
+  `logicalKey` names the key for a press that types no such character, such as
+  `StratumKey.character('1', logicalKey: LogicalKeyboardKey.numpad1)` for the keypad `1` alone. An empty character
+  asserts in debug builds.
 - **`label`** — every factory takes one; it replaces the cap's visible text and spoken name, and never changes which key
   matches. An empty label asserts in debug builds.
 - **`StratumShortcutStyle`** — `button` (a raised cap) or `subtle` (a flat cap).

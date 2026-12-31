@@ -48,6 +48,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/announce_recorder.dart';
 import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
@@ -3557,6 +3558,197 @@ void main() {
       await tester.pumpWidget(host(.never));
       await tester.pump();
       expect(shown.shows('save'), isFalse);
+    }, variant: _macOS);
+  });
+
+  group('StratumButton shortcut press', () {
+    const customFill = StratumButtonCustomStyle(background: Color(0xFF123456));
+
+    Widget host(
+      Widget button, {
+      StratumKeyboardShortcut? save,
+      bool reducesMotion = true,
+    }) => MediaQuery(
+      data: MediaQueryData(disableAnimations: reducesMotion),
+      child: themedHost(
+        _focusedInScope(button, declared: [save ?? _saveShortcut()]),
+      ),
+    );
+
+    /// What the button paints now: its fills, then its overlay.
+    (List<Color>, Color?) paintOf(WidgetTester tester) =>
+        (_fills(tester), _overlay(tester));
+
+    Future<void> pumpMs(WidgetTester tester, int milliseconds) =>
+        tester.pump(Duration(milliseconds: milliseconds));
+
+    for (final (name, customStyle) in [
+      ('an outline button', null),
+      ('a button with a custom background', customFill),
+    ]) {
+      testWidgets('shortcut press: the keys show the look of a tap and let it '
+          'go on $name', (tester) async {
+        Widget button(FullWidgetState state) => _widget(
+          style: StratumButtonStyle.outline,
+          customStyle: customStyle,
+          shortcut: _saveShortcut(),
+          state: state,
+        );
+        await tester.pumpWidget(host(button(FullWidgetState.pressed)));
+        await tester.pump();
+        final tapped = paintOf(tester);
+        await tester.pumpWidget(host(button(FullWidgetState.normal)));
+        await tester.pump();
+        final rest = paintOf(tester);
+        expect(tapped.toString(), isNot(rest.toString()));
+
+        await _pressPrimaryS(tester);
+        expect(paintOf(tester).toString(), tapped.toString());
+
+        await pumpMs(tester, 100);
+        expect(paintOf(tester).toString(), rest.toString());
+      }, variant: _macOS);
+    }
+
+    testWidgets('shortcut press: a button with its own action answers the keys '
+        'too', (tester) async {
+      final runs = <int>[];
+      var presses = 0;
+      final save = _saveShortcut(runs: runs);
+      await tester.pumpWidget(
+        host(
+          _widget(shortcut: save, onPressed: () => presses++),
+          save: save,
+          reducesMotion: false,
+        ),
+      );
+      await tester.pump();
+      final rest = paintOf(tester);
+
+      await _pressPrimaryS(tester);
+      await pumpMs(tester, 50);
+
+      expect(runs, hasLength(1));
+      expect(presses, 0);
+      expect(paintOf(tester).toString(), isNot(rest.toString()));
+      await pumpMs(tester, 500);
+    }, variant: _macOS);
+
+    for (final (name, disabled, loading) in [
+      ('loading', false, true),
+      ('disabled', true, false),
+    ]) {
+      testWidgets('shortcut press: a $name button shows none, and the action '
+          'still runs', (tester) async {
+        final runs = <int>[];
+        final save = _saveShortcut(runs: runs);
+        await tester.pumpWidget(
+          host(
+            _widget(
+              style: StratumButtonStyle.outline,
+              shortcut: save,
+              disabled: disabled,
+              loading: loading,
+            ),
+            save: save,
+          ),
+        );
+        await tester.pump();
+        final rest = paintOf(tester);
+
+        await _pressPrimaryS(tester);
+
+        expect(runs, hasLength(1));
+        expect(paintOf(tester).toString(), rest.toString());
+        await pumpMs(tester, 100);
+      }, variant: _macOS);
+    }
+
+    testWidgets('shortcut press: a pointer still down keeps the look after the '
+        'key look ends', (tester) async {
+      await tester.pumpWidget(
+        host(_widget(customStyle: customFill, shortcut: _saveShortcut())),
+      );
+      await tester.pump();
+      final rest = paintOf(tester);
+      final gesture = await tester.startGesture(tester.getCenter(_subject));
+      await tester.pump();
+      final held = paintOf(tester);
+      expect(held.toString(), isNot(rest.toString()));
+
+      await _pressPrimaryS(tester);
+      await pumpMs(tester, 100);
+      expect(paintOf(tester).toString(), held.toString());
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(paintOf(tester).toString(), rest.toString());
+    }, variant: _macOS);
+
+    testWidgets('shortcut press: a pointer that lifts during the key look '
+        'leaves the look until its end', (tester) async {
+      await tester.pumpWidget(
+        host(_widget(customStyle: customFill, shortcut: _saveShortcut())),
+      );
+      await tester.pump();
+      final rest = paintOf(tester);
+      final gesture = await tester.startGesture(tester.getCenter(_subject));
+      await tester.pump();
+      final held = paintOf(tester);
+
+      await _pressPrimaryS(tester);
+      await pumpMs(tester, 40);
+      await gesture.up();
+      await tester.pump();
+      expect(paintOf(tester).toString(), held.toString(), reason: 'at 40 ms');
+
+      await pumpMs(tester, 59);
+      expect(paintOf(tester).toString(), held.toString(), reason: 'at 99 ms');
+
+      await pumpMs(tester, 1);
+      expect(paintOf(tester).toString(), rest.toString(), reason: 'at 100 ms');
+    }, variant: _macOS);
+
+    testWidgets('shortcut press: the look comes and goes at once when motion '
+        'is reduced', (tester) async {
+      await tester.pumpWidget(
+        host(
+          _widget(style: StratumButtonStyle.outline, shortcut: _saveShortcut()),
+        ),
+      );
+      await tester.pump();
+      final rest = paintOf(tester);
+
+      await _pressPrimaryS(tester);
+      final shown = paintOf(tester);
+      expect(shown.toString(), isNot(rest.toString()));
+      expect(tester.hasRunningAnimations, isFalse);
+
+      await pumpMs(tester, 100);
+      expect(paintOf(tester).toString(), rest.toString());
+      expect(tester.hasRunningAnimations, isFalse);
+    }, variant: _macOS);
+
+    testWidgets('shortcut press: nothing is announced and the node reads the '
+        'same', (tester) async {
+      final handle = tester.ensureSemantics();
+      final announced = announceRecorder(tester);
+      await tester.pumpWidget(
+        host(
+          _widget(style: StratumButtonStyle.outline, shortcut: _saveShortcut()),
+        ),
+      );
+      await tester.pump();
+      final before = tester.getSemantics(_subject).getSemanticsData();
+      final rest = paintOf(tester);
+
+      await _pressPrimaryS(tester);
+
+      expect(paintOf(tester).toString(), isNot(rest.toString()));
+      expect(tester.getSemantics(_subject).getSemanticsData(), before);
+      expect(announced, isEmpty);
+      await pumpMs(tester, 100);
+      handle.dispose();
     }, variant: _macOS);
   });
 }

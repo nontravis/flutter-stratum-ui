@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Every component that takes a shortcut now answers its keys for 100 ms. A button shows its pressed look, and so does a
+  menu row that draws no key caps; a row or a tooltip that draws raised caps sinks them instead. The four dropdowns, the
+  text input, and the tag input show the look of focus and take no focus. A disabled or loading component, and a
+  shortcut that does not run, show nothing. An app sets nothing for it.
+- When the keys of a shortcut move the focus, the component that gets it now shows its focus ring, as after Tab, also
+  when the last input was a mouse click or a touch. This covers a dialog or a menu the shortcut opens. The ring stayed
+  hidden before. The next pointer press hides it, and a Command or Control shortcut that leaves the focus
+  where it was changes no ring; any other key shows it as before.
 - Breaking: a raised key cap now sinks while its key is down, with nothing set: `StratumShortcut`, `StratumShortcutGroup`,
   `StratumLargeShortcut`, `StratumLargeShortcutGroup`, and the caps of menu rows and tooltips. `pressesOnKey` now
   defaults to `true`; set it to `false` to keep a cap still. In a group with a modifier, such as Command and C, the

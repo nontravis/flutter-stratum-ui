@@ -2,12 +2,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/pressed_key_source.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/large_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/large_shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -17,6 +20,13 @@ import 'cap_glyph.dart';
 const _command = StratumKey.command();
 const _shift = StratumKey.shift();
 const _c = StratumKey.character('C');
+
+/// The help shortcut, on the key that types `?`.
+final _help = StratumKeyboardShortcut(
+  id: 'help',
+  keys: const [StratumKey.character('?')],
+  onInvoked: () {},
+);
 
 /// The top of the text [value], which moves down with its sunk cap.
 double _top(WidgetTester tester, String value) =>
@@ -515,6 +525,75 @@ void main() {
       expect((_top(tester, '⇧'), _top(tester, glyph)), (shift, other));
     });
   }
+
+  for (final (name, widget) in <(String, Widget)>[
+    (
+      'a lone cap',
+      const StratumShortcut(keyboardKey: StratumKey.character('?')),
+    ),
+    (
+      'a large cap',
+      const StratumLargeShortcut(keyboardKey: StratumKey.character('?')),
+    ),
+    (
+      'a menu row',
+      StratumShortcutScope(
+        shortcuts: [_help],
+        child: SizedBox(
+          width: 320,
+          child: MenuItemRow(
+            item: StratumMenuItem.action(label: 'Help', shortcut: _help),
+            size: WidgetSize.medium,
+          ),
+        ),
+      ),
+    ),
+  ]) {
+    testWidgets('the ? cap of $name sinks while the key that typed ? is down', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(widget));
+      await tester.pumpAndSettle();
+      final rest = _top(tester, '?');
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.slash, character: '?');
+      await tester.pumpAndSettle();
+      final held = _top(tester, '?');
+      await _release(tester, [
+        LogicalKeyboardKey.slash,
+        LogicalKeyboardKey.shiftLeft,
+      ]);
+
+      expect(held, greaterThan(rest));
+      expect(_top(tester, '?'), rest);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  }
+
+  testWidgets('the ? cap stays still while a field takes the typed ?', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    final focusNode = FocusNode();
+    addTearDown(controller.dispose);
+    addTearDown(focusNode.dispose);
+    await tester.pumpWidget(
+      _besideField(
+        const StratumShortcut(keyboardKey: StratumKey.character('?')),
+        controller,
+        focusNode,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final rest = _top(tester, '?');
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.slash, character: '?');
+    await tester.pumpAndSettle();
+    final held = _top(tester, '?');
+    await _release(tester, [LogicalKeyboardKey.slash]);
+
+    expect(held, rest);
+  });
 
   testWidgets('a Shift held in a field sinks once Command joins it', (
     tester,

@@ -383,6 +383,7 @@ class _StratumTextInputState extends State<StratumTextInput>
           errorText: widget.errorText,
           warningText: widget.warningText,
           successText: widget.successText,
+          showsFocusLook: hint.isPressed && !widget.loading,
           style: widget.style,
           size: step,
           builder: (context, state) => _buildBox(

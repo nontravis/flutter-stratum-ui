@@ -14,6 +14,7 @@ import 'package:flutter/rendering.dart'
         RenderProxyBox;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
@@ -370,6 +371,7 @@ class _StratumTagDropdownState<T extends Object>
           errorText: widget.errorText,
           warningText: widget.warningText,
           successText: widget.successText,
+          showsFocusLook: hint.isPressed && !widget.loading,
           style: widget.style,
           size: fit.step,
           builder: (context, state) => _buildField(
@@ -523,7 +525,8 @@ class _StratumTagDropdownState<T extends Object>
       StratumFieldStatus.error => TagDropdownLookState.negative,
       StratumFieldStatus.warning => TagDropdownLookState.warning,
       StratumFieldStatus.success => TagDropdownLookState.positive,
-      null when state.isFocused => TagDropdownLookState.focused,
+      null when state.ringState == FullWidgetState.focused =>
+        TagDropdownLookState.focused,
       null when state.isHovered => TagDropdownLookState.hovered,
       null => TagDropdownLookState.normal,
     };

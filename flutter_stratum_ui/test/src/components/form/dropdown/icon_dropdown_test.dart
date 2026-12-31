@@ -2,6 +2,7 @@ import 'dart:ui' show CheckedState, Tristate;
 
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -37,6 +38,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/focus_ring_probe.dart';
+import '../../common/fakes/shortcut_keys.dart';
 
 const _parentWidth = 300.0;
 const _name = 'Sort by';
@@ -1504,5 +1506,118 @@ void main() {
         expect(_caretDirection(tester), StratumCaretDirection.down);
       });
     });
+  });
+
+  group('StratumIconDropdown shortcut press', () {
+    /// The field under a scope whose shortcut runs [onInvoked].
+    Widget host({
+      required FocusNode focusNode,
+      VoidCallback? onInvoked,
+      bool reducesMotion = true,
+    }) => MediaQuery(
+      data: MediaQueryData(disableAnimations: reducesMotion),
+      child: _host(
+        _declared(
+          FocusScope(
+            autofocus: true,
+            child: _Holder(
+              log: const [],
+              focusNode: focusNode,
+              shortcut: _findShortcut(),
+            ),
+          ),
+          declared: [
+            StratumKeyboardShortcut(
+              id: 'find',
+              keys: _primaryK,
+              onInvoked: onInvoked ?? () {},
+            ),
+          ],
+        ),
+      ),
+    );
+
+    /// The border the box draws, then the alpha of its focus ring.
+    List<Object?> lookOf(WidgetTester tester) => [
+      tester.widget<ContainerLayout>(_box).style!.border,
+      focusRingAlpha(tester, _subject),
+    ];
+
+    testWidgets('shortcut press: the keys show the focused border and let it '
+        'go', (tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(host(focusNode: focusNode));
+      final rest = lookOf(tester);
+      focusNode.requestFocus();
+      await tester.pump();
+      final focused = lookOf(tester);
+      expect(focused, isNot(rest));
+      focusNode.unfocus();
+      await tester.pumpAndSettle();
+      expect(lookOf(tester), rest);
+
+      await pressCommandK(tester);
+      expect(focusNode.hasFocus, isFalse);
+      expect(lookOf(tester), focused);
+
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(lookOf(tester), rest);
+    }, variant: _macOS);
+
+    testWidgets('shortcut press: an action that focuses the field leaves the '
+        'border as it is', (tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(
+        host(
+          focusNode: focusNode,
+          onInvoked: focusNode.requestFocus,
+          reducesMotion: false,
+        ),
+      );
+
+      await pressCommandK(tester);
+      expect(focusNode.hasFocus, isTrue);
+      var [border, alpha as double] = lookOf(tester);
+      for (var time = 10; time <= 250; time += 10) {
+        await tester.pump(const Duration(milliseconds: 10));
+        final [nextBorder, nextAlpha as double] = lookOf(tester);
+        expect(nextBorder, border, reason: 'the border at $time ms');
+        expect(
+          nextAlpha,
+          greaterThanOrEqualTo(alpha),
+          reason: 'the ring at $time ms',
+        );
+        alpha = nextAlpha;
+      }
+      expect(alpha, greaterThan(0));
+    }, variant: _macOS);
+
+    testWidgets('shortcut press: the ring stays where the action focuses the '
+        'field after a mouse click elsewhere', (tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(
+        host(
+          focusNode: focusNode,
+          onInvoked: focusNode.requestFocus,
+          reducesMotion: false,
+        ),
+      );
+      await tester.tapAt(const Offset(5, 5), kind: PointerDeviceKind.mouse);
+      await tester.pump();
+
+      await pressCommandK(tester);
+      expect(focusNode.hasFocus, isTrue);
+      var alpha = focusRingAlpha(tester, _subject);
+      for (var time = 10; time <= 250; time += 10) {
+        await tester.pump(const Duration(milliseconds: 10));
+        final next = focusRingAlpha(tester, _subject);
+        expect(next, greaterThanOrEqualTo(alpha), reason: 'at $time ms');
+        alpha = next;
+      }
+      expect(alpha, greaterThan(0));
+    }, variant: _macOS);
   });
 }

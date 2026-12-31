@@ -33,6 +33,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/focus_ring_probe.dart';
+import '../../common/fakes/shortcut_keys.dart';
 
 const _label = 'Emails';
 const _requiredMark = '\u2731';
@@ -469,6 +471,10 @@ void main() {
         _host(_markField(shortcut: _findShortcut(), focusNode: focusNode)),
       );
       expect(_caps, findsOneWidget);
+      expect(tester.widget<StratumShortcutGroup>(_caps).keys, const [
+        StratumKey.control(),
+        StratumKey.character('K'),
+      ]);
 
       focusNode.requestFocus();
       await tester.pump();
@@ -1485,5 +1491,154 @@ void main() {
         handle.dispose();
       });
     }
+  });
+
+  group('StratumTagInput shortcut press', () {
+    /// The field under a scope whose shortcut runs [onInvoked].
+    Widget host({
+      required FocusNode focusNode,
+      VoidCallback? onInvoked,
+      bool loading = false,
+      List<String> value = const [],
+      bool reducesMotion = true,
+    }) => MediaQuery(
+      data: MediaQueryData(disableAnimations: reducesMotion),
+      child: _host(
+        ShortcutSetup(
+          overrides: const {},
+          hintVisibility: .always,
+          child: StratumShortcutScope(
+            shortcuts: [_findShortcut(onInvoked: onInvoked)],
+            child: FocusScope(
+              autofocus: true,
+              child: SizedBox(
+                width: 320,
+                child: StratumTagInput(
+                  label: _label,
+                  value: value,
+                  focusNode: focusNode,
+                  loading: loading,
+                  shortcut: _findShortcut(),
+                  onChanged: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    /// The border the box draws, then the alpha of its focus ring.
+    List<Object?> lookOf(WidgetTester tester) => [
+      tester
+          .widget<ContainerLayout>(
+            find
+                .descendant(of: _box, matching: find.byType(ContainerLayout))
+                .first,
+          )
+          .style!
+          .border,
+      focusRingAlpha(tester, find.byType(StratumTagInput)),
+    ];
+
+    testWidgets('shortcut press: the keys show the focused border and let it '
+        'go', (tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(host(focusNode: focusNode));
+      final rest = lookOf(tester);
+      focusNode.requestFocus();
+      await tester.pump();
+      final focused = lookOf(tester);
+      expect(focused, isNot(rest));
+      focusNode.unfocus();
+      await tester.pumpAndSettle();
+      expect(lookOf(tester), rest);
+
+      await pressCommandK(tester);
+      expect(focusNode.hasFocus, isFalse);
+      expect(lookOf(tester), focused);
+
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(lookOf(tester), rest);
+    }, variant: _macOS);
+
+    testWidgets('shortcut press: an action that focuses the field leaves the '
+        'border as it is', (tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(
+        host(
+          focusNode: focusNode,
+          onInvoked: focusNode.requestFocus,
+          reducesMotion: false,
+        ),
+      );
+
+      await pressCommandK(tester);
+      expect(focusNode.hasFocus, isTrue);
+      var [border, alpha as double] = lookOf(tester);
+      for (var time = 10; time <= 250; time += 10) {
+        await tester.pump(const Duration(milliseconds: 10));
+        final [nextBorder, nextAlpha as double] = lookOf(tester);
+        expect(nextBorder, border, reason: 'the border at $time ms');
+        expect(
+          nextAlpha,
+          greaterThanOrEqualTo(alpha),
+          reason: 'the ring at $time ms',
+        );
+        alpha = nextAlpha;
+      }
+      expect(alpha, greaterThan(0));
+    }, variant: _macOS);
+
+    testWidgets('shortcut press: a loading field shows none', (tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      var runs = 0;
+      await tester.pumpWidget(
+        host(focusNode: focusNode, loading: true, onInvoked: () => runs++),
+      );
+      final rest = lookOf(tester);
+
+      await pressCommandK(tester);
+
+      expect(runs, 1);
+      expect(lookOf(tester), rest);
+      await tester.pump(const Duration(milliseconds: 100));
+    }, variant: _macOS);
+
+    testWidgets('shortcut press: the look moves nothing', (tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      for (final value in [
+        const <String>[],
+        const ['alpha'],
+      ]) {
+        await tester.pumpWidget(host(focusNode: focusNode, value: value));
+        await tester.pump();
+        expect(_caps, value.isEmpty ? findsOneWidget : findsNothing);
+        List<Rect> places() => [
+          tester.getRect(find.byType(StratumTagInput)),
+          for (final part in [_box, _input, _caps, find.byType(StratumTag)])
+            for (final element in part.evaluate())
+              tester.getRect(find.byElementPredicate((e) => e == element)),
+        ];
+        final before = places();
+
+        await pressCommandK(tester);
+
+        expect(
+          focusRingAlpha(tester, find.byType(StratumTagInput)),
+          greaterThan(0),
+        );
+        expect(places(), before, reason: 'with the tags $value');
+        expect(
+          tester.state<EditableTextState>(_input).cursorCurrentlyVisible,
+          isFalse,
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }, variant: _macOS);
   });
 }

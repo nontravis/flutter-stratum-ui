@@ -3,6 +3,7 @@ import 'dart:ui' show Tristate;
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/semantics.dart' show SemanticsAction;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -18,6 +19,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
+import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
@@ -1186,5 +1188,229 @@ void main() {
         lessThan(tester.getRect(find.text('Copy')).center.dx),
       );
     });
+  });
+
+  group('MenuItemRow shortcut press', () {
+    final macOS = TargetPlatformVariant.only(TargetPlatform.macOS);
+
+    /// [child] beside a focused box under a scope declaring [declared], with
+    /// motion reduced so each fill is exact.
+    Widget keyed(
+      Widget child, {
+      List<StratumKeyboardShortcut>? declared,
+      StratumShortcutHintVisibility visibility = .never,
+    }) => themedHost(
+      ShortcutSetup(
+        overrides: const {},
+        hintVisibility: visibility,
+        child: StratumShortcutScope(
+          shortcuts: declared ?? [_copyShortcut()],
+          child: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: SizedBox(
+              width: 320,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Focus(
+                    autofocus: true,
+                    child: SizedBox.square(dimension: 10),
+                  ),
+                  child,
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Widget row(StratumMenuItem item) =>
+        MenuItemRow(item: item, size: WidgetSize.large);
+
+    Future<void> pressPrimary(
+      WidgetTester tester, [
+      LogicalKeyboardKey key = LogicalKeyboardKey.keyC,
+    ]) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+      await tester.sendKeyEvent(key);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+      await tester.pump();
+    }
+
+    testWidgets('shortcut press: a row that shows its caps sinks them and '
+        'keeps its fill', (tester) async {
+      await tester.pumpWidget(
+        keyed(
+          row(StratumMenuItem.action(label: 'Copy', shortcut: _copyShortcut())),
+          visibility: .always,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final glyph = find.descendant(
+        of: find.byType(StratumShortcutGroup),
+        matching: find.text('C'),
+      );
+      final rest = tester.getTopLeft(glyph).dy;
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyC);
+      await tester.pump();
+      // The caps paint boxes of their own, so the row's tints are sought.
+      final tinted = find.descendant(
+        of: _row,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is ContainerLayout &&
+              widget.style?.backgroundColor == fakeTheme.color.state.pressLight,
+        ),
+      );
+      expect(tinted, findsNothing);
+
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(glyph).dy, greaterThan(rest));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyC);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+    }, variant: macOS);
+
+    testWidgets('shortcut press: a row whose caps are hidden shows its pressed '
+        'fill', (tester) async {
+      final runs = <int>[];
+      final copy = _copyShortcut(runs: runs);
+      await tester.pumpWidget(
+        keyed(
+          row(StratumMenuItem.action(label: 'Copy', shortcut: copy)),
+          declared: [copy],
+        ),
+      );
+      await tester.pump();
+
+      await pressPrimary(tester);
+      expect(runs, hasLength(1));
+      expect(paintedFill(tester, _row), fakeTheme.color.state.pressLight);
+
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(paintedFill(tester, _row), isNull);
+    }, variant: macOS);
+
+    for (final (name, disabled, loading) in [
+      ('disabled', true, false),
+      ('loading', false, true),
+    ]) {
+      testWidgets('shortcut press: a $name row whose caps are hidden shows '
+          'none', (tester) async {
+        final runs = <int>[];
+        final copy = _copyShortcut(runs: runs);
+        await tester.pumpWidget(
+          keyed(
+            row(
+              StratumMenuItem.action(
+                label: 'Copy',
+                shortcut: copy,
+                disabled: disabled,
+                loading: loading,
+              ),
+            ),
+            declared: [copy],
+          ),
+        );
+        await tester.pump();
+
+        await pressPrimary(tester);
+
+        expect(runs, hasLength(1));
+        expect(paintedFill(tester, _row), isNull);
+        await tester.pump(const Duration(milliseconds: 100));
+      }, variant: macOS);
+    }
+
+    testWidgets('shortcut press: a split row whose caps are hidden answers on '
+        'its control side alone', (tester) async {
+      await tester.pumpWidget(
+        keyed(
+          row(
+            StratumMenuItem.checkbox(
+              label: 'Copy',
+              value: false,
+              onChanged: (_) {},
+              onContentPressed: () {},
+              shortcut: _copyShortcut(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final pressed = find.descendant(
+        of: _row,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is ContainerLayout &&
+              widget.style?.backgroundColor == fakeTheme.color.state.pressLight,
+        ),
+      );
+
+      await pressPrimary(tester);
+
+      expect(pressed, findsOneWidget);
+      expect(
+        find.descendant(of: pressed, matching: find.byType(StratumCheckbox)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: pressed, matching: find.text('Copy')),
+        findsNothing,
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(pressed, findsNothing);
+    }, variant: macOS);
+
+    testWidgets('shortcut press: a run rebuilds its own row and not the list', (
+      tester,
+    ) async {
+      final shortcuts = [
+        for (final (id, key) in [('copy', 'C'), ('cut', 'X'), ('paste', 'V')])
+          StratumKeyboardShortcut(
+            id: id,
+            keys: [const StratumKey.primary(), StratumKey.character(key)],
+            onInvoked: () {},
+          ),
+      ];
+      final scope = FocusScopeNode();
+      addTearDown(scope.dispose);
+      await tester.pumpWidget(
+        keyed(
+          declared: shortcuts,
+          MenuList(
+            items: [
+              for (final shortcut in shortcuts)
+                StratumMenuItem.action(label: shortcut.id, shortcut: shortcut),
+            ],
+            size: WidgetSize.large,
+            scopeNode: scope,
+            semanticLabel: 'Edit',
+            onClose: () {},
+          ),
+        ),
+      );
+      await tester.pump();
+      // The first key press turns the keyboard's focus mode on.
+      await pressPrimary(tester);
+      await tester.pumpAndSettle(const Duration(milliseconds: 200));
+      Element rowOf(String label) => tester.element(
+        find.ancestor(of: find.text(label), matching: find.byType(MenuItemRow)),
+      );
+      final list = tester.element(find.byType(MenuList));
+      final rebuilt = <Element>{};
+
+      debugOnRebuildDirtyWidget = (element, _) => rebuilt.add(element);
+      await pressPrimary(tester);
+      await tester.pump(const Duration(milliseconds: 100));
+      debugOnRebuildDirtyWidget = null;
+
+      expect(rebuilt, contains(rowOf('copy')));
+      expect(rebuilt, isNot(contains(list)));
+      expect(rebuilt, isNot(contains(rowOf('cut'))));
+      expect(rebuilt, isNot(contains(rowOf('paste'))));
+    }, variant: macOS);
   });
 }
