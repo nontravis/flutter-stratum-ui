@@ -587,7 +587,9 @@ class _PageLayoutState extends State<PageLayout>
     if (widget.loading != oldWidget.loading) _moveFocusForLoading();
     _closeDrawerGoneInline();
     _rebuildDrawerPage();
-    if (widget.header == null && oldWidget.header != null) _dropHeader();
+    final isHeaderGone = widget.header == null && oldWidget.header != null;
+    final isFooterGone = widget.footer == null && oldWidget.footer != null;
+    if (isHeaderGone || isFooterGone) _dropGoneBars();
     // A swapped-in controller takes the stored widths as at a first build.
     final stored = _binding.rekey(widget.setting);
     _restore(stored ?? (swapped ? _binding.stored() : null));
@@ -670,10 +672,16 @@ class _PageLayoutState extends State<PageLayout>
     SchedulerBinding.instance.addPostFrameCallback((_) => write());
   }
 
-  /// Takes back the end of a header that is gone, which no slot reports.
-  void _dropHeader() => _deferRegistry(() {
-    if (!mounted || widget.header != null) return;
-    _writeAreas((areas) => areas?.copyWith(headerBottom: null));
+  /// Takes back the room of a header or a footer that is gone, which no slot
+  /// reports.
+  void _dropGoneBars() => _deferRegistry(() {
+    if (!mounted) return;
+    _writeAreas(
+      (areas) => areas?.copyWith(
+        headerBottom: widget.header == null ? null : areas.headerBottom,
+        footerTop: widget.footer == null ? null : areas.footerTop,
+      ),
+    );
   });
 
   /// Writes the slot [update] changes into this page's handle, so the
