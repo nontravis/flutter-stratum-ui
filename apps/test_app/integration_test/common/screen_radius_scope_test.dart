@@ -8,10 +8,10 @@
 //   read null, and the real native probe on a real iPhone
 //   or Mac, gated on the real OS major version this run reads from
 //   `Platform.operatingSystemVersion`: non-null on iOS 26+ and macOS 27+,
-//   null on iOS 25 or earlier and macOS 26 or earlier. A native-probe
-//   regression that always answers null, or the wrong corners, on a real iOS
-//   26 or macOS 27 device fails this test; no widget test drives the real
-//   plugin.
+//   null on iOS 25 or earlier and macOS 26 or earlier. On an iOS device
+//   with a home indicator, whose screen is always round, every corner is
+//   over 0. A native-probe regression that always answers null, or 0 on a
+//   round screen, fails this test; no widget test drives the real plugin.
 //
 // The mocked consequence of each probe answer is a widget test:
 // `test/src/components/common/responsive/screen_radius_scope_test.dart` and
@@ -34,6 +34,27 @@ bool get _subscribesToProbe =>
     !kIsWeb &&
     (defaultTargetPlatform == TargetPlatform.iOS ||
         defaultTargetPlatform == TargetPlatform.macOS);
+
+/// Whether the screen is known to be round: every iOS device that has a home
+/// indicator has round screen corners, and one with a home button has neither.
+bool _hasRoundScreen(WidgetTester tester) =>
+    defaultTargetPlatform == TargetPlatform.iOS &&
+    tester.view.viewPadding.bottom > 0;
+
+/// Whether each corner of [radius] is over 0.
+bool _isRoundAtEveryCorner(BorderRadius? radius) =>
+    radius != null &&
+    [
+      radius.topLeft,
+      radius.topRight,
+      radius.bottomLeft,
+      radius.bottomRight,
+    ].every((corner) => corner.x > 0);
+
+/// The longest the probe may take to answer: it reports once the window has
+/// laid out, which `pumpAndSettle` does not wait for.
+const _probeTimeout = Duration(seconds: 5);
+const _probePollInterval = Duration(milliseconds: 100);
 
 /// A minimal app wrapper the device round's own boot path also builds:
 /// one `StratumThemeApplication` over a radius reader, sharing
@@ -91,8 +112,9 @@ void main() {
   });
 
   testWidgets('on the real OS this run reports, unmocked, '
-      'radius is non-null on iOS 26+ and macOS 27+, and null on an older '
-      'iOS or macOS, Android, Windows, Linux, and web', (tester) async {
+      'radius is non-null on iOS 26+ and macOS 27+, over 0 on a round iOS '
+      'screen, and null on an older iOS or macOS, Android, Windows, Linux, '
+      'and web', (tester) async {
     final controller = await StratumThemeController.preload();
     addTearDown(controller.dispose);
     BorderRadius? radius = BorderRadius.zero;
@@ -113,6 +135,18 @@ void main() {
     final cutoff = defaultTargetPlatform == TargetPlatform.iOS ? 26 : 27;
     final major = realOSMajorVersion;
     final expectNonNull = major != null && major >= cutoff;
+    final expectRound = expectNonNull && _hasRoundScreen(tester);
+    bool hasAnswer() =>
+        expectRound ? _isRoundAtEveryCorner(radius) : radius != null;
+    if (expectNonNull) {
+      for (
+        var waited = Duration.zero;
+        waited < _probeTimeout && !hasAnswer();
+        waited += _probePollInterval
+      ) {
+        await tester.pump(_probePollInterval);
+      }
+    }
     expect(
       radius,
       expectNonNull ? isNotNull : isNull,
@@ -123,5 +157,14 @@ void main() {
           : 'an older $defaultTargetPlatform than $cutoff has no probe '
                 'to answer, so the radius stays unreadable, null',
     );
+    if (expectRound) {
+      expect(
+        _isRoundAtEveryCorner(radius),
+        isTrue,
+        reason:
+            'a device with a home indicator has round screen corners, but '
+            'the probe answered $radius',
+      );
+    }
   });
 }

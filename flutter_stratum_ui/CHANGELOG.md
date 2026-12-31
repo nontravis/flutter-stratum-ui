@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- On an iPhone with rounded screen corners and iOS 26 or later, a modal that names no type, such as one from
+  `showAutoModal`, now opens as a floating modal. The package read the screen corner radius as 0 there, so it opened a
+  bottom sheet. `showSheetModal` still opens a bottom sheet. The bottom corners of a sheet, a
+  floating toast, and a page drawer now follow the screen corners there too.
 - Every component that takes a shortcut now answers its keys for 100 ms. A button shows its pressed look, and so does a
   menu row that draws no key caps; a row or a tooltip that draws raised caps sinks them instead. The four dropdowns, the
   text input, and the tag input show the look of focus and take no focus. A disabled or loading component, and a
