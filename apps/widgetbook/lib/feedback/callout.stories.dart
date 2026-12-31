@@ -290,7 +290,9 @@ final $Accessibility = _Story(
 );
 
 final $Example = _Story(
-  scenarios: [ExampleGalleryScenario(examples: calloutExamples)],
+  scenarios: [
+    ExampleGalleryScenario(examples: calloutExamples, scrollsSideways: false),
+  ],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

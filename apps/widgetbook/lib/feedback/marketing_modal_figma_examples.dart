@@ -1,5 +1,4 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/illustration/stratum_illustration_name.dart';
@@ -55,13 +54,9 @@ GalleryExample _framed(
         heightFactor: 1,
         child: SizedBox(
           width: width,
-          child: ClosableExample(
-            builder: (context, close) => ModalLayoutScope(
-              style: ModalLayoutStyle.modal,
-              onDismiss: close,
-              child: modal(context, close),
-            ),
-          ),
+          // With no modal layout scope the modal measures this box, not the
+          // window.
+          child: ClosableExample(builder: modal),
         ),
       ),
     );

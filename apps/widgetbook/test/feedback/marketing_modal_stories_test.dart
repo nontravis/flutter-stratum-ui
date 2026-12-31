@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/marketing_modal/marke
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/feedback/marketing_modal.stories.dart';
+import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:widgetbook/widgetbook.dart' show Story;
 
@@ -156,6 +157,43 @@ void main() {
 
     await press(tester, find.widgetWithText(StratumButton, 'Get in touch'));
     expect(find.text('Get in touch called'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('each modal keeps its Figma width in a wide window', (
+    tester,
+  ) async {
+    await openGallery<StratumMarketingModal>(
+      tester,
+      StratumMarketingModalComponent,
+    );
+
+    expect(
+      [
+        for (final element in find.byType(ModalLayout).evaluate())
+          element.size!.width,
+      ],
+      [400, 600, 400],
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('each modal fits a mobile window', (tester) async {
+    await openGallery<StratumMarketingModal>(
+      tester,
+      StratumMarketingModalComponent,
+      window: 'mobile',
+    );
+
+    final stage = tester.getRect(find.byType(ExampleGallery));
+    final modals = find.byType(ModalLayout);
+    expect(modals, findsNWidgets(3));
+    for (var i = 0; i < 3; i++) {
+      final modal = tester.getRect(modals.at(i));
+      expect(modal.left, greaterThanOrEqualTo(stage.left), reason: '$i');
+      expect(modal.right, lessThanOrEqualTo(stage.right), reason: '$i');
+    }
+    expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
 }

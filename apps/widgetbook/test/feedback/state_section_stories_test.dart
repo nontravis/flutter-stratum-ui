@@ -1,3 +1,7 @@
+import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_icon.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/components/display/illustration/stratum_illustration.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_actions.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/empty_state_section.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_section.dart';
@@ -13,6 +17,7 @@ import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/kit/variants_grid.dart';
 
 import '../support/open_story.dart';
+import 'gallery_support.dart' show openGallery, press;
 
 final _page = section.StratumStateSectionComponent;
 
@@ -134,5 +139,96 @@ void main() {
     );
 
     expect(find.byIcon(PhosphorIconsRegular.bell), findsOneWidget);
+  });
+
+  testWidgets('each example draws the large size whatever the toolbar size', (
+    tester,
+  ) async {
+    await _openGallery(tester);
+
+    expect(
+      tester
+          .widgetList<StratumStateSection>(find.byType(StratumStateSection))
+          .map((section) => section.size),
+      List.filled(6, WidgetSize.large),
+    );
+  });
+
+  testWidgets('each button reports its press', (tester) async {
+    await _openGallery(tester);
+
+    for (final label in [
+      'New pull request',
+      'Learn more',
+      'Add person',
+      'Browse jobs',
+      'View my profile',
+      'Connect Google account',
+      'Connect Microsoft account',
+      'Clear filters',
+      'Go to settings',
+    ]) {
+      await press(tester, find.text(label));
+      expect(find.text('$label called'), findsOneWidget, reason: label);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the two contact examples draw two picture files', (
+    tester,
+  ) async {
+    await _openGallery(tester);
+
+    final files = {
+      for (final element in find.byType(StratumIllustration).evaluate())
+        // Only the theme knows which file a name draws.
+        // ignore: invalid_use_of_internal_member
+        element.themeData().illustrationFiles[(element.widget
+                as StratumIllustration)
+            .name
+            .key],
+    };
+    expect(files, hasLength(2));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('each example is as wide as Figma draws it', (tester) async {
+    await openGallery<StratumStateSection>(tester, _page);
+
+    expect(
+      [
+        for (final element in find.byType(StratumStateSection).evaluate())
+          element.size!.width,
+      ],
+      [326, 280, 323, 280, 280, 280],
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('each example draws its picture above its title', (tester) async {
+    await openGallery<StratumStateSection>(tester, _page);
+
+    final sections = find.byType(StratumStateSection);
+    for (var i = 0; i < 6; i++) {
+      final section = sections.at(i);
+      final title = tester.widget<StratumStateSection>(section).title;
+      final graphic = find.descendant(
+        of: section,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is StateIcon ||
+              widget is StratumIllustration ||
+              widget is Icon &&
+                  widget.icon == PhosphorIconsRegular.magnifyingGlass,
+        ),
+      );
+      final text = find.descendant(of: section, matching: find.text(title));
+      expect(
+        tester.getRect(graphic.first).bottom,
+        lessThanOrEqualTo(tester.getRect(text).top),
+        reason: title,
+      );
+    }
+    await tester.pumpWidget(const SizedBox());
   });
 }

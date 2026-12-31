@@ -646,7 +646,12 @@ final $Accessibility = _Story(
 );
 
 final $Example = _Story(
-  scenarios: [ExampleGalleryScenario(examples: marketingModalExamples)],
+  scenarios: [
+    ExampleGalleryScenario(
+      examples: marketingModalExamples,
+      scrollsSideways: false,
+    ),
+  ],
   args: _fixedKnobs(),
   builder: _playgroundModal,
   setup: exampleSetup,

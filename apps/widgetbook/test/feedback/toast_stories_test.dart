@@ -1,3 +1,4 @@
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
@@ -802,4 +803,30 @@ void main() {
     }
     await _closeStory(tester);
   });
+
+  testWidgets('each Figma example draws the look Figma draws', (tester) async {
+    await openGallery<StratumToastPlainLook>(tester, StratumToastHostComponent);
+
+    expect(
+      [
+        for (final each in tester.widgetList<StratumToastPlainLook>(
+          find.byType(StratumToastPlainLook),
+        ))
+          _toastLookOf(each.notice),
+      ],
+      [
+        'info medium card large null null',
+        'null strong card large null null',
+        'negative medium card large null null',
+        'null light card large null null',
+      ],
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
 }
+
+/// The look of [notice], its button styles last.
+String _toastLookOf(StratumToastNotice notice) =>
+    '${notice.kind?.name} ${notice.accent.name} ${notice.layout.name} '
+    '${notice.size.name} ${notice.primaryButton?.style?.name} '
+    '${notice.secondaryButton?.style?.name}';

@@ -101,6 +101,7 @@ final List<GalleryExample> segmentedBarExamples = [
     (context) => StratumSegmentedBar(
       segmentCount: 4,
       completedCount: 3,
+      colored: true,
       size: WidgetSize.large,
       label: _passwordLabel.of(context),
       showLabel: true,
@@ -178,6 +179,7 @@ final List<GalleryExample> spinnerExamples = [
     build: (context) => StratumSpinner(
       feedbackState: FeedbackState.positive,
       size: WidgetSize.large,
+      label: _filesSent.of(context),
       successMessage: _filesSent.of(context),
       showLabel: true,
     ),
@@ -187,6 +189,7 @@ final List<GalleryExample> spinnerExamples = [
     build: (context) => StratumSpinner(
       feedbackState: FeedbackState.negative,
       size: WidgetSize.large,
+      label: _noConnection.of(context),
       errorMessage: _noConnection.of(context),
       showLabel: true,
     ),

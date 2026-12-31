@@ -16,6 +16,8 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../display/illustration_knobs.dart' show IllustrationPlaceholders;
+import '../kit/callback_report.dart';
 import '../kit/example_gallery.dart';
 import '../kit/sample_text.dart';
 
@@ -23,12 +25,12 @@ import '../kit/sample_text.dart';
 
 /// The Figma examples of the state section, in Figma order.
 final List<GalleryExample> stateSectionExamples = [
-  _example('No pull requests yet', _pullRequests),
-  _example('No people on a list yet', _emptyList),
-  _example('A profile is ready', _profileReady),
-  _example('No contacts yet', _noContacts),
-  _example('No match for a filter', _noMatch),
-  _example('No notifications yet', _noNotifications),
+  _example('No pull requests yet', 326, _pullRequests),
+  _example('No people on a list yet', 280, _emptyList),
+  _example('A profile is ready', 323, _profileReady),
+  _example('No contacts yet', 280, _noContacts),
+  _example('No match for a filter', 280, _noMatch),
+  _example('No notifications yet', 280, _noNotifications),
 ];
 
 // MARK: - Texts
@@ -49,11 +51,11 @@ const _learnMore = SampleText(th: 'ดูเพิ่มเติม', en: 'Lear
 const _newPull = SampleText(th: 'สร้าง pull request', en: 'New pull request');
 
 const _listTitle = SampleText(
-  th: 'เพิ่มคนแรกของคุณ',
+  th: 'เพิ่มรายชื่อแรกของคุณ',
   en: 'Add your first person',
 );
 const _listBody = SampleText(
-  th: 'เริ่มรายการใหม่ด้วยการนำเข้ารายชื่อจากไฟล์ CSV หรือเพิ่มคนแรกของคุณ',
+  th: 'เริ่มรายการใหม่ด้วยการนำเข้ารายชื่อจากไฟล์ CSV หรือเพิ่มรายชื่อแรกของคุณ',
   en:
       'Kick-start your new list by importing people from a CSV or add your '
       'first person.',
@@ -115,25 +117,26 @@ const _settings = SampleText(th: 'ไปที่การตั้งค่า'
 
 // MARK: - Drawings
 
-/// The width of each example, in px: a large section keeps its graphic beside
-/// its text there.
-const _width = 400.0;
-
 /// The room for the ring a state icon paints outside its section, in px.
 const _ringInset = 8.0;
 
-GalleryExample _example(String caption, WidgetBuilder section) => (
-  caption: caption,
-  build: (context) => Padding(
-    padding: const EdgeInsets.all(_ringInset),
-    child: SizedBox(width: _width, child: section(context)),
-  ),
-);
+/// An example whose section is at most [width] px, the Figma width.
+GalleryExample _example(String caption, double width, WidgetBuilder section) =>
+    (
+      caption: caption,
+      build: (context) => Padding(
+        padding: const EdgeInsets.all(_ringInset),
+        child: SizedBox(width: width, child: section(context)),
+      ),
+    );
 
 StratumFeedbackAction _action(BuildContext context, SampleText label) =>
-    StratumFeedbackAction(label: label.of(context), onPressed: () {});
+    StratumFeedbackAction(
+      label: label.of(context),
+      onPressed: reportCallback(context, label.en),
+    );
 
-/// A button that changes nothing when pressed.
+/// A button of an example, which reports its press under its English [label].
 Widget _button(
   BuildContext context,
   SampleText label,
@@ -145,10 +148,11 @@ Widget _button(
   style: style,
   size: size,
   leadingIcon: icon,
-  onPressed: () {},
+  onPressed: reportCallback(context, label.en),
 );
 
 Widget _pullRequests(BuildContext context) => StratumStateSection(
+  size: WidgetSize.large,
   title: _pullTitle.of(context),
   description: _pullBody.of(context),
   icon: const Icon(PhosphorIconsRegular.gitPullRequest),
@@ -160,6 +164,7 @@ Widget _pullRequests(BuildContext context) => StratumStateSection(
 );
 
 Widget _emptyList(BuildContext context) => StratumStateSection(
+  size: WidgetSize.large,
   title: _listTitle.of(context),
   description: _listBody.of(context),
   illustration: const StratumIllustration.decorative(
@@ -178,6 +183,7 @@ Widget _emptyList(BuildContext context) => StratumStateSection(
 );
 
 Widget _profileReady(BuildContext context) => StratumStateSection(
+  size: WidgetSize.large,
   title: _profileTitle.of(context),
   description: _profileBody.of(context),
   center: false,
@@ -194,10 +200,12 @@ Widget _profileReady(BuildContext context) => StratumStateSection(
 );
 
 Widget _noContacts(BuildContext context) => StratumStateSection(
+  size: WidgetSize.large,
   title: _contactsTitle.of(context),
   description: _contactsBody.of(context),
   illustration: const StratumIllustration.decorative(
-    StratumIllustrationName.searching,
+    // A second drawing, so the two contact examples differ.
+    IllustrationPlaceholders.multiColor,
   ),
   actions: StratumStateActions.slot(
     ColumnLayout(
@@ -209,13 +217,13 @@ Widget _noContacts(BuildContext context) => StratumStateSection(
           brand: StratumSocialBrand.google,
           label: _google.of(context),
           size: WidgetSize.large,
-          onPressed: () {},
+          onPressed: reportCallback(context, _google.en),
         ),
         StratumSocialButton(
           brand: StratumSocialBrand.microsoft,
           label: _microsoft.of(context),
           size: WidgetSize.large,
-          onPressed: () {},
+          onPressed: reportCallback(context, _microsoft.en),
         ),
       ],
     ),
@@ -223,6 +231,7 @@ Widget _noContacts(BuildContext context) => StratumStateSection(
 );
 
 Widget _noMatch(BuildContext context) => StratumStateSection(
+  size: WidgetSize.large,
   title: _matchTitle.of(context),
   description: _matchBody.of(context),
   center: false,
@@ -242,6 +251,7 @@ Widget _noMatch(BuildContext context) => StratumStateSection(
 );
 
 Widget _noNotifications(BuildContext context) => StratumStateSection(
+  size: WidgetSize.large,
   title: _noticeTitle.of(context),
   description: _noticeBody.of(context),
   icon: const Icon(PhosphorIconsRegular.bell),

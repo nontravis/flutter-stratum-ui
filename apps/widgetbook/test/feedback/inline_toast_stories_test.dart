@@ -1,3 +1,6 @@
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,4 +41,50 @@ void main() {
     expect(looks, findsNWidgets(4));
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('each Figma example draws the look Figma draws', (tester) async {
+    await openGallery<StratumToastPlainLook>(tester, StratumToastHostComponent);
+
+    expect(
+      [
+        for (final each in tester.widgetList<StratumToastPlainLook>(
+          find.byType(StratumToastPlainLook),
+        ))
+          _toastLookOf(each.notice),
+      ],
+      [
+        'negative strong inline large null null',
+        'positive medium inline large null null',
+        'null light inline large null null',
+        'info strong inline large null ghost',
+        'positive light inline large null null',
+      ],
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the loading spinner draws in the secondary icon color', (
+    tester,
+  ) async {
+    await openGallery<StratumToastPlainLook>(tester, StratumToastHostComponent);
+
+    final spinner = find.byType(StratumSpinnerIndeterminate);
+    final arc = tester.widget<CircularProgressIndicator>(
+      find.descendant(
+        of: spinner,
+        matching: find.byType(CircularProgressIndicator),
+      ),
+    );
+    expect(
+      arc.valueColor?.value,
+      tester.element(spinner).theme.color.icon.defaults.secondary,
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
 }
+
+/// The look of [notice], its button styles last.
+String _toastLookOf(StratumToastNotice notice) =>
+    '${notice.kind?.name} ${notice.accent.name} ${notice.layout.name} '
+    '${notice.size.name} ${notice.primaryButton?.style?.name} '
+    '${notice.secondaryButton?.style?.name}';

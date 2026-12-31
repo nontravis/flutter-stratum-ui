@@ -48,4 +48,21 @@ void main() {
     );
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('the password strength bar is colored as Figma draws it', (
+    tester,
+  ) async {
+    await openGallery<StratumSegmentedBar>(
+      tester,
+      StratumSegmentedBarComponent,
+    );
+
+    expect(
+      tester
+          .widgetList<StratumSegmentedBar>(find.byType(StratumSegmentedBar))
+          .map((bar) => bar.colored),
+      [true, false, true],
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
 }

@@ -48,12 +48,21 @@ void main() {
       'Loading…',
       'Uploading…',
       'Downloading…',
-      'Files sent',
-      'No connection',
       '65% filled',
     ]) {
       expect(find.text(words), findsOneWidget, reason: words);
     }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a finished spinner shows the words of its outcome', (
+    tester,
+  ) async {
+    await openGallery<StratumSpinner>(tester, StratumSpinnerComponent);
+
+    // One text is the caption, the other the words under the spinner.
+    expect(find.text('Files sent'), findsNWidgets(2));
+    expect(find.text('No connection'), findsNWidgets(2));
     await tester.pumpWidget(const SizedBox());
   });
 }

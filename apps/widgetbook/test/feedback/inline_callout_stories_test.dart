@@ -47,4 +47,28 @@ void main() {
       expect(find.text('$label called'), findsOneWidget);
     }
   });
+
+  testWidgets('each example draws the look Figma draws', (tester) async {
+    await openGallery<StratumInlineCallout>(
+      tester,
+      StratumInlineCalloutComponent,
+    );
+
+    expect(
+      [
+        for (final each in tester.widgetList<StratumInlineCallout>(
+          find.byType(StratumInlineCallout),
+        ))
+          _lookOf(each),
+      ],
+      ['light large null null', 'medium large filled null'],
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
 }
+
+/// The look of [each], its button styles last.
+String _lookOf(StratumInlineCallout each) =>
+    '${each.accent.name} ${each.size?.name} '
+    '${each.primaryButton?.style?.name} '
+    '${each.secondaryButton?.style?.name}';

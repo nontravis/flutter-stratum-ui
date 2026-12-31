@@ -153,4 +153,14 @@ void main() {
           .copyWith(characterSize: 32),
     );
   });
+
+  testWidgets("a screen reader reads each shortcut's name", (tester) async {
+    await _openGallery(tester);
+
+    // One node is the caption, the other the name of the keys.
+    for (final name in ['Copy', 'Paste without the style']) {
+      expect(find.bySemanticsLabel(name), findsNWidgets(2), reason: name);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
 }

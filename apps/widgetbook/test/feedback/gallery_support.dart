@@ -6,17 +6,18 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
 
-/// Opens the Figma gallery of [page] in English on a desktop window.
+/// Opens the Figma gallery of [page] in English on a [window] window.
 Future<void> openGallery<T extends Widget>(
   WidgetTester tester,
-  Component page,
-) => openScenario<T>(
+  Component page, {
+  String window = 'desktop',
+}) => openScenario<T>(
   tester,
   '${page.fullPath}/${StoryNames.example}',
   figmaExamplesScenarioName,
-  toolbar: const {
-    'viewport': {'name': 'desktop'},
-    'locale': {'name': 'en'},
+  toolbar: {
+    'viewport': {'name': window},
+    'locale': const {'name': 'en'},
   },
   catalog: [page],
 );

@@ -47,4 +47,31 @@ void main() {
     await press(tester, find.byType(StratumLinkText));
     expect(find.text('Here’s how called'), findsOneWidget);
   });
+
+  testWidgets('each example draws the look Figma draws', (tester) async {
+    await openGallery<StratumAlert>(tester, StratumAlertComponent);
+
+    expect(
+      [
+        for (final each in tester.widgetList<StratumAlert>(
+          find.byType(StratumAlert),
+        ))
+          _lookOf(each),
+      ],
+      [
+        'negative medium large destructive null',
+        'positive light large filled ghost',
+        'positive medium large null null',
+        'info light large null null',
+      ],
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
 }
+
+/// The look of [each], its button styles last.
+String _lookOf(StratumAlert each) =>
+    '${each.feedbackState?.name} '
+    '${each.accent.name} ${each.size?.name} '
+    '${each.primaryButton?.style?.name} '
+    '${each.secondaryButton?.style?.name}';

@@ -42,4 +42,29 @@ void main() {
     await press(tester, find.byType(StratumLinkText));
     expect(find.text('Go to Help Docs called'), findsOneWidget);
   });
+
+  testWidgets('each example draws the look Figma draws', (tester) async {
+    await openGallery<StratumCallout>(tester, StratumCalloutComponent);
+
+    expect(
+      [
+        for (final each in tester.widgetList<StratumCallout>(
+          find.byType(StratumCallout),
+        ))
+          _lookOf(each),
+      ],
+      [
+        'light large null null',
+        'strong large null null',
+        'medium large filledBrand outline',
+      ],
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
 }
+
+/// The look of [each], its button styles last.
+String _lookOf(StratumCallout each) =>
+    '${each.accent.name} ${each.size?.name} '
+    '${each.primaryButton?.style?.name} '
+    '${each.secondaryButton?.style?.name}';

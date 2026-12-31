@@ -57,4 +57,14 @@ void main() {
     expect(groups.every((g) => g.size == WidgetSize.large), isTrue);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets("a screen reader reads each shortcut's name", (tester) async {
+    await _openGallery(tester);
+
+    // One node is the caption, the other the name of the keys.
+    for (final name in ['Save every file', 'Save a copy on Windows']) {
+      expect(find.bySemanticsLabel(name), findsNWidgets(2), reason: name);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
 }

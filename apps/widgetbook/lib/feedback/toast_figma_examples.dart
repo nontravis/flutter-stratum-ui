@@ -3,11 +3,13 @@ import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_bu
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -167,10 +169,7 @@ const _recommendations = SampleText(
 const _view = SampleText(th: 'ดู', en: 'View');
 const _cohort = SampleText(th: 'สร้างกลุ่มแล้ว', en: 'Cohort created');
 const _undo = SampleText(th: 'เลิกทำ', en: 'Undo');
-const _loadingCanvas = SampleText(
-  th: 'กำลังโหลดผืนผ้าใบ',
-  en: 'Loading canvas',
-);
+const _loadingCanvas = SampleText(th: 'กำลังโหลดแคนวาส', en: 'Loading canvas');
 
 StratumButton _smallButton(BuildContext context, SampleText label) =>
     figmaButton(context, label, size: WidgetSize.small);
@@ -223,7 +222,12 @@ final List<GalleryExample> inlineToastExamples = [
     message: _loadingCanvas,
     kind: FeedbackState.positive,
     layout: StratumToastLayout.inline,
-    icon: (_) => const StratumSpinnerIndeterminate(customSize: _spinnerSide),
+    icon: (context) => StratumSpinnerIndeterminate(
+      customSize: _spinnerSide,
+      customStyle: WidgetStyle(
+        foregroundColor: context.theme.color.icon.defaults.secondary,
+      ),
+    ),
     primary: (context) => _smallButton(context, _cancel),
   ),
 ];

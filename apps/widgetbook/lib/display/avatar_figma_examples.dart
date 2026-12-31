@@ -13,62 +13,78 @@ import 'image_knobs.dart' show samplePicturePath;
 
 // MARK: - Examples
 
-/// The Figma examples of the circle avatar, in Figma order.
-final List<GalleryExample> circleAvatarExamples = [
-  (
-    caption: _newMessagesCaption,
-    build: (context) => StratumCircleAvatar(
-      name: _jane.of(context),
-      image: _picture,
-      badgeCount: 6,
-      badgeLabel: avatarNewMessages.of(context),
-      size: WidgetSize.large,
+/// The room around an avatar for the count and the ring it paints outside its
+/// box, in px.
+const _markRoom = 8.0;
+
+/// [examples] with [_markRoom] around each, so the stage cuts no mark.
+List<GalleryExample> _roomy(List<GalleryExample> examples) => [
+  for (final (:caption, :build) in examples)
+    (
+      caption: caption,
+      build: (context) => Padding(
+        padding: const EdgeInsets.all(_markRoom),
+        child: Builder(builder: build),
+      ),
     ),
-  ),
-  (
-    caption: _onlineCaption,
-    build: (context) => StratumCircleAvatar(
-      name: _alex.of(context),
-      image: _picture,
-      statusDotColor: ColorEnum.green,
-      statusLabel: avatarOnline.of(context),
-      size: WidgetSize.large,
-    ),
-  ),
-  (
-    caption: _noPictureCaption,
-    build: (context) => StratumCircleAvatar(
-      name: _ben.of(context),
-      initials: 'BR',
-      style: StratumAvatarStyle.filled,
-      color: StratumBadgeColor.blue,
-      size: WidgetSize.large,
-    ),
-  ),
-  (
-    caption: _guestCaption,
-    build: (context) => StratumCircleAvatar(
-      name: _kim.of(context),
-      initials: 'KY',
-      style: StratumAvatarStyle.subtle,
-      color: StratumBadgeColor.gray,
-      size: WidgetSize.large,
-    ),
-  ),
-  (
-    caption: _newStoryCaption,
-    build: (context) => StratumCircleAvatar(
-      name: _mia.of(context),
-      image: _picture,
-      statusRingColor: StratumBadgeColor.violet,
-      statusLabel: _newStory.of(context),
-      size: WidgetSize.large,
-    ),
-  ),
 ];
 
+/// The Figma examples of the circle avatar, in Figma order.
+final List<GalleryExample> circleAvatarExamples = _roomy([
+  (
+    caption: _newMessagesCaption,
+    build: (context) => StratumCircleAvatar(
+      name: _jane.of(context),
+      image: _picture,
+      badgeCount: 6,
+      badgeLabel: avatarNewMessages.of(context),
+      size: WidgetSize.large,
+    ),
+  ),
+  (
+    caption: _onlineCaption,
+    build: (context) => StratumCircleAvatar(
+      name: _alex.of(context),
+      image: _picture,
+      statusDotColor: ColorEnum.green,
+      statusLabel: avatarOnline.of(context),
+      size: WidgetSize.large,
+    ),
+  ),
+  (
+    caption: _noPictureCaption,
+    build: (context) => StratumCircleAvatar(
+      name: _ben.of(context),
+      initials: 'BR',
+      style: StratumAvatarStyle.filled,
+      color: StratumBadgeColor.blue,
+      size: WidgetSize.large,
+    ),
+  ),
+  (
+    caption: _guestCaption,
+    build: (context) => StratumCircleAvatar(
+      name: _kim.of(context),
+      initials: 'KY',
+      style: StratumAvatarStyle.subtle,
+      color: StratumBadgeColor.gray,
+      size: WidgetSize.large,
+    ),
+  ),
+  (
+    caption: _newStoryCaption,
+    build: (context) => StratumCircleAvatar(
+      name: _mia.of(context),
+      image: _picture,
+      statusRingColor: StratumBadgeColor.violet,
+      statusLabel: _newStory.of(context),
+      size: WidgetSize.large,
+    ),
+  ),
+]);
+
 /// The Figma examples of the squared avatar, in Figma order.
-final List<GalleryExample> squaredAvatarExamples = [
+final List<GalleryExample> squaredAvatarExamples = _roomy([
   (
     caption: _newMessagesCaption,
     build: (context) => StratumSquaredAvatar(
@@ -119,7 +135,7 @@ final List<GalleryExample> squaredAvatarExamples = [
       size: WidgetSize.large,
     ),
   ),
-];
+]);
 
 // MARK: - Texts
 
