@@ -1,4 +1,6 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter_stratum_ui/src/components/common/model/qr_code_and_barcode/stratum_barcode_type.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
@@ -23,6 +25,44 @@ const _barHeight = 80.0;
 const _errorBoxInset = 11.0;
 const _parentWidth = 320.0;
 const _dialogWidth = 400.0;
+const _itf14 = '12345678901231';
+
+/// The darkness of each pixel of a painted barcode, 0 for white and 1 for the
+/// black bars.
+class _Picture {
+  const new(this.width, this._rgba);
+
+  final int width;
+  final ByteData _rgba;
+
+  double darkness(int x, int y) =>
+      1 - _rgba.getUint8((y * width + x) * 4) / 255;
+
+  /// The thickness in px of the dark run in column [x] from row [from] up to
+  /// row [to], the partly covered pixels counted by their share.
+  double column(int x, int from, int to) =>
+      [for (var y = from; y < to; y++) darkness(x, y)]
+          .fold(0, (sum, value) => sum + value);
+
+  /// The same along row [y], from column [from] up to column [to].
+  double row(int y, int from, int to) =>
+      [for (var x = from; x < to; x++) darkness(x, y)]
+          .fold(0, (sum, value) => sum + value);
+}
+
+Future<_Picture> _pictureOf(BarLine line, int width, int height) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder)
+    ..drawColor(const Color(0xFFFFFFFF), BlendMode.src);
+  BarcodePainter(
+    line,
+    color: const Color(0xFF000000),
+  ).paint(canvas, Size(width.toDouble(), height.toDouble()));
+  final image = await recorder.endRecording().toImage(width, height);
+  final data = await image.toByteData();
+  image.dispose();
+  return _Picture(width, data!);
+}
 
 Widget _host(
   Widget child, {
@@ -141,6 +181,85 @@ _Painted _painted(WidgetTester tester) {
 }
 
 void main() {
+  group('BarcodePainter ITF-14', () {
+    const width = 960;
+    final line = barLineOf(_itf14, StratumBarcodeType.itf14)!;
+    final unit = width / (line.totalUnits + 2 * _quietUnits);
+    int pixelAt(double units) => ((_quietUnits + units) * unit).floor();
+    // A column of the quiet zone between the left side and the first bar.
+    int quietColumn() => pixelAt((line.frameUnits + line.bars.first.$1) / 2);
+    double gapAfter(int i) =>
+        (line.bars[i].$1 + line.bars[i].$2 + line.bars[i + 1].$1) / 2;
+
+    test('leaves light gaps between the bars inside a dark frame', () async {
+      final picture = await _pictureOf(line, width, 240);
+      const middle = 120;
+
+      for (var i = 0; i < line.bars.length - 1; i++) {
+        expect(
+          picture.darkness(pixelAt(gapAfter(i)), middle),
+          0,
+          reason: 'gap $i',
+        );
+        expect(
+          picture.darkness(pixelAt(line.bars[i].$1 + 0.5), middle),
+          1,
+          reason: 'bar $i',
+        );
+      }
+      expect(picture.darkness(quietColumn(), middle), 0);
+      expect(picture.darkness(pixelAt(line.frameUnits / 2), middle), 1);
+      expect(picture.darkness(quietColumn(), 1), 1);
+      expect(picture.darkness(quietColumn(), 238), 1);
+      expect(picture.darkness(pixelAt(-_quietUnits / 2), middle), 0);
+    });
+
+    for (final height in [120, 241]) {
+      test('draws the frame as thick on every side at a height of '
+          '$height', () async {
+        final picture = await _pictureOf(line, width, height);
+        final middle = height ~/ 2;
+        final side = closeTo(line.frameUnits * unit, 0.1);
+        final quiet = quietColumn();
+
+        expect(picture.row(middle, 0, quiet), side);
+        expect(picture.row(middle, width - quiet, width), side);
+        expect(picture.column(quiet, 0, middle), side);
+        expect(picture.column(quiet, middle, height), side);
+      });
+    }
+
+    test('joins each data bar to the top and bottom with no seam', () async {
+      final picture = await _pictureOf(line, width, 241);
+
+      for (final (start, barWidth) in line.bars) {
+        final x = pixelAt(start + barWidth / 2);
+        expect(picture.column(x, 0, 241), closeTo(241, 1e-9), reason: '$start');
+      }
+    });
+
+    test('takes a quarter of a very low height for the top and for the '
+        'bottom', () async {
+      final picture = await _pictureOf(line, width, 24);
+      final quiet = quietColumn();
+
+      expect(picture.column(quiet, 0, 12), closeTo(6, 0.01));
+      expect(picture.column(quiet, 12, 24), closeTo(6, 0.01));
+      expect(picture.column(pixelAt(gapAfter(0)), 6, 18), 0);
+    });
+
+    test('draws no frame for a type without one', () {
+      final ean = barLineOf(_ean, StratumBarcodeType.ean13)!;
+      expect(
+        (Canvas canvas) => BarcodePainter(
+          ean,
+          color: const Color(0xFF000000),
+        ).paint(canvas, const Size(320, 80)),
+        isNot(paints..rect()),
+      );
+    });
+  });
+
   group('StratumBarcode', () {
     testWidgets('draws code128 when no type is picked', (tester) async {
       await tester.pumpWidget(_inParent(const StratumBarcode(data: _data)));

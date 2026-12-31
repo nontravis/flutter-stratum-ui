@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratu
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_surface.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_underline.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/linkified_text.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -203,6 +204,33 @@ TextStyle _linkStyle(WidgetTester tester, int index) => tester
     )
     .style!;
 
+/// The rectangles the underline boxes under [links] paint, in global
+/// coordinates, each with its color.
+List<(Rect, Color)> _underlines(WidgetTester tester, Finder links) {
+  final found = <(Rect, Color)>[];
+  final boxes = find.descendant(
+    of: links,
+    matching: find.byKey(linkUnderlineKey),
+  );
+  for (var index = 0; index < boxes.evaluate().length; index++) {
+    final box = tester.renderObject<RenderBox>(boxes.at(index));
+    final canvas = TestRecordingCanvas();
+    box.paint(TestRecordingPaintingContext(canvas), Offset.zero);
+    final origin = box.localToGlobal(Offset.zero);
+    for (final call in canvas.invocations) {
+      if (call.invocation.memberName != #drawRect) continue;
+      final [rect as Rect, paint as Paint] =
+          call.invocation.positionalArguments;
+      found.add((rect.shift(origin), paint.color));
+    }
+  }
+  return found;
+}
+
+/// The color the underline of the link at [index] is painted in.
+Color? _linkColor(WidgetTester tester, int index) =>
+    _underlines(tester, _link(index)).firstOrNull?.$2;
+
 /// The size [finder] paints at, with every ancestor's scale applied.
 Size _painted(WidgetTester tester, Finder finder) {
   final span = tester.getBottomRight(finder) - tester.getTopLeft(finder);
@@ -341,6 +369,43 @@ void main() {
   });
 
   group('LinkifiedText text style', () {
+    for (final mode in [null, ThemeMode.dark]) {
+      testWidgets('off a plate the running text draws the primary color of '
+          '${mode?.name ?? 'the app'} theme', (tester) async {
+        // Both themes, so the dark mode differs from the app's light one.
+        await tester.pumpWidget(
+          StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: ThemeMode.light,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Center(
+                child: LinkifiedText(
+                  text: 'Read [guide](https://example.com)',
+                  themeMode: mode,
+                  onLinkPressed: (_) {},
+                ),
+              ),
+            ),
+          ),
+        );
+        final colors = StratumTheme.of(
+          tester.element(_link(0)),
+          themeMode: mode,
+        ).color;
+        expect(
+          tester
+              .widget<RichText>(
+                find.textContaining('Read', findRichText: true).first,
+              )
+              .text
+              .style!
+              .color,
+          isSameColorAs(colors.text.defaults.primary),
+        );
+      });
+    }
+
     testWidgets('a link takes the given font size and weight and differs '
         'only in color and decoration', (tester) async {
       const style = TextStyle(fontSize: 22, fontWeight: FontWeight.w700);
@@ -352,7 +417,7 @@ void main() {
           .style!;
       expect(link.fontSize, 22);
       expect(link.fontWeight, FontWeight.w700);
-      expect(link.decoration, TextDecoration.underline);
+      expect(_underlines(tester, _link(0)), hasLength(1));
       expect(link.color, isNotNull);
       TextStyle plainLook(TextStyle style) => style.copyWith(
         color: const Color(0xFF000000),
@@ -469,37 +534,35 @@ void main() {
       await tester.pumpWidget(themedHost(_narrow(_widget(text: text), 100)));
       final word = tester.getRect(find.text(address));
       final icon = tester.getRect(_iconIn(0));
-      final bar = tester.getRect(
-        find.descendant(
-          of: _link(0),
-          matching: find.byKey(linkIconUnderlineKey),
-        ),
-      );
+      final lines = _underlines(tester, _link(0));
       expect(word.height, greaterThan(line));
       expect(icon.center.dy, inInclusiveRange(word.bottom - line, word.bottom));
-      expect(bar.bottom, closeTo(word.bottom, 1));
+      // One underline per text line.
+      final style = _linkStyle(tester, 0);
+      final lineHeight = style.fontSize! * style.height!;
+      expect(lines, hasLength((word.height / lineHeight).round()));
+      expect(lines.last.$1.bottom, closeTo(word.bottom, 1));
+      expect(lines.last.$1.right, closeTo(icon.right, 1));
     });
 
-    testWidgets('an external link underlines its icon and the gap before it, '
-        'and a link with no icon or no underline draws no such underline', (
+    testWidgets('an external link draws one underline under its words, gap, '
+        'and icon, and a link with no icon one under its words', (
       tester,
     ) async {
       const text = '[one two](https://example.com)';
       await tester.pumpWidget(themedHost(_widget(text: text)));
-      final gap = StratumTheme.of(tester.element(_link(0))).space.xs5;
-      final icon = tester.getRect(_iconIn(0));
-      final bar = tester.getRect(
-        find.descendant(
-          of: _link(0),
-          matching: find.byKey(linkIconUnderlineKey),
-        ),
+      final words = tester.getRect(
+        find.descendant(of: _link(0), matching: find.byType(Text)).first,
       );
-      expect(bar.left, closeTo(icon.left - gap, 1));
-      expect(bar.right, closeTo(icon.right, 1));
+      final external = _underlines(tester, _link(0)).single.$1;
+      expect(external.left, closeTo(words.left, 1));
+      expect(external.right, closeTo(tester.getRect(_iconIn(0)).right, 1));
       await tester.pumpWidget(
         themedHost(_widget(text: text, isExternal: (_) => false)),
       );
-      expect(find.byKey(linkIconUnderlineKey), findsNothing);
+      final plain = tester.getRect(find.text('one two'));
+      final internal = _underlines(tester, _link(0)).single.$1;
+      expect(internal.width, closeTo(plain.width, 1));
     });
 
     testWidgets('a link wider than the line takes the whole width, wraps its '
@@ -946,9 +1009,9 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 1));
         final settled = isSameColorAs(target);
-        expect(_linkStyle(tester, 0).decorationColor, isNot(settled));
+        expect(_linkColor(tester, 0), isNot(settled));
         await tester.pumpAndSettle();
-        expect(_linkStyle(tester, 0).decorationColor, settled);
+        expect(_linkColor(tester, 0), settled);
       });
     }
 
@@ -1025,7 +1088,7 @@ void main() {
           ),
         ),
       );
-      expect(_linkStyle(tester, 0).decoration, TextDecoration.underline);
+      expect(_linkColor(tester, 0), isNotNull);
       expect(_iconIn(0), findsOneWidget);
     });
 
@@ -1055,7 +1118,7 @@ void main() {
       for (var index = 0; index < 2; index++) {
         expect(_linkStyle(tester, index).color, isSameColorAs(mine));
         expect(
-          _linkStyle(tester, index).decorationColor,
+          _linkColor(tester, index),
           isSameColorAs(mine.withValues(alpha: 0.2)),
         );
       }

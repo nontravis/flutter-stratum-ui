@@ -24,6 +24,129 @@
   `1,234.50USD`. It holds none of the invisible marks beside a right-to-left unit.
 - A copy of a `StratumNumberText` now holds the new number whole while its digits roll, not digits out of order. The
   full number in the tooltip of a compact one no longer joins the selection of the page.
+- Behavior change: the media viewer's previous and next buttons show only for a mouse or trackpad that moves, for focus
+  that keys moved onto one, and with a screen reader on. A finger or a stylus never sees them. While a mouse rests on
+  one, both stay, and so do the controls of a playing clip.
+- Fix: the media viewer's previous and next buttons stand at half the height of the viewer on every item, not above the
+  bottom safe area. Where a short window makes a band reach them, they lie above it.
+- Look change: the media viewer's top and bottom bands are 60% black, not 80%, and stay 80% under high contrast.
+  Over a white picture the top bar's subtitle is then 3.2:1.
+- Look change: a media viewer caption takes at most 200 px, or a third of the viewer's height where that is less, plus
+  the bottom safe area, and its bottom fades to clear while text is hidden below.
+- Look change: a `StratumQrCode` logo takes up to 20% of the card's width, 40 px on a 200 px card, not 20% of the
+  modules' width. Versions 1, 2, 3, and 13 take 10%, 15%, 18.5%, and 19%.
+- Fix: a `StratumBarcode` of type `itf14` drew a solid black box. It draws its bars inside a frame of one thickness.
+- New `StratumTabs.equalWidth`: every tab of a horizontal bar is as wide as its widest one, and the tabs share a
+  `customWidth` with room to spare. Off by default.
+- New `StratumTopNavigation.align`: `StratumTopNavigationAlign.center` puts the center slot of a phone's base bar, or
+  the icon, title, badge, and info control of its title bar, in the middle of the bar. The default, `start`, keeps the
+  look.
+- New `showFullLoading`: covers the whole app with the full loading layer while one task runs, then returns its value
+  or throws its error.
+- Look change: a menu row hides its shortcut keys when they would cut its label to less than half the row's width, as in
+  a narrow menu or at a large text size. They come back when the row grows, the shortcut still runs, and the row's
+  spoken name keeps the key names.
+- Look change: a key cap draws ⌘, ⇧, ⌥, ⌃, the four arrows, ↵, and ⌫ as the package's own icons, the same on every
+  platform, instead of a fallback font's characters. Cap sizes and spoken names stay; a test that found a cap by its
+  symbol text no longer finds it.
+- Look change: a `StratumLinkText` and an inline link draw one underline per line, in one shade from the first word
+  through the outside-link icon. It was darker under the last word and the icon of an external link. The line sits
+  lower, 0.42 em under the baseline and never past the bottom of the line box: the bottom row of a 24 px or 16 px line.
+  The link's `Text` carries no `TextDecoration.underline`, so a test that read it there must read the painted line.
+- Look change: a `StratumImage`, `StratumVideo`, or `StratumMediaPreview` in `StratumMarketingModal.media` draws square
+  corners, so it fills its side and only the modal's own corners are round. A `borderRadius` in the `customStyle` of a
+  `StratumImage` or `StratumVideo` still applies; a `StratumMediaPreview` has no such setting.
+- New `showMarketingModal`: opens a `StratumMarketingModal` over the page, always with a backdrop, as a centered modal, a
+  floating sheet, or a bottom sheet, as `showAutoModal` picks. Focus starts on a button, never on the text input. A
+  screen reader reads a dialog named by the title and the description. A sheet draws the graphic on top, with media at
+  its top edge, and shares its row in equal buttons. On a centered modal, `onClose` means the same as in a page: it
+  alone runs at the close button, and the app closes the modal. With no `onClose` the button closes the modal with null.
+  Inside another modal layout the modal draws its content alone, so that layout's close button applies and `onClose`
+  never runs.
+- New `StratumMarketingModal.layoutSize` and `showClose`. A card in a page still shows its close button only with
+  `onClose`.
+- Breaking: `StratumMarketingModal.customStyle` is a `ModalLayoutCustomStyle`. Pass the former `WidgetStyle` as its
+  `surface`.
+- Breaking: `StratumMarketingModal.customWidth`, `customHeight`, and `closeLabel` are gone. For a width use `layoutSize`,
+  or `width` in the `surface` style; for a height use `minHeight` there. The close button reads the built-in label.
+- Look change: a `StratumMarketingModal` in a page draws the surface, corners, and shadow of a centered modal. It is at
+  most 400 px wide with the graphic on top, 600 px with an icon or an illustration beside the text, and 800 px with media
+  beside it, where it was 560, 600, and 880 px.
+- The close button of a `StratumMarketingModal` in a page shows no tooltip on hover or focus, as the close button of
+  every other modal. A screen reader still reads its label.
+- New `ModalLayout.showIndicatorSpace`, true by default. False starts the content of a bottom or a floating sheet at the
+  sheet's top edge, as for a photo. The handle and the close button lie over it and take the look of the picture under
+  them. A page pushed over it keeps the space, and a centered modal ignores it. Where a marketing modal's media lies under the status bar, the automatic bar icons follow the media, and
+  they follow the sheet again once it scrolls away.
+- A `ModalLayout` inside a page of another modal layout draws inline, with pages of its own. On a pushed page it drew
+  that page in itself without end.
+- A `StratumAlertModal` opened with `useRootNavigator: false` from a navigator inside a modal layout draws its own
+  surface, width, and close button. It drew its content alone.
+- Look change: the X of a centered `ModalLayout`, `StratumAlertModal` included, is one step darker, in the colors of
+  `StratumModalCloseButton`: `icon.default.secondary`, and `icon.default.primary` on hover and press. It now holds 3:1 on
+  the surface in every bundled theme.
+- New theme tokens `space.modal-space` (24) and `space.modal-space-half` (12), the same on every window size.
+  `StratumAlertModal` pads its sides and bottom by `modal-space`, so a theme changes modals in one place. It looks as
+  before.
+- Look change: on a tablet window `space.page-space` is 20 px, not 16, and `space.page-space-half` is 10 px, not 8, so
+  the top navigation, the settings row, the bottom actions, and the media viewer's bars have more room at their sides.
+  Set both tokens in your theme to keep the old values.
+- Look change: a bottom sheet and a floating sheet no longer add 20 px under their content, so a sheet with your own
+  body loses that room. Pad the body yourself, such as by `theme.space.modalSpace`, or set the padding of
+  `ModalLayoutCustomStyle.surface`. A sheet stays at least as tall as its handle's tap target.
+- Look change: a floating sheet's card sits above the home indicator instead of holding it inside.
+- Look change: a corner of a floating sheet is never rounded by less than 38 px. On a screen rounded by less than 46 px
+  the card was flatter.
+- Fixed: the keyboard shortcut that moves focus into a notice reaches a toast that lies over a loading layer or a
+  loading alert. Only a pointer reached it there.
+- Breaking: `ModalLayoutStyle` (one `WidgetStyle` per part) is now `ModalLayoutCustomStyle`, and `ModalLayoutStyle` now
+  names the enum, so old code that builds one stops compiling. `ModalLayoutType` is `ModalLayoutStyle`, its `floating`
+  value is `float`, `ModalLayout.type` and `ModalLayoutScope.type` are `.style`, `resolveModalLayoutType` is
+  `resolveModalLayoutStyle`, the `type:` argument of `modalContentWidth` and `modalCorners` is `style:`,
+  `CardLayoutType` is `CardLayoutStyle`, and `CardLayout.type` is `CardLayout.style`.
+- Breaking: `StratumBottomActionsPosition.horizontal` now means one row in equal parts and compiles unchanged, and
+  `slot` left the enum. For the former wrapping row use `horizontalResponsive`, the new default. Pass the `slot` prop
+  alone: a bar with a slot shows it whatever its `position`.
+- `StratumBottomActionsPosition` adds `start`, `center`, and `end`, where each action is as wide as its content and the
+  actions wrap. A bar with `horizontal` stacks every action when one does not fit its part.
+- Look change: the least action width of a `horizontalResponsive` bar follows its size: 80, 100, 120, or 136 px from
+  `small` to `huge`, and 120 with no size. It was 100. `StratumBottomActionsMetrics` holds these widths.
+- Changing a bar's `position` now keeps each action's state.
+- The buttons of a `StratumStateSection` or `StratumEmptyStateSection` keep their focus on the same action when the
+  position changes or a neighboring action comes or goes. Focus could move to another action.
+- A `horizontal` row under an unbounded width, as in a horizontal scroll view, gives every action the widest one's
+  width.
+- Breaking: `StratumAlertModalActionsPosition`, `StratumStateActionsPosition`, and
+  `StratumMarketingModalActionsPosition` are gone. `actionsPosition` of `StratumAlertModal` and `StratumMarketingModal`,
+  and `position` of `StratumStateActions.buttons`, take `StratumBottomActionsPosition`: `start`, `end`, and `center`
+  keep their names, `fullWidth` is `horizontal`, and `fullWidthStacked` is `vertical`. All six values work in each.
+- Look change: buttons of `StratumAlertModal` and `StratumMarketingModal` at `start`, `center`, or `end` that do not fit
+  one row wrap with that alignment. They stacked at full width.
+- Look change: a `StratumStateSection` or `StratumEmptyStateSection` row at `horizontal` stacks, primary on top, when
+  one label is wider than its part.
+- Look change: a `vertical` column of an alert modal, a marketing modal, or a state section is at most 400 px wide and
+  centred. It filled the width.
+- The cut-out around the status dot and badge of `StratumCircleAvatar` and `StratumSquaredAvatar`, and the ring around
+  each member of `StratumAvatarGroup`, take `background.default.normal`, so a theme with its own page color gets rings
+  that match it. They took `border.color.white`. In the default theme they look the same.
+- Look change: in the default theme `border.color.white` is `palette.gray.200` in light, not white, and
+  `border.color.black` is `palette.gray.200` in dark, not `palette.gray.100`. The white status ring of an avatar and the
+  selected border of a Checkbox or Radio card or tile, outline style aside, follow. Set both tokens in your theme to keep
+  the old values.
+- New tiny size on `StratumButton`, 24 px high with a 16 px icon and 12 px type, and on `StratumCloseButton`, which
+  gains a `size` parameter (`WidgetSize.medium` by default).
+- Breaking: a `StratumButton` whose size resolves to `WidgetSize.tiny` draws 24 px high in place of the small step's
+  32 px; its tap target still grows to the platform minimum. A `customHeight` under 32 also takes the tiny step.
+  Pass `WidgetSize.small` to keep the old look.
+- In a `MediaPlate`, a link takes the plate's black or white in place of the link color, with a whole underline that
+  draws twice as thick on hover and press. An app's own link color still wins. `LinkifiedText` running text takes
+  the plate's color too.
+- Fixed: a toast in an app that does not fill its window, as in a side panel or a phone preview, takes its width and
+  its place from the box it lies in, so it clears the page footer and centers in the page body there, where it could
+  show 0 px wide or cover the footer. It also clears the footer of a page under a nested `StratumToastHost`, and a
+  change of its content in an empty box throws nothing.
+- `StratumMediaPreview` takes `playbackFactory`: a press on a video or audio preview opens the viewer with the clip
+  started, and a screen reader reads "Play video" or "Play audio" with its name.
 - On iOS 16 and later, an iPhone that lies flat, or is held upside down, now turns back to the way the app stood before
   a page locked its rotation, once that page closes: upright after a wide video in full screen, and sideways after an
   upright-only page opened from a sideways app. It stayed as the page had turned it until the phone was picked up. An
@@ -148,6 +271,7 @@
 - The number type of the default theme has sizes 48 and 56, with lines of 64 and 72 px. Before, they took the line
   space of size 36 and printed a debug warning.
 - Fixed: the error box of `StratumQrCode` is 80% of the card's side, 160 px on a card of 200, up from 75%.
+- Fixed: in a parent wider than it is high, the error look of `StratumQrCode` stays square, as the code look does.
 - The file name of `StratumMediaPreview` sits 6 px above the bottom of the preview, up from 4 px.
 - Fixed: under high contrast in a light theme, `StratumMediaPreview` draws an audio file's name dark on a light fade,
   where white text was hard to read.
@@ -287,7 +411,8 @@
   `MediaGround` too: the strong look while the picture loads, while `loading` holds, and once it failed. An item with no
   picture keeps the look it had.
 - The close button of `StratumMarketingModal` over `media` takes the look of the picture under it in place of the dark
-  disc: a black X on a faint fill where the media is bright, a white X on a strong fill anywhere else. New
+  disc: a black X on a faint fill where the media is bright, a white X on a strong fill anywhere else. It takes its plain
+  look back while the media is scrolled away from under it. New
   `StratumMarketingModal.closeButtonStyle` sets the button's own style; a color there wins.
 - Breaking: `StratumTextStyle.colorRole` is nullable. Null means the recipe names no color; it still reads as
   `FontColor.primary`, and in a `MediaPlate` as the plate's content color. Add `.colorPrimary` to a recipe that must stay
@@ -384,6 +509,16 @@
   move focus between the control and the text.
 - Resting the pointer on a menu row that starts loading before the rest ends no longer moves focus to the row once it is
   usable again.
+- A click on a menu row or group heading with a submenu keeps focus in the submenu, however soon after the pointer
+  arrives. A menu row still takes the focus of a resting pointer when another row goes, and never once it slid away.
+- A pointer that comes back from an open submenu to its row, or comes to the row from outside the menu, moves focus to the
+  row again. Only focus that went into the submenu while the pointer was on the row stays there.
+- A menu that scrolls while the pointer rests on a row's more button no longer opens the row's submenu until the pointer
+  moves.
+- With a mouse and a pen over one menu, a pointer that crosses a row no longer ends the other one's rest.
+- A key pressed while the pointer rests on a menu row now wins: focus stays where the key puts it, a submenu that Esc
+  closed stays closed, and typing in a menu's text field keeps the field focused. The row takes focus again once the
+  pointer moves. Shift, Ctrl, Alt, or Meta pressed alone changes nothing.
 - Resting the pointer on a menu row that turns disabled before the rest ends no longer hides the focus border when a key
   later reaches the row.
 - A menu's divider row is tighter at large: 12 px above and below the line in place of 16 px, 25 px high in all in

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/rendering.dart' show RenderParagraph, SemanticsNode;
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/illustration/stratum_illustration_name.dart';
@@ -7,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/state_section/str
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_type.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/illustration/stratum_illustration.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_icon.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_section.dart';
@@ -957,6 +960,27 @@ void main() {
         const TextSelection(baseOffset: 0, extentOffset: _title.length),
       );
       expect(glyphs.last.right, closeTo(title.size.width, 0.5));
+    });
+  });
+
+  group('state section buttons', () {
+    testWidgets('a tiny section, which draws the small step, keeps small '
+        'buttons', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await tester.pumpWidget(
+        themedHost(
+          StratumStateSection(
+            title: _title,
+            description: _description,
+            size: WidgetSize.tiny,
+            actions: StratumStateButtons(
+              primary: StratumFeedbackAction(label: 'Retry', onPressed: () {}),
+            ),
+          ),
+        ),
+      );
+      expect(tester.getSize(find.byType(StratumButton)).height, 32);
     });
   });
 

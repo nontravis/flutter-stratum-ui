@@ -359,6 +359,7 @@ Widget _card(BuildContext context, {required List<Widget> children}) =>
         padding: SpaceDirectional.insetAll(context.theme.space.md),
       ),
       child: ColumnLayout(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         gap: context.theme.space.sm,
         children: children,
@@ -450,11 +451,11 @@ Widget _jobsScene(BuildContext context) => _card(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _mailScenario, scene: _mailScene),
     ExampleScenario(name: _storeScenario, scene: _storeScene),
     ExampleScenario(name: _jobsScenario, scene: _jobsScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

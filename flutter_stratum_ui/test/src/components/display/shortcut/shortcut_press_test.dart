@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import 'cap_glyph.dart';
 
 const _command = StratumKey.command();
 const _shift = StratumKey.shift();
@@ -19,7 +20,7 @@ const _c = StratumKey.character('C');
 
 /// The top of the text [value], which moves down with its sunk cap.
 double _top(WidgetTester tester, String value) =>
-    tester.getTopLeft(find.text(value)).dy;
+    tester.getTopLeft(capGlyph(value)).dy;
 
 /// The groups of both sizes over a list of keys, with nothing set.
 Map<String, Widget Function(List<StratumKey> keys)> get _groups => {

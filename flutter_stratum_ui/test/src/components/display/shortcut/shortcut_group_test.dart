@@ -23,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import 'cap_glyph.dart';
 
 /// An opaque glyph color that passes text contrast on the light caps.
 const _accessibleLightGlyph = Color(0xFF4D4D4D);
@@ -113,16 +114,16 @@ Widget _inlineHost(Widget child, {double textScale = 1}) => MediaQuery(
 
 /// The cap that shows [glyph].
 Finder _cap(String glyph) =>
-    find.ancestor(of: find.text(glyph), matching: find.byType(ShortcutCap));
+    find.ancestor(of: capGlyph(glyph), matching: find.byType(ShortcutCap));
 
 /// The face of the cap that shows [glyph]: the filled box nearest it.
 Finder _face(String glyph) => find
-    .ancestor(of: find.text(glyph), matching: find.byType(DecoratedBox))
+    .ancestor(of: capGlyph(glyph), matching: find.byType(DecoratedBox))
     .first;
 
 /// The border box of the cap that shows [glyph], painted over the fill.
 Finder _borderBox(String glyph) => find
-    .ancestor(of: find.text(glyph), matching: find.byType(DecoratedBox))
+    .ancestor(of: capGlyph(glyph), matching: find.byType(DecoratedBox))
     .at(1);
 
 Rect _faceRect(WidgetTester tester, String glyph) =>
@@ -135,7 +136,7 @@ BoxDecoration _border(WidgetTester tester, String glyph) =>
     tester.widget<DecoratedBox>(_borderBox(glyph)).decoration as BoxDecoration;
 
 TextStyle _glyphStyle(WidgetTester tester, String glyph) =>
-    tester.widget<Text>(find.text(glyph)).style!;
+    capGlyphStyle(tester, glyph);
 
 /// [child] under the app's default Tab and activation keys, in a focused
 /// scope so the first Tab press reaches the keys.
@@ -246,8 +247,8 @@ void main() {
           ];
 
           expect(find.byType(ShortcutCap), findsNWidgets(3));
-          expect(find.text('⌃'), findsNothing);
-          expect(find.text('⌥'), findsNothing);
+          expect(capGlyph('⌃'), findsNothing);
+          expect(capGlyph('⌥'), findsNothing);
           expect(caps[1].left - caps[0].right, gap);
           expect(caps[2].left - caps[1].right, gap);
           expect(
@@ -396,7 +397,7 @@ void main() {
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlRight);
       await tester.pumpAndSettle();
 
-      expect(find.text('⌃'), findsNothing);
+      expect(capGlyph('⌃'), findsNothing);
       expect(find.bySemanticsLabel('Command Ctrl C'), findsOneWidget);
       expect(_faceRect(tester, 'Ctrl'), control.shift(const Offset(0, 2)));
       expect(_faceRect(tester, '⌘'), command);
@@ -485,7 +486,7 @@ void main() {
         expect(sunk, 2);
         for (final glyph in ['⌘', '⇧', 'Ctrl', 'K']) {
           final face = _faceRect(tester, glyph);
-          final text = tester.getRect(find.text(glyph));
+          final text = tester.getRect(capGlyph(glyph));
           expect(face.width, greaterThan(text.width), reason: glyph);
           expect(face.contains(text.topLeft), isTrue, reason: glyph);
           expect(
@@ -1198,13 +1199,10 @@ void main() {
       );
 
       List<double?> glyphSizes(String key) => [
-        for (final text in tester.widgetList<Text>(
-          find.descendant(
-            of: find.byKey(ValueKey(key)),
-            matching: find.byType(Text),
-          ),
+        for (final glyph in tester.widgetList(
+          find.descendant(of: find.byKey(ValueKey(key)), matching: anyCapGlyph),
         ))
-          text.style!.fontSize,
+          glyphStyleOf(glyph).fontSize,
       ];
       expect(glyphSizes('custom'), [20, 20, 20]);
       expect(glyphSizes('plain'), [base.glyph, base.glyph, base.glyph]);

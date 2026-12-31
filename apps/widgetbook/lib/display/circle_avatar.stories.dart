@@ -448,6 +448,7 @@ Widget _card(BuildContext context, {required List<Widget> children}) =>
         padding: SpaceDirectional.insetAll(context.theme.space.md),
       ),
       child: ColumnLayout(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         gap: context.theme.space.sm,
         children: children,
@@ -540,11 +541,11 @@ Widget _bankScene(BuildContext context) => StratumSkeleton(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _chatScenario, scene: _chatScene),
     ExampleScenario(name: _socialScenario, scene: _socialScene),
     ExampleScenario(name: _bankScenario, scene: _bankScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

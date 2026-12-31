@@ -255,10 +255,17 @@ const _variantIds = <String, String>{
 /// width of every Figma variant.
 const double _menuWidth = 280;
 
+/// The menu widths of the narrow rows, down to the least width of a large menu.
+const _narrowWidths = [320.0, 280.0, 200.0];
+
 const _sampleLabel = SampleText(th: 'รายการเมนู', en: 'Menu item');
 const _sampleDescription = SampleText(
   th: 'คำอธิบายสั้น ๆ ของตัวเลือก',
   en: 'Helpful description of the option',
+);
+const _sampleLongLabel = SampleText(
+  th: 'คัดลอกลิงก์ไปยังหน้านี้',
+  en: 'Copy a link to this page',
 );
 const _sampleBadge = SampleText(th: 'ป้าย', en: 'Badge');
 const _sampleGroup = SampleText(th: 'ชื่อกลุ่ม', en: 'Group heading');
@@ -306,11 +313,15 @@ final _sampleShortcut = StratumKeyboardShortcut(
   onInvoked: () {},
 );
 
-/// Draws [child] on the popover surface color in a column [_menuWidth] wide,
-/// the stand-in for a menu surface.
-Widget _surface(BuildContext context, Widget child) => ContainerLayout(
+/// Draws [child] on the popover surface color in a column [width] wide, the
+/// stand-in for a menu surface.
+Widget _surface(
+  BuildContext context,
+  Widget child, {
+  double width = _menuWidth,
+}) => ContainerLayout(
   style: WidgetStyle(
-    width: _menuWidth,
+    width: width,
     backgroundColor: context.theme.color.background.control.popover,
   ),
   child: child,
@@ -925,6 +936,37 @@ VariantSection _splitSection(BuildContext context) {
   );
 }
 
+/// Each row in ever narrower menus: a long label is cut, then the shortcut keys
+/// hide, while a short label keeps them.
+VariantSection _narrowSection(BuildContext context) => VariantSection(
+  title: 'Narrow menu',
+  cells: [
+    for (final (name, label, badge) in [
+      ('long label and badge', _sampleLongLabel, _sampleBadge),
+      ('long label', _sampleLongLabel, null),
+      ('short label', _sampleLabel, null),
+    ])
+      for (final width in _narrowWidths)
+        VariantCell(
+          caption: noFigmaVariantCaption('$name, ${width.round()} px'),
+          child: _surface(
+            context,
+            _menuRow(
+              StratumMenuItem.action(
+                label: label.of(context),
+                badge: badge == null
+                    ? null
+                    : StratumMenuItemBadge.text(badge.of(context)),
+                shortcut: _sampleShortcut,
+                onPressed: () {},
+              ),
+            ),
+            width: width,
+          ),
+        ),
+  ],
+);
+
 /// An action row with each content a lead takes.
 VariantSection _leadContentSection(BuildContext context) => VariantSection(
   title: 'Lead content',
@@ -994,6 +1036,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
     _countBadgeSection(context),
     _checkedSection(context),
     _splitSection(context),
+    _narrowSection(context),
     _leadContentSection(context),
     _leadStyleSection(context),
     for (final kind in _pressableKinds)
@@ -1135,11 +1178,15 @@ const _searchScenario = 'Search - a search field above its results';
 const _storageScenario =
     'Storage - rows waiting for data and one not available';
 
-/// A menu of [rows] on the popover surface, centered with room around it.
+/// A menu of [rows] on the popover surface, centered and padded.
 Widget _menuScene(BuildContext context, List<Widget> rows) => Center(
+  heightFactor: 1,
   child: Padding(
     padding: EdgeInsets.all(context.theme.space.md),
-    child: _surface(context, ColumnLayout(children: rows)),
+    child: _surface(
+      context,
+      ColumnLayout(mainAxisSize: MainAxisSize.min, children: rows),
+    ),
   ),
 );
 
@@ -1364,7 +1411,7 @@ Widget _storageScene(BuildContext context) => _menuScene(context, [
 ]);
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _editorScenario, scene: _editorScene),
     ExampleScenario(
       name: _documentsScenario,
@@ -1386,7 +1433,7 @@ final $Example = _Story(
     ),
     ExampleScenario(name: _searchScenario, scene: _searchScene),
     ExampleScenario(name: _storageScenario, scene: _storageScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

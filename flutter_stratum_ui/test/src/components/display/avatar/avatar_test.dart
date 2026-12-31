@@ -903,7 +903,7 @@ void main() {
     ]) {
       testWidgets('the status dot takes its side per size at the bottom end '
           'in ${direction.name}, on the circle at 45 degrees or on the '
-          'squared corner, in a white cut-out', (tester) async {
+          'squared corner, in a page-colored cut-out', (tester) async {
         for (final (shape, avatar) in _shapes) {
           for (final MapEntry(key: size, value: side) in _dots.entries) {
             await tester.pumpWidget(
@@ -932,7 +932,7 @@ void main() {
             final cutOut = _cutOutOf(tester, dot);
             expect(
               cutOut.style!.backgroundColor,
-              isSameColorAs(_tokens.border.color.white),
+              isSameColorAs(_tokens.background.defaults.normal),
             );
             expect(
               tester.getSize(find.byWidget(cutOut)),
@@ -999,7 +999,7 @@ void main() {
             }
             expect(
               _cutOutOf(tester, mark).style!.backgroundColor,
-              isSameColorAs(_tokens.border.color.white),
+              isSameColorAs(_tokens.background.defaults.normal),
               reason: reason,
             );
           }

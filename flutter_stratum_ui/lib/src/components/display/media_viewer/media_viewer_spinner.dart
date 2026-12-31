@@ -65,7 +65,7 @@ class MediaViewerSpinner extends StatelessWidget {
           style: WidgetStyle(
             padding: EdgeInsets.all(theme.space.xs2),
             borderRadius: BorderRadius.circular(theme.radius.full),
-            backgroundColor: isOverCover ? mediaViewerBandColor(theme) : null,
+            backgroundColor: isOverCover ? mediaViewerPillColor(theme) : null,
           ),
           child: isSpoken
               ? StratumSpinner(

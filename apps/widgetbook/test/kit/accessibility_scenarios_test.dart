@@ -900,7 +900,7 @@ void main() {
     );
   });
 
-  testWidgets('each case shows a title, a muted description, the bordered '
+  testWidgets('each case shows a title, a description, the bordered '
       'stage, then its readout', (tester) async {
     await _pumpThemed(
       tester,
@@ -933,7 +933,7 @@ void main() {
     final card = tester.element(find.byKey(accessibilityCardKey));
     expect(
       tester.widget<Text>(description).style,
-      StratumTextStyle.body.s12.colorTertiary.build(card),
+      StratumTextStyle.body.s12.colorPrimary.build(card),
     );
     final theme = StratumThemeApplication.of(card);
     final frame = tester.widget<ContainerLayout>(

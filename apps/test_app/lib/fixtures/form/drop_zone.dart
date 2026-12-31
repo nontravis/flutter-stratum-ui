@@ -16,10 +16,11 @@ class DropZoneFixture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: SizedBox(
         width: 320,
         child: StratumDropZone(
+          onPressed: () {},
           label: dropZoneFixtureLabel,
           helperText: dropZoneFixtureHelper,
           errorText: dropZoneFixtureError,

@@ -1185,7 +1185,7 @@ description, and optional actions. A panel, list, sidebar, or modal body that ha
   widget, draws in the accent's icon color at 95% opacity; any other widget you pass as `illustration` keeps its own colors.
   `stateKind` (`StratumStateKind`, `positive` by default), `stateIconColor`, `brandMark`, and `actions`
   (`StratumStateActions.buttons(...)` or `.slot(widget)`, null for no row) work as in `StratumEmptyStateSection`,
-  drawing and tabbing tertiary, secondary, then primary at `end`, `center`, and `fullWidth`; the kind shows only where
+  drawing and tabbing as in `StratumEmptyStateSection`; the kind shows only where
   the state icon does: `type: StratumStateSectionType.icon` at the `strong` accent and the `large` and `medium` sizes.
   The `brand` kind shows `brandMark`, else the theme's `logo` slot (its dark file in a section given `themeMode: ThemeMode.dark`), else the Stratum logo; only the Stratum logo draws
   in `icon.color.brand` (the inverse icon color under `stateIconColor`), while `brandMark` and the theme's logo keep
@@ -1235,12 +1235,13 @@ and content that is still loading takes `StratumListSkeleton`.
   tinted, in `icon.color.brand` at `strong` and the `brand` kind (the inverse icon color under `stateIconColor`) and in
   `icon.default.secondary` at `medium`, while `brandMark` and the theme's logo keep their own colors. `actions` is null
   by default and draws no row; `StratumStateActions.buttons(primary:, secondary:, tertiary:, position:)` takes
-  `StratumFeedbackAction`s and a `StratumStateActionsPosition` (`start`, `end`, `center`, `fullWidth` sharing the width,
-  `fullWidthStacked` with the primary on top; with no `position`, the buttons sit at the center of a centered section
-  and at the start otherwise), and `StratumStateActions.slot(widget)` shows your widget in place of the buttons. Each
-  button's look follows its slot and the accent (`strong`: filled brand, outline, ghost; `medium` and `light`: outline,
-  ghost, ghost) and its size follows the section's; the row draws tertiary, secondary, then primary at `end`, `center`,
-  and `fullWidth`, and primary first at `start` and `fullWidthStacked`, and Tab reaches them in drawn order.
+  `StratumFeedbackAction`s and a `StratumBottomActionsPosition` (`horizontalResponsive`, `horizontal`, `start`,
+  `center`, `end`, or `vertical`; each lays the buttons out as it does in `StratumBottomActions`, at the section's size;
+  with no `position`, the buttons sit at the center of a centered section and at the start otherwise), and
+  `StratumStateActions.slot(widget)` shows your widget in place of the buttons. Each button's look follows its slot and
+  the accent (`strong`: filled brand, outline, ghost; `medium` and `light`: outline, ghost, ghost) and its size follows
+  the section's. The row draws tertiary, secondary, then primary, but primary first at `start` and `vertical`; a
+  `horizontal` row that stacks puts the primary on top, and Tab reaches the buttons in drawn order.
   `customStyle` is a `StratumEmptyStateSectionCustomStyle` (`titleColor`, `descriptionColor`, `iconColor`) that lays
   your colors over the accent's, field by field; `iconColor` colors the `light` accent's magnifier only, since the state
   icon takes `stateIconColor` and the logo has its own colors.
@@ -1296,7 +1297,7 @@ form, a list, or more than one decision belongs on `ModalLayout`, and a status t
 - **Look** — `showGraphic: false` hides the graphic; `align: StratumAlertModalAlign.start` starts the graphic and text
   at the start edge instead of `center`.
 - **Surface** — `layoutSize:` (`ModalLayoutSize`, default `medium`), `showClose:` (the centered modal's close button,
-  default true), `customStyle:` (`ModalLayoutStyle`), and `themeMode:`.
+  default true), `customStyle:` (`ModalLayoutCustomStyle`), and `themeMode:`.
   `customStyle` draws nothing when the alert sits inside another modal layout.
 - **Inside another modal layout**, such as a pushed `ModalPage`, the alert draws its content alone; open it there with
   `showClose` and `layoutSize` left to the outer layout.
@@ -1322,10 +1323,11 @@ form, a list, or more than one decision belongs on `ModalLayout`, and a status t
 - **Screen reader** — in a show call, the modal reads as an alert dialog named by the `title`, then the
   `description`, also when `content:` shows in their place. The show call's `semanticsLabel:` replaces the title. The
   title is a header. On a pushed page the modal takes the alert's name and role while that page shows.
-- **Button position** — `actionsPosition:` (`StratumAlertModalActionsPosition`): `fullWidth` (default, equal widths),
-  `fullWidthStacked`, `start`, `end`, or `center`. In one row, `start` draws primary, secondary, tertiary; the others
-  draw tertiary, secondary, primary.
-- **Stacking** — buttons that do not fit one row stack at full width, the primary one on top.
+- **Button position** — `actionsPosition:` (`StratumBottomActionsPosition`): `horizontal` (default, equal widths),
+  `horizontalResponsive`, `start`, `center`, `end`, or `vertical` (a centred column, at most 400 px). `start` draws
+  primary, secondary, tertiary; the others draw tertiary, secondary, primary.
+- **Too narrow** — `horizontal` stacks every button at full width once one does not fit its equal part; `start`,
+  `center`, `end`, and `horizontalResponsive` wrap onto further rows. A stack or column puts the primary button on top.
 - **Loading** — `loading: true` covers the navigator the route is on, scrim included, with the loading layer. That is the
   whole window for the root navigator, the default; with `useRootNavigator: false`, what sits outside the nearest
   navigator, such as a tab bar, stays live. No tap, drag, Esc,
@@ -1386,54 +1388,92 @@ form, a list, or more than one decision belongs on `ModalLayout`, and a status t
 
 ## Marketing modal
 
-**Not ready to use:** `StratumMarketingModal` is exported, but its API changes in a coming release, where it opens as a
-modal in three styles. Use it only when the project accepts that change; it has no catalog page yet.
+**Use for:** announcing one new feature or upgrade offer at a natural pause, with one main action. An error or a system
+status belongs on `StratumAlert` or `StratumAlertModal`, and a message with more than one input on `ModalLayout`.
 
-**Use for:** announcing one new feature or upgrade offer in the page, with no backdrop. An error or a system status
-belongs on `StratumAlert` or `StratumAlertModal`.
+**Over the page or in it:** open it with `showMarketingModal` when the offer deserves the EndUser's attention now; it
+always has a backdrop. A promotion that can wait goes in the page as a card, which blocks nothing.
 
-- **`StratumMarketingModal(title:, description:)`** — a card with a graphic, the title, and the description. Both
-  texts must not be empty; a debug build asserts. `content:` draws below the description.
-- **Slots** — pass at most one of `icon:` (drawn in the brand circle in place of the lightbulb), `illustration:`, and
-  `media:` (an image or a video; a `StratumMediaPreview` for one that opens in the media viewer); a debug build
-  asserts. A screen reader skips the icon and the illustration.
+- **Open** — `await showMarketingModal<T>(context, builder: (modalContext) => StratumMarketingModal(...))` completes
+  with the value the modal pops with, else null when the EndUser dismisses it. A button closes nothing by itself: call
+  `Navigator.of(modalContext).pop(value)` in its `onPressed`. It picks the look as `showAutoModal` does: a centered modal
+  at tablet width and above, else a floating or a bottom sheet. `showCenterModal`, `showFloatModal`, and
+  `showSheetModal` hold one look at every width. `semanticsLabel:` replaces the title as the name a screen reader reads;
+  `useRootNavigator: false` pushes on the nearest navigator.
+
+  ```dart
+  final upgrade = await showMarketingModal<bool>(
+    context,
+    builder: (modalContext) => StratumMarketingModal(
+      title: 'Upgrade to Premium',
+      description: 'Get unlimited projects and priority support.',
+      position: StratumMarketingModalPosition.top,
+      actionsPosition: StratumBottomActionsPosition.vertical,
+      primaryButton: StratumButton(
+        label: 'Upgrade now',
+        onPressed: () => Navigator.of(modalContext).pop(true),
+      ),
+      secondaryButton: StratumButton(
+        label: 'Maybe later',
+        onPressed: () => Navigator.of(modalContext).pop(false),
+      ),
+    ),
+  );
+  ```
+
+- **Card in a page** — put `StratumMarketingModal(...)` in the layout. It draws the surface of a centered modal, fills
+  its parent up to its width, takes no focus, and announces nothing.
+
+  ```dart
+  if (showOffer)
+    StratumMarketingModal(
+      title: 'Try shared folders',
+      description: 'Work on the same files with your whole team.',
+      primaryButton: StratumButton(label: 'Create folder', onPressed: createFolder),
+      onClose: () => setState(() => showOffer = false),
+    ),
+  ```
+
+- **Texts and slots** — `title:` and `description:` must not be empty; a debug build asserts. `content:` draws below
+  the description. Pass at most one of `icon:` (drawn in the brand circle in place of the lightbulb), `illustration:`,
+  and `media:` (an image or a video; a `StratumMediaPreview` for one that opens in the media viewer). A screen reader
+  skips the icon and the illustration. A Stratum picture in `media:` has square corners there, so only the modal's own
+  are round; a `borderRadius` in the `customStyle` of a `StratumImage` or `StratumVideo` wins.
 - **Position** — `position:` (`StratumMarketingModalPosition`): `start` (default), `end`, or `top`; start and end
-  follow the text direction.
-- **Width** — the card fills its parent up to 560 for the icon, 600 for the illustration, and 880 for media at the
-  start or end, and up to 560 on top. `customWidth:` or a `customStyle:` `width` replaces that limit, and only a
-  `customStyle:` `maxWidth` then caps it; `customHeight:` is a minimum height.
-- **Narrow card** — a card at `start` or `end` that draws narrower than its limit above (560, 600, or 880) takes the
-  whole `top` look. Its own width decides, never the window's: the `width`, `minWidth`, `maxWidth`, and `margin` of
-  `customStyle:`, then `customWidth:`, then the parent's width. `content:`, `actions:`, and the graphic keep their state.
-  The card cannot sit under `IntrinsicWidth` or `IntrinsicHeight`.
-- **Surface** — `customStyle:` (`WidgetStyle`) lays over the card surface, and `themeMode:` picks the theme.
+  follow the text direction. A sheet draws the graphic on top whatever it says, with `media` at its top edge under the
+  handle.
+- **Width** — 400 with the graphic on top, 600 with an icon or an illustration beside the text, and 800 with media
+  beside it. `layoutSize:` (`ModalLayoutSize`) sets another. With less room than its width, a modal or card at `start`
+  or `end` takes the whole `top` look; `content:`, `actions:`, and the graphic keep their state. It cannot sit under
+  `IntrinsicWidth` or `IntrinsicHeight`.
+- **Style** — `customStyle:` (`ModalLayoutCustomStyle`) lays over the parts of the modal layout; a card's width and
+  `minHeight` go in its `surface`. `themeMode:` picks the theme.
 - **Buttons** — `primaryButton:`, `secondaryButton:`, and `tertiaryButton:` take a `StratumButton`; a button that sets no
-  `style` or `size` draws filled brand, outline, or ghost, all large. A press runs the button's own `onPressed`.
-  `actions:` draws a widget in the buttons' place. Both sit below `content`.
-- **Text input** — `textInput:` takes a `StratumTextInput` and draws it before the primary button, both on the field's
-  box line; the secondary and tertiary buttons are not drawn. The field takes the width left and keeps its own label,
-  error, and callbacks; it draws large unless it sets `size`. When a 200 px field, the gap, and the button do not fit,
-  or `actionsPosition` is `fullWidthStacked`, the button goes below at full width. The typed text stays. `actions:`
-  replaces the field too.
-- **Button position** — `actionsPosition:` (`StratumMarketingModalActionsPosition`): `start`, `center`, `fullWidth`
-  (equal widths), or `fullWidthStacked`. Left unset, the buttons center in the `top` look and sit at the start beside the
-  graphic. One row draws primary, secondary, tertiary.
-- **Stacking** — buttons that do not fit one row stack at full width, the primary one on top.
-- **Close** — `onClose:` draws a close button at the top end; left out, none shows. A press moves focus to the next
-  control outside the card, else the previous one, then calls `onClose`. The card never hides itself: the app removes
-  it. `closeLabel:` is the button's spoken name, else the built-in "Close"; it must not be empty.
-- **Close over media** — over media at the end or top, the button takes the look of what lies under it, with no
-  `MediaGround` from the app: a black X on a faint fill where the media is bright, a white X on a strong fill anywhere
-  else, and the strong one while a `StratumImage` or `StratumVideo` loads or has failed, or while the media has drawn
-  nothing. What an `Image`'s own loading or error builder draws is read as the media. Focused, it shows a white and a
-  black ring line. `closeButtonStyle:` (`StratumModalCloseButtonCustomStyle`) is the button's own style, off
-  media too; a color set there wins, and you answer for its contrast. An opaque `background` takes none of the look, so
-  the X has the color it has off media.
-- **Screen reader** — the title reads as a heading, then the description, `content:`, and the buttons; the close button
-  reads last, as Tab reaches it. A `media:` widget reads as its own semantics say, so give one that shows the feature a
-  label.
-- **Appearing** — the card takes no focus, announces nothing, runs no motion, and leaves the page behind it usable.
+  `style` or `size` draws filled brand, outline, or ghost, all large. `actions:` draws a widget in the buttons' place.
+- **Text input** — `textInput:` takes a `StratumTextInput` and draws it before the primary button; the secondary and
+  tertiary buttons are not drawn. The field draws large unless it sets `size`, keeps its own label, error, and
+  callbacks, and takes the button below it when a 200 px field does not fit beside it.
+- **Button position** — `actionsPosition:` (`StratumBottomActionsPosition`). Left unset, the buttons share the row in
+  equal parts in a sheet, else center with the graphic on top and sit at the start beside it. Buttons that do not fit
+  wrap or stack.
+- **Close** — over the page, a centered modal shows a close button unless `showClose: false`; a sheet has none. A tap on
+  the backdrop, Esc, back, the close button, a drag down on a sheet, or a dismiss button closes it, and each way but
+  your own button gives null. Leave `onClose:` out for that. Set it to take the close button over: it alone runs at a
+  press, and nothing closes until the app does, with `Navigator.of(modalContext).pop()` over the page, at once or after
+  an `await`. A card in a page shows the button only with `onClose`: a press moves focus to the next control outside the
+  card, else the previous one, then calls it, and the app removes the card. `closeButtonStyle:`
+  (`StratumModalCloseButtonCustomStyle`) styles the button.
+- **Over media** — the close button and the handle take the look of the picture under them, with no `MediaGround` from
+  the app, and their plain look once it scrolls away. Automatic status bar icons follow media under the bar too.
+- **Keyboard and screen reader** — over the page, focus starts on the first button that can take it (primary,
+  secondary, tertiary, destructive ones last), never on the text input, and returns to the opener at the close. A screen
+  reader reads a dialog named by the title and then the description. Give `media:` a label that says what it shows.
+- **Inside another modal layout** — such as a pushed `ModalPage`, it draws its content alone, and that layout's close
+  button and size apply.
+- **Removed names** — `customWidth` and `customHeight` (use `layoutSize`, or `width` and `minHeight` in
+  `customStyle`'s `surface`), and `closeLabel` (the button reads the built-in "Close"). A `customStyle:` that was a
+  `WidgetStyle` is now its `surface`.
 
-## Planned
+**Related:** `ModalLayout` and the show calls in [layout.md](layout.md).
 
-- `StratumMarketingModal` (Marketing modal): planned; its section above says what is built.
+**Catalog path:** Feedback / Marketing modal

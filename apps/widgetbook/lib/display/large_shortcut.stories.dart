@@ -373,11 +373,11 @@ Widget _designScene(BuildContext context) => ColumnLayout(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _gameScenario, scene: _gameScene),
     ExampleScenario(name: _typingScenario, scene: _typingScene),
     ExampleScenario(name: _designScenario, scene: _designScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

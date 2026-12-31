@@ -39,17 +39,17 @@ place of [size] with the largest button size whose height fits it, and a
 [customWidth] sets the width of the bar, its padding included, in place of
 its parent's.
 
-[position] picks the layout. A `horizontal` bar orders the actions
-negative, tertiary, secondary, primary from the leading edge; the
-secondary and primary actions share the width the others leave, the others
-hug their content, none is narrower than 100 px, and actions that do not
-fit one row wrap onto the next. Actions on a row sit the theme's `space.md`
-apart and wrapped rows `space.sm` apart at the sizes `huge` and `large`,
-`space.sm` and `space.xs2` apart at `medium` and `small`. A `vertical` bar
-stacks them in the same order from the top, `space.sm` apart at every size,
-in a column at most 400 px wide centred in the bar. A `slot` bar shows
-[slot] at the full inner width and ignores the role props. [reverse] flips
-the order.
+[slot], when given, shows alone at the full inner width, whatever the
+[position], and no role action shows.
+
+[position] lays out the role actions, ordered negative, tertiary,
+secondary, primary from the leading edge or the top; [reverse] flips the
+order. See [StratumBottomActionsPosition] for each layout.
+`horizontalResponsive` keeps each action at least 80, 100, 120, or 136 px
+wide from `small` to `huge`, 120 with no [size]. Actions on a row sit the
+theme's `space.md` apart and wrapped rows `space.sm` apart at the sizes
+`huge` and `large`, `space.sm` and `space.xs2` apart at `medium` and
+`small`; a stack or column is `space.sm` apart at every size.
 
 A role prop that is null leaves its action out and takes no space. Each
 action must answer intrinsic width queries, as a button does; a
@@ -70,10 +70,9 @@ action must answer intrinsic width queries, as a button does; a
 
 - Adds no screen-reader node of its own while enabled; each action reads as
   its own button, in the order it shows on screen
-- Tab moves through the actions in that on-screen order; a horizontal bar
-  mirrors under right-to-left text and a vertical bar does not
-- Wraps the actions onto further rows at large text sizes, so no label is
-  cut off
+- Tab moves through the actions in that on-screen order; a row mirrors
+  under right-to-left text and a column does not
+- Wraps or stacks the actions at large text sizes, so no label is cut off
 - While [disabled], fades the content, refuses input to every action, and
   reads as one disabled node above them
 - Shows each action's own target size, contrast, and motion''',
@@ -141,7 +140,7 @@ class BottomActionsKnobsArgs extends StoryArgs<StratumBottomActions> {
          'position',
          position,
          EnumArg<StratumBottomActionsPosition>(
-           StratumBottomActionsPosition.horizontal,
+           StratumBottomActionsPosition.horizontalResponsive,
            values: StratumBottomActionsPosition.values,
          ),
        )!,
@@ -174,7 +173,7 @@ class BottomActionsKnobsArgs extends StoryArgs<StratumBottomActions> {
     required Preset<Widget> negativeButton,
     required Preset<Widget> slot,
     StratumBottomActionsPosition position =
-        StratumBottomActionsPosition.horizontal,
+        StratumBottomActionsPosition.horizontalResponsive,
     bool reverse = false,
     bool safeArea = false,
     WindowSize? windowSize = null,

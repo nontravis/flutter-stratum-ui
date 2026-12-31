@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
@@ -64,6 +65,7 @@ Widget _widget({
   bool showLeadingSpace = true,
   bool showTrailingSpace = false,
   double? customSize,
+  WidgetSize size = WidgetSize.medium,
   FullWidgetState state = FullWidgetState.normal,
   bool disabled = false,
   VoidCallback? onPressed,
@@ -78,6 +80,7 @@ Widget _widget({
   showLeadingSpace: showLeadingSpace,
   showTrailingSpace: showTrailingSpace,
   customSize: customSize,
+  size: size,
   state: state,
   disabled: disabled,
   themeMode: themeMode,
@@ -602,6 +605,100 @@ void main() {
       expect(data.hasAction(SemanticsAction.tap), isFalse);
       handle.dispose();
     });
+  });
+
+  group('StratumCloseButton size', () {
+    testWidgets('the tiny size draws a 24 px box with a 16 px glyph, 4 px '
+        'padding, and the extra small radius', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(
+          themedHost(
+            _widget(size: WidgetSize.tiny, style: StratumButtonStyle.outline),
+          ),
+        );
+        expect(tester.getSize(_frame), const Size.square(24));
+        expect(tester.getSize(_glyph), const Size.square(16));
+        final style = tester
+            .widget<ContainerLayout>(
+              find.descendant(
+                of: _frame,
+                matching: find.byType(ContainerLayout),
+              ),
+            )
+            .style!;
+        expect(style.padding, const EdgeInsets.all(4));
+        expect(style.borderRadius, BorderRadius.circular(6));
+        expect(tester.getSize(_subject).width, 32);
+      });
+    });
+
+    for (final (size, side) in [
+      (WidgetSize.extraTiny, 24.0),
+      (WidgetSize.small, 24.0),
+      (WidgetSize.large, 40.0),
+    ]) {
+      testWidgets(
+        'the undrawn ${size.name} size takes the nearest drawn step',
+        (tester) async {
+          await _withTargetPlatform(TargetPlatform.macOS, () async {
+            await tester.pumpWidget(themedHost(_widget(size: size)));
+            expect(tester.getSize(_frame), Size.square(side));
+          });
+        },
+      );
+    }
+
+    testWidgets('a tiny theme default keeps the unset size at medium', (
+      tester,
+    ) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        final themed = fakeTheme.copyWith(
+          defaultWidgetSize: const StratumByWindowSize.all(WidgetSize.tiny),
+        );
+        await tester.pumpWidget(
+          themedHost(
+            const StratumCloseButton(semanticLabel: _label),
+            theme: themed,
+          ),
+        );
+        expect(tester.getSize(_frame), const Size.square(40));
+      });
+    });
+
+    testWidgets('a custom size keeps the medium glyph whatever the size', (
+      tester,
+    ) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(
+          themedHost(_widget(size: WidgetSize.tiny, customSize: 28)),
+        );
+        expect(tester.getSize(_frame), const Size.square(28));
+        expect(tester.getSize(_glyph), const Size.square(20));
+      });
+    });
+
+    for (final (platform, reaches) in [
+      (TargetPlatform.iOS, 1),
+      (TargetPlatform.android, 1),
+      (TargetPlatform.macOS, 0),
+    ]) {
+      testWidgets('target size: a press 20 px above the middle of a tiny close '
+          'button on ${platform.name} runs it $reaches times', (tester) async {
+        var presses = 0;
+        await _withTargetPlatform(platform, () async {
+          await tester.pumpWidget(
+            themedHost(
+              _widget(size: WidgetSize.tiny, onPressed: () => presses++),
+            ),
+          );
+          final middle = tester.getCenter(_subject);
+          await tester.tapAt(middle - const Offset(0, 20));
+          expect(presses, reaches);
+          await tester.tapAt(middle);
+          expect(presses, reaches + 1);
+        });
+      });
+    }
   });
 
   group('StratumCloseButton tooltip', () {

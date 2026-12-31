@@ -180,6 +180,7 @@ const _products = [
 
 /// The [items] of a list with the loading row at its end.
 Widget _listEnd(BuildContext context, List<SampleText> items) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   children: [
     for (final item in items)
@@ -198,11 +199,11 @@ Widget _newsScene(BuildContext context) => _listEnd(context, _headlines);
 Widget _shopScene(BuildContext context) => _listEnd(context, _products);
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _socialScenario, scene: _socialScene),
     ExampleScenario(name: _newsScenario, scene: _newsScene),
     ExampleScenario(name: _shopScenario, scene: _shopScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

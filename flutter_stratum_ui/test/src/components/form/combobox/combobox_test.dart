@@ -19,7 +19,6 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
@@ -3728,13 +3727,7 @@ void main() {
   testWidgets('the open list takes no button size from the bar around the '
       'field', (tester) async {
     await tester.pumpWidget(
-      _host(
-        StratumBottomActions(
-          position: StratumBottomActionsPosition.slot,
-          slot: _combobox(),
-          size: WidgetSize.huge,
-        ),
-      ),
+      _host(StratumBottomActions(slot: _combobox(), size: WidgetSize.huge)),
     );
     await _type(tester, 'be');
 

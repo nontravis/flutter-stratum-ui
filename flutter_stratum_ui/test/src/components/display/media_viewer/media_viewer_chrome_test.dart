@@ -5,7 +5,8 @@ import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart'
     show PointerDeviceKind, kDoubleTapTimeout;
-import 'package:flutter/rendering.dart' show RenderBox, RenderParagraph;
+import 'package:flutter/rendering.dart'
+    show OffsetLayer, RenderBox, RenderParagraph, ShaderMaskLayer;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
@@ -49,6 +50,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
+import 'media_viewer_clip_host.dart' show showSides;
 
 const Size _phone = Size(390, 844);
 const Size _smallPhone = Size(360, 640);
@@ -187,6 +189,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  MediaViewerState viewerOf(WidgetTester tester) =>
+      tester.state<MediaViewerState>(find.byType(MediaViewer));
+
   Finder iconButton(String label) => find.byWidgetPredicate(
     (widget) => widget is StratumIconButton && widget.semanticLabel == label,
   );
@@ -232,7 +237,7 @@ void main() {
 
   group('the top bar', () {
     testWidgets("with no inset the row's center sits 40 px from the top, the "
-        'bar is 72 px tall, and the side padding is 8 px', (tester) async {
+        'bar is 72 px tall, and the side padding is 10 px', (tester) async {
       await open(
         tester,
         window: _tablet,
@@ -241,11 +246,11 @@ void main() {
 
       final back = tester.getRect(find.byType(StratumBackButton));
       expect(back.center.dy, closeTo(40, 0.01));
-      expect(back.left, closeTo(8, 0.01));
+      expect(back.left, closeTo(10, 0.01));
       expect(tester.getSize(find.byType(MediaViewerTopBar)).height, 72);
       expect(
         tester.getRect(iconButton('Share')).right,
-        closeTo(_tablet.width - 8, 0.01),
+        closeTo(_tablet.width - 10, 0.01),
       );
     });
 
@@ -1692,6 +1697,43 @@ void main() {
       captions: [caption, 'Second caption'],
     );
 
+    final longCaption = List.filled(400, 'word').join(' ');
+
+    Finder captionScrollable() => find.descendant(
+      of: find.byType(MediaViewerCaption),
+      matching: find.byType(Scrollable),
+    );
+
+    ScrollPosition captionScroll(WidgetTester tester) =>
+        tester.state<ScrollableState>(captionScrollable()).position;
+
+    Iterable<ShaderMaskLayer> masks(WidgetTester tester) =>
+        tester.layers.whereType<ShaderMaskLayer>();
+
+    /// The brightest red painted from [top] to [bottom], over the first 100 px
+    /// of the text in [caption]; the text is white on a dark band.
+    Future<int> ink(
+      WidgetTester tester,
+      String caption, {
+      required double top,
+      required double bottom,
+    }) async {
+      final left = tester.getRect(find.text(caption)).left;
+      final area = Rect.fromLTRB(left, top, left + 100, bottom);
+      final root = tester.binding.renderViews.single.debugLayer! as OffsetLayer;
+      var brightest = 0;
+      await tester.runAsync(() async {
+        final image = await root.toImage(area);
+        final bytes = (await image.toByteData())!;
+        for (var i = 0; i < bytes.lengthInBytes; i += 4) {
+          final red = bytes.getUint8(i);
+          if (red > brightest) brightest = red;
+        }
+        image.dispose();
+      });
+      return brightest;
+    }
+
     testWidgets('shows the current item caption above the strip and none '
         'for an item without one', (tester) async {
       await openCaption(tester, 'First caption');
@@ -1802,10 +1844,10 @@ void main() {
       expect(doubled, greaterThan(plain));
     });
 
-    testWidgets('scrolls once taller than one third of the viewer', (
+    testWidgets('scrolls once taller than 200 px on a tall viewer', (
       tester,
     ) async {
-      final long = List.filled(400, 'word').join(' ');
+      final long = longCaption;
       await openCaption(tester, 'Short');
       final scrollable = find.descendant(
         of: find.byType(MediaViewerCaption),
@@ -1821,12 +1863,111 @@ void main() {
 
       expect(
         tester.getSize(find.byType(MediaViewerCaption)).height,
-        closeTo(_phone.height / 3, 1),
+        closeTo(200, 0.01),
       );
       expect(
         tester.state<ScrollableState>(scrollable).position.maxScrollExtent,
         greaterThan(0),
       );
+    });
+
+    testWidgets('takes at most one third of a low viewer', (tester) async {
+      const window = Size(844, 390);
+      await openCaption(tester, longCaption, window: window);
+
+      expect(
+        tester.getSize(find.byType(MediaViewerCaption)).height,
+        closeTo(window.height / 3, 0.01),
+      );
+    });
+
+    testWidgets('a caption that fits paints no mask', (tester) async {
+      await openCaption(tester, 'A caption');
+
+      expect(masks(tester), isEmpty);
+    });
+
+    testWidgets('fades its bottom while text is hidden below', (tester) async {
+      await openCaption(tester, longCaption);
+      final box = tester.getRect(captionScrollable());
+
+      expect(masks(tester), hasLength(1));
+      expect(
+        await ink(tester, longCaption, top: box.top + 40, bottom: box.top + 80),
+        greaterThan(230),
+      );
+      expect(
+        await ink(
+          tester,
+          longCaption,
+          top: box.bottom - 10,
+          bottom: box.bottom,
+        ),
+        inExclusiveRange(30, 140),
+      );
+    });
+
+    testWidgets('the fade shrinks to the length still hidden and leaves the '
+        'last line at full strength', (tester) async {
+      await openCaption(tester, longCaption);
+      final box = tester.getRect(captionScrollable());
+      final scroll = captionScroll(tester);
+
+      scroll.jumpTo(scroll.maxScrollExtent - 8);
+      await tester.pump();
+      expect(
+        await ink(
+          tester,
+          longCaption,
+          top: box.bottom - 30,
+          bottom: box.bottom - 10,
+        ),
+        greaterThan(230),
+      );
+
+      scroll.jumpTo(scroll.maxScrollExtent);
+      await tester.pump();
+      final textBottom = tester.getRect(find.text(longCaption)).bottom;
+      expect(masks(tester), isEmpty);
+      expect(
+        await ink(
+          tester,
+          longCaption,
+          top: textBottom - 14,
+          bottom: textBottom,
+        ),
+        greaterThan(230),
+      );
+    });
+
+    testWidgets('the fade follows a change of item', (tester) async {
+      await openCaption(tester, longCaption);
+      final state = tester.state<MediaViewerState>(find.byType(MediaViewer));
+      expect(masks(tester), hasLength(1));
+
+      state.showItem(1);
+      await tester.pumpAndSettle();
+      expect(masks(tester), isEmpty);
+
+      state.showItem(0);
+      await tester.pumpAndSettle();
+      expect(masks(tester), hasLength(1));
+    });
+
+    testWidgets('the fade follows a window resize', (tester) async {
+      final lines = List.filled(7, 'word').join('\n');
+      await openCaption(tester, lines);
+      expect(masks(tester), isEmpty);
+
+      tester.view.physicalSize = const Size(390, 390);
+      await tester.pump();
+      await tester.pump();
+      expect(masks(tester), hasLength(1));
+
+      tester.view.physicalSize = _phone;
+      await tester.pump();
+      await tester.pump();
+      expect(masks(tester), isEmpty);
     });
 
     testWidgets('alone at the bottom, a long caption scrolls through the '
@@ -1842,11 +1983,18 @@ void main() {
         of: find.byType(MediaViewerCaption),
         matching: find.byType(Scrollable),
       );
-      expect(
-        tester.getSize(scrollable).height,
-        closeTo(_phone.height / 3 + 34, 0.01),
-      );
+      expect(tester.getSize(scrollable).height, closeTo(200 + 34, 0.01));
       expect(tester.getRect(scrollable).bottom, _phone.height);
+      // The fade starts 32 px above the safe area and ends at the edge.
+      expect(
+        await ink(
+          tester,
+          long,
+          top: _phone.height - 44,
+          bottom: _phone.height - 34,
+        ),
+        inExclusiveRange(30, 200),
+      );
 
       final scroll = tester.state<ScrollableState>(scrollable).position;
       scroll.jumpTo(scroll.maxScrollExtent);
@@ -2129,6 +2277,73 @@ void main() {
     });
   });
 
+  group('the side buttons', () {
+    testWidgets('stand at half the height of the viewer where the top inset is '
+        'larger than the bottom one', (tester) async {
+      await open(
+        tester,
+        initialIndex: 1,
+        viewPadding: const EdgeInsets.only(top: 59, bottom: 34),
+      );
+
+      for (final label in ['Previous', 'Next']) {
+        expect(
+          tester.getCenter(iconButton(label)).dy,
+          closeTo(_phone.height / 2, 0.01),
+          reason: label,
+        );
+      }
+    });
+
+    const sideways = Size(844, 390);
+    const sidewaysInsets = EdgeInsets.fromLTRB(47, 0, 47, 21);
+    final longCaptions = List.filled(10, List.filled(400, 'word').join(' '));
+
+    testWidgets('on a phone on its side, stand at the same half height with '
+        'and without a long caption', (tester) async {
+      for (final captions in [null, longCaptions]) {
+        await tester.pumpWidget(const SizedBox());
+        await open(
+          tester,
+          window: sideways,
+          viewPadding: sidewaysInsets,
+          initialIndex: 1,
+          captions: captions,
+        );
+
+        expect(
+          tester.getCenter(iconButton('Next')).dy,
+          closeTo(sideways.height / 2, 0.01),
+          reason: captions == null ? 'no caption' : 'long caption',
+        );
+      }
+    });
+
+    testWidgets('where the bottom band reaches them, a press on the lower half '
+        'of one still pages', (tester) async {
+      await open(
+        tester,
+        window: sideways,
+        viewPadding: sidewaysInsets,
+        initialIndex: 1,
+        captions: longCaptions,
+      );
+      final button = tester.getRect(iconButton('Next'));
+      final press = button.center + const Offset(0, 16);
+      expect(
+        tester.getRect(find.byType(MediaViewerBand).last).contains(press),
+        isTrue,
+      );
+
+      await showSides(tester, iconButton('Next'));
+      await showSides(tester, iconButton('Next'));
+      await tester.tapAt(press);
+      await tester.pumpAndSettle();
+
+      expect(viewerOf(tester).index, 2);
+    });
+  });
+
   group('the translucent bands', () {
     Rect bandRect(WidgetTester tester, int index) =>
         tester.getRect(find.byType(MediaViewerBand).at(index));
@@ -2309,7 +2524,7 @@ void main() {
       expect(find.byType(MediaViewerBand), findsOneWidget);
     });
 
-    testWidgets('a band is drawn in the 80% black of the theme', (
+    testWidgets('a band is drawn in the 60% black of the theme', (
       tester,
     ) async {
       await open(tester, count: 1);
@@ -2323,6 +2538,28 @@ void main() {
       expect(
         fill.color,
         StratumTheme.of(tester.element(find.byType(MediaViewerBand)))
+            .transparent
+            .black
+            .p60,
+      );
+    });
+
+    testWidgets('the counter keeps its pill in the 80% black of the theme', (
+      tester,
+    ) async {
+      await open(tester);
+
+      final pill = tester.widget<ContainerLayout>(
+        find
+            .ancestor(
+              of: find.text('1 of 10'),
+              matching: find.byType(ContainerLayout),
+            )
+            .first,
+      );
+      expect(
+        pill.style!.backgroundColor,
+        StratumTheme.of(tester.element(find.text('1 of 10')))
             .transparent
             .black
             .p80,

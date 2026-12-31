@@ -941,7 +941,6 @@ void main() {
 
     for (final (size, height) in [
       (WidgetSize.extraTiny, 32.0),
-      (WidgetSize.tiny, 32.0),
       (WidgetSize.extraHuge, 56.0),
     ]) {
       testWidgets('the undrawn ${size.name} size takes the nearest drawn '
@@ -2362,6 +2361,152 @@ void main() {
     }
   });
 
+  group('StratumButton tiny size', () {
+    testWidgets('the tiny size draws the Figma box, type, and icon', (
+      tester,
+    ) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(
+          themedHost(
+            _widget(
+              size: WidgetSize.tiny,
+              leadingIcon: PhosphorIconsRegular.check,
+            ),
+          ),
+        );
+        final style = _boxStyle(tester);
+        expect(tester.getSize(_subject).height, 24);
+        expect(style.borderRadius, BorderRadius.circular(6));
+        expect(
+          style.padding,
+          const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        );
+        expect(tester.getSize(_leading), const Size.square(16));
+        final label = tester.widget<Text>(_text).style!;
+        final small = StratumTextStyle.body
+            .size(StratumButtonMetrics.of(WidgetSize.small).labelSize.value)
+            .semiBold
+            .build(tester.element(_text));
+        expect(label.fontSize, small.fontSize);
+        expect(label.fontWeight, FontWeight.w600);
+      });
+    });
+
+    testWidgets('a tiny button with a badge and shortcut caps stays 24 px '
+        'high, idle and busy', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        for (final (loading, progress) in [
+          (false, null),
+          (true, null),
+          (true, 0.5),
+        ]) {
+          await tester.pumpWidget(
+            themedHost(
+              _declared(
+                _widget(
+                  size: WidgetSize.tiny,
+                  badgeText: '3',
+                  shortcut: _saveShortcut(),
+                  loading: loading,
+                  progress: progress,
+                ),
+              ),
+            ),
+          );
+          expect(tester.takeException(), isNull);
+          expect(tester.getSize(_subject).height, 24);
+        }
+      });
+    });
+
+    testWidgets('a tiny theme default with no size draws a 24 px button', (
+      tester,
+    ) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        final themed = fakeTheme.copyWith(
+          defaultWidgetSize: const StratumByWindowSize.all(WidgetSize.tiny),
+        );
+        await tester.pumpWidget(themedHost(_widget(), theme: themed));
+        expect(tester.getSize(_subject).height, 24);
+      });
+    });
+
+    for (final (platform, reaches) in [
+      (TargetPlatform.iOS, 1),
+      (TargetPlatform.android, 1),
+      (TargetPlatform.macOS, 0),
+    ]) {
+      testWidgets('target size: a press 20 px above the middle of a tiny '
+          'button on ${platform.name} runs it $reaches times', (tester) async {
+        var presses = 0;
+        await _withTargetPlatform(platform, () async {
+          await tester.pumpWidget(
+            themedHost(
+              _widget(size: WidgetSize.tiny, onPressed: () => presses++),
+            ),
+          );
+          final middle = tester.getCenter(_subject);
+          await tester.tapAt(middle - const Offset(0, 20));
+          expect(presses, reaches);
+          await tester.tapAt(middle);
+          expect(presses, reaches + 1);
+        });
+      });
+    }
+
+    testWidgets('target size: a tiny button drawn under 24 px keeps the '
+        'platform tap target', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _withTargetPlatform(TargetPlatform.android, () async {
+        await tester.pumpWidget(
+          themedHost(
+            _widget(
+              size: WidgetSize.tiny,
+              customStyle: const StratumButtonCustomStyle(
+                height: 16,
+                padding: EdgeInsets.zero,
+              ),
+            ),
+          ),
+        );
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      });
+      handle.dispose();
+    });
+
+    testWidgets('a custom height under 32 takes the tiny step and one of 32 '
+        'stays small', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        for (final (height, side, radius) in [
+          (20.0, 6.0, 6.0),
+          (32.0, 10.0, 8.0),
+        ]) {
+          await tester.pumpWidget(themedHost(_widget(customHeight: height)));
+          final style = _boxStyle(tester);
+          final padding = style.padding! as EdgeInsets;
+          expect(padding.left, side);
+          expect(style.borderRadius, BorderRadius.circular(radius));
+        }
+      });
+    });
+
+    testWidgets('text scale: a tiny button grows at twice the text size with '
+        'no overflow', (tester) async {
+      await _withTargetPlatform(TargetPlatform.macOS, () async {
+        await tester.pumpWidget(themedHost(_widget(size: WidgetSize.tiny)));
+        expect(tester.getSize(_subject).height, 24);
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: themedHost(_widget(size: WidgetSize.tiny)),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(_subject).height, greaterThan(24));
+      });
+    });
+  });
+
   group('StratumButton naming', () {
     testWidgets('the label names the one button node when no semantic label '
         'is set', (tester) async {
@@ -2611,8 +2756,8 @@ void main() {
       });
     });
 
-    testWidgets('a custom height below the smallest step keeps the small '
-        'step label', (tester) async {
+    testWidgets('a custom height of 28 draws the 12 px label of the tiny and '
+        'small steps', (tester) async {
       await _withTargetPlatform(TargetPlatform.macOS, () async {
         await tester.pumpWidget(
           themedHost(_widget(size: WidgetSize.large, customHeight: 28)),

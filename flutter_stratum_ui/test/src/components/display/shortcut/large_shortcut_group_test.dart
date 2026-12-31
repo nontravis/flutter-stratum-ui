@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import 'cap_glyph.dart';
 import 'large_shortcut_test_support.dart';
 
 /// The drawn plate insets around the caps: the sides and below, and above.
@@ -144,7 +145,7 @@ void main() {
         await tester.pumpWidget(themedHost(_widget(keys: [key])));
         await tester.pumpAndSettle();
         final face = capFaceRect(tester, word);
-        final glyphRect = tester.getRect(find.text(glyph));
+        final glyphRect = tester.getRect(capGlyph(glyph));
         final wordRect = tester.getRect(find.text(word));
         expect(capFaceRect(tester, glyph), face, reason: word);
         expect(glyphRect.bottom, lessThanOrEqualTo(wordRect.top), reason: word);
@@ -197,7 +198,7 @@ void main() {
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlRight);
       await tester.pumpAndSettle();
 
-      expect(find.text('⌃'), findsOneWidget);
+      expect(capGlyph('⌃'), findsOneWidget);
       expect(find.text('control'), findsNothing);
       expect(find.bySemanticsLabel('Ctrl C'), findsOneWidget);
       expect(
@@ -217,7 +218,7 @@ void main() {
         find.byType(LargeShortcutCap),
         findsNWidgets(commandShiftP.length),
       );
-      expect(find.text('⌃'), findsNothing);
+      expect(capGlyph('⌃'), findsNothing);
       expect(find.text('K'), findsNothing);
     });
 
@@ -556,7 +557,7 @@ void main() {
         await tester.pumpWidget(themedHost(_widget(keys: keys)));
         final restSizes = {
           for (final text in ['command', '⌘', 'K'])
-            text: tester.getSize(find.text(text)),
+            text: tester.getSize(capGlyph(text)),
         };
         await tester.pumpWidget(
           MediaQuery(
@@ -574,7 +575,7 @@ void main() {
 
         expect(tester.takeException(), isNull);
         for (final MapEntry(key: text, value: restSize) in restSizes.entries) {
-          final scaled = tester.getSize(find.text(text));
+          final scaled = tester.getSize(capGlyph(text));
           expect(scaled.width, greaterThan(restSize.width), reason: text);
           expect(scaled.height, greaterThan(restSize.height), reason: text);
         }
@@ -588,7 +589,7 @@ void main() {
           ('K', 0.0),
         ]) {
           final face = capFaceRect(tester, text);
-          final painted = tester.getRect(find.text(text));
+          final painted = tester.getRect(capGlyph(text));
           expect(face.width, greaterThanOrEqualTo(minWidth), reason: text);
           expect(face.width, greaterThanOrEqualTo(painted.width), reason: text);
           expect(face.contains(painted.topLeft), isTrue, reason: text);
@@ -839,7 +840,7 @@ void main() {
       );
       final standalone = [
         for (final text in ['⌘', 'command', 'K'])
-          tester.getRect(find.text(text)).width,
+          tester.getRect(capGlyph(text)).width,
       ];
       await tester.pumpWidget(inlineHost(shortcut));
       final inlineShortcut = tester.getRect(_subject).size;
@@ -849,7 +850,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect([
         for (final text in ['⌘', 'command', 'K'])
-          tester.getRect(find.text(text)).width,
+          tester.getRect(capGlyph(text)).width,
       ], standalone);
       expect(tester.getRect(_subject).size, inlineShortcut * 2);
     });
@@ -1255,7 +1256,7 @@ void main() {
           tester
               .getSize(
                 find.ancestor(
-                  of: find.text(text),
+                  of: capGlyph(text),
                   matching: find.byType(LargeShortcutCap),
                 ),
               )

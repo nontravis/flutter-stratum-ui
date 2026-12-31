@@ -170,6 +170,22 @@ class StratumLabelsTh extends StratumLabels {
   }
 
   @override
+  String get mediaPreviewPlayVideo => 'เล่นวิดีโอ';
+
+  @override
+  String mediaPreviewPlayVideoNamed(String name) {
+    return 'เล่นวิดีโอ $name';
+  }
+
+  @override
+  String get mediaPreviewPlayAudio => 'เล่นเสียง';
+
+  @override
+  String mediaPreviewPlayAudioNamed(String name) {
+    return 'เล่นเสียง $name';
+  }
+
+  @override
   String get mediaPreviewRemoveFile => 'ลบไฟล์';
 
   @override

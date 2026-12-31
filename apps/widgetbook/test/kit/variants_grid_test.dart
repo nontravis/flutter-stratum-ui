@@ -187,7 +187,7 @@ void main() {
       ],
       (context) {
         heading = StratumTextStyle.header.s20.build(context);
-        caption = StratumTextStyle.body.s12.colorTertiary.build(context);
+        caption = StratumTextStyle.body.s12.colorPrimary.build(context);
       },
     );
 

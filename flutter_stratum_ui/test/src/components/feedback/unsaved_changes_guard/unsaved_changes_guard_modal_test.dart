@@ -40,9 +40,9 @@ Future<void> _dragDown(WidgetTester tester) =>
     tester.fling(find.byType(ModalLayout).first, const Offset(0, 500), 3000);
 
 /// The ways out that close the whole modal of a look.
-Map<String, _Attempt> _wholeExits(ModalLayoutType type) => {
+Map<String, _Attempt> _wholeExits(ModalLayoutStyle type) => {
   'a tap outside': _tapOutside,
-  if (type == ModalLayoutType.modal)
+  if (type == ModalLayoutStyle.modal)
     'the close button': _tapClose
   else
     'a drag down': _dragDown,
@@ -66,11 +66,11 @@ const _second = SizedBox(height: 200, child: Text('second'));
 
 Future<void> _pumpApp(
   WidgetTester tester, {
-  ModalLayoutType type = ModalLayoutType.modal,
+  ModalLayoutStyle type = ModalLayoutStyle.modal,
   Widget home = const Text('home'),
 }) async {
   tester.view
-    ..physicalSize = type == ModalLayoutType.modal
+    ..physicalSize = type == ModalLayoutStyle.modal
         ? const Size(1000, 800)
         : const Size(400, 844)
     ..devicePixelRatio = 1;
@@ -94,7 +94,7 @@ Future<void> _pumpApp(
 /// [around] wraps the whole modal layout.
 Future<void> _open(
   WidgetTester tester, {
-  ModalLayoutType type = ModalLayoutType.modal,
+  ModalLayoutStyle type = ModalLayoutStyle.modal,
   Widget first = _first,
   Widget? second,
   Widget Function(Widget layout)? around,
@@ -175,7 +175,7 @@ Widget _nested(
 }
 
 void main() {
-  for (final type in ModalLayoutType.values) {
+  for (final type in ModalLayoutStyle.values) {
     group('in a ${type.name}', () {
       for (final MapEntry(key: name, value: attempt) in _pageExits.entries) {
         testWidgets('with changes on the first page, $name leaves the second '
@@ -427,7 +427,7 @@ void main() {
     await _pumpApp(tester);
     final result = showModalByType<String>(
       tester.element(find.text('home')),
-      ModalLayoutType.modal,
+      ModalLayoutStyle.modal,
       builder: (_) => ModalLayout(body: _guarded(_first)),
     );
     await tester.pumpAndSettle();

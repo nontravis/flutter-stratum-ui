@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/qr_code_and_barcode/barcode.dart';
 import 'package:flutter_stratum_ui/src/components/display/qr_code_and_barcode/barcode_painter.dart';
@@ -91,6 +92,31 @@ void main() {
         tester.getSize(find.byType(CodeStateFrame)),
         const Size.square(200),
       );
+    });
+
+    testWidgets('the QR error look keeps the card square in a parent wider '
+        'than it is high', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const Center(
+            child: SizedBox(
+              width: 300,
+              height: 150,
+              // Short enough that the content does not grow the box.
+              child: StratumQrCode(errorText: 'Oops'),
+            ),
+          ),
+        ),
+      );
+
+      final box = find
+          .ancestor(of: _stateContent, matching: find.byType(ContainerLayout))
+          .first;
+      expect(
+        tester.getSize(find.byType(CodeStateFrame)),
+        const Size.square(150),
+      );
+      expect(tester.getSize(box), const Size.square(150 * 0.8));
     });
 
     testWidgets('the QR expired look keeps the card square in a loose parent', (

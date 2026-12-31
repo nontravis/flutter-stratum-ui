@@ -233,6 +233,7 @@ const _sheetText = SampleText(
 
 Widget _scene(BuildContext context, SampleText text, Widget attachment) =>
     ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       gap: context.theme.space.xs,
       style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -252,11 +253,11 @@ Widget _sheetScene(BuildContext context) =>
     _scene(context, _sheetText, _attachment(context, 1));
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _contractScenario, scene: _contractScene),
     ExampleScenario(name: _ticketScenario, scene: _ticketScene),
     ExampleScenario(name: _sheetScenario, scene: _sheetScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

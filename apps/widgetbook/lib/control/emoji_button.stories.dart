@@ -407,6 +407,7 @@ StratumEmojiButton _reaction(
 );
 
 Widget _chatScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.sm,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -442,6 +443,7 @@ Widget _chatScene(BuildContext context) => ColumnLayout(
 );
 
 Widget _feedScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.sm,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -459,6 +461,7 @@ Widget _feedScene(BuildContext context) => ColumnLayout(
 );
 
 Widget _streamScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.sm,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -489,11 +492,11 @@ Widget _streamScene(BuildContext context) => ColumnLayout(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _chatScenario, scene: _chatScene),
     ExampleScenario(name: _feedScenario, scene: _feedScene),
     ExampleScenario(name: _streamScenario, scene: _streamScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

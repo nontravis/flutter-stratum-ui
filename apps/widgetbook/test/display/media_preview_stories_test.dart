@@ -78,6 +78,21 @@ void main() {
     expect(find.byType(StratumMarketingModal), findsOneWidget);
   });
 
+  for (final kind in ['video', 'audio']) {
+    testWidgets('a press on the $kind of the file list plays it', (
+      tester,
+    ) async {
+      await _openExample(tester, 'Files - one of each kind');
+
+      await tester.tap(find.bySemanticsLabel(RegExp('^Play $kind, ')));
+      await _pumpFrames(tester);
+
+      final viewer = tester.widget<MediaViewer>(find.byType(MediaViewer));
+      expect(viewer.startFirstClip, isTrue);
+      expect(viewer.playbackFactory, isNotNull);
+    });
+  }
+
   testWidgets('the contract scene shows the pages of its PDF, not the card', (
     tester,
   ) async {

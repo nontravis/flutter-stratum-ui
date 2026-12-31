@@ -13,10 +13,12 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/clipped_media_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_factory.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
@@ -68,8 +70,8 @@ class MediaPreviewPartsScope extends InheritedWidget {
 /// look; a picture that cannot be shown draws the cannot-preview look. In
 /// both a press opens nothing.
 ///
-/// The viewer it opens has no playback factory, so a clip does not play there;
-/// call `showMediaViewer` with one from [onPressed] instead.
+/// With a [playbackFactory], a press on a video or audio item opens the viewer
+/// and its clip starts at once. With none, a clip does not play there.
 ///
 /// ## Use when
 ///
@@ -86,6 +88,8 @@ class MediaPreviewPartsScope extends InheritedWidget {
 ///
 /// - Reads one button, "Open picture, `name`", with the word of the item's
 ///   real kind; with [opensViewer] false it reads one image named `name`
+/// - A press that starts a clip reads "Play video, `name`" or "Play audio,
+///   `name`", so sound never comes unasked
 /// - The name is [semanticLabel], else the item's label, else the shown
 ///   [fileName], else the file's name; name a picture by what it shows
 /// - While loading or failed, the button reads as disabled and its name ends in
@@ -103,6 +107,7 @@ class StratumMediaPreview extends StratumStatefulWidget {
     this.semanticLabel,
     this.fileName,
     this.opensViewer = true,
+    this.playbackFactory,
     this.openLabel,
     this.removeLabel,
     this.loadingLabel,
@@ -186,6 +191,11 @@ class StratumMediaPreview extends StratumStatefulWidget {
   /// or NaN moves the bar with no end.
   final double? progress;
 
+  /// Plays a video or audio item with a source or a file: a press opens the
+  /// viewer and the clip starts at once. Null plays nothing, and so does
+  /// [onPressed], which takes the press.
+  final MediaPlaybackFactory? playbackFactory;
+
   /// Runs on a press in place of opening the viewer.
   final VoidCallback? onPressed;
 
@@ -233,6 +243,11 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview> {
 
   /// Whether a press does nothing and draws nothing.
   bool get _isInert => widget.loading || _isDecoding || _isFailed;
+
+  /// Whether the press that opens the viewer also starts a clip.
+  bool get _pressPlays =>
+      widget.onPressed == null &&
+      widget.item.canPlayWith(widget.playbackFactory);
 
   @override
   void didUpdateWidget(StratumMediaPreview oldWidget) {
@@ -291,7 +306,9 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview> {
     final tints = opens && !inert;
     // The size sits inside the ink well, so its tap target can pass the box.
     final preview = StratumInkWell(
-      borderRadius: BorderRadius.circular(StratumTheme.of(context).radius.md),
+      borderRadius: ClippedMediaScope.isOn(context)
+          ? BorderRadius.zero
+          : BorderRadius.circular(StratumTheme.of(context).radius.md),
       tapTargetSize: opens ? TapTargetSize.platform : TapTargetSize.shrinkWrap,
       // The surface draws the tint, under a mark and over a picture.
       disabledPressAnimation: true,
@@ -470,7 +487,12 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview> {
     final onPressed = widget.onPressed;
     if (onPressed != null) return onPressed();
     unawaited(
-      showMediaViewer(context, items: [widget.item.copyWith(tag: tag)]),
+      showMediaViewer(
+        context,
+        items: [widget.item.copyWith(tag: tag)],
+        playbackFactory: widget.playbackFactory,
+        startFirstClip: _pressPlays,
+      ),
     );
   }
 
@@ -533,7 +555,16 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview> {
 
   String _openPhrase(BuildContext context, String? name) {
     final labels = builtInLabelsOf(context);
+    final plays = _pressPlays;
     final (String bare, String Function(String) named) = switch (_kind) {
+      MediaViewerPreviewKind.video when plays => (
+        labels.mediaPreviewPlayVideo,
+        labels.mediaPreviewPlayVideoNamed,
+      ),
+      MediaViewerPreviewKind.audio when plays => (
+        labels.mediaPreviewPlayAudio,
+        labels.mediaPreviewPlayAudioNamed,
+      ),
       MediaViewerPreviewKind.image => (
         labels.mediaPreviewOpenPicture,
         labels.mediaPreviewOpenPictureNamed,

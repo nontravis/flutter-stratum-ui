@@ -30,7 +30,7 @@ class StratumComponentDefaults extends InheritedWidget {
   final Map<Type, WidgetStyle> styles;
 
   /// One parts style per exact multi-part component type, such as
-  /// `ModalLayout: ModalLayoutStyle(...)`.
+  /// `ModalLayout: ModalLayoutCustomStyle(...)`.
   final Map<Type, Object> parts;
 
   /// The app-wide default style of component type [T]; null when the app

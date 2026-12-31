@@ -574,7 +574,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     final label = widget.label;
     final shown = showMenuSheet(
       context,
-      type: modalTypeFor(widget.menuStyle),
+      style: modalStyleFor(widget.menuStyle),
       useRootNavigator: widget.useRootNavigator,
       title: label,
       semanticsLabel: label == null || label.isEmpty ? null : label,

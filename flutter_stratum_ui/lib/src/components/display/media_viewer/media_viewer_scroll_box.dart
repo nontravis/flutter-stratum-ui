@@ -69,6 +69,9 @@ class _MediaViewerScrollBoxState extends State<MediaViewerScrollBox> {
           child: ListViewLayout.builder(
             controller: _scroll,
             shrinkWrap: true,
+            // The child then repaints with the list, so a paint that depends on
+            // the scroll follows it within the same frame.
+            addRepaintBoundaries: false,
             itemCount: 1,
             itemBuilder: (_, _) => Listener(
               behavior: HitTestBehavior.opaque,

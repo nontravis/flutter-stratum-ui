@@ -150,6 +150,19 @@ final List<GalleryExample> verticalTabsExamples = [
   ),
 ];
 
+/// The examples of bars whose tabs share one width.
+final List<GalleryExample> equalWidthTabsExamples = [
+  (
+    caption: 'A photo or file picker with equal tabs',
+    build: (_) => const TabsFigmaExample(
+      itemsOf: _attachmentSources,
+      style: StratumTabsStyle.filled,
+      equalWidth: true,
+      customWidth: 328,
+    ),
+  ),
+];
+
 // MARK: - Live example
 
 /// One live Tabs example of the gallery, drawn LARGE.
@@ -161,6 +174,7 @@ class TabsFigmaExample extends StatefulWidget {
     this.direction = StratumTabsDirection.horizontal,
     this.iconPosition = StratumTabIconPosition.start,
     this.customWidth,
+    this.equalWidth = false,
     this.selected = 0,
   });
 
@@ -169,6 +183,7 @@ class TabsFigmaExample extends StatefulWidget {
   final StratumTabsDirection direction;
   final StratumTabIconPosition iconPosition;
   final double? customWidth;
+  final bool equalWidth;
 
   /// The index of the tab selected at the start.
   final int selected;
@@ -195,6 +210,7 @@ class _TabsFigmaExampleState extends State<TabsFigmaExample> {
       direction: widget.direction,
       iconPosition: widget.iconPosition,
       customWidth: widget.customWidth,
+      equalWidth: widget.equalWidth,
       items: [for (final i in open) all[i]],
       selectedIndex: _selected,
       onSelected: (index) => setState(() => _selected = index),
@@ -240,6 +256,8 @@ GalleryExample _vertical(
 
 // MARK: - Texts
 
+const _gallery = SampleText(th: 'แกลเลอรี', en: 'Gallery');
+const _file = SampleText(th: 'ไฟล์', en: 'File');
 const _general = SampleText(th: 'ทั่วไป', en: 'General');
 const _domains = SampleText(th: 'โดเมน', en: 'Domains');
 const _integrations = SampleText(th: 'การเชื่อมต่อ', en: 'Integrations');
@@ -382,6 +400,11 @@ List<StratumTabItem> _billingPeriods(BuildContext context) => [
     ),
   ),
   StratumTabItem(label: _monthly.of(context)),
+];
+
+List<StratumTabItem> _attachmentSources(BuildContext context) => [
+  StratumTabItem(label: _gallery.of(context)),
+  StratumTabItem(label: _file.of(context)),
 ];
 
 List<StratumTabItem> _stays(BuildContext context) => [

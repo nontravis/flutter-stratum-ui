@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:ui' show SemanticsAction, Tristate;
 
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
@@ -7,7 +6,6 @@ import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter/services.dart' show ByteData, FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/kit/example_scenario.dart';
@@ -16,6 +14,8 @@ import 'package:stratum_ui_widgetbook/navigation/top_navigation.stories.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
+import '../support/own_face.dart';
+import '../support/story_examples.dart';
 
 final _catalog = <Component>[StratumTopNavigationComponent];
 
@@ -151,6 +151,19 @@ const _defaultParts = <String, Set<String>>{
   'mobile search normal': _tallSearchParts,
   'mobile title normal': _tallTitleParts,
 };
+
+/// The parts of a centered title look, which draws no sort or filter button.
+const _centeredTitleParts = {
+  'right',
+  'title',
+  'icon',
+  'onBack',
+  'searchButton',
+};
+
+/// The size of the center placeholder of a centered base bar, which leaves
+/// both sides the width of the wider one.
+const _centeredSlotSize = Size(210, 40);
 
 /// The slot sizes of a touch or right-side bar, and of each desktop normal
 /// look by type and width, as the Figma variants draw them.
@@ -463,6 +476,14 @@ const _examples = <_Example>[
     height: _tallFloor,
   ),
   (
+    name: 'Gallery - a phone screen with a centered title',
+    type: StratumTopNavigationType.title,
+    windowSize: _mobile,
+    fullWidth: true,
+    parts: {'title', 'onBack', 'searchButton'},
+    height: _tallFloor,
+  ),
+  (
     name: 'Account - a modal page header',
     type: StratumTopNavigationType.title,
     windowSize: _mobile,
@@ -473,29 +494,22 @@ const _examples = <_Example>[
 ];
 
 /// The variants of the Figma set: the look each draws.
-const _figmaVariantCount = 18;
+const _figmaVariantCount = 22;
 
 /// The folder of the Inter files the example app ships.
 const _interDirectory = '../example/assets/google_fonts/inter';
 
-/// Loads Inter, the font Figma draws in, since the test font draws every glyph
-/// one em wide and makes a text-bearing part far wider than Figma's.
-Future<void> _loadInter() {
-  final loader = FontLoader('Inter');
-  for (final file in ['Inter-Regular.ttf', 'Inter-SemiBold.ttf']) {
-    loader.addFont(
-      Future(
-        () => ByteData.sublistView(
-          File('$_interDirectory/$file').readAsBytesSync(),
-        ),
-      ),
-    );
-  }
-  return loader.load();
-}
-
 void main() {
-  setUpAll(_loadInter);
+  // Figma draws in Inter; the test font draws every glyph one em wide and
+  // makes a text-bearing part far wider than Figma's.
+  drawFaceAs(
+    'Inter',
+    family: 'InterTopNavigation',
+    files: [
+      '$_interDirectory/Inter-Regular.ttf',
+      '$_interDirectory/Inter-SemiBold.ttf',
+    ],
+  );
 
   test('the page reads Playground, Variants, Accessibility, then Example '
       'with one scenario per component example', () {
@@ -509,7 +523,7 @@ void main() {
       ],
     );
     expect(
-      [for (final scenario in _page.stories.last.scenarios) scenario.name],
+      [for (final scene in storyExamples(_page.stories.last)) scene.name],
       [for (final example in _examples) example.name],
     );
   });
@@ -641,6 +655,43 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the align knob centers a phone base or title bar, which drops '
+      'sort and filter on the title type, and leaves every other look at the '
+      'start', (tester) async {
+    await openStory<StratumTopNavigation>(
+      tester,
+      _playground,
+      knobs: {..._everyExtraPart, 'align': 'center'},
+      toolbar: _desktopStage,
+      catalog: _catalog,
+    );
+
+    for (final look in _looks) {
+      await pickKnob(tester, 'windowSize', look.windowSize);
+      await pickKnob(tester, 'type', look.type);
+      await pickKnob(tester, 'position', look.position);
+      final centered =
+          look.windowSize == 'mobile' &&
+          (look.type == 'base' || look.type == 'title');
+      final reason = '${look.windowSize} ${look.type} ${look.position}';
+      expect(
+        _bar(tester).align,
+        centered
+            ? StratumTopNavigationAlign.center
+            : StratumTopNavigationAlign.start,
+        reason: reason,
+      );
+      expect(
+        _partsOf(_bar(tester), _extraParts),
+        centered && look.type == 'title'
+            ? look.extra.difference(_sortAndFilter)
+            : look.extra,
+        reason: reason,
+      );
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the Playground passes each slot knob only to a look that '
       'draws it', (tester) async {
     await openStory<StratumTopNavigation>(
@@ -701,7 +752,7 @@ void main() {
     );
     expect({
       for (final bar in bars)
-        (bar.windowSize, bar.type, bar.fullWidth, bar.position),
+        (bar.windowSize, bar.type, bar.fullWidth, bar.position, bar.align),
     }, hasLength(_figmaVariantCount));
     expect(bars, hasLength(_figmaVariantCount));
     for (final bar in bars) {
@@ -739,9 +790,12 @@ void main() {
     for (final bar in bars) {
       final look =
           '${bar.windowSize?.name} ${bar.type.name} ${bar.position.name}';
+      final isCenteredTitle =
+          bar.align == StratumTopNavigationAlign.center &&
+          bar.type == StratumTopNavigationType.title;
       expect(
         _partsOf(bar, {..._slotParts, ..._extraParts}),
-        _defaultParts[look],
+        isCenteredTitle ? _centeredTitleParts : _defaultParts[look],
         reason: '$look fullWidth=${bar.fullWidth}',
       );
       final minimize = bar.minimizeButton;
@@ -813,9 +867,12 @@ void main() {
           ? _desktopSlotSizes['${bar.type.name} ${bar.fullWidth}']!
           : _touchSlotSizes;
       final isTall = !isDesktopNormal;
+      final centerSize = bar.align == StratumTopNavigationAlign.center
+          ? _centeredSlotSize
+          : sizes['center'];
       final expected = <String, (Widget?, Size?)>{
         'left': (bar.left, sizes['left']),
-        'center': (bar.center, sizes['center']),
+        'center': (bar.center, centerSize),
         'right': (bar.right, sizes['right']),
         'brand': (bar.brand, isTall ? const Size(40, 40) : sizes['brand']),
         'icon': (bar.icon, isTall ? const Size(24, 24) : const Size(20, 20)),

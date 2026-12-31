@@ -432,6 +432,7 @@ Widget _scene(
   required SampleText line,
   required Widget field,
 }) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.sm,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -525,7 +526,7 @@ final $Accessibility = _Story<String>(
 );
 
 final $Example = _Story<String>(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(
       name: _filterScenario,
       scene: (context) => _scene(
@@ -560,7 +561,7 @@ final $Example = _Story<String>(
         field: _trigger(size: WidgetSize.medium),
       ),
     ),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

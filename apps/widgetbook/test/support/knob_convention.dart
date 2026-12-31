@@ -398,6 +398,10 @@ const Set<String> tileGridComponents = <String>{
   'PaymentPage',
 };
 
+/// The catalog pages that show a function, by name: no component constructor
+/// holds their knobs.
+const Set<String> functionPages = <String>{'Full loading'};
+
 /// The catalog page classes that only forward their params to one component
 /// constructor, by class: the component class and its constructor (`''` for
 /// the unnamed one).

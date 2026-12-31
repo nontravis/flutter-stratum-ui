@@ -20,12 +20,17 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// bottom sheet, a toast, or a full-screen overlay. Closing saves or confirms
 /// nothing.
 ///
-/// Draws the Figma CloseButton: the X glyph in the medium IconButton box, in
-/// one of four [StratumButtonStyle]s. The glyph is pale at rest and darker
-/// while hovered or pressed, over the style's hover or press fill and its
-/// bevel. A boxed style draws an 8 px space on the leading side, and on the
-/// trailing side when asked; the `ghost` style draws none. A tap, Enter, or
-/// Space runs [onPressed]; the surface the button sits in owns Escape.
+/// Draws the Figma CloseButton: the X glyph in the medium IconButton box, or
+/// in the 24 px tiny one, in one of four [StratumButtonStyle]s. A widget size
+/// the two lack takes the nearer one, the smaller on a tie. The glyph is pale
+/// at rest and darker while hovered or pressed, over the style's hover or press
+/// fill and its bevel. A boxed style draws an 8 px space on the leading side,
+/// and on the trailing side when asked; the `ghost` style draws none. A tap,
+/// Enter, or Space runs [onPressed]; the surface the button sits in owns
+/// Escape.
+///
+/// A `customSize` sets the box side over the size and draws with the medium
+/// step's glyph and radius.
 ///
 /// ## Use when
 ///
@@ -52,6 +57,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   or a long press, even while disabled; [tooltip] replaces the text, and an
 ///   empty one shows none
 /// - Keeps its drawn size at any text scale, since it holds no text
+/// - Grows the target to the platform minimum around the drawn box
 /// - Binds no key: the surface it sits in returns focus to the control that
 ///   opened it
 /// - Honors reduced motion by jumping the hover and press change
@@ -63,6 +69,7 @@ class StratumCloseButton extends StratumStatefulWidget {
     this.showTrailingSpace = false,
     this.tooltip,
     this.style = StratumButtonStyle.ghost,
+    WidgetSize super.size = WidgetSize.medium,
     double? customSize,
     super.state,
     super.disabled,
@@ -82,11 +89,7 @@ class StratumCloseButton extends StratumStatefulWidget {
          'StratumCloseButton.style takes ghost, outline, shaded, or '
          'destructive, the four styles its Figma set draws.',
        ),
-       super(
-         size: WidgetSize.medium,
-         customWidth: customSize,
-         customHeight: customSize,
-       );
+       super(customWidth: customSize, customHeight: customSize);
 
   /// The exact surface it closes, read by a screen reader as the button's
   /// name. Must not be empty: a debug build asserts.
@@ -113,9 +116,9 @@ class StratumCloseButton extends StratumStatefulWidget {
   /// the theme's; null draws the style.
   final StratumIconButtonCustomStyle? customStyle;
 
-  /// This button's own side, glyph side, and padding, over the medium step's;
-  /// null draws the step. A custom size sets the box over it, and a
-  /// [customStyle] value wins over both.
+  /// This button's own side, glyph side, and padding, over the step's; null
+  /// draws the step. A custom size sets the box over it, and a [customStyle]
+  /// value wins over both.
   final StratumIconButtonMetrics? metrics;
 
   @override
@@ -123,15 +126,28 @@ class StratumCloseButton extends StratumStatefulWidget {
 }
 
 class _StratumCloseButtonState extends State<StratumCloseButton> {
+  /// The steps the Figma set draws, ascending.
+  static const List<WidgetSize> _steps = [WidgetSize.tiny, WidgetSize.medium];
+
+  /// The only step a custom size draws with: it picks the box, not the step.
+  static const List<WidgetSize> _customSizeSteps = [WidgetSize.medium];
+
+  /// The metrics of the drawn step nearest [size], the smaller on a tie.
+  static StratumIconButtonMetrics _metricsOf(WidgetSize size) =>
+      StratumIconButtonMetrics.of(
+        size <= WidgetSize.small ? WidgetSize.tiny : WidgetSize.medium,
+      );
+
   @override
   Widget build(BuildContext context) {
     final tokens = StratumTheme.of(context, themeMode: widget.themeMode);
     final glyph = smallGlyphOf(widget.style, tokens);
+    final hasCustomSize = widget.customHeight != null;
     return spacedButton(
       button: IconButtonFrame(
         host: widget,
-        steps: const [WidgetSize.medium],
-        metricsOf: StratumIconButtonMetrics.of,
+        steps: hasCustomSize ? _customSizeSteps : _steps,
+        metricsOf: hasCustomSize ? StratumIconButtonMetrics.of : _metricsOf,
         metrics: widget.metrics,
         semanticLabel: widget.semanticLabel,
         tooltip: widget.tooltip,

@@ -250,6 +250,7 @@ Widget _screen(
   required SampleText helper,
   required double value,
 }) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.md,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -289,11 +290,11 @@ Widget _gameScene(BuildContext context) => _screen(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _formScenario, scene: _formScene),
     ExampleScenario(name: _cloudScenario, scene: _cloudScene),
     ExampleScenario(name: _gameScenario, scene: _gameScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

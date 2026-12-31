@@ -12,6 +12,7 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
+import '../support/story_examples.dart';
 
 final _page = stories.StratumStatusDotComponent;
 final _catalog = [_page];
@@ -24,7 +25,7 @@ void main() {
     );
     final words = RegExp(r', (Online|Away|Offline|Busy)$');
 
-    for (final scenario in story.scenarios) {
+    for (final scenario in storyExamples(story)) {
       await openScenario<StratumStatusDot>(
         tester,
         '${_page.fullPath}/${StoryNames.example}',

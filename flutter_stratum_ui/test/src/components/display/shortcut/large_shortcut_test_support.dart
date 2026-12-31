@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import 'cap_glyph.dart';
 
 // Shared by the large shortcut group and cap tests: the drawn cap
 // measurements, the key lists, and the finders, hosts, and contrast helpers.
@@ -70,13 +71,13 @@ bool isCapFill(Widget widget) =>
 
 /// The face of the cap that shows [text]: its gradient-filled box.
 Finder capFace(String text) => find
-    .ancestor(of: find.text(text), matching: find.byWidgetPredicate(isCapFill))
+    .ancestor(of: capGlyph(text), matching: find.byWidgetPredicate(isCapFill))
     .first;
 
 /// The border box of the cap that shows [text], painted over the fill.
 Finder capBorderBox(String text) => find
     .ancestor(
-      of: find.text(text),
+      of: capGlyph(text),
       matching: find.byWidgetPredicate(
         (widget) =>
             widget is DecoratedBox &&
@@ -96,7 +97,7 @@ BoxDecoration capBorder(WidgetTester tester, String text) =>
     tester.widget<DecoratedBox>(capBorderBox(text)).decoration as BoxDecoration;
 
 TextStyle capTextStyle(WidgetTester tester, String text) =>
-    tester.widget<Text>(find.text(text)).style!;
+    capGlyphStyle(tester, text);
 
 /// A mobile window, where the theme adds no window scale to text.
 void useMobileWindow(WidgetTester tester) {

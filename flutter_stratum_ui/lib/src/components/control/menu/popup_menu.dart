@@ -308,7 +308,7 @@ class _StratumPopupMenuState extends State<StratumPopupMenu> {
     final sheet = _MenuSheet();
     final shown = showMenuSheet(
       context,
-      type: modalTypeFor(widget.menuStyle),
+      style: modalStyleFor(widget.menuStyle),
       title: widget.sheetTitle,
       useRootNavigator: widget.useRootNavigator,
       semanticsLabel: widget.listLabel ?? widget.triggerLabel,

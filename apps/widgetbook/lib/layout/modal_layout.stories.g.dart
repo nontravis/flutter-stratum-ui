@@ -38,11 +38,12 @@ Place it inline in a page, where it draws no scrim and no route, or show
 it through a show function, whose route state it reads where its own
 fields are null. Inline with no [onClose], nothing closes: no close
 button shows and the handle is decoration that screen readers and Tab
-skip. With a bounded height the [body] takes the height left under the
+skip. Inside a page of another modal layout it is inline too, with pages of
+its own. With a bounded height the [body] takes the height left under the
 other slots and, unless [scrollBody] is false, scrolls inside it.
 
 Each part's style layers the theme defaults, then the app-wide
-[ModalLayoutStyle] the application registers for [ModalLayout], then
+[ModalLayoutCustomStyle] the application registers for [ModalLayout], then
 [borderRadius], then [customStyle].
 
 Tab visits [top], [tab], and [body], then the handle on a sheet and the
@@ -53,7 +54,8 @@ surface; the pages live in the layout's own state, so a parent rebuild
 keeps them and a new [key] drops them.
 
 The surface declares the solid color it paints wherever it covers a
-system bar's point.''',
+system bar's point, and a sheet that a picture starts declares the color
+of the picture where that lies under the status bar.''',
   stories: [
     $Playground..$generatedName = 'Playground',
     $Variants..$generatedName = 'Variants',
@@ -83,13 +85,14 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
     Arg<SlotPreset>? tab,
     Arg<SlotPreset>? body,
     Arg<bool>? showClose,
+    Arg<bool>? showIndicatorSpace,
     required Arg<Preset<BorderRadiusGeometry>> borderRadius,
     Arg<bool?>? safeArea,
     Arg<bool?>? reachesTop,
     Arg<bool>? scrollBody,
-    Arg<ModalLayoutType?>? type,
+    Arg<ModalLayoutStyle?>? style,
     Arg<ModalLayoutSize>? size,
-    required Arg<Preset<ModalLayoutStyle>> customStyle,
+    required Arg<Preset<ModalLayoutCustomStyle>> customStyle,
     Arg<bool>? closable,
     Arg<bool>? inverseBackground,
     Arg<bool>? dismissOnDrag,
@@ -110,6 +113,11 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
          EnumArg<SlotPreset>(SlotPreset.slot, values: SlotPreset.values),
        )!,
        this.showCloseArg = $initArg('showClose', showClose, BoolArg(true))!,
+       this.showIndicatorSpaceArg = $initArg(
+         'showIndicatorSpace',
+         showIndicatorSpace,
+         BoolArg(true),
+       )!,
        this.borderRadiusArg = $initArg('borderRadius', borderRadius, null)!,
        this.safeAreaArg = $initArg(
          'safeArea',
@@ -122,10 +130,13 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
          NullableBoolArg(null),
        )!,
        this.scrollBodyArg = $initArg('scrollBody', scrollBody, BoolArg(true))!,
-       this.typeArg = $initArg(
-         'type',
-         type,
-         NullableEnumArg<ModalLayoutType>(null, values: ModalLayoutType.values),
+       this.styleArg = $initArg(
+         'style',
+         style,
+         NullableEnumArg<ModalLayoutStyle>(
+           null,
+           values: ModalLayoutStyle.values,
+         ),
        )!,
        this.sizeArg = $initArg(
          'size',
@@ -158,13 +169,14 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
     SlotPreset tab = SlotPreset.slot,
     SlotPreset body = SlotPreset.slot,
     bool showClose = true,
+    bool showIndicatorSpace = true,
     required Preset<BorderRadiusGeometry> borderRadius,
     bool? safeArea = null,
     bool? reachesTop = null,
     bool scrollBody = true,
-    ModalLayoutType? type = null,
+    ModalLayoutStyle? style = null,
     ModalLayoutSize size = ModalLayoutSize.medium,
-    required Preset<ModalLayoutStyle> customStyle,
+    required Preset<ModalLayoutCustomStyle> customStyle,
     bool closable = true,
     bool inverseBackground = false,
     bool dismissOnDrag = true,
@@ -173,6 +185,11 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
        this.tabArg = $initArg('tab', Arg.fixed(tab), null)!,
        this.bodyArg = $initArg('body', Arg.fixed(body), null)!,
        this.showCloseArg = $initArg('showClose', Arg.fixed(showClose), null)!,
+       this.showIndicatorSpaceArg = $initArg(
+         'showIndicatorSpace',
+         Arg.fixed(showIndicatorSpace),
+         null,
+       )!,
        this.borderRadiusArg = $initArg(
          'borderRadius',
          Arg.fixed(borderRadius),
@@ -193,9 +210,9 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
          Arg.fixed(scrollBody),
          null,
        )!,
-       this.typeArg = $initArg(
-         'type',
-         type == null ? null : Arg.fixed(type),
+       this.styleArg = $initArg(
+         'style',
+         style == null ? null : Arg.fixed(style),
          null,
        ),
        this.sizeArg = $initArg('size', Arg.fixed(size), null)!,
@@ -229,6 +246,8 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
 
   final Arg<bool> showCloseArg;
 
+  final Arg<bool> showIndicatorSpaceArg;
+
   final Arg<Preset<BorderRadiusGeometry>> borderRadiusArg;
 
   final Arg<bool?>? safeAreaArg;
@@ -237,11 +256,11 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
 
   final Arg<bool> scrollBodyArg;
 
-  final Arg<ModalLayoutType?>? typeArg;
+  final Arg<ModalLayoutStyle?>? styleArg;
 
   final Arg<ModalLayoutSize> sizeArg;
 
-  final Arg<Preset<ModalLayoutStyle>> customStyleArg;
+  final Arg<Preset<ModalLayoutCustomStyle>> customStyleArg;
 
   final Arg<bool> closableArg;
 
@@ -259,6 +278,8 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
 
   bool get showClose => showCloseArg.value;
 
+  bool get showIndicatorSpace => showIndicatorSpaceArg.value;
+
   Preset<BorderRadiusGeometry> get borderRadius => borderRadiusArg.value;
 
   bool? get safeArea => safeAreaArg?.value;
@@ -267,11 +288,11 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
 
   bool get scrollBody => scrollBodyArg.value;
 
-  ModalLayoutType? get type => typeArg?.value;
+  ModalLayoutStyle? get style => styleArg?.value;
 
   ModalLayoutSize get size => sizeArg.value;
 
-  Preset<ModalLayoutStyle> get customStyle => customStyleArg.value;
+  Preset<ModalLayoutCustomStyle> get customStyle => customStyleArg.value;
 
   bool get closable => closableArg.value;
 
@@ -287,11 +308,12 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
     tabArg,
     bodyArg,
     showCloseArg,
+    showIndicatorSpaceArg,
     borderRadiusArg,
     safeAreaArg,
     reachesTopArg,
     scrollBodyArg,
-    typeArg,
+    styleArg,
     sizeArg,
     customStyleArg,
     closableArg,

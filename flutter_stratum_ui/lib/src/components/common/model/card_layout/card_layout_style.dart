@@ -1,6 +1,6 @@
-/// The look of a `CardLayout`, the Figma `type` values `ROUND` and
+/// The look of a `CardLayout`, the Figma `style` values `ROUND` and
 /// `RECTANGLE`.
-enum CardLayoutType {
+enum CardLayoutStyle {
   /// A card that floats on a page: a 1 px outside border and card corners.
   round,
 

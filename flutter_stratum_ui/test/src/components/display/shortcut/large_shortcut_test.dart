@@ -28,6 +28,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:yaml/yaml.dart';
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import 'cap_glyph.dart';
 import 'large_shortcut_test_support.dart';
 
 var _presses = 0;
@@ -103,7 +104,7 @@ void main() {
         await tester.pumpWidget(themedHost(_widget(keyboardKey: key)));
         await tester.pumpAndSettle();
         final face = capFaceRect(tester, word);
-        final glyphRect = tester.getRect(find.text(glyph));
+        final glyphRect = tester.getRect(capGlyph(glyph));
         final wordRect = tester.getRect(find.text(word));
         expect(capFaceRect(tester, glyph), face, reason: word);
         expect(glyphRect.bottom, lessThanOrEqualTo(wordRect.top), reason: word);
@@ -131,7 +132,7 @@ void main() {
       expect(find.text('Ctrl'), findsOneWidget);
       expect(find.text('ctrl'), findsNothing);
       expect(find.text('control'), findsNothing);
-      expect(find.text('⌃'), findsOneWidget);
+      expect(capGlyph('⌃'), findsOneWidget);
     });
 
     testWidgets('a primary cap takes the command width on macOS and the '
@@ -150,7 +151,7 @@ void main() {
         await tester.pumpAndSettle();
         final wordRect = tester.getRect(find.text(word));
 
-        expect(find.text(glyph), findsOneWidget, reason: '$platform');
+        expect(capGlyph(glyph), findsOneWidget, reason: '$platform');
         expect(
           capFaceRect(tester, word).width,
           math.max(width, wordRect.width + 2 * modifierInset),
@@ -269,7 +270,7 @@ void main() {
           await tester.pumpWidget(
             themedHost(_widget(keyboardKey: key), textDirection: direction),
           );
-          final glyphRect = tester.getRect(find.text(glyph));
+          final glyphRect = tester.getRect(capGlyph(glyph));
           final wordRect = tester.getRect(find.text(word));
           final onLeft = atStart == (direction == TextDirection.ltr);
           final reason = '$word $direction';
@@ -882,7 +883,7 @@ void main() {
         useMobileWindow(tester);
         await tester.pumpWidget(themedHost(_widget(keyboardKey: key)));
         final restSizes = {
-          for (final text in texts) text: tester.getSize(find.text(text)),
+          for (final text in texts) text: tester.getSize(capGlyph(text)),
         };
 
         await tester.pumpWidget(
@@ -894,11 +895,11 @@ void main() {
 
         expect(tester.takeException(), isNull);
         for (final text in texts) {
-          final scaled = tester.getSize(find.text(text));
+          final scaled = tester.getSize(capGlyph(text));
           expect(scaled.width, greaterThan(restSizes[text]!.width));
           expect(scaled.height, greaterThan(restSizes[text]!.height));
           final face = capFaceRect(tester, text);
-          expect(face.expandToInclude(tester.getRect(find.text(text))), face);
+          expect(face.expandToInclude(tester.getRect(capGlyph(text))), face);
         }
         // The minimum width is drawn as given, not scaled with the text.
         final wordWidth = tester.getRect(find.text(texts.last)).width;
@@ -922,7 +923,7 @@ void main() {
       );
       final standalone = [
         for (final text in ['⌘', 'command'])
-          tester.getRect(find.text(text)).width,
+          tester.getRect(capGlyph(text)).width,
       ];
       await tester.pumpWidget(inlineHost(cap));
       final inlineSize = tester.getRect(_subject).size;
@@ -932,7 +933,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect([
         for (final text in ['⌘', 'command'])
-          tester.getRect(find.text(text)).width,
+          tester.getRect(capGlyph(text)).width,
       ], standalone);
       expect(tester.getRect(_subject).size, inlineSize * 2);
     });
@@ -1224,7 +1225,7 @@ void main() {
         final key = StratumKey.character(text);
         await tester.pumpWidget(themedHost(_widget(keyboardKey: key)));
         final restFace = capFaceRect(tester, text);
-        final restText = tester.getSize(find.text(text));
+        final restText = tester.getSize(capGlyph(text));
         final restStyle = capTextStyle(tester, text);
 
         await tester.pumpWidget(
@@ -1239,13 +1240,13 @@ void main() {
           widens ? restText.width + 2 * characterInset : custom,
         );
         expect(
-          tester.getRect(find.text(text)).center.dx,
+          tester.getRect(capGlyph(text)).center.dx,
           moreOrLessEquals(face.center.dx),
         );
         expect(capTextStyle(tester, text), restStyle);
         if (wraps) {
           expect(
-            tester.getSize(find.text(text)).height,
+            tester.getSize(capGlyph(text)).height,
             greaterThan(restText.height),
           );
           expect(face.height, greaterThan(restFace.height));
@@ -1318,7 +1319,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       final character = tester.getRect(find.text(word)).width;
-      final glyph = tester.getRect(find.text('⌘')).width;
+      final glyph = tester.getRect(capGlyph('⌘')).width;
       expect(character, greaterThan(glyph));
 
       await tester.pumpWidget(
@@ -1340,7 +1341,7 @@ void main() {
       await tester.pumpWidget(themedHost(_widget(customWidth: 10)));
       await tester.pumpAndSettle();
       final face = capFaceRect(tester, 'command');
-      final glyph = tester.getRect(find.text('⌘'));
+      final glyph = tester.getRect(capGlyph('⌘'));
 
       expect(tester.takeException(), isNull);
       expect(face.width, glyph.width + 2 * modifierInset);
@@ -1434,7 +1435,7 @@ void main() {
 
         expect(tester.takeException(), isNull);
         for (final text in texts) {
-          final lines = tester.getRect(find.text(text));
+          final lines = tester.getRect(capGlyph(text));
           expect(lines.left, greaterThanOrEqualTo(face.left), reason: text);
           expect(lines.right, lessThanOrEqualTo(face.right), reason: text);
           expect(lines.top, greaterThanOrEqualTo(face.top), reason: text);

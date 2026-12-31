@@ -16,7 +16,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/image_blur_filter.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overlay.dart';
@@ -46,9 +46,9 @@ import 'show_modal_by_type.dart';
 void _noop() {}
 
 Widget _modal({
-  ModalLayoutType? type = ModalLayoutType.modal,
+  ModalLayoutStyle? type = ModalLayoutStyle.modal,
   ModalLayoutSize size = ModalLayoutSize.medium,
-  ModalLayoutStyle? style,
+  ModalLayoutCustomStyle? style,
   bool showClose = true,
   VoidCallback? onClose,
   Widget? top,
@@ -59,7 +59,7 @@ Widget _modal({
   bool? reachesTop,
   bool scrollBody = true,
 }) => ModalLayout(
-  type: type,
+  style: type,
   size: size,
   top: top,
   tab: tab,
@@ -76,14 +76,14 @@ Widget _modal({
 /// [child] under the route scope the show functions publish.
 Widget _scoped(
   Widget child, {
-  ModalLayoutType type = ModalLayoutType.floating,
+  ModalLayoutStyle type = ModalLayoutStyle.float,
   bool showBackground = true,
   bool reachesTop = false,
   bool dismissOnDrag = true,
   bool dragsSheet = false,
   VoidCallback onDismiss = _noop,
 }) => ModalLayoutScope(
-  type: type,
+  style: type,
   showBackground: showBackground,
   reachesTop: reachesTop,
   dismissOnDrag: dismissOnDrag,
@@ -440,7 +440,7 @@ class _Opener extends StatefulWidget {
     this.customStyle,
   });
 
-  final ModalLayoutType? type;
+  final ModalLayoutStyle? type;
   final bool showBackground;
   final bool inverseBackground;
   final bool dismissOnDrag;
@@ -454,7 +454,7 @@ class _Opener extends StatefulWidget {
   final bool scrollBody;
   final bool useRootNavigator;
   final bool? safeArea;
-  final ModalLayoutStyle? customStyle;
+  final ModalLayoutCustomStyle? customStyle;
 
   @override
   State<_Opener> createState() => _OpenerState();
@@ -591,14 +591,14 @@ void main() {
   group('rules', () {
     test('a set type wins over the window size', () {
       expect(
-        resolveModalLayoutType(ModalLayoutType.floating, WindowSize.desktop),
-        ModalLayoutType.floating,
+        resolveModalLayoutStyle(ModalLayoutStyle.float, WindowSize.desktop),
+        ModalLayoutStyle.float,
       );
     });
     test('a modal on a 1400 px desktop is 400, 600, 800 wide by size '
         'and fills the window less both 40 px margins for fillWidth', () {
       double w(ModalLayoutSize s) => modalContentWidth(
-        type: ModalLayoutType.modal,
+        style: ModalLayoutStyle.modal,
         size: s,
         window: WindowSize.desktop,
         windowWidth: 1400,
@@ -612,25 +612,25 @@ void main() {
     });
     test('fill width spans the window for a bottom sheet, less 8 a side for '
         'a floating sheet, and less 40 a side for a centered modal', () {
-      double fill(ModalLayoutType type, double windowWidth) =>
+      double fill(ModalLayoutStyle type, double windowWidth) =>
           modalContentWidth(
-            type: type,
+            style: type,
             size: ModalLayoutSize.fillWidth,
             window: WindowSize.tablet,
             windowWidth: windowWidth,
             edgeMargin: 20,
             modalMargin: 40,
           );
-      expect(fill(ModalLayoutType.bottomSheet, 1000), 1000);
-      expect(fill(ModalLayoutType.floating, 1000), 984);
-      expect(fill(ModalLayoutType.modal, 1000), 920);
+      expect(fill(ModalLayoutStyle.bottomSheet, 1000), 1000);
+      expect(fill(ModalLayoutStyle.float, 1000), 984);
+      expect(fill(ModalLayoutStyle.modal, 1000), 920);
     });
     test('fill width never goes below 0 on a window narrower than both '
         'margins', () {
-      for (final type in ModalLayoutType.values) {
+      for (final type in ModalLayoutStyle.values) {
         expect(
           modalContentWidth(
-            type: type,
+            style: type,
             size: ModalLayoutSize.fillWidth,
             window: WindowSize.tablet,
             windowWidth: 6,
@@ -643,7 +643,7 @@ void main() {
       }
       expect(
         modalContentWidth(
-          type: ModalLayoutType.modal,
+          style: ModalLayoutStyle.modal,
           size: ModalLayoutSize.fillWidth,
           window: WindowSize.tablet,
           windowWidth: 60,
@@ -656,7 +656,7 @@ void main() {
     test('a medium modal on a 390 px window clamps to 350', () {
       expect(
         modalContentWidth(
-          type: ModalLayoutType.modal,
+          style: ModalLayoutStyle.modal,
           size: ModalLayoutSize.medium,
           window: WindowSize.mobile,
           windowWidth: 390,
@@ -670,7 +670,7 @@ void main() {
       for (final size in ModalLayoutSize.values) {
         expect(
           modalContentWidth(
-            type: ModalLayoutType.modal,
+            style: ModalLayoutStyle.modal,
             size: size,
             window: WindowSize.tablet,
             windowWidth: 768,
@@ -683,7 +683,7 @@ void main() {
       }
       expect(
         modalContentWidth(
-          type: ModalLayoutType.modal,
+          style: ModalLayoutStyle.modal,
           size: ModalLayoutSize.medium,
           window: WindowSize.watch,
           windowWidth: 30,
@@ -697,34 +697,34 @@ void main() {
     const r40 = BorderRadius.all(Radius.circular(40));
     const r46 = BorderRadius.all(Radius.circular(46));
     BorderRadius corners(
-      ModalLayoutType t,
+      ModalLayoutStyle t,
       BorderRadius? s, {
       bool full = false,
     }) => modalCorners(
-      type: t,
+      style: t,
       screen: s,
       sheetTop: 40,
       cardLarge: 24,
       reachesTop: full,
     );
     test('a sheet takes a 40 px screen radius as its corners', () {
-      expect(corners(ModalLayoutType.bottomSheet, r40), r40);
+      expect(corners(ModalLayoutStyle.bottomSheet, r40), r40);
     });
     test('a sheet with no known screen radius rounds only its top '
         'corners by the sheet radius', () {
       expect(
-        corners(ModalLayoutType.bottomSheet, null),
+        corners(ModalLayoutStyle.bottomSheet, null),
         const BorderRadius.vertical(top: Radius.circular(40)),
       );
     });
     test('a full-height sheet takes the screen radius on '
         'top', () {
       expect(
-        corners(ModalLayoutType.bottomSheet, r46, full: true).topLeft,
+        corners(ModalLayoutStyle.bottomSheet, r46, full: true).topLeft,
         const Radius.circular(46),
       );
       expect(
-        corners(ModalLayoutType.bottomSheet, null, full: true).topLeft,
+        corners(ModalLayoutStyle.bottomSheet, null, full: true).topLeft,
         const Radius.circular(40),
       );
     });
@@ -733,7 +733,7 @@ void main() {
       const gap = BorderRadius.vertical(top: Radius.circular(40));
       expect(
         modalCorners(
-          type: ModalLayoutType.bottomSheet,
+          style: ModalLayoutStyle.bottomSheet,
           screen: r46,
           sheetTop: 40,
           cardLarge: 24,
@@ -743,21 +743,28 @@ void main() {
         gap,
       );
     });
-    test('floating is the screen radius less 8, else 38', () {
-      expect(
-        corners(ModalLayoutType.floating, r46),
-        const BorderRadius.all(Radius.circular(38)),
-      );
-      expect(
-        corners(ModalLayoutType.floating, null),
-        const BorderRadius.all(Radius.circular(38)),
-      );
-    });
+    for (final (screen, expected) in <(double?, double)>[
+      (62, 54),
+      (46, 38),
+      (30, 38),
+      (null, 38),
+    ]) {
+      test('floating on a screen radius of $screen is $expected round: less 8, '
+          'never under 38', () {
+        expect(
+          corners(
+            ModalLayoutStyle.float,
+            screen == null ? null : BorderRadius.circular(screen),
+          ),
+          BorderRadius.circular(expected),
+        );
+      });
+    }
     test('a floating sheet that leaves a gap at the screen sides is 38 round '
         'whatever the screen radius', () {
       expect(
         modalCorners(
-          type: ModalLayoutType.floating,
+          style: ModalLayoutStyle.float,
           screen: r46,
           sheetTop: 40,
           cardLarge: 24,
@@ -768,16 +775,16 @@ void main() {
     });
     test('a modal takes card-large whatever the screen', () {
       expect(
-        corners(ModalLayoutType.modal, r46),
+        corners(ModalLayoutStyle.modal, r46),
         const BorderRadius.all(Radius.circular(24)),
       );
     });
-    test('resolveModalLayoutType with no type gives a bottom '
+    test('resolveModalLayoutStyle with no type gives a bottom '
         'sheet on watch and mobile and a modal from tablet up', () {
       for (final window in [WindowSize.watch, WindowSize.mobile]) {
         expect(
-          resolveModalLayoutType(null, window),
-          ModalLayoutType.bottomSheet,
+          resolveModalLayoutStyle(null, window),
+          ModalLayoutStyle.bottomSheet,
           reason: window.name,
         );
       }
@@ -787,63 +794,63 @@ void main() {
         WindowSize.bigDesktop,
       ]) {
         expect(
-          resolveModalLayoutType(null, window),
-          ModalLayoutType.modal,
+          resolveModalLayoutStyle(null, window),
+          ModalLayoutStyle.modal,
           reason: window.name,
         );
       }
     });
-    test('resolveModalLayoutType with no type below tablet gives a floating '
+    test('resolveModalLayoutStyle with no type below tablet gives a floating '
         'sheet from a 32 px smaller bottom corner and a bottom sheet under it '
         'or with no screen radius', () {
       BorderRadius bottom(double left, double right) => BorderRadius.only(
         bottomLeft: Radius.circular(left),
         bottomRight: Radius.circular(right),
       );
-      ModalLayoutType pick(BorderRadius? screen) =>
-          resolveModalLayoutType(null, WindowSize.mobile, screen: screen);
-      expect(pick(r46), ModalLayoutType.floating);
-      expect(pick(bottom(32, 46)), ModalLayoutType.floating);
-      expect(pick(bottom(46, 31.9)), ModalLayoutType.bottomSheet);
-      expect(pick(bottom(46, 0)), ModalLayoutType.bottomSheet);
-      expect(pick(null), ModalLayoutType.bottomSheet);
+      ModalLayoutStyle pick(BorderRadius? screen) =>
+          resolveModalLayoutStyle(null, WindowSize.mobile, screen: screen);
+      expect(pick(r46), ModalLayoutStyle.float);
+      expect(pick(bottom(32, 46)), ModalLayoutStyle.float);
+      expect(pick(bottom(46, 31.9)), ModalLayoutStyle.bottomSheet);
+      expect(pick(bottom(46, 0)), ModalLayoutStyle.bottomSheet);
+      expect(pick(null), ModalLayoutStyle.bottomSheet);
     });
-    test('resolveModalLayoutType with no type at tablet and above gives a '
+    test('resolveModalLayoutStyle with no type at tablet and above gives a '
         'modal whatever the screen radius, and a set type wins', () {
       expect(
-        resolveModalLayoutType(null, WindowSize.tablet, screen: r46),
-        ModalLayoutType.modal,
+        resolveModalLayoutStyle(null, WindowSize.tablet, screen: r46),
+        ModalLayoutStyle.modal,
       );
       expect(
-        resolveModalLayoutType(
-          ModalLayoutType.bottomSheet,
+        resolveModalLayoutStyle(
+          ModalLayoutStyle.bottomSheet,
           WindowSize.mobile,
           screen: r46,
         ),
-        ModalLayoutType.bottomSheet,
+        ModalLayoutStyle.bottomSheet,
       );
     });
     test('a sheet below tablet takes the window width up to 440 and at most '
         '400 above, a floating sheet less 8 on each side, bar fill width', () {
-      double width(ModalLayoutType type, double windowWidth) =>
+      double width(ModalLayoutStyle type, double windowWidth) =>
           modalContentWidth(
-            type: type,
+            style: type,
             size: ModalLayoutSize.large,
             window: WindowSize.mobile,
             windowWidth: windowWidth,
             edgeMargin: 20,
             modalMargin: 40,
           );
-      expect(width(ModalLayoutType.bottomSheet, 440), 440);
-      expect(width(ModalLayoutType.floating, 440), 424);
-      expect(width(ModalLayoutType.bottomSheet, 441), 400);
-      expect(width(ModalLayoutType.floating, 441), 384);
-      expect(width(ModalLayoutType.bottomSheet, 390), 390);
+      expect(width(ModalLayoutStyle.bottomSheet, 440), 440);
+      expect(width(ModalLayoutStyle.float, 440), 424);
+      expect(width(ModalLayoutStyle.bottomSheet, 441), 400);
+      expect(width(ModalLayoutStyle.float, 441), 384);
+      expect(width(ModalLayoutStyle.bottomSheet, 390), 390);
     });
     test('a floating sheet from tablet up draws its card at the size step '
         'less its 8 px margin on each side', () {
       double card(ModalLayoutSize size) => modalContentWidth(
-        type: ModalLayoutType.floating,
+        style: ModalLayoutStyle.float,
         size: size,
         window: WindowSize.desktop,
         windowWidth: 1400,
@@ -860,9 +867,9 @@ void main() {
       // Below tablet a bottom sheet spans the window up to 400 and a
       // floating sheet spans it; from tablet up the size sets the width,
       // clamped to the window less both margins.
-      double width(ModalLayoutType type, WindowSize window) =>
+      double width(ModalLayoutStyle type, WindowSize window) =>
           modalContentWidth(
-            type: type,
+            style: type,
             size: ModalLayoutSize.large,
             window: window,
             windowWidth: 500,
@@ -871,12 +878,12 @@ void main() {
           );
       for (final window in [WindowSize.watch, WindowSize.mobile]) {
         expect(
-          width(ModalLayoutType.bottomSheet, window),
+          width(ModalLayoutStyle.bottomSheet, window),
           400,
           reason: '${window.name} sheet',
         );
         expect(
-          width(ModalLayoutType.floating, window),
+          width(ModalLayoutStyle.float, window),
           384,
           reason: '${window.name} floating',
         );
@@ -887,12 +894,12 @@ void main() {
         WindowSize.bigDesktop,
       ]) {
         expect(
-          width(ModalLayoutType.bottomSheet, window),
+          width(ModalLayoutStyle.bottomSheet, window),
           460,
           reason: '${window.name} sheet',
         );
         expect(
-          width(ModalLayoutType.floating, window),
+          width(ModalLayoutStyle.float, window),
           460,
           reason: '${window.name} floating',
         );
@@ -1009,7 +1016,7 @@ void main() {
         await tester.pumpWidget(
           themedHost(
             _modal(
-              type: ModalLayoutType.bottomSheet,
+              type: ModalLayoutStyle.bottomSheet,
               onClose: _noop,
               showClose: showClose,
             ),
@@ -1018,7 +1025,7 @@ void main() {
         expect(find.byIcon(PhosphorIconsRegular.x), findsNothing);
         expect(find.bySemanticsLabel('Close'), findsNothing);
       }
-      await _pumpApp(tester, const _Opener(type: ModalLayoutType.bottomSheet));
+      await _pumpApp(tester, const _Opener(type: ModalLayoutStyle.bottomSheet));
       await _open(tester);
       expect(find.byType(ModalLayout), findsOneWidget);
       expect(find.byIcon(PhosphorIconsRegular.x), findsNothing);
@@ -1062,21 +1069,26 @@ void main() {
       }
     });
 
-    testWidgets('the close glyph takes icon.default.tertiary, and icon.default.'
-        ' secondary while hovered or pressed', (tester) async {
-      await tester.pumpWidget(themedHost(_modal(onClose: _noop)));
-      final icon = fakeTheme.color.icon.defaults;
-      expect(_closeGlyph(tester), isSameColorAs(icon.tertiary));
-      final gesture = await _pointAtClose(tester);
-      expect(_closeGlyph(tester), isSameColorAs(icon.secondary));
-      await gesture.down(tester.getCenter(find.byIcon(PhosphorIconsRegular.x)));
-      await tester.pumpAndSettle();
-      expect(_closeGlyph(tester), isSameColorAs(icon.secondary));
-      await gesture.up();
-      await gesture.moveTo(Offset.zero);
-      await tester.pumpAndSettle();
-      expect(_closeGlyph(tester), isSameColorAs(icon.tertiary));
-    });
+    testWidgets(
+      'the close glyph takes icon.default.secondary, and '
+      'icon.default.primary while hovered or pressed',
+      (tester) async {
+        await tester.pumpWidget(themedHost(_modal(onClose: _noop)));
+        final icon = fakeTheme.color.icon.defaults;
+        expect(_closeGlyph(tester), isSameColorAs(icon.secondary));
+        final gesture = await _pointAtClose(tester);
+        expect(_closeGlyph(tester), isSameColorAs(icon.primary));
+        await gesture.down(
+          tester.getCenter(find.byIcon(PhosphorIconsRegular.x)),
+        );
+        await tester.pumpAndSettle();
+        expect(_closeGlyph(tester), isSameColorAs(icon.primary));
+        await gesture.up();
+        await gesture.moveTo(Offset.zero);
+        await tester.pumpAndSettle();
+        expect(_closeGlyph(tester), isSameColorAs(icon.secondary));
+      },
+    );
 
     testWidgets('a hovered close button paints only the state.hover-light '
         'fill, a pressed one only state.press-light', (tester) async {
@@ -1100,7 +1112,7 @@ void main() {
         themedHost(
           _modal(
             onClose: _noop,
-            style: ModalLayoutStyle(
+            style: ModalLayoutCustomStyle(
               close: WidgetStyle(borderRadius: BorderRadius.circular(18)),
             ),
           ),
@@ -1140,19 +1152,25 @@ void main() {
     });
 
     testWidgets(
-      'contrast: the close glyph holds 1.83:1 on the default light page '
-      'background, an accepted gap of the default theme',
+      'contrast in every theme: the close glyph holds 3:1 on the surface',
       (tester) async {
-        await tester.pumpWidget(
-          themedHost(_modal(onClose: _noop), theme: defaultThemeSet.light),
-        );
-        expect(
-          _contrast(
-            _closeGlyph(tester),
-            defaultThemeSet.light.color.background.defaults.normal,
-          ),
-          closeTo(1.83, 0.01),
-        );
+        for (final theme in [
+          defaultThemeSet.light,
+          defaultThemeSet.dark!,
+          defaultThemeSet.highContrastLight!,
+          defaultThemeSet.highContrastDark!,
+        ]) {
+          await tester.pumpWidget(
+            themedHost(_modal(onClose: _noop), theme: theme),
+          );
+          expect(
+            _contrast(
+              _closeGlyph(tester),
+              theme.color.background.defaults.normal,
+            ),
+            greaterThanOrEqualTo(3),
+          );
+        }
       },
     );
 
@@ -1171,14 +1189,14 @@ void main() {
         'comes and goes', (tester) async {
       for (final (type, toggles) in [
         (
-          ModalLayoutType.modal,
+          ModalLayoutStyle.modal,
           [
             (showClose: true, onClose: _noop),
             (showClose: false, onClose: _noop),
           ],
         ),
         (
-          ModalLayoutType.bottomSheet,
+          ModalLayoutStyle.bottomSheet,
           [(showClose: true, onClose: null), (showClose: true, onClose: _noop)],
         ),
       ]) {
@@ -1208,7 +1226,7 @@ void main() {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         _keyboardHost(
-          _modal(type: ModalLayoutType.bottomSheet, body: _button('Body')),
+          _modal(type: ModalLayoutStyle.bottomSheet, body: _button('Body')),
         ),
       );
       expect(find.byIcon(PhosphorIconsRegular.x), findsNothing);
@@ -1250,7 +1268,7 @@ void main() {
     testWidgets("a bottom sheet's handle paints a 40 × 4 pill in "
         'misc.sheet-handle', (tester) async {
       await tester.pumpWidget(
-        themedHost(_modal(type: ModalLayoutType.bottomSheet, onClose: _noop)),
+        themedHost(_modal(type: ModalLayoutStyle.bottomSheet, onClose: _noop)),
       );
       expect(tester.getSize(_pill), const Size(40, 4));
       expect(
@@ -1270,40 +1288,52 @@ void main() {
       );
       await tester.pumpWidget(
         themedHost(
-          _modal(type: ModalLayoutType.bottomSheet, onClose: _noop),
+          _modal(type: ModalLayoutStyle.bottomSheet, onClose: _noop),
           theme: theme,
         ),
       );
       expect(_pillColor(tester), isSameColorAs(red));
     });
 
-    testWidgets('a bottom and a floating sheet pad 20 at the top and bottom of '
-        'the surface, plus the safe-area bottom inset when on', (tester) async {
+    testWidgets('a bottom and a floating sheet pad 20 at the top and leave the '
+        'bottom to the content', (tester) async {
       for (final type in [
-        ModalLayoutType.bottomSheet,
-        ModalLayoutType.floating,
+        ModalLayoutStyle.bottomSheet,
+        ModalLayoutStyle.float,
       ]) {
         await tester.pumpWidget(themedHost(_modal(type: type)));
         expect(
           _surfaceStyle(tester).padding,
-          const EdgeInsets.symmetric(vertical: 20),
-          reason: type.name,
-        );
-        await tester.pumpWidget(
-          themedHost(
-            _media(
-              _modal(type: type, safeArea: true),
-              (data) =>
-                  data.copyWith(padding: const EdgeInsets.only(bottom: 34)),
-            ),
-          ),
-        );
-        expect(
-          _surfaceStyle(tester).padding,
-          const EdgeInsets.only(top: 20, bottom: 54),
+          const EdgeInsets.only(top: 20),
           reason: type.name,
         );
       }
+    });
+
+    testWidgets('a bottom sheet holds the home indicator inside its surface, '
+        'and a floating sheet floats above it', (tester) async {
+      Widget sheet(ModalLayoutStyle type, {bool? safeArea}) => themedHost(
+        _media(
+          _modal(type: type, safeArea: safeArea),
+          (data) => data.copyWith(padding: const EdgeInsets.only(bottom: 34)),
+        ),
+      );
+
+      await tester.pumpWidget(sheet(ModalLayoutStyle.bottomSheet));
+      expect(
+        _surfaceStyle(tester).padding,
+        const EdgeInsets.only(top: 20, bottom: 34),
+      );
+
+      await tester.pumpWidget(sheet(ModalLayoutStyle.float));
+      expect(_surfaceStyle(tester).padding, const EdgeInsets.only(top: 20));
+      expect(
+        _surfaceStyle(tester).margin,
+        const EdgeInsets.fromLTRB(8, 8, 8, 42),
+      );
+
+      await tester.pumpWidget(sheet(ModalLayoutStyle.float, safeArea: false));
+      expect(_surfaceStyle(tester).margin, const EdgeInsets.all(8));
     });
 
     for (final withClose in [false, true]) {
@@ -1313,7 +1343,7 @@ void main() {
         await tester.pumpWidget(
           themedHost(
             _modal(
-              type: ModalLayoutType.bottomSheet,
+              type: ModalLayoutStyle.bottomSheet,
               onClose: withClose ? _noop : null,
             ),
           ),
@@ -1326,7 +1356,7 @@ void main() {
       });
     }
 
-    for (final type in [ModalLayoutType.modal, ModalLayoutType.bottomSheet]) {
+    for (final type in [ModalLayoutStyle.modal, ModalLayoutStyle.bottomSheet]) {
       testWidgets('the top, tab, and body slots touch on ${type.name}', (
         tester,
       ) async {
@@ -1383,7 +1413,7 @@ void main() {
       await tester.pumpWidget(
         themedHost(
           _media(
-            _modal(type: ModalLayoutType.floating),
+            _modal(type: ModalLayoutStyle.float),
             (data) => data.applyDisplayCornerRadii(r46),
           ),
         ),
@@ -1403,7 +1433,7 @@ void main() {
         themes: StratumThemeSet(light: fakeTheme),
         themeMode: ThemeMode.light,
         componentPartDefaults: (theme) => {
-          ModalLayout: const ModalLayoutStyle(
+          ModalLayout: const ModalLayoutCustomStyle(
             surface: WidgetStyle(borderRadius: r8),
           ),
         },
@@ -1420,7 +1450,7 @@ void main() {
         host(
           _modal(
             radius: r12,
-            style: const ModalLayoutStyle(
+            style: const ModalLayoutCustomStyle(
               surface: WidgetStyle(borderRadius: r16),
             ),
           ),
@@ -1484,19 +1514,19 @@ void main() {
       const insets = EdgeInsets.only(top: 47, bottom: 34);
       Widget sheet({bool? reachesTop}) => themedHost(
         _media(
-          _modal(type: ModalLayoutType.bottomSheet, reachesTop: reachesTop),
+          _modal(type: ModalLayoutStyle.bottomSheet, reachesTop: reachesTop),
           (data) => data.copyWith(padding: insets),
         ),
       );
       await tester.pumpWidget(sheet());
       expect(
         _surfaceStyle(tester).padding,
-        const EdgeInsets.only(top: 20, bottom: 54),
+        const EdgeInsets.only(top: 20, bottom: 34),
       );
       await tester.pumpWidget(sheet(reachesTop: true));
       expect(
         _surfaceStyle(tester).padding,
-        const EdgeInsets.only(top: 67, bottom: 54),
+        const EdgeInsets.only(top: 67, bottom: 34),
       );
     });
 
@@ -1510,8 +1540,8 @@ void main() {
         themedHost(
           _media(
             _modal(
-              type: ModalLayoutType.bottomSheet,
-              style: ModalLayoutStyle(
+              type: ModalLayoutStyle.bottomSheet,
+              style: ModalLayoutCustomStyle(
                 surface:
                     const WidgetStyle(
                       padding: EdgeInsets.all(8),
@@ -1659,7 +1689,7 @@ void main() {
       expect(_bodyScrollView(tester).primary, isFalse);
       await tester.pumpWidget(
         themedHost(
-          _scoped(_modal(type: null), type: ModalLayoutType.bottomSheet),
+          _scoped(_modal(type: null), type: ModalLayoutStyle.bottomSheet),
         ),
       );
       expect(_bodyScrollView(tester).primary, isTrue);
@@ -1683,7 +1713,7 @@ void main() {
           _media(
             _scoped(
               _modal(type: null, reachesTop: reachesTop),
-              type: ModalLayoutType.bottomSheet,
+              type: ModalLayoutStyle.bottomSheet,
               reachesTop: true,
             ),
             (data) => data.applyDisplayCornerRadii(r46),
@@ -1706,7 +1736,7 @@ void main() {
         Widget sheet({VoidCallback? onClose}) => themedHost(
           _scoped(
             _modal(type: null, onClose: onClose),
-            type: ModalLayoutType.bottomSheet,
+            type: ModalLayoutStyle.bottomSheet,
             onDismiss: () => dismissed++,
           ),
         );
@@ -1730,7 +1760,7 @@ void main() {
             themedHost(
               _scoped(
                 _modal(),
-                type: ModalLayoutType.modal,
+                type: ModalLayoutStyle.modal,
                 showBackground: false,
               ),
             ),
@@ -1747,11 +1777,11 @@ void main() {
             themedHost(
               _scoped(
                 _modal(
-                  style: const ModalLayoutStyle(
+                  style: const ModalLayoutCustomStyle(
                     surface: WidgetStyle(dropShadow: []),
                   ),
                 ),
-                type: ModalLayoutType.modal,
+                type: ModalLayoutStyle.modal,
                 showBackground: false,
               ),
             ),
@@ -1775,7 +1805,7 @@ void main() {
                 _media(
                   _scoped(
                     _modal(type: null, onClose: () => closed++),
-                    type: ModalLayoutType.bottomSheet,
+                    type: ModalLayoutStyle.bottomSheet,
                     reachesTop: reachesTop,
                   ),
                   (data) =>
@@ -1811,7 +1841,7 @@ void main() {
               _media(
                 _scoped(
                   _modal(type: null),
-                  type: ModalLayoutType.floating,
+                  type: ModalLayoutStyle.float,
                   reachesTop: false,
                 ),
                 (data) =>
@@ -1841,7 +1871,7 @@ void main() {
           await tester.pumpWidget(
             themedHost(
               _modal(
-                type: ModalLayoutType.bottomSheet,
+                type: ModalLayoutStyle.bottomSheet,
                 onClose: () => closed++,
                 top: ContainerLayout(
                   style: const WidgetStyle(height: 80),
@@ -1866,7 +1896,7 @@ void main() {
           await tester.pumpWidget(
             themedHost(
               _modal(
-                type: ModalLayoutType.bottomSheet,
+                type: ModalLayoutStyle.bottomSheet,
                 onClose: () => closed++,
               ),
             ),
@@ -1896,7 +1926,7 @@ void main() {
           await tester.pumpWidget(
             _keyboardHost(
               _modal(
-                type: ModalLayoutType.bottomSheet,
+                type: ModalLayoutStyle.bottomSheet,
                 onClose: _noop,
                 body: _button('Body'),
               ),
@@ -1922,7 +1952,7 @@ void main() {
           for (final theme in [defaultThemeSet.light, defaultThemeSet.dark!]) {
             await tester.pumpWidget(
               themedHost(
-                _modal(type: ModalLayoutType.bottomSheet, onClose: _noop),
+                _modal(type: ModalLayoutStyle.bottomSheet, onClose: _noop),
                 theme: theme,
               ),
             );
@@ -1945,7 +1975,7 @@ void main() {
           await tester.pumpWidget(
             themedHost(
               _modal(
-                type: ModalLayoutType.bottomSheet,
+                type: ModalLayoutStyle.bottomSheet,
                 onClose: _noop,
                 body: _startBody,
               ),
@@ -1975,8 +2005,8 @@ void main() {
         (tester) async {
           final handle = tester.ensureSemantics();
           for (final (type, last) in [
-            (ModalLayoutType.bottomSheet, 'Dismiss'),
-            (ModalLayoutType.modal, 'Close'),
+            (ModalLayoutStyle.bottomSheet, 'Dismiss'),
+            (ModalLayoutStyle.modal, 'Close'),
           ]) {
             // A fresh tree, so no focus carries over from the last type.
             await tester.pumpWidget(const SizedBox());
@@ -2054,7 +2084,10 @@ void main() {
         expect(tester.getTopLeft(find.text('Field label 0')).dy, lessThan(0));
       });
 
-      for (final type in [ModalLayoutType.modal, ModalLayoutType.bottomSheet]) {
+      for (final type in [
+        ModalLayoutStyle.modal,
+        ModalLayoutStyle.bottomSheet,
+      ]) {
         testWidgets('target size: every target of a ${type.name} meets the '
             'platform size', (tester) async {
           final handle = tester.ensureSemantics();
@@ -2079,9 +2112,9 @@ void main() {
         (tester) async {
           final handle = tester.ensureSemantics();
           for (final (type, label) in [
-            (ModalLayoutType.modal, 'Close'),
-            (ModalLayoutType.bottomSheet, 'Dismiss'),
-            (ModalLayoutType.floating, 'Dismiss'),
+            (ModalLayoutStyle.modal, 'Close'),
+            (ModalLayoutStyle.bottomSheet, 'Dismiss'),
+            (ModalLayoutStyle.float, 'Dismiss'),
           ]) {
             await tester.pumpWidget(
               themedHost(_modal(type: type, onClose: _noop)),
@@ -2159,7 +2192,7 @@ void main() {
           await tester.pumpWidget(
             _keyboardHost(
               _modal(
-                type: ModalLayoutType.bottomSheet,
+                type: ModalLayoutStyle.bottomSheet,
                 onClose: () => closed++,
               ),
             ),
@@ -2208,7 +2241,7 @@ void main() {
           await tester.pumpWidget(
             themedHost(
               _modal(
-                style: const ModalLayoutStyle(
+                style: const ModalLayoutCustomStyle(
                   surface: WidgetStyle(backgroundColor: red),
                 ),
               ),
@@ -2276,7 +2309,7 @@ void main() {
       );
     }
 
-    for (final type in ModalLayoutType.values) {
+    for (final type in ModalLayoutStyle.values) {
       testWidgets('a part in a ${type.name} bends to the surface corners '
           'at its place in the painted surface', (tester) async {
         _view(tester, _phone);
@@ -2315,7 +2348,7 @@ void main() {
         themedHost(
           _modal(
             radius: r12,
-            style: const ModalLayoutStyle(
+            style: const ModalLayoutCustomStyle(
               surface: WidgetStyle(borderRadius: r16),
             ),
             body: probe(found),
@@ -2337,12 +2370,12 @@ void main() {
           child: themedHost(
             _media(
               _modal(
-                type: ModalLayoutType.floating,
+                type: ModalLayoutStyle.float,
                 showClose: false,
                 scrollBody: false,
                 // The sheet adds 4 px above its body, so the row sits 12 px
                 // from both edges.
-                style: const ModalLayoutStyle(
+                style: const ModalLayoutCustomStyle(
                   surface: WidgetStyle(
                     padding: EdgeInsets.fromLTRB(12, 8, 12, 12),
                   ),
@@ -2413,7 +2446,7 @@ void main() {
         'and clips to the corners its surface paints', (tester) async {
       const innerKey = Key('inner');
       const boundary = Key('boundary');
-      const noPadding = ModalLayoutStyle(
+      const noPadding = ModalLayoutCustomStyle(
         surface: WidgetStyle(padding: EdgeInsets.zero),
       );
       await tester.pumpWidget(
@@ -2424,7 +2457,7 @@ void main() {
               radius: const BorderRadius.all(Radius.circular(48)),
               showClose: false,
               scrollBody: false,
-              style: const ModalLayoutStyle(
+              style: const ModalLayoutCustomStyle(
                 surface: WidgetStyle(padding: EdgeInsets.all(4)),
               ),
               body: Align(
@@ -2524,7 +2557,7 @@ void main() {
           _modal(
             showClose: false,
             scrollBody: false,
-            style: ModalLayoutStyle(
+            style: ModalLayoutCustomStyle(
               surface: WidgetStyle(
                 borderRadius: BorderRadius.all(Radius.circular(radius)),
                 animationStyle: const AnimationStyle(
@@ -2563,7 +2596,7 @@ void main() {
             radius: const BorderRadius.all(Radius.circular(24)),
             showClose: false,
             scrollBody: false,
-            style: const ModalLayoutStyle(
+            style: const ModalLayoutCustomStyle(
               surface: WidgetStyle(padding: EdgeInsets.zero),
             ),
             body: GestureDetector(
@@ -2600,8 +2633,13 @@ void main() {
           key: boundary,
           child: themedHost(
             _modal(
-              type: ModalLayoutType.bottomSheet,
+              type: ModalLayoutStyle.bottomSheet,
               radius: const BorderRadius.all(Radius.circular(radius)),
+              style: const ModalLayoutCustomStyle(
+                surface: WidgetStyle(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                ),
+              ),
               safeArea: false,
               scrollBody: false,
               body: const ColoredBox(color: red, child: SizedBox(height: 200)),
@@ -2627,7 +2665,7 @@ void main() {
       _view(tester, _phone);
       Widget sheet(ModalLayoutSize size) => themedHost(
         _modal(
-          type: ModalLayoutType.floating,
+          type: ModalLayoutStyle.float,
           size: size,
           showClose: false,
           body: const ContainerLayout(
@@ -2706,7 +2744,7 @@ void main() {
                   radius: const BorderRadius.all(Radius.circular(40)),
                   showClose: false,
                   scrollBody: false,
-                  style: const ModalLayoutStyle(
+                  style: const ModalLayoutCustomStyle(
                     surface: WidgetStyle(
                       height: 300,
                       padding: EdgeInsets.all(4),
@@ -2770,11 +2808,11 @@ void main() {
       Widget sheet({required bool reachesTop}) => themedHost(
         _media(
           _modal(
-            type: ModalLayoutType.bottomSheet,
+            type: ModalLayoutStyle.bottomSheet,
             reachesTop: reachesTop,
             showClose: false,
             scrollBody: false,
-            style: const ModalLayoutStyle(
+            style: const ModalLayoutCustomStyle(
               surface: WidgetStyle(padding: EdgeInsets.zero),
             ),
             body: const ContainerLayout(
@@ -2845,7 +2883,7 @@ void main() {
       testWidgets('$name pads its scrolling body by the status bar and the '
           'home indicator once, the surface padding only', (tester) async {
         Widget opener() => _Opener(
-          type: ModalLayoutType.bottomSheet,
+          type: ModalLayoutStyle.bottomSheet,
           body: ContainerLayout(
             key: const Key('content'),
             style: WidgetStyle(height: height),
@@ -2877,7 +2915,7 @@ void main() {
             .position;
         position.jumpTo(position.maxScrollExtent);
         await tester.pumpAndSettle();
-        expect(sheet().bottom - content().bottom, 20 + 34);
+        expect(sheet().bottom - content().bottom, 34);
       });
     }
 
@@ -2913,7 +2951,7 @@ void main() {
         'modal', (tester) async {
       await _pumpApp(
         tester,
-        const _Opener(type: ModalLayoutType.modal),
+        const _Opener(type: ModalLayoutStyle.modal),
         size: _desktop,
       );
       await _open(tester);
@@ -2990,7 +3028,7 @@ void main() {
     final reducers = <String, Future<void> Function(WidgetTester tester)>{
       'app disableAnimations': (tester) => _pumpAppReduced(
         tester,
-        const _Opener(type: ModalLayoutType.bottomSheet),
+        const _Opener(type: ModalLayoutStyle.bottomSheet),
       ),
       'platform reduceMotion': (tester) async {
         tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -3000,7 +3038,7 @@ void main() {
         );
         await _pumpApp(
           tester,
-          const _Opener(type: ModalLayoutType.bottomSheet),
+          const _Opener(type: ModalLayoutStyle.bottomSheet),
         );
       },
     };
@@ -3030,7 +3068,7 @@ void main() {
         'short of dismissal jumps to the resting height', (tester) async {
       await _pumpAppReduced(
         tester,
-        const _Opener(type: ModalLayoutType.bottomSheet),
+        const _Opener(type: ModalLayoutStyle.bottomSheet),
       );
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
@@ -3043,7 +3081,7 @@ void main() {
 
     testWidgets('a sheet slides in over the normal level and '
         'settles at its end', (tester) async {
-      await _pumpApp(tester, const _Opener(type: ModalLayoutType.bottomSheet));
+      await _pumpApp(tester, const _Opener(type: ModalLayoutStyle.bottomSheet));
       await tester.tap(find.text('Open'));
       await tester.pump();
       final normal = fakeTheme.animation.normal.duration!;
@@ -3068,7 +3106,7 @@ void main() {
     });
 
     group('dismissOnTapOutside false', () {
-      const types = [ModalLayoutType.modal, ModalLayoutType.bottomSheet];
+      const types = [ModalLayoutStyle.modal, ModalLayoutStyle.bottomSheet];
 
       for (final type in types) {
         testWidgets('a tap on the scrim with dismissOnTapOutside false keeps '
@@ -3117,14 +3155,14 @@ void main() {
           // is gone.
           expect(
             find.bySemanticsLabel('Dismiss'),
-            type == ModalLayoutType.modal ? findsNothing : findsOneWidget,
+            type == ModalLayoutStyle.modal ? findsNothing : findsOneWidget,
           );
           expect(
             find.descendant(
               of: find.byType(ModalLayout),
               matching: find.bySemanticsLabel('Dismiss'),
             ),
-            type == ModalLayoutType.modal ? findsNothing : findsOneWidget,
+            type == ModalLayoutStyle.modal ? findsNothing : findsOneWidget,
           );
           expect(find.semantics.byLabel('Page button'), findsNothing);
           handle.dispose();
@@ -3177,7 +3215,7 @@ void main() {
         await _pumpApp(
           tester,
           const _Opener(
-            type: ModalLayoutType.modal,
+            type: ModalLayoutStyle.modal,
             dismissOnTapOutside: false,
           ),
           size: _desktop,
@@ -3200,7 +3238,7 @@ void main() {
         await _pumpApp(
           tester,
           _Opener(
-            type: ModalLayoutType.modal,
+            type: ModalLayoutStyle.modal,
             dismissOnTapOutside: false,
             body: PopScope<Object?>(
               canPop: false,
@@ -3223,7 +3261,7 @@ void main() {
         await _pumpApp(
           tester,
           _Opener(
-            type: ModalLayoutType.bottomSheet,
+            type: ModalLayoutStyle.bottomSheet,
             dismissOnTapOutside: false,
             body: _tall(400),
           ),
@@ -3262,7 +3300,7 @@ void main() {
           '(bottomSheet)', (tester) async {
         await _pumpApp(
           tester,
-          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(400)),
+          _Opener(type: ModalLayoutStyle.bottomSheet, body: _tall(400)),
         );
         await _open(tester);
         final top = _top(tester);
@@ -3283,7 +3321,7 @@ void main() {
       ) async {
         await _pumpApp(
           tester,
-          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(400)),
+          _Opener(type: ModalLayoutStyle.bottomSheet, body: _tall(400)),
         );
         await _open(tester);
         final top = _top(tester);
@@ -3304,7 +3342,7 @@ void main() {
       ) async {
         await _pumpApp(
           tester,
-          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(400)),
+          _Opener(type: ModalLayoutStyle.bottomSheet, body: _tall(400)),
         );
         await _open(tester);
         await mouseDrag(tester, tester.getCenter(_pill), 400);
@@ -3322,7 +3360,7 @@ void main() {
               await _pumpApp(
                 tester,
                 _Opener(
-                  type: ModalLayoutType.bottomSheet,
+                  type: ModalLayoutStyle.bottomSheet,
                   scrollBody: false,
                   body: SizedBox(
                     height: 400,
@@ -3368,7 +3406,7 @@ void main() {
       ) async {
         await _pumpApp(
           tester,
-          const _Opener(type: ModalLayoutType.bottomSheet),
+          const _Opener(type: ModalLayoutStyle.bottomSheet),
         );
         await _open(tester);
         await tester.tapAt(
@@ -3388,7 +3426,7 @@ void main() {
         await _pumpApp(
           tester,
           _Opener(
-            type: ModalLayoutType.bottomSheet,
+            type: ModalLayoutStyle.bottomSheet,
             body: SelectionArea(
               onSelectionChanged: (value) => selected = value,
               child: const Column(
@@ -3434,7 +3472,7 @@ void main() {
           'behavior the sheet content reads', (tester) async {
         await _pumpApp(
           tester,
-          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(400)),
+          _Opener(type: ModalLayoutStyle.bottomSheet, body: _tall(400)),
         );
         await _open(tester);
         ScrollBehavior behavior() =>
@@ -3442,7 +3480,7 @@ void main() {
         final before = behavior();
         await _pumpApp(
           tester,
-          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(400)),
+          _Opener(type: ModalLayoutStyle.bottomSheet, body: _tall(400)),
           media: (data) =>
               data.copyWith(textScaler: const TextScaler.linear(1.2)),
         );
@@ -3506,7 +3544,7 @@ void main() {
           'under it with a touch drag', (tester) async {
         await _pumpApp(
           tester,
-          const _Opener(type: ModalLayoutType.bottomSheet, body: rows),
+          const _Opener(type: ModalLayoutStyle.bottomSheet, body: rows),
         );
         await _open(tester);
         final color = _surfaceStyle(tester).backgroundColor!;
@@ -3531,9 +3569,9 @@ void main() {
         await _pumpApp(
           tester,
           const _Opener(
-            type: ModalLayoutType.bottomSheet,
+            type: ModalLayoutStyle.bottomSheet,
             body: rows,
-            customStyle: ModalLayoutStyle(
+            customStyle: ModalLayoutCustomStyle(
               surface: WidgetStyle(backgroundColor: custom),
             ),
           ),
@@ -3547,7 +3585,7 @@ void main() {
           'no tap', (tester) async {
         await _pumpApp(
           tester,
-          const _Opener(type: ModalLayoutType.bottomSheet, body: rows),
+          const _Opener(type: ModalLayoutStyle.bottomSheet, body: rows),
         );
         await _open(tester);
         final color = _surfaceStyle(tester).backgroundColor!;
@@ -3579,7 +3617,7 @@ void main() {
           'spans the surface', (tester) async {
         await _pumpApp(
           tester,
-          const _Opener(type: ModalLayoutType.bottomSheet, body: rows),
+          const _Opener(type: ModalLayoutStyle.bottomSheet, body: rows),
         );
         await _open(tester);
         final color = _surfaceStyle(tester).backgroundColor!;
@@ -3624,8 +3662,8 @@ void main() {
         await _pumpApp(
           tester,
           const _Opener(
-            type: ModalLayoutType.bottomSheet,
-            customStyle: ModalLayoutStyle(
+            type: ModalLayoutStyle.bottomSheet,
+            customStyle: ModalLayoutCustomStyle(
               surface: WidgetStyle(
                 borderRadius: BorderRadius.all(Radius.circular(radius)),
               ),
@@ -3670,7 +3708,7 @@ void main() {
             'surface meets the fill', (tester) async {
           await _pumpApp(
             tester,
-            const _Opener(type: ModalLayoutType.bottomSheet, body: rows),
+            const _Opener(type: ModalLayoutStyle.bottomSheet, body: rows),
           );
           await _open(tester);
           final color = _surfaceStyle(tester).backgroundColor!;
@@ -3692,7 +3730,7 @@ void main() {
       ) async {
         await _pumpApp(
           tester,
-          const _Opener(type: ModalLayoutType.floating, body: rows),
+          const _Opener(type: ModalLayoutStyle.float, body: rows),
         );
         await _open(tester);
         final color = _surfaceStyle(tester).backgroundColor!;
@@ -3708,7 +3746,7 @@ void main() {
     group('handle tap', () {
       Future<void> openSheet(
         WidgetTester tester,
-        ModalLayoutType type, {
+        ModalLayoutStyle type, {
         bool dismissOnTapOutside = true,
       }) async {
         await _pumpApp(
@@ -3739,7 +3777,7 @@ void main() {
           'sheet that reaches the top closes it with null', (tester) async {
         await _pumpApp(
           tester,
-          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(2000)),
+          _Opener(type: ModalLayoutStyle.bottomSheet, body: _tall(2000)),
         );
         await _open(tester);
         expect(_top(tester), 0);
@@ -3755,7 +3793,7 @@ void main() {
       ) async {
         await _pumpApp(
           tester,
-          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(800)),
+          _Opener(type: ModalLayoutStyle.bottomSheet, body: _tall(800)),
         );
         await _open(tester);
         final extra =
@@ -3765,7 +3803,7 @@ void main() {
         await tester.pumpWidget(const SizedBox());
         await _pumpApp(
           tester,
-          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(800 + extra)),
+          _Opener(type: ModalLayoutStyle.bottomSheet, body: _tall(800 + extra)),
         );
         await _open(tester);
         expect(_top(tester), closeTo(10, 0.5));
@@ -3780,7 +3818,7 @@ void main() {
           'side tap closes it', (tester) async {
         await _pumpApp(
           tester,
-          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(2000)),
+          _Opener(type: ModalLayoutStyle.bottomSheet, body: _tall(2000)),
           size: _desktop,
         );
         await _open(tester);
@@ -3801,7 +3839,7 @@ void main() {
           'it', (tester) async {
         await _pumpApp(
           tester,
-          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(2000)),
+          _Opener(type: ModalLayoutStyle.bottomSheet, body: _tall(2000)),
           size: _desktop,
         );
         await _open(tester);
@@ -3820,7 +3858,7 @@ void main() {
         final handle = tester.ensureSemantics();
         await _pumpApp(
           tester,
-          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(2000)),
+          _Opener(type: ModalLayoutStyle.bottomSheet, body: _tall(2000)),
         );
         await _open(tester);
         await tabToHandle(tester);
@@ -3848,7 +3886,7 @@ void main() {
 
       testWidgets('a touch tap on a bottomSheet handle leaves the '
           'sheet open', (tester) async {
-        await openSheet(tester, ModalLayoutType.bottomSheet);
+        await openSheet(tester, ModalLayoutStyle.bottomSheet);
         await tester.tapAt(_handleBand(tester));
         await tester.pumpAndSettle();
         expect(find.byType(ModalLayout), findsOneWidget);
@@ -3862,7 +3900,7 @@ void main() {
         testWidgets('keyboard and focus: $name on the focused '
             'bottomSheet handle closes the sheet', (tester) async {
           final handle = tester.ensureSemantics();
-          await openSheet(tester, ModalLayoutType.bottomSheet);
+          await openSheet(tester, ModalLayoutStyle.bottomSheet);
           await tabToHandle(tester);
           await tester.sendKeyEvent(key);
           await tester.pumpAndSettle();
@@ -3875,7 +3913,7 @@ void main() {
       testWidgets('screen reader: the dismiss action on a bottomSheet '
           'handle closes the sheet', (tester) async {
         final handle = tester.ensureSemantics();
-        await openSheet(tester, ModalLayoutType.bottomSheet);
+        await openSheet(tester, ModalLayoutStyle.bottomSheet);
         final node = tester.getSemantics(_handle);
         expect(
           node,
@@ -3900,7 +3938,7 @@ void main() {
           'bottomSheet handle closes the sheet', (tester) async {
         await openSheet(
           tester,
-          ModalLayoutType.bottomSheet,
+          ModalLayoutStyle.bottomSheet,
           dismissOnTapOutside: false,
         );
         await tester.tapAt(_handleBand(tester));
@@ -3926,13 +3964,13 @@ void main() {
       for (final dismissOnDrag in [true, false]) {
         testWidgets(
           'mouse cursor: a mouse over a sheet handle shows the grab cursor '
-          'for ${ModalLayoutType.bottomSheet} with dismissOnDrag '
+          'for ${ModalLayoutStyle.bottomSheet} with dismissOnDrag '
           '$dismissOnDrag',
           (tester) async {
             await _pumpApp(
               tester,
               _Opener(
-                type: ModalLayoutType.bottomSheet,
+                type: ModalLayoutStyle.bottomSheet,
                 dismissOnDrag: dismissOnDrag,
                 body: _tall(400),
               ),
@@ -3948,7 +3986,7 @@ void main() {
           'while it drags', (tester) async {
         await _pumpApp(
           tester,
-          _Opener(type: ModalLayoutType.bottomSheet, body: _tall(400)),
+          _Opener(type: ModalLayoutStyle.bottomSheet, body: _tall(400)),
         );
         await _open(tester);
         final top = _top(tester);
@@ -3975,7 +4013,7 @@ void main() {
         (tester) async {
           await _pumpApp(
             tester,
-            _Opener(type: ModalLayoutType.bottomSheet, body: _tall(400)),
+            _Opener(type: ModalLayoutStyle.bottomSheet, body: _tall(400)),
           );
           await _open(tester);
           final at = tester.getCenter(_pill);
@@ -4000,7 +4038,7 @@ void main() {
           _keyboardHost(
             _scoped(
               _modal(
-                type: ModalLayoutType.bottomSheet,
+                type: ModalLayoutStyle.bottomSheet,
                 onClose: _noop,
                 top: Align(
                   alignment: Alignment.topCenter,
@@ -4012,7 +4050,7 @@ void main() {
                 ),
                 body: const Text('Body'),
               ),
-              type: ModalLayoutType.bottomSheet,
+              type: ModalLayoutStyle.bottomSheet,
               dismissOnDrag: false,
               dragsSheet: true,
             ),
@@ -4031,7 +4069,7 @@ void main() {
         await _pumpApp(
           tester,
           _Opener(
-            type: ModalLayoutType.bottomSheet,
+            type: ModalLayoutStyle.bottomSheet,
             dismissOnDrag: false,
             body: _tall(400),
           ),
@@ -4056,7 +4094,7 @@ void main() {
             await tester.pumpWidget(
               themedHost(
                 _modal(
-                  type: ModalLayoutType.bottomSheet,
+                  type: ModalLayoutStyle.bottomSheet,
                   onClose: onClose,
                   body: _tall(40),
                 ),
@@ -4078,10 +4116,10 @@ void main() {
           await tester.pumpWidget(
             themedHost(
               ModalLayoutScope(
-                type: ModalLayoutType.bottomSheet,
+                style: ModalLayoutStyle.bottomSheet,
                 onDismiss: _noop,
                 dismissOnDrag: false,
-                child: _modal(type: ModalLayoutType.bottomSheet),
+                child: _modal(type: ModalLayoutStyle.bottomSheet),
               ),
             ),
           );
@@ -4095,7 +4133,7 @@ void main() {
       ) async {
         await _pumpApp(
           tester,
-          _Opener(type: ModalLayoutType.modal, body: _tall(400)),
+          _Opener(type: ModalLayoutStyle.modal, body: _tall(400)),
           size: _desktop,
         );
         await _open(tester);
@@ -4106,12 +4144,12 @@ void main() {
     });
 
     group('dismissOnDrag false', () {
-      Widget sheet(ModalLayoutType type, {Widget? body}) =>
+      Widget sheet(ModalLayoutStyle type, {Widget? body}) =>
           _Opener(type: type, dismissOnDrag: false, body: body ?? _tall(400));
 
       testWidgets('with dismissOnDrag false a drag down past the closing '
           'point settles at half and stays open (bottomSheet)', (tester) async {
-        await _pumpApp(tester, sheet(ModalLayoutType.bottomSheet));
+        await _pumpApp(tester, sheet(ModalLayoutStyle.bottomSheet));
         await _open(tester);
         final height = tester.getSize(find.byType(ModalLayout)).height;
         final full = _top(tester);
@@ -4124,7 +4162,7 @@ void main() {
 
       testWidgets('with dismissOnDrag false a downward fling from half '
           'settles at half (bottomSheet)', (tester) async {
-        await _pumpApp(tester, sheet(ModalLayoutType.bottomSheet));
+        await _pumpApp(tester, sheet(ModalLayoutStyle.bottomSheet));
         await _open(tester);
         final height = tester.getSize(find.byType(ModalLayout)).height;
         final full = _top(tester);
@@ -4144,7 +4182,7 @@ void main() {
 
       testWidgets('with dismissOnDrag false a drag still resizes the sheet '
           'between half and full', (tester) async {
-        await _pumpApp(tester, sheet(ModalLayoutType.bottomSheet));
+        await _pumpApp(tester, sheet(ModalLayoutStyle.bottomSheet));
         await _open(tester);
         final height = tester.getSize(find.byType(ModalLayout)).height;
         final full = _top(tester);
@@ -4160,7 +4198,7 @@ void main() {
       testWidgets('reduced motion: under app disableAnimations with '
           'dismissOnDrag false a drag below half jumps to half after one '
           'pump', (tester) async {
-        await _pumpAppReduced(tester, sheet(ModalLayoutType.bottomSheet));
+        await _pumpAppReduced(tester, sheet(ModalLayoutStyle.bottomSheet));
         await _open(tester);
         final height = tester.getSize(find.byType(ModalLayout)).height;
         final full = _top(tester);
@@ -4172,7 +4210,7 @@ void main() {
 
       testWidgets('with dismissOnDrag false a drag below half settles on '
           'half within the fast level', (tester) async {
-        await _pumpApp(tester, sheet(ModalLayoutType.bottomSheet));
+        await _pumpApp(tester, sheet(ModalLayoutStyle.bottomSheet));
         await _open(tester);
         final height = tester.getSize(find.byType(ModalLayout)).height;
         final full = _top(tester);
@@ -4189,7 +4227,7 @@ void main() {
 
       testWidgets('with dismissOnDrag false a sheet held at the bottom edge '
           'and released settles at half', (tester) async {
-        await _pumpApp(tester, sheet(ModalLayoutType.bottomSheet));
+        await _pumpApp(tester, sheet(ModalLayoutStyle.bottomSheet));
         await _open(tester);
         final height = tester.getSize(find.byType(ModalLayout)).height;
         final full = _top(tester);
@@ -4216,7 +4254,7 @@ void main() {
         await _pumpApp(
           tester,
           sheet(
-            ModalLayoutType.bottomSheet,
+            ModalLayoutStyle.bottomSheet,
             body: PopScope<Object?>(
               canPop: false,
               onPopInvokedWithResult: (_, _) => attempts++,
@@ -4237,7 +4275,7 @@ void main() {
           'sheet with null', (tester) async {
         await _pumpApp(
           tester,
-          sheet(ModalLayoutType.bottomSheet, body: const Text('Body')),
+          sheet(ModalLayoutStyle.bottomSheet, body: const Text('Body')),
           size: _desktop,
         );
         await _open(tester);
@@ -4256,7 +4294,7 @@ void main() {
       /// `onClose` runs [onClose], and runs [onPopped] when the route pops.
       Future<void> openWithOnClose(
         WidgetTester tester,
-        ModalLayoutType type, {
+        ModalLayoutStyle type, {
         VoidCallback onClose = _noop,
         VoidCallback onPopped = _noop,
       }) async {
@@ -4290,7 +4328,7 @@ void main() {
         var popped = false;
         await openWithOnClose(
           tester,
-          ModalLayoutType.bottomSheet,
+          ModalLayoutStyle.bottomSheet,
           onClose: () => closed++,
           onPopped: () => popped = true,
         );
@@ -4305,7 +4343,7 @@ void main() {
       testWidgets('screen reader: with dismissOnDrag false the handle adds no '
           'node', (tester) async {
         final handle = tester.ensureSemantics();
-        await openWithOnClose(tester, ModalLayoutType.bottomSheet);
+        await openWithOnClose(tester, ModalLayoutStyle.bottomSheet);
         expect(_handle, findsNothing);
         expect(_pill, findsOneWidget);
         for (final label in ['Top', 'Tab', 'Body']) {
@@ -4325,7 +4363,7 @@ void main() {
           _keyboardHost(
             _scoped(
               _modal(
-                type: ModalLayoutType.bottomSheet,
+                type: ModalLayoutStyle.bottomSheet,
                 onClose: _noop,
                 top: _button('Top'),
                 tab: _button('Tab'),
@@ -4352,7 +4390,7 @@ void main() {
         var closed = 0;
         await openWithOnClose(
           tester,
-          ModalLayoutType.modal,
+          ModalLayoutStyle.modal,
           onClose: () => closed++,
         );
         await tester.tap(_close);
@@ -4371,7 +4409,7 @@ void main() {
           await tester.pumpWidget(const SizedBox());
           await _pumpApp(
             tester,
-            const _Opener(type: ModalLayoutType.modal, dismissOnDrag: false),
+            const _Opener(type: ModalLayoutStyle.modal, dismissOnDrag: false),
             size: _desktop,
           );
           await _open(tester);
@@ -4426,7 +4464,7 @@ void main() {
       expect(style.backgroundBlur, fakeTheme.blur.level1);
     });
 
-    for (final type in [ModalLayoutType.modal, ModalLayoutType.bottomSheet]) {
+    for (final type in [ModalLayoutStyle.modal, ModalLayoutStyle.bottomSheet]) {
       testWidgets('inverseBackground draws the $type scrim in normal at '
           'opacity.scrim with the blur/1 token', (tester) async {
         await _pumpApp(tester, _Opener(type: type, inverseBackground: true));
@@ -4500,7 +4538,7 @@ void main() {
         await _pumpApp(
           tester,
           _Opener(
-            type: ModalLayoutType.bottomSheet,
+            type: ModalLayoutStyle.bottomSheet,
             dismissOnTapOutside: false,
             body: reachesTop ? _tall(2000) : null,
           ),
@@ -4692,7 +4730,7 @@ void main() {
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
-        _app(const _Opener(type: ModalLayoutType.bottomSheet)),
+        _app(const _Opener(type: ModalLayoutStyle.bottomSheet)),
       );
       await _open(tester);
       final before = tester.getBottomLeft(find.byType(ModalLayout)).dy;
@@ -4752,7 +4790,7 @@ void main() {
       const corners = BorderRadius.all(Radius.circular(55));
       await _pumpApp(
         tester,
-        const _Opener(type: ModalLayoutType.bottomSheet),
+        const _Opener(type: ModalLayoutStyle.bottomSheet),
         size: const Size(440, 844),
         media: (data) => data.applyDisplayCornerRadii(corners),
       );
@@ -4770,7 +4808,7 @@ void main() {
       const corners = BorderRadius.all(Radius.circular(55));
       await _pumpApp(
         tester,
-        const _Opener(type: ModalLayoutType.bottomSheet),
+        const _Opener(type: ModalLayoutStyle.bottomSheet),
         size: const Size(441, 844),
         media: (data) => data.applyDisplayCornerRadii(corners),
       );
@@ -4816,8 +4854,10 @@ void main() {
         themedHost(
           _media(
             _modal(
-              type: ModalLayoutType.bottomSheet,
-              style: const ModalLayoutStyle(surface: WidgetStyle(width: 360)),
+              type: ModalLayoutStyle.bottomSheet,
+              style: const ModalLayoutCustomStyle(
+                surface: WidgetStyle(width: 360),
+              ),
             ),
             (data) => data.applyDisplayCornerRadii(corners),
           ),
@@ -4835,7 +4875,7 @@ void main() {
       const corners = BorderRadius.all(Radius.circular(46));
       await _pumpApp(
         tester,
-        const _Opener(type: ModalLayoutType.bottomSheet),
+        const _Opener(type: ModalLayoutStyle.bottomSheet),
         media: (data) => data.applyDisplayCornerRadii(corners),
       );
       await _open(tester);
@@ -4854,7 +4894,7 @@ void main() {
           data.applyDisplayCornerRadii(corners);
       await _pumpApp(
         tester,
-        _Opener(type: ModalLayoutType.bottomSheet, body: _tall(2000)),
+        _Opener(type: ModalLayoutStyle.bottomSheet, body: _tall(2000)),
         media: media,
       );
       tester.view
@@ -4870,7 +4910,7 @@ void main() {
 
       await _pumpApp(
         tester,
-        _Opener(type: ModalLayoutType.bottomSheet, body: _tall(200)),
+        _Opener(type: ModalLayoutStyle.bottomSheet, body: _tall(200)),
         media: media,
       );
       await _open(tester);
@@ -4882,7 +4922,7 @@ void main() {
         'floating corners 8 px in from the edges', (tester) async {
       await _pumpApp(
         tester,
-        const _Opener(type: ModalLayoutType.floating),
+        const _Opener(type: ModalLayoutStyle.float),
         media: (data) => data.applyDisplayCornerRadii(
           const BorderRadius.all(Radius.circular(46)),
         ),
@@ -4901,7 +4941,7 @@ void main() {
     });
 
     for (final (name, size, expected) in <(String, Size, double)>[
-      ('390 wide window, concentric with the screen radius less 8', _phone, 22),
+      ('390 wide window, concentric with the screen radius less 8', _phone, 54),
       (
         '500 wide window, 38 clear of the screen corners',
         const Size(500, 844),
@@ -4911,10 +4951,10 @@ void main() {
       testWidgets('a floating sheet on a $name', (tester) async {
         await _pumpApp(
           tester,
-          const _Opener(type: ModalLayoutType.floating),
+          const _Opener(type: ModalLayoutStyle.float),
           size: size,
           media: (data) => data.applyDisplayCornerRadii(
-            const BorderRadius.all(Radius.circular(30)),
+            const BorderRadius.all(Radius.circular(62)),
           ),
         );
         await _open(tester);
@@ -4930,7 +4970,7 @@ void main() {
         'content width, centered', (tester) async {
       await _pumpApp(
         tester,
-        const _Opener(type: ModalLayoutType.bottomSheet),
+        const _Opener(type: ModalLayoutStyle.bottomSheet),
         size: _desktop,
       );
       await _open(tester);
@@ -4945,7 +4985,7 @@ void main() {
         'sheet leaves it in place; a tap there dismisses it', (tester) async {
       await _pumpApp(
         tester,
-        _Opener(type: ModalLayoutType.bottomSheet, body: _tall(400)),
+        _Opener(type: ModalLayoutStyle.bottomSheet, body: _tall(400)),
         size: _desktop,
       );
       await _open(tester);
@@ -4974,7 +5014,7 @@ void main() {
       final handle = tester.ensureSemantics();
       await _pumpApp(
         tester,
-        const _Opener(type: ModalLayoutType.modal),
+        const _Opener(type: ModalLayoutStyle.modal),
         size: _desktop,
       );
       await _open(tester);
@@ -5220,7 +5260,7 @@ void main() {
     });
 
     testWidgets('a tap outside a sheet dismisses it with null', (tester) async {
-      await _pumpApp(tester, const _Opener(type: ModalLayoutType.bottomSheet));
+      await _pumpApp(tester, const _Opener(type: ModalLayoutStyle.bottomSheet));
       await _open(tester);
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
@@ -5231,7 +5271,7 @@ void main() {
     testWidgets('Esc dismisses a sheet with null', (tester) async {
       await _pumpApp(
         tester,
-        const _Opener(type: ModalLayoutType.bottomSheet),
+        const _Opener(type: ModalLayoutStyle.bottomSheet),
         size: _desktop,
       );
       await _open(tester);

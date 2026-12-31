@@ -32,6 +32,8 @@ does not fit the rest of a line moves whole to the next one; a link
 wider than a line wraps its words inside its own box. The package never
 opens an address: [onLinkPressed] does.
 
+On a `MediaPlate`, the running text and the links take the plate's color.
+
 ## Use when
 
 - A sentence or paragraph comes from text you do not lay out yourself,

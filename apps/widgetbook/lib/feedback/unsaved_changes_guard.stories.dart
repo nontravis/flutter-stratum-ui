@@ -497,6 +497,7 @@ Widget _bankScene(BuildContext context) => _Demo(
 );
 
 Widget _travelScene(BuildContext context) => Center(
+  heightFactor: 1,
   child: fixedBox(
     width: _phoneWidth,
     height: 480 * sceneTextScale(context),
@@ -541,11 +542,11 @@ Widget _hrScene(BuildContext context) => fixedBox(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _bankScenario, scene: _bankScene),
     ExampleScenario(name: _travelScenario, scene: _travelScene),
     ExampleScenario(name: _hrScenario, scene: _hrScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

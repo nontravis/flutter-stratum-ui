@@ -220,6 +220,73 @@ class RenderTabsIndicatorSlot extends RenderShiftedBox {
   }
 }
 
+/// Records the width its bar has, for the [TabsStrip] below a scroll view,
+/// whose own width is unbounded, to share among its tabs.
+///
+/// Library-internal: the barrel never exports it.
+class TabsRoom extends SingleChildRenderObjectWidget {
+  const new({super.key, required this.shared, required super.child});
+
+  /// Whether the tabs share this box's width.
+  final bool shared;
+
+  @override
+  RenderTabsRoom createRenderObject(BuildContext context) =>
+      RenderTabsRoom(shared: shared);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderTabsRoom renderObject) {
+    renderObject.shared = shared;
+  }
+}
+
+/// The render object of [TabsRoom].
+class RenderTabsRoom extends RenderProxyBox {
+  new({required bool shared}) : _shared = shared;
+
+  bool _shared;
+  set shared(bool value) {
+    if (_shared == value) return;
+    _shared = value;
+    markNeedsLayout();
+  }
+
+  /// The width the tabs share as of the last layout, or null for none.
+  double? width;
+
+  @override
+  void performLayout() {
+    final next = _shared && constraints.hasBoundedWidth
+        ? constraints.maxWidth
+        : null;
+    if (next != width) {
+      width = next;
+      // The strip's own constraints do not change with this width.
+      final strip = _stripBelow(this);
+      if (strip != null) {
+        invokeLayoutCallback<BoxConstraints>((_) => strip.markNeedsLayout());
+      }
+    }
+    super.performLayout();
+  }
+}
+
+/// The first [RenderTabsStrip] under [box], or null when none is.
+RenderTabsStrip? _stripBelow(RenderObject box) {
+  RenderTabsStrip? found;
+  void visit(RenderObject object) {
+    if (found != null) return;
+    if (object is RenderTabsStrip) {
+      found = object;
+      return;
+    }
+    object.visitChildren(visit);
+  }
+
+  box.visitChildren(visit);
+  return found;
+}
+
 /// Lays out an indicator and a line of tabs along `axis`: side by side in a
 /// row, or stacked in a column whose tabs all take the width of the widest.
 /// The tabs sit `gap` apart, centered on the cross axis of a row, and the
@@ -227,6 +294,9 @@ class RenderTabsIndicatorSlot extends RenderShiftedBox {
 /// a whole `position` puts it under that tab, a fraction part of the way to
 /// the next. The indicator takes the box each tab paints, never the larger
 /// footprint its tap surface pads it to.
+///
+/// With `equalWidth`, every tab of a row is as wide as the widest one, or an
+/// equal share of the width a [TabsRoom] above records, when that is wider.
 ///
 /// A tap inside a tab's own footprint reaches that tab before the hit area a
 /// neighbor's close button spills into it.
@@ -236,6 +306,7 @@ class TabsStrip extends MultiChildRenderObjectWidget {
   new({
     super.key,
     this.axis = Axis.horizontal,
+    this.equalWidth = false,
     required this.gap,
     required this.position,
     required Widget indicator,
@@ -250,6 +321,9 @@ class TabsStrip extends MultiChildRenderObjectWidget {
   /// The axis the tabs lie along.
   final Axis axis;
 
+  /// Whether the tabs of a row take one width; a column's tabs always do.
+  final bool equalWidth;
+
   /// The space between two tabs in px.
   final double gap;
 
@@ -259,6 +333,7 @@ class TabsStrip extends MultiChildRenderObjectWidget {
   @override
   RenderTabsStrip createRenderObject(BuildContext context) => RenderTabsStrip(
     axis: axis,
+    equalWidth: equalWidth,
     gap: gap,
     textDirection: Directionality.of(context),
   );
@@ -267,6 +342,7 @@ class TabsStrip extends MultiChildRenderObjectWidget {
   void updateRenderObject(BuildContext context, RenderTabsStrip renderObject) {
     renderObject
       ..axis = axis
+      ..equalWidth = equalWidth
       ..gap = gap
       ..textDirection = Directionality.of(context);
   }
@@ -282,9 +358,11 @@ class RenderTabsStrip extends RenderBox
         RenderBoxContainerDefaultsMixin<RenderBox, _TabsStripParentData> {
   new({
     required Axis axis,
+    required bool equalWidth,
     required double gap,
     required TextDirection textDirection,
   }) : _axis = axis,
+       _equalWidth = equalWidth,
        _gap = gap,
        _textDirection = textDirection;
 
@@ -297,6 +375,15 @@ class RenderTabsStrip extends RenderBox
   }
 
   bool get _isVertical => axis == Axis.vertical;
+
+  bool _equalWidth;
+  set equalWidth(bool value) {
+    if (_equalWidth == value) return;
+    _equalWidth = value;
+    markNeedsLayout();
+  }
+
+  bool get _isEqualRow => _equalWidth && !_isVertical;
 
   double _gap;
   double get gap => _gap;
@@ -338,9 +425,37 @@ class RenderTabsStrip extends RenderBox
       ? const BoxConstraints()
       : BoxConstraints(maxHeight: constraints.maxHeight);
 
-  /// The constraints for a tab of a column: the bar's width, tight.
-  BoxConstraints _columnConstraints(double width) =>
-      BoxConstraints.tightFor(width: width);
+  /// The constraints for a tab of a column, or of a row of equal tabs: [width],
+  /// tight.
+  BoxConstraints _fixedWidthConstraints(
+    double width,
+    BoxConstraints constraints,
+  ) =>
+      _measureConstraints(constraints)
+          .copyWith(minWidth: width, maxWidth: width);
+
+  /// The width a [TabsRoom] above records for the tabs to share, or null.
+  double? get _room {
+    for (var up = parent; up != null; up = up.parent) {
+      if (up is RenderTabsRoom) return up.width;
+    }
+    return null;
+  }
+
+  /// The width of each tab of a row of equal tabs: the widest one's, or an
+  /// equal share of [_room] when that is wider; null when each tab keeps its
+  /// own.
+  double? _equalWidthOf(List<RenderBox> tabs, BoxConstraints constraints) {
+    if (!_isEqualRow || tabs.isEmpty) return null;
+    final measure = _measureConstraints(constraints);
+    final widest = tabs.fold<double>(
+      0,
+      (widest, tab) => math.max(widest, tab.getDryLayout(measure).width),
+    );
+    final room = _room;
+    if (room == null) return widest;
+    return math.max(widest, (room - gap * (tabs.length - 1)) / tabs.length);
+  }
 
   double _widestOf(List<Size> tabs, BoxConstraints constraints) =>
       constraints.constrainWidth(
@@ -354,6 +469,12 @@ class RenderTabsStrip extends RenderBox
       main += _isVertical ? size.height : size.width;
       cross = math.max(cross, _isVertical ? size.width : size.height);
     }
+    // Shares that add up to the room must not outgrow it by a rounding error,
+    // which would leave the bar a hair to scroll.
+    final room = _isEqualRow ? _room : null;
+    if (room != null && (main - room).abs() < precisionErrorTolerance) {
+      main = room;
+    }
     return constraints.constrain(
       _isVertical ? Size(cross, main) : Size(main, cross),
     );
@@ -362,14 +483,20 @@ class RenderTabsStrip extends RenderBox
   @override
   Size computeDryLayout(BoxConstraints constraints) {
     final tabs = _tabs;
+    final equal = _equalWidthOf(tabs, constraints);
     final measured = [
       for (final tab in tabs)
-        tab.getDryLayout(_measureConstraints(constraints)),
+        tab.getDryLayout(
+          equal == null
+              ? _measureConstraints(constraints)
+              : _fixedWidthConstraints(equal, constraints),
+        ),
     ];
     if (!_isVertical) return _sizeOf(measured, constraints);
     final width = _widestOf(measured, constraints);
     return _sizeOf([
-      for (final tab in tabs) tab.getDryLayout(_columnConstraints(width)),
+      for (final tab in tabs)
+        tab.getDryLayout(_fixedWidthConstraints(width, constraints)),
     ], constraints);
   }
 
@@ -387,9 +514,11 @@ class RenderTabsStrip extends RenderBox
             math.max(width, tab.getMaxIntrinsicWidth(double.infinity)),
       );
     }
-    return tabs.fold<double>(
+    final widths = [for (final tab in tabs) tab.getMaxIntrinsicWidth(height)];
+    final widest = widths.fold<double>(0, math.max);
+    return widths.fold<double>(
       gap * (tabs.length - 1),
-      (sum, tab) => sum + tab.getMaxIntrinsicWidth(height),
+      (sum, width) => sum + (_equalWidth ? widest : width),
     );
   }
 
@@ -424,13 +553,22 @@ class RenderTabsStrip extends RenderBox
       return true;
     }(), 'counts layouts for tests in debug builds');
     final tabs = _tabs;
+    final equal = _equalWidthOf(tabs, constraints);
     for (final tab in tabs) {
-      tab.layout(_measureConstraints(constraints), parentUsesSize: true);
+      tab.layout(
+        equal == null
+            ? _measureConstraints(constraints)
+            : _fixedWidthConstraints(equal, constraints),
+        parentUsesSize: true,
+      );
     }
     if (_isVertical) {
       final width = _widestOf([for (final tab in tabs) tab.size], constraints);
       for (final tab in tabs) {
-        tab.layout(_columnConstraints(width), parentUsesSize: true);
+        tab.layout(
+          _fixedWidthConstraints(width, constraints),
+          parentUsesSize: true,
+        );
       }
     }
     size = _sizeOf([for (final tab in tabs) tab.size], constraints);
@@ -686,7 +824,7 @@ class RenderTabsTrack extends RenderShiftedBox {
   /// also ends with the first and last box the tabs paint, unless the bar
   /// scrolls, which fills its box.
   Rect get trackRect {
-    final strip = _stripBelow();
+    final strip = _stripBelow(this);
     if (strip == null) return Offset.zero & size;
     final painted = strip.paintedBounds.shift(_offsetOf(strip));
     final horizontal = _axis == Axis.horizontal;
@@ -724,21 +862,6 @@ class RenderTabsTrack extends RenderShiftedBox {
       if (data is BoxParentData) offset += data.offset;
     }
     return offset;
-  }
-
-  RenderTabsStrip? _stripBelow() {
-    RenderTabsStrip? found;
-    void visit(RenderObject object) {
-      if (found != null) return;
-      if (object is RenderTabsStrip) {
-        found = object;
-        return;
-      }
-      object.visitChildren(visit);
-    }
-
-    visitChildren(visit);
-    return found;
   }
 
   @override

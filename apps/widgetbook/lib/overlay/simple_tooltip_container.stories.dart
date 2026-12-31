@@ -290,12 +290,12 @@ Widget _offScene(BuildContext context) => _stage(context, [
 ]);
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _noteScenario, scene: _noteScene),
     ExampleScenario(name: _toolbarScenario, scene: _toolbarScene),
     ExampleScenario(name: _fieldScenario, scene: _fieldScene),
     ExampleScenario(name: _offScenario, scene: _offScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

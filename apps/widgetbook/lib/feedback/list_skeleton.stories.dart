@@ -165,6 +165,7 @@ Widget _list(
   required int rows,
   required double dimension,
 }) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.sm,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -185,11 +186,11 @@ Widget _foodScene(BuildContext context) =>
     _list(context, section: _foodSection, rows: 3, dimension: 72);
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _socialScenario, scene: _socialScene),
     ExampleScenario(name: _bankScenario, scene: _bankScene),
     ExampleScenario(name: _foodScenario, scene: _foodScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

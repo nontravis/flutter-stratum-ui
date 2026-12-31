@@ -1400,8 +1400,8 @@ void main() {
       await _openByArrowButton(tester);
 
       expect(
-        ModalLayoutScope.maybeOf(tester.element(_sheetField))!.type,
-        ModalLayoutType.floating,
+        ModalLayoutScope.maybeOf(tester.element(_sheetField))!.style,
+        ModalLayoutStyle.float,
       );
     });
 
@@ -1414,8 +1414,8 @@ void main() {
       await _openByArrowButton(tester);
 
       expect(
-        ModalLayoutScope.maybeOf(tester.element(_sheetField))!.type,
-        ModalLayoutType.bottomSheet,
+        ModalLayoutScope.maybeOf(tester.element(_sheetField))!.style,
+        ModalLayoutStyle.bottomSheet,
       );
     });
 
@@ -1809,8 +1809,8 @@ void main() {
       await _openByArrowButton(tester);
 
       expect(
-        ModalLayoutScope.maybeOf(tester.element(_sheetField))!.type,
-        ModalLayoutType.bottomSheet,
+        ModalLayoutScope.maybeOf(tester.element(_sheetField))!.style,
+        ModalLayoutStyle.bottomSheet,
       );
     });
 
@@ -1821,8 +1821,8 @@ void main() {
       await _openByArrowButton(tester);
 
       expect(
-        ModalLayoutScope.maybeOf(tester.element(_sheetField))!.type,
-        ModalLayoutType.bottomSheet,
+        ModalLayoutScope.maybeOf(tester.element(_sheetField))!.style,
+        ModalLayoutStyle.bottomSheet,
       );
     });
   });

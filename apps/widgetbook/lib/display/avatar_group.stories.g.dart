@@ -33,7 +33,7 @@ unbounded width fails a debug assertion and, in a release build, lays the
 row out the width of five members and the overflow button: fewer show
 when the window holds fewer, and six when there are exactly six, since six
 take that same width. Each avatar and the button sit in a ring of the
-theme's white border color, and each later one paints over the one
+theme's page background color, and each later one paints over the one
 before.
 
 A [customHeight] sets the row's height: the inner parts keep the largest

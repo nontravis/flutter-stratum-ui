@@ -276,6 +276,7 @@ Widget _screen(
   required int segmentCount,
   required int completedCount,
 }) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.md,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -319,11 +320,11 @@ Widget _checkoutScene(BuildContext context) => _screen(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _setupScenario, scene: _setupScene),
     ExampleScenario(name: _courseScenario, scene: _courseScene),
     ExampleScenario(name: _checkoutScenario, scene: _checkoutScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

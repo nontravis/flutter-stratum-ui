@@ -17,6 +17,9 @@ import 'qr_version_text.dart';
 /// for camera noise.
 const _safeShare = 0.75;
 
+/// The logo's share of the card's width at the versions below 20 %.
+const _lowerShares = {1: 0.1, 2: 0.15, 3: 0.185, 13: 0.19};
+
 BitMatrix _bitsOf(QrMatrix matrix, Set<int> flipped) {
   final bits = BitMatrix(matrix.size);
   for (var y = 0; y < matrix.size; y++) {
@@ -73,7 +76,7 @@ void main() {
             2;
         expect(
           qrLogoShareOf(matrix.size),
-          lessThanOrEqualTo(qrLogoShare),
+          _lowerShares[number] ?? 0.2,
           reason: 'version $number',
         );
         expect(

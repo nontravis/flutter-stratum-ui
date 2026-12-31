@@ -368,10 +368,10 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   `build` through `StratumWidgetProps.resolveStyle(context, defaults, customStyle)`, never directly; the component
   base declares no `customStyle`, so a component of your own that takes one declares its own field, of its own type,
   and passes it as the third argument. A component drawn in several parts, such as a page layout, a modal layout, or
-  a notice, instead takes `componentPartDefaults: (theme) => {ModalLayout: ModalLayoutStyle(...)}`, one parts style
+  a notice, instead takes `componentPartDefaults: (theme) => {ModalLayout: ModalLayoutCustomStyle(...)}`, one parts style
   per component type; read it through
-  `StratumComponentDefaults.partsOf<ModalLayoutStyle>(context, ModalLayout)`, null when none is registered, and a
-  thrown `FlutterError` naming both types when the registered value is not a `ModalLayoutStyle`. The scrollbar takes
+  `StratumComponentDefaults.partsOf<ModalLayoutCustomStyle>(context, ModalLayout)`, null when none is registered, and a
+  thrown `FlutterError` naming both types when the registered value is not a `ModalLayoutCustomStyle`. The scrollbar takes
   its app-wide style the same way: `componentPartDefaults: (theme) => {StratumScrollbar:
   StratumScrollbarStyle(look: StratumScrollbarLook.windows, visibility: StratumScrollbarVisibility.always)}`. Each
   bar's own `customStyle` wins field by field, and a bar's `look` param wins over both looks; with no look at any level

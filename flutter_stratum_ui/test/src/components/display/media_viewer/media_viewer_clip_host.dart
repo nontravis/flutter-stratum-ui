@@ -3,6 +3,8 @@ import 'dart:typed_data' show Uint8List;
 import 'dart:ui' as ui show Tristate;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/gestures.dart'
+    show PointerDeviceKind, PointerHoverEvent;
 import 'package:flutter/semantics.dart'
     show CustomSemanticsAction, DebugSemanticsDumpOrder, SemanticsNode;
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
@@ -214,8 +216,27 @@ MediaViewerState viewerOf(WidgetTester tester) =>
 
 /// Pages by the viewer's own button.
 Future<void> pageBy(WidgetTester tester, String button) async {
-  await tester.tap(iconButton(button));
+  await tapSide(tester, iconButton(button));
   await settleClips(tester);
+}
+
+/// Presses a side [button], which stays off the picture for a finger until a
+/// mouse moves over the viewer.
+Future<void> tapSide(WidgetTester tester, Finder button) async {
+  await showSides(tester, button);
+  await tester.tap(button);
+}
+
+/// Shows the side buttons by a move of a mouse of its own onto [button].
+Future<void> showSides(WidgetTester tester, Finder button) async {
+  await tester.sendEventToBinding(
+    PointerHoverEvent(
+      device: 9,
+      kind: PointerDeviceKind.mouse,
+      position: tester.getCenter(button),
+    ),
+  );
+  await tester.pump();
 }
 
 Finder iconButton(String label) => find.byWidgetPredicate(

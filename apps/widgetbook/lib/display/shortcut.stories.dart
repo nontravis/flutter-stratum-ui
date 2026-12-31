@@ -403,11 +403,11 @@ Widget _photoScene(BuildContext context) => ColumnLayout(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _notesScenario, scene: _notesScene),
     ExampleScenario(name: _videoScenario, scene: _videoScene),
     ExampleScenario(name: _photoScenario, scene: _photoScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

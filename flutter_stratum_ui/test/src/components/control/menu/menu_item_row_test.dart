@@ -28,6 +28,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/item_icon_probes.dart';
+import '../../display/shortcut/cap_glyph.dart';
 
 const _copy = 'Copy';
 
@@ -787,7 +788,7 @@ void main() {
     testWidgets("a row's caps sink while their keys are down", (tester) async {
       await openMenu(tester);
       double top(String glyph) => tester
-          .getTopLeft(find.descendant(of: _copyRow, matching: find.text(glyph)))
+          .getTopLeft(find.descendant(of: _copyRow, matching: capGlyph(glyph)))
           .dy;
       final control = top('⌃');
       final c = top('C');
@@ -820,7 +821,7 @@ void main() {
           ),
         ];
         await openMenu(tester, declared: [shortcut]);
-        final glyph = find.descendant(of: _copyRow, matching: find.text('⌃'));
+        final glyph = find.descendant(of: _copyRow, matching: capGlyph('⌃'));
         final rest = tester.getTopLeft(glyph).dy;
 
         await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);

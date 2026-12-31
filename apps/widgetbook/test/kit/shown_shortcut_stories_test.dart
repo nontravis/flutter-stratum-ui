@@ -11,6 +11,7 @@ import 'package:stratum_ui_widgetbook/form/dropdown.stories.dart';
 import 'package:stratum_ui_widgetbook/form/icon_dropdown.stories.dart';
 import 'package:stratum_ui_widgetbook/form/tag_input.stories.dart';
 import 'package:stratum_ui_widgetbook/form/text_dropdown.stories.dart';
+import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/overlay/rich_tooltip.stories.dart';
 import 'package:stratum_ui_widgetbook/overlay/simple_tooltip.stories.dart';
@@ -102,7 +103,7 @@ void main() {
     (StratumTagInputComponent, StoryNames.variants, StratumTagInput),
     (
       StratumTagInputComponent,
-      '${StoryNames.example}/Toolbar - a keyword filter with its shortcut',
+      '${StoryNames.example}/$realUsesScenarioName',
       StratumTagInput,
     ),
   ]) {

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/animations/page_transition.dart';
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_flight.dart';
@@ -33,7 +34,9 @@ import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_surface.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_underline.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/linkified_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
@@ -42,6 +45,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_medi
 import 'package:flutter_stratum_ui/src/themes/config/theme_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -425,6 +429,94 @@ Widget _icon({
   customStyle: customStyle,
   onPressed: () {},
 );
+
+const _linkWord = 'Terms';
+const _inlineWord = 'guide';
+const _running = 'Read [guide](https://example.com) now';
+
+/// A standalone external link over a running text with one link.
+Widget _links({
+  StratumLinkTextStyle? customStyle,
+  bool underlined = true,
+  bool disabled = false,
+  FullWidgetState state = FullWidgetState.normal,
+}) => Column(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    StratumLinkText(
+      text: _linkWord,
+      isExternal: true,
+      underlined: underlined,
+      disabled: disabled,
+      state: state,
+      customStyle: customStyle,
+      onPressed: () {},
+    ),
+    LinkifiedText(text: _running, disabled: disabled, onLinkPressed: (_) {}),
+    const Text('plain'),
+  ],
+);
+
+TextStyle _drawnStyle(WidgetTester tester, String text) =>
+    tester.renderObject<RenderParagraph>(find.text(text)).text.style!;
+
+/// The rectangles the underline boxes under [links] paint, in global
+/// coordinates, each with its color.
+List<(Rect, Color)> _underlines(WidgetTester tester, Finder links) {
+  final found = <(Rect, Color)>[];
+  final boxes = find.descendant(
+    of: links,
+    matching: find.byKey(linkUnderlineKey),
+  );
+  for (var index = 0; index < boxes.evaluate().length; index++) {
+    final box = tester.renderObject<RenderBox>(boxes.at(index));
+    final canvas = TestRecordingCanvas();
+    box.paint(TestRecordingPaintingContext(canvas), Offset.zero);
+    final origin = box.localToGlobal(Offset.zero);
+    for (final call in canvas.invocations) {
+      if (call.invocation.memberName != #drawRect) continue;
+      final [rect as Rect, paint as Paint] =
+          call.invocation.positionalArguments;
+      found.add((rect.shift(origin), paint.color));
+    }
+  }
+  return found;
+}
+
+/// The underline of the link that draws [word].
+(Rect, Color) _underlineOf(WidgetTester tester, String word) => _underlines(
+  tester,
+  find.ancestor(of: find.text(word), matching: find.byType(LinkSurface)),
+).single;
+
+/// The color of the running text around the inline link.
+Color _runningColor(WidgetTester tester) => tester
+    .renderObject<RenderParagraph>(
+      find.textContaining('Read', findRichText: true),
+    )
+    .text
+    .style!
+    .color!;
+
+/// How much of the gap before the external icon the underline covers, as the
+/// brightness it adds to a plate on black, per column.
+Future<double> _gapUnderline(WidgetTester tester) async {
+  final top = _underlineOf(tester, _linkWord).$1.top;
+  final icon = tester.getRect(
+    find.byIcon(PhosphorIconsRegular.arrowSquareOut).first,
+  );
+  final left = icon.left.floorToDouble() - 1;
+  final column = await _colorsIn(
+    tester,
+    Rect.fromLTRB(left, top, left + 1, top + 2),
+  );
+  final above = await _colorsIn(
+    tester,
+    Rect.fromLTRB(left, top - 2, left + 1, top - 1),
+  );
+  final plate = above.first.r;
+  return column.fold<double>(0, (sum, pixel) => sum + (pixel.r - plate));
+}
 
 void main() {
   group("a caption on a picture reads in the look's color", () {
@@ -920,13 +1012,6 @@ void main() {
             value: true,
             semanticLabel: 'Agree',
             onChanged: (_) {},
-          ),
-          'a link': () => StratumLinkText(text: 'Terms', onPressed: () {}),
-          'a text with a link in it': () => LinkifiedText(
-            text: 'x https://a.co',
-            // Small enough to fit one line beside the plate's padding.
-            style: const TextStyle(fontSize: 10),
-            onLinkPressed: (_) {},
           ),
           'a file': () => const StratumFile(name: 'a.pdf', details: '1 MB'),
           'an opaque button': () =>
@@ -1871,6 +1956,397 @@ void main() {
     expect(_decoration(tester).borderRadius, BorderRadius.circular(3));
   });
 
+  group('a link in a plate', () {
+    for (final (name, picture, content) in [
+      ('white', _white, _black),
+      ('black', _black, _white),
+    ]) {
+      testWidgets('takes the $name picture look for its words, icon, and '
+          'whole underline', (tester) async {
+        await _show(
+          tester,
+          _scene(MediaPlate(child: _links()), picture: solidPicture(picture)),
+        );
+
+        for (final word in [_linkWord, _inlineWord]) {
+          final style = _drawnStyle(tester, word);
+          expect(style.color, content, reason: word);
+          expect(
+            _underlineOf(tester, word).$2,
+            isSameColorAs(content),
+            reason: word,
+          );
+          expect(
+            await _colorsIn(tester, tester.getRect(find.text(word))),
+            contains(content),
+            reason: word,
+          );
+        }
+        expect(
+          _iconColor(tester, PhosphorIconsRegular.arrowSquareOut),
+          content,
+        );
+        expect(_runningColor(tester), content);
+      });
+    }
+
+    testWidgets('draws the underline twice as thick while hovered and '
+        'pressed, under the icon too', (tester) async {
+      await _show(
+        tester,
+        _scene(MediaPlate(child: _links()), picture: solidPicture(_black)),
+      );
+      final rest = await _gapUnderline(tester);
+      expect(rest, greaterThan(0));
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      for (final word in [_linkWord, _inlineWord]) {
+        await mouse.moveTo(tester.getCenter(find.text(word)));
+        await tester.pumpAndSettle();
+        expect(_underlineOf(tester, word).$1.height, 2, reason: word);
+        if (word == _linkWord) {
+          expect(await _gapUnderline(tester), closeTo(rest * 2, rest * 0.25));
+        }
+
+        await mouse.down(tester.getCenter(find.text(word)));
+        await tester.pumpAndSettle();
+        expect(_underlineOf(tester, word).$1.height, 2, reason: word);
+        expect(
+          _underlineOf(tester, word).$2,
+          isSameColorAs(_white),
+          reason: word,
+        );
+        await mouse.up();
+        await mouse.moveTo(Offset.zero);
+        await tester.pumpAndSettle();
+        expect(_underlineOf(tester, word).$1.height, 1, reason: word);
+      }
+    });
+
+    for (final reducedMotion in [false, true]) {
+      testWidgets('runs the underline thickness to twice over the fast '
+          'duration and back, reduced motion $reducedMotion', (tester) async {
+        await _show(
+          tester,
+          _scene(
+            MediaPlate(child: _links()),
+            picture: solidPicture(_black),
+            reducedMotion: reducedMotion,
+          ),
+        );
+        final rest = await _gapUnderline(tester);
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        addTearDown(mouse.removePointer);
+
+        double thickness() => _underlineOf(tester, _linkWord).$1.height;
+
+        await mouse.moveTo(tester.getCenter(find.text(_linkWord)));
+        await tester.pump();
+        expect(thickness(), 1);
+        await tester.pump(_fast ~/ 2);
+        expect(thickness(), allOf(greaterThan(1), lessThan(2)));
+        expect(
+          await _gapUnderline(tester),
+          allOf(greaterThan(rest * 1.1), lessThan(rest * 1.9)),
+        );
+        expect(_underlineOf(tester, _linkWord).$2, isSameColorAs(_white));
+        await tester.pump(_fast);
+        expect(thickness(), 2);
+
+        await mouse.moveTo(Offset.zero);
+        await tester.pump();
+        await tester.pump(_fast ~/ 2);
+        expect(thickness(), allOf(greaterThan(1), lessThan(2)));
+        await tester.pumpAndSettle();
+        expect(thickness(), 1);
+      });
+    }
+
+    testWidgets('keeps its thickness off a plate while hovered', (
+      tester,
+    ) async {
+      await _show(tester, _scene(_links(), picture: solidPicture(_black)));
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.text(_linkWord)));
+      await tester.pumpAndSettle();
+
+      final blue = _light.color.text.color.blue;
+      final style = _drawnStyle(tester, _linkWord);
+      final (line, color) = _underlineOf(tester, _linkWord);
+      expect(style.color, blue);
+      expect(line.height, 1);
+      expect(color, isSameColorAs(blue.withValues(alpha: 0.6)));
+      expect(_runningColor(tester), _light.color.text.defaults.primary);
+    });
+
+    testWidgets('has the color of the plain text beside it in every frame of '
+        'the first reading and of a flip', (tester) async {
+      void expectOneColor() {
+        final plain = _textColor(tester, 'plain');
+        expect(_runningColor(tester), plain);
+        for (final word in [_linkWord, _inlineWord]) {
+          final style = _drawnStyle(tester, word);
+          expect(style.color, plain, reason: word);
+          expect(
+            _underlineOf(tester, word).$2,
+            isSameColorAs(plain),
+            reason: word,
+          );
+        }
+        expect(_iconColor(tester, PhosphorIconsRegular.arrowSquareOut), plain);
+      }
+
+      Future<Set<Color>> watch() async {
+        final seen = <Color>{};
+        for (var frame = 0; frame < 40; frame++) {
+          await pumpMediaGroundFrame(tester);
+          expectOneColor();
+          seen.add(_textColor(tester, 'plain'));
+        }
+        return seen;
+      }
+
+      Widget on(Color picture) =>
+          _scene(MediaPlate(child: _links()), picture: solidPicture(picture));
+
+      await tester.pumpWidget(on(_white));
+      expectOneColor();
+      final first = await watch();
+      expect(first.last, _black);
+      expect(first.where((color) => color.a > 0 && color.a < 1), isNotEmpty);
+
+      await outlastLastReading(tester);
+      await tester.pumpWidget(on(_black));
+      final flip = await watch();
+      expect(flip.last, _white);
+      expect(flip.length, greaterThan(2));
+    });
+
+    testWidgets("keeps the app's own color, with a whole underline of it", (
+      tester,
+    ) async {
+      await _show(
+        tester,
+        _scene(
+          MediaPlate(
+            child: _links(customStyle: const StratumLinkTextStyle(color: _red)),
+          ),
+          picture: solidPicture(_black),
+        ),
+      );
+
+      final style = _drawnStyle(tester, _linkWord);
+      expect(style.color, _red);
+      expect(_underlineOf(tester, _linkWord).$2, isSameColorAs(_red));
+      expect(_iconColor(tester, PhosphorIconsRegular.arrowSquareOut), _red);
+    });
+
+    testWidgets("keeps the app's own underline color", (tester) async {
+      await _show(
+        tester,
+        _scene(
+          MediaPlate(
+            child: _links(
+              customStyle: const StratumLinkTextStyle(underlineColor: _red),
+            ),
+          ),
+          picture: solidPicture(_black),
+        ),
+      );
+
+      final style = _drawnStyle(tester, _linkWord);
+      expect(style.color, _white);
+      expect(_underlineOf(tester, _linkWord).$2, isSameColorAs(_red));
+    });
+
+    testWidgets('draws no underline with underlined false', (tester) async {
+      await _show(
+        tester,
+        _scene(
+          MediaPlate(child: _links(underlined: false)),
+          picture: solidPicture(_black),
+        ),
+      );
+
+      expect(_underlines(tester, find.byType(StratumLinkText)), isEmpty);
+      expect(_underlines(tester, find.byType(LinkifiedText)), hasLength(1));
+    });
+
+    testWidgets('keeps the plate color and a whole underline while disabled', (
+      tester,
+    ) async {
+      await _show(
+        tester,
+        _scene(
+          MediaPlate(
+            child: _links(disabled: true, state: FullWidgetState.hovered),
+          ),
+          picture: solidPicture(_black),
+        ),
+      );
+
+      for (final word in [_linkWord, _inlineWord]) {
+        final style = _drawnStyle(tester, word);
+        expect(style.color, _white, reason: word);
+        final (line, color) = _underlineOf(tester, word);
+        expect(color, isSameColorAs(_white), reason: word);
+        expect(line.height, 1, reason: word);
+      }
+    });
+
+    testWidgets("keeps the color of the caller's style on the running text", (
+      tester,
+    ) async {
+      await _show(
+        tester,
+        _scene(
+          MediaPlate(
+            child: LinkifiedText(
+              text: _running,
+              style: const TextStyle(color: _red),
+              onLinkPressed: (_) {},
+            ),
+          ),
+          picture: solidPicture(_black),
+        ),
+      );
+
+      expect(_runningColor(tester), _red);
+      expect(_drawnStyle(tester, _inlineWord).color, _white);
+    });
+
+    /// The blue link with its idle underline, as off a plate.
+    void expectBlue(WidgetTester tester) {
+      final blue = _light.color.text.color.blue;
+      for (final word in [_linkWord, _inlineWord]) {
+        final style = _drawnStyle(tester, word);
+        expect(style.color, blue, reason: word);
+        expect(
+          _underlineOf(tester, word).$2,
+          isSameColorAs(blue.withValues(alpha: 0.2)),
+          reason: word,
+        );
+      }
+      expect(_runningColor(tester), _light.color.text.defaults.primary);
+    }
+
+    testWidgets('draws its own color, equal to the plate color, on a card '
+        'that turns opaque around it', (tester) async {
+      final theme = _themeWith(
+        'color:\n  light:\n    text:\n      color:\n        blue: "#000000"',
+      );
+      Widget on({required bool isOpaque}) => _scene(
+        MediaPlate(
+          child: ContainerLayout(
+            style: WidgetStyle(backgroundColor: isOpaque ? _white : null),
+            child: _links(),
+          ),
+        ),
+        picture: solidPicture(_white),
+        theme: theme,
+      );
+      await _show(tester, on(isOpaque: false));
+      expect(_drawnStyle(tester, _linkWord).color, _black);
+
+      await _show(tester, on(isOpaque: true));
+
+      for (final word in [_linkWord, _inlineWord]) {
+        final style = _drawnStyle(tester, word);
+        expect(style.color, _black, reason: word);
+        expect(
+          _underlineOf(tester, word).$2,
+          isSameColorAs(_black.withValues(alpha: 0.2)),
+          reason: word,
+        );
+      }
+    });
+
+    testWidgets('keeps the blue on an opaque card in the plate', (
+      tester,
+    ) async {
+      await _show(
+        tester,
+        _scene(
+          MediaPlate(
+            child: ContainerLayout(
+              style: const WidgetStyle(backgroundColor: _white),
+              child: _links(),
+            ),
+          ),
+          picture: solidPicture(_black),
+        ),
+      );
+
+      expectBlue(tester);
+    });
+
+    for (final (name, open) in <(String, void Function(BuildContext))>[
+      (
+        'a dialog',
+        (context) => showCenterModal<void>(
+          context,
+          builder: (_) => ModalLayout(body: _links()),
+          semanticsLabel: 'Test',
+        ).ignore(),
+      ),
+      (
+        'a sheet',
+        (context) => showSheetModal<void>(
+          context,
+          builder: (_) => _links(),
+          semanticsLabel: 'Test',
+        ).ignore(),
+      ),
+    ]) {
+      testWidgets('keeps the blue in $name opened from the plate', (
+        tester,
+      ) async {
+        const trigger = Key('trigger');
+        await tester.pumpWidget(
+          _app(_photoPage(const MediaPlate(child: SizedBox(key: trigger)))),
+        );
+        await tester.pumpAndSettle();
+
+        open(tester.element(find.byKey(trigger)));
+        await tester.pumpAndSettle();
+
+        expectBlue(tester);
+      });
+    }
+
+    testWidgets('keeps the blue in a popover opened from the plate', (
+      tester,
+    ) async {
+      final popover = StratumOverlayController();
+      addTearDown(popover.dispose);
+      await tester.pumpWidget(
+        _app(
+          _photoPage(
+            MediaPlate(
+              child: AnchoredOverlay(
+                controller: popover,
+                side: StratumOverlaySide.bottom,
+                overlayBuilder: (_, _, _) => _links(),
+                child: const SizedBox.square(dimension: 20),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      popover.open();
+      await tester.pumpAndSettle();
+
+      expectBlue(tester);
+    });
+  });
+
   final pictures = <String, Widget Function()>{
     'white': () => solidPicture(_white),
     'black': () => solidPicture(_black),
@@ -1907,6 +2383,39 @@ void main() {
             .map((pixel) => _ratio(caption, pixel))
             .reduce((a, b) => a < b ? a : b);
         expect(worst, greaterThanOrEqualTo(4.5), reason: kind);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('contrast of a link in every theme: $name', (tester) async {
+      const box = SizedBox(width: 160, height: 180);
+      for (final MapEntry(key: kind, value: picture) in pictures.entries) {
+        Widget on(Widget child) => _scene(
+          MediaPlate(borderRadius: BorderRadius.zero, child: child),
+          picture: picture(),
+          theme: theme,
+        );
+        await _show(tester, on(box));
+        final plate = await _colorsIn(tester, tester.getRect(_plateBox));
+        await tester.pumpWidget(const SizedBox());
+
+        await _show(
+          tester,
+          on(SizedBox(width: 160, height: 180, child: _links())),
+        );
+        final colors = [
+          for (final word in [_linkWord, _inlineWord]) ...[
+            _drawnStyle(tester, word).color!,
+            _underlineOf(tester, word).$2,
+          ],
+          _iconColor(tester, PhosphorIconsRegular.arrowSquareOut),
+        ];
+        for (final color in colors) {
+          final worst = plate
+              .map((pixel) => _ratio(color, pixel))
+              .reduce((a, b) => a < b ? a : b);
+          expect(worst, greaterThanOrEqualTo(4.5), reason: kind);
+        }
         await tester.pumpWidget(const SizedBox());
       }
     });

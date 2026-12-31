@@ -365,6 +365,7 @@ const _messageBody = SampleText(
 );
 
 Widget _bankingScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
   children: [
@@ -373,6 +374,7 @@ Widget _bankingScene(BuildContext context) => ColumnLayout(
 );
 
 Widget _supportScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.xs,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -383,6 +385,7 @@ Widget _supportScene(BuildContext context) => ColumnLayout(
 );
 
 Widget _messageScene(BuildContext context) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   gap: context.theme.space.xs,
   style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
@@ -393,11 +396,11 @@ Widget _messageScene(BuildContext context) => ColumnLayout(
 );
 
 final $Example = _Story(
-  scenarios: [
+  scenarios: exampleScenarios([
     ExampleScenario(name: _bankingScenario, scene: _bankingScene),
     ExampleScenario(name: _supportScenario, scene: _supportScene),
     ExampleScenario(name: _messageScenario, scene: _messageScene),
-  ],
+  ]),
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

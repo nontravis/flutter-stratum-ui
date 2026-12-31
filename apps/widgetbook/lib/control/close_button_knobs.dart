@@ -21,6 +21,7 @@ class CloseButtonKnobs {
     this.showTrailingSpace = false,
     required this.tooltip,
     this.style = StratumButtonStyle.ghost,
+    this.size = WidgetSize.medium,
     required this.customSize,
     this.state = FullWidgetState.normal,
     this.disabled = false,
@@ -34,6 +35,7 @@ class CloseButtonKnobs {
   final bool showTrailingSpace;
   final Preset<String> tooltip;
   final StratumButtonStyle style;
+  final WidgetSize size;
   final Preset<double> customSize;
   final FullWidgetState state;
   final bool disabled;
