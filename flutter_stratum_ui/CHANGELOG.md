@@ -6,6 +6,36 @@
   `showAutoModal`, now opens as a floating modal. The package read the screen corner radius as 0 there, so it opened a
   bottom sheet. `showSheetModal` still opens a bottom sheet. The bottom corners of a sheet, a
   floating toast, and a page drawer now follow the screen corners there too.
+- Every component that takes a shortcut now answers its keys for 100 ms. A button shows its pressed look, and so does a
+  menu row that draws no key caps; a row or a tooltip that draws raised caps sinks them instead. The four dropdowns, the
+  text input, and the tag input show the look of focus and take no focus. A disabled or loading component, and a
+  shortcut that does not run, show nothing. An app sets nothing for it.
+- When the keys of a shortcut move the focus, the component that gets it now shows its focus ring, as after Tab, also
+  when the last input was a mouse click or a touch. This covers a dialog or a menu the shortcut opens. The ring stayed
+  hidden before. The next pointer press hides it, and a Command or Control shortcut that leaves the focus
+  where it was changes no ring; any other key shows it as before.
+- Breaking: a raised key cap now sinks while its key is down, with nothing set: `StratumShortcut`, `StratumShortcutGroup`,
+  `StratumLargeShortcut`, `StratumLargeShortcutGroup`, and the caps of menu rows and tooltips. `pressesOnKey` now
+  defaults to `true`; set it to `false` to keep a cap still. In a group with a modifier, such as Command and C, the
+  other cap sinks only while each modifier is down too, so typing the letter moves nothing; a modifier held alone sinks
+  its cap. A dimmed cap does not sink, and no cap sinks while a person types in a focused text field: a letter, a digit, a
+  symbol, Space, Enter, Tab, or Shift, with no Command, Control, or Alt down. The caps of a button, a dropdown, and a text field are subtle and stay still.
+  The caps still take no key from the app.
+- A person can now select and copy a `StratumNumberText`, whichever constructor makes it. A mouse drag selects a part of
+  the number, a double click, a triple click, or a touch long press all of it, and the copy shortcut or Copy takes the
+  text shown. The number shows the text cursor, and the highlight is the one of the text inputs. It adds no Tab stop.
+  A touch long press selects nothing where it does something else: on a compact number that is cut it still opens the
+  full number, in a list item it moves the item, and in a tooltip container it opens the tooltip.
+- What changes in an app: a lone number now takes a mouse click, which also moves the keyboard focus to it, and a touch
+  long press, so an `onTap` around it no longer hears that click, nor an `onLongPress` that long press. Around a number
+  in such a handler of your own, set the new `isSelectable` to `false`. Inside a Stratum control every press still goes
+  to the control, as in a chat message with `onLongPress` or `onSecondaryTap`. A mouse still selects a number in a list
+  item or a tooltip container that a long press moves or opens. A touch tap, a scroll, or a swipe goes on as before. A
+  number in a page's `SelectionArea` joins that selection, whatever `isSelectable` says.
+- A copy of a `StratumNumberText` or a `StratumTrendText` now holds a space where `showSuffixSpace` draws a gap; it read
+  `1,234.50USD`. It holds none of the invisible marks beside a right-to-left unit.
+- A copy of a `StratumNumberText` now holds the new number whole while its digits roll, not digits out of order. The
+  full number in the tooltip of a compact one no longer joins the selection of the page.
 - The media viewer's texts and a sent chat bubble's flight no longer draw with a double underline, and neither do the
   texts of `StratumUpdateGate` screens and dialogs that bring no `Material` of their own. A bare text in the media viewer
   or the update gate takes the theme's text style, as one on a page does, no longer that of a `DefaultTextStyle` your app

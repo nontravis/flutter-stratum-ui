@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/sparkline.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text_format.dart';
+import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text_selection.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text_spans.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text_steps.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/shrink_to_width.dart';
@@ -29,11 +30,6 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
 
-/// Start and end a text that runs left to right whatever stands around it;
-/// both take no width and draw nothing.
-const String _leftToRightIsolate = '\u2066';
-const String _popIsolate = '\u2069';
-
 /// Says how far a number moved, which way, and since when: a mark, a signed
 /// number, and a [note] such as "vs last month", on one line.
 ///
@@ -41,7 +37,8 @@ const String _popIsolate = '\u2069';
 ///
 /// [number] gives the value or the ready text, its unit, and its words. Its
 /// size, color, mono font, sign display, and arrow are not read, as the trend
-/// sets them, nor are its `isRolling`, `themeMode`, and `customStyle`.
+/// sets them, nor are its `isRolling`, `isSelectable`, `themeMode`, and
+/// `customStyle`.
 ///
 /// [mark] is a line through [values], an arrow that follows the number's sign,
 /// or nothing. [trendColor] says whether the move is good and colors the mark
@@ -239,6 +236,7 @@ class StratumTrendText extends StratumStatelessWidget {
     final arrow = hidesMark || mark != StratumTrendMark.arrow
         ? null
         : _arrowOf(ends.first.direction);
+    late final badgeLabel = _badgeLabel(context, ends);
     return RowLayout(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -256,18 +254,21 @@ class StratumTrendText extends StratumStatelessWidget {
           child: ShrinkToWidth(
             child: variant == null
                 ? _plainNumber(context, ends, color: color, arrow: arrow)
-                : _NumberBadge(
-                    label: _badgeLabel(context, ends),
-                    icon: arrow == null ? null : Icon(arrow),
-                    variant: variant,
-                    color: switch (color) {
-                      StratumTrendColor.positive => StratumBadgeColor.green,
-                      StratumTrendColor.negative => StratumBadgeColor.red,
-                      StratumTrendColor.neutral => StratumBadgeColor.gray,
-                    },
-                    size: _step == FontSize.s10
-                        ? WidgetSize.small
-                        : WidgetSize.medium,
+                : NumberTextSelection(
+                    text: badgeLabel,
+                    child: _NumberBadge(
+                      label: badgeLabel,
+                      icon: arrow == null ? null : Icon(arrow),
+                      variant: variant,
+                      color: switch (color) {
+                        StratumTrendColor.positive => StratumBadgeColor.green,
+                        StratumTrendColor.negative => StratumBadgeColor.red,
+                        StratumTrendColor.neutral => StratumBadgeColor.gray,
+                      },
+                      size: _step == FontSize.s10
+                          ? WidgetSize.small
+                          : WidgetSize.medium,
+                    ),
                   ),
           ),
         ),
@@ -291,24 +292,28 @@ class StratumTrendText extends StratumStatelessWidget {
       StratumTrendColor.neutral => StratumNumberTextColor.secondary,
     };
     final isMono = ends.isNotEmpty;
-    final text = Text.rich(
-      numberTextSpan(
-        context,
-        from: ends.firstOrNull,
-        to: ends.elementAtOrNull(1),
-        fontSize: _step,
-        textColor: textColor,
-        prefix: number.prefix,
-        suffix: number.suffix,
-        showSuffixSpace: number.showSuffixSpace,
-        isApproximate: number.isApproximate && !number.isHidden,
-        isMono: isMono,
-        isCompact: number.isCompact,
+    final span = numberTextSpan(
+      context,
+      from: ends.firstOrNull,
+      to: ends.elementAtOrNull(1),
+      fontSize: _step,
+      textColor: textColor,
+      prefix: number.prefix,
+      suffix: number.suffix,
+      showSuffixSpace: number.showSuffixSpace,
+      isApproximate: number.isApproximate && !number.isHidden,
+      isMono: isMono,
+      isCompact: number.isCompact,
+    );
+    final text = NumberTextSelection(
+      text: span.toPlainText(),
+      child: Text.rich(
+        span,
+        strutStyle: numberTextStrutOf(context, fontSize: _step, isMono: isMono),
+        textDirection: TextDirection.ltr,
+        softWrap: false,
+        maxLines: 1,
       ),
-      strutStyle: numberTextStrutOf(context, fontSize: _step, isMono: isMono),
-      textDirection: TextDirection.ltr,
-      softWrap: false,
-      maxLines: 1,
     );
     if (arrow == null) return text;
     final steps = numberTextStepsOf(_step, StratumTheme.of(context));
@@ -341,7 +346,7 @@ class StratumTrendText extends StratumStatelessWidget {
     final shown = _phrase(builtInLocaleOf(context), ends).shown;
     return Directionality.of(context) == TextDirection.ltr
         ? shown
-        : '$_leftToRightIsolate$shown$_popIsolate';
+        : '$numberTextLeftToRightIsolate$shown$numberTextPopIsolate';
   }
 
   String _reading(Locale locale, List<NumberTextParts> ends) {

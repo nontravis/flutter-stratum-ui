@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -13,6 +14,7 @@ mixin ButtonPointerStates<T extends StatefulWidget> on State<T> {
 
   bool _hovered = false;
   bool _pressed = false;
+  bool _keyPressed = false;
 
   /// Whether the pointer hovers the button.
   bool get hovered => _hovered;
@@ -37,6 +39,22 @@ mixin ButtonPointerStates<T extends StatefulWidget> on State<T> {
       _hovered = nextHovered;
       _pressed = nextPressed;
     });
+  }
+
+  /// Shows the pressed look on [states] while [isPressed], a press the keys
+  /// caused, and takes it off after; a pointer or forced press stays.
+  ///
+  /// Call it on every build: a pointer that lifts during a key press takes the
+  /// look off [states], and the rebuild for that lift puts it back.
+  @internal
+  void syncKeyPress({required bool isPressed}) {
+    final wasPressed = _keyPressed;
+    _keyPressed = isPressed;
+    if (!wasPressed && !isPressed) return;
+    states.update(
+      WidgetState.pressed,
+      isPressed || _pressed || forcedState == FullWidgetState.pressed,
+    );
   }
 
   /// Moves [states] to the forced state, given the one before the update.

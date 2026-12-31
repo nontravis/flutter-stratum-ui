@@ -4,7 +4,7 @@ part of 'simple_tooltip.stories.dart';
 
 const _$usage = <CatalogUsage>[
   ShowUsage(
-    code: 'StratumShortcutScope(\n  shortcuts: [_deleteShortcut],\n  child: StratumSimpleTooltip(\n    text: \'Delete\',\n    shortcut: _deleteShortcut,\n    tailSide: StratumOverlaySide.bottom,\n  ),\n)',
+    code: 'final deleteShortcut = StratumKeyboardShortcut(\n  id: \'delete\',\n  keys: const [StratumKey.primary(), StratumKey.character(\'D\')],\n  onInvoked: deleteSelection,\n);\nreturn StratumShortcutScope(\n  shortcuts: [deleteShortcut],\n  child: StratumSimpleTooltip(\n    text: \'Delete\',\n    shortcut: deleteShortcut,\n    tailSide: StratumOverlaySide.bottom,\n  ),\n);',
     caption: null,
     build: _example,
   ),

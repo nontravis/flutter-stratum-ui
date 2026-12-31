@@ -1023,6 +1023,11 @@ class StratumLabelsEn extends StratumLabels {
   }
 
   @override
+  String pinFilledCountLabel(int filled, int length) {
+    return '$filled of $length';
+  }
+
+  @override
   String get playLabel => 'Play';
 
   @override

@@ -44,7 +44,6 @@ Widget _menuHint(BuildContext context) => const StratumShortcutGroup(
 @UsageExample.show()
 Widget _pressingKeys(BuildContext context) => const StratumShortcutGroup(
   keys: [StratumKey.command(), StratumKey.character('S')],
-  pressesOnKey: true,
 );
 
 final _docs = CatalogDocs(
@@ -197,7 +196,7 @@ Widget _variantsGrid() => VariantsGrid(
 
 /// A group that listens to its keys.
 Widget _component(BuildContext context) =>
-    const StratumShortcutGroup(keys: _commandShiftP, pressesOnKey: true);
+    const StratumShortcutGroup(keys: _commandShiftP);
 
 final $Playground = _Story(
   args: _knobs(),
@@ -342,7 +341,6 @@ Widget _shopScene(BuildContext context) => ColumnLayout(
         Text(_searchTip.of(context)),
         const StratumShortcutGroup(
           keys: [StratumKey.command(), StratumKey.character('K')],
-          pressesOnKey: true,
         ),
       ],
     ),

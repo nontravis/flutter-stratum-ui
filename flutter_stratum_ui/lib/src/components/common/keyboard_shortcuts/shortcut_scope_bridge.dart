@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_press.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_resolution.dart';
 
 /// Gives a sheet pushed outside its opener's scopes the shortcuts of those
@@ -67,11 +68,13 @@ class _ShortcutScopeBridgeState extends State<ShortcutScopeBridge> {
   Widget build(BuildContext context) => ShortcutLinkScope(
     link: _link,
     chain: widget.opener?.chain ?? const [],
-    child: Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      onKeyEvent: (_, event) => _link.handleKey(event),
-      child: widget.child,
+    child: ShortcutPressScope(
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onKeyEvent: (_, event) => _link.handleKey(event),
+        child: widget.child,
+      ),
     ),
   );
 }

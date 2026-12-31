@@ -399,7 +399,7 @@ class _ComboboxSheetState<T extends Object> extends State<_ComboboxSheet<T>>
             backgroundCursorColor: colors.text.defaults.tertiary,
             selectionColor: selectionColorWhenFocused(
               _focusNode,
-              colors.border.color.brand.withValues(alpha: 0.3),
+              textSelectionColorOf(colors),
             ),
             selectionControls: textSelectionHandlesOf(
               Theme.of(context).platform,

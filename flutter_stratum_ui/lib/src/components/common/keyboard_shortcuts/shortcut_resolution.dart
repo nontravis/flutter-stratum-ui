@@ -4,12 +4,14 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/hardware_keyboard_presence.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/reserved_web_keys.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_choices.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_press.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_override.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
 import 'package:flutter_stratum_ui/src/components/common/text_entry_guard.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 
 /// What a scope and a component read for one shortcut.
 @internal
@@ -22,6 +24,7 @@ final class ResolvedShortcut {
     required this.capsDisabled,
     this.showsCaps = true,
     this.run,
+    this.isPressed = false,
   });
 
   /// The keys pressed together, resolved for the platform.
@@ -42,6 +45,10 @@ final class ResolvedShortcut {
 
   /// Runs the shortcut as its keys would; null when it cannot run.
   final VoidCallback? run;
+
+  /// Whether its keys ran the shortcut within `ShortcutPresses.lookTime`;
+  /// false when the caller reads no press.
+  final bool isPressed;
 }
 
 /// Resolves [shortcut] against the nearest scope above [context] that
@@ -52,11 +59,15 @@ final class ResolvedShortcut {
 /// keys and its caps hidden. One no scope above declares cannot run and
 /// hides its caps too. Otherwise the caps show as the setup's hint
 /// visibility lets them; with no setup above, as under `auto` at this build.
+///
+/// With [readsPress] true, [context] also rebuilds as a press of the
+/// shortcut comes and goes.
 @internal
 ResolvedShortcut resolveShortcut(
   BuildContext context,
-  StratumKeyboardShortcut shortcut,
-) {
+  StratumKeyboardShortcut shortcut, {
+  bool readsPress = false,
+}) {
   final overridden = overriddenShortcut(
     shortcut,
     ShortcutSetup.overridesOf(context),
@@ -86,6 +97,10 @@ ResolvedShortcut resolveShortcut(
     showsCaps: runner != null && !isReserved && _showsHints(context),
     capsDisabled: declared.disabled,
     run: canRun ? runner.run : null,
+    isPressed:
+        readsPress &&
+        canRun &&
+        ShortcutPressScope.isPressed(context, runner.press),
   );
 }
 
@@ -197,6 +212,7 @@ final class ShortcutLink with ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
+    ShortcutPresses.instance.dropAfterFrame(this);
     super.dispose();
   }
 
@@ -228,7 +244,7 @@ final class ShortcutLink with ChangeNotifier {
       final picked = visiting == ShortcutLinkVisit.tries
           ? pick(link._shortcuts())
           : null;
-      if (picked != null) return ShortcutRunner._(picked, bridgedRuns);
+      if (picked != null) return ShortcutRunner._(link, picked, bridgedRuns);
       if (!walks) return null;
       final onRun = link._onBridgedRun;
       if (onRun != null) bridgedRuns.add(onRun);
@@ -274,7 +290,11 @@ final class ShortcutLink with ChangeNotifier {
     if (runner == null) return KeyEventResult.ignored;
     if (_isTextFieldKey(event)) return KeyEventResult.ignored;
     if (runner.shortcut.disabled) return KeyEventResult.skipRemainingHandlers;
-    if (event is KeyDownEvent) runner.run();
+    if (event is KeyDownEvent) {
+      ShortcutPresses.instance.start(runner.press);
+      FocusVisibility.instance.watchShortcutRun();
+      runner.run();
+    }
     return KeyEventResult.handled;
   }
 }
@@ -325,12 +345,18 @@ String? shortcutHoldingKeys(
 /// A found shortcut, with what closes once it runs.
 @internal
 final class ShortcutRunner {
-  new _(this.shortcut, this._bridgedRuns);
+  new _(this.link, this.shortcut, this._bridgedRuns);
+
+  /// The link of the scope that declares [shortcut], never a bridge.
+  final ShortcutLink link;
 
   /// The declaration found.
   final StratumKeyboardShortcut shortcut;
 
   final List<VoidCallback> _bridgedRuns;
+
+  /// The press that shows on the components of [shortcut].
+  ShortcutPress get press => ShortcutPress(link: link, id: shortcut.id);
 
   /// Closes every open menu and each sheet bridged on the way, then runs the
   /// action.
@@ -394,8 +420,7 @@ bool _isPressedBy(List<StratumKey> keys, KeyEvent event) {
   final isTrigger =
       characterKeys.isNotEmpty &&
       characterKeys.every(
-        (key) =>
-            key.isDownIn({event.logicalKey}) || key.isTypedAs(event.character),
+        (key) => key.isHeldBy({event.logicalKey}, [event.character]),
       );
   if (!isTrigger) return false;
   final keyboard = HardwareKeyboard.instance;
@@ -421,85 +446,7 @@ Set<Object> _heldModifiers(HardwareKeyboard keyboard) => {
 bool _isTextFieldKey(KeyEvent event) {
   if (!primaryFocusInEditableText()) return false;
   final typesIntoField =
-      (_printsCharacter(event) || _textInputKeys.contains(event.logicalKey)) &&
+      keyTypesText(event.logicalKey, event.character) &&
       _heldModifiers(HardwareKeyboard.instance).isEmpty;
-  return typesIntoField || _fieldHandles(event);
+  return typesIntoField || focusedFieldHandles(event);
 }
-
-/// Keys a field takes with no modifier though they print nothing: Enter types
-/// a newline or submits through text input, and Tab moves focus on.
-final Set<LogicalKeyboardKey> _textInputKeys = {
-  LogicalKeyboardKey.enter,
-  LogicalKeyboardKey.numpadEnter,
-  LogicalKeyboardKey.tab,
-};
-
-final _controlCharacters = RegExp(r'[\x00-\x1F\x7F]');
-
-/// Whether [event] prints a character, Space included.
-bool _printsCharacter(KeyEvent event) {
-  if (event.logicalKey == LogicalKeyboardKey.space) return true;
-  final character = event.character;
-  return character != null &&
-      character.replaceAll(_controlCharacters, '').isNotEmpty;
-}
-
-/// Whether the binding that runs [event] in the focused field, nearest
-/// `Shortcuts` first as the framework's dispatch picks it, reaches an action
-/// the field itself declares.
-///
-/// An action declared above the field, such as an app's own or focus
-/// traversal, leaves the key to the scope, which sits nearer the field.
-bool _fieldHandles(KeyEvent event) {
-  final fieldContext = FocusManager.instance.primaryFocus?.context;
-  final aboveField = _aboveEditableText(fieldContext);
-  if (fieldContext == null || aboveField == null) return false;
-  Intent? intent;
-  fieldContext.visitAncestorElements((element) {
-    final widget = element.widget;
-    if (widget is Shortcuts) {
-      intent = _enabledIntent(widget.shortcuts, event, fieldContext);
-    }
-    return intent == null;
-  });
-  final found = intent;
-  if (found == null) return false;
-  return Actions.maybeFind<Intent>(fieldContext, intent: found) !=
-      Actions.maybeFind<Intent>(aboveField, intent: found);
-}
-
-/// The parent of the [EditableText] that holds [fieldContext], else null.
-BuildContext? _aboveEditableText(BuildContext? fieldContext) {
-  final editable = fieldContext
-      ?.findAncestorStateOfType<EditableTextState>()
-      ?.context;
-  BuildContext? parent;
-  editable?.visitAncestorElements((element) {
-    parent = element;
-    return false;
-  });
-  return parent;
-}
-
-/// The intent of the first binding of [shortcuts] that accepts [event], when
-/// its action is enabled from [fieldContext]; else null.
-Intent? _enabledIntent(
-  Map<ShortcutActivator, Intent> shortcuts,
-  KeyEvent event,
-  BuildContext fieldContext,
-) {
-  for (final MapEntry(key: activator, value: intent) in shortcuts.entries) {
-    if (!_accepts(activator, event)) continue;
-    final action = Actions.maybeFind<Intent>(fieldContext, intent: intent);
-    if (action == null) return null;
-    final isEnabled = action is ContextAction<Intent>
-        ? action.isEnabled(intent, fieldContext)
-        : action.isEnabled(intent);
-    return isEnabled ? intent : null;
-  }
-  return null;
-}
-
-bool _accepts(ShortcutActivator activator, KeyEvent event) =>
-    (activator.triggers?.contains(event.logicalKey) ?? true) &&
-    activator.accepts(event, HardwareKeyboard.instance);

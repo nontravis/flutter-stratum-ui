@@ -433,7 +433,7 @@ void main() {
       expect(_faceRect(tester, 'S'), s);
     });
 
-    testWidgets('without pressesOnKey no cap reacts to a held key', (
+    testWidgets('with pressesOnKey false no cap reacts to a held key', (
       tester,
     ) async {
       await tester.pumpWidget(themedHost(_widget()));

@@ -1,4 +1,3 @@
-import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -126,12 +125,11 @@ final richTooltipShortcutPresets = <Preset<StratumKeyboardShortcut>>[
   Preset('Primary Shift P', (_) => richTooltipPaletteShortcut),
 ];
 
-/// [child] under a scope that declares every shortcut the bubble's presets
-/// name.
-Widget inRichTooltipShortcutScope(Widget child) => StratumShortcutScope(
-  shortcuts: [richTooltipShareShortcut, richTooltipPaletteShortcut],
-  child: child,
-);
+/// Every shortcut the bubble's presets name.
+final richTooltipShortcuts = [
+  richTooltipShareShortcut,
+  richTooltipPaletteShortcut,
+];
 
 void _noop() {}
 

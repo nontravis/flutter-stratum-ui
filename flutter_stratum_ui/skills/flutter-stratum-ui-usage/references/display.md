@@ -431,10 +431,10 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
   replaces its text as on any modifier.
 - **`StratumKey.character(String, {logicalKey})`** — a key by its character, case ignored. These spellings name their own
   keys: `Esc` or `Escape`; `Space` or a single space; `↑`, `↓`, `←`, `→`; `Return`, `Enter`, or `↵`; `Backspace` or
-  `⌫`. `logicalKey` names the key for any other character. A shifted symbol or a keypad key matches only through
-  `logicalKey`, since a key's own label is its unshifted character:
-  `StratumKey.character('?', logicalKey: LogicalKeyboardKey.slash)`, or `LogicalKeyboardKey.numpad1` for a keypad
-  `1`. An empty character asserts in debug builds.
+  `⌫`. A key also matches the character it types, so `StratumKey.character('?')` runs and sinks on Shift and /.
+  `logicalKey` names the key for a press that types no such character, such as
+  `StratumKey.character('1', logicalKey: LogicalKeyboardKey.numpad1)` for the keypad `1` alone. An empty character
+  asserts in debug builds.
 - **`label`** — every factory takes one; it replaces the cap's visible text and spoken name, and never changes which key
   matches. An empty label asserts in debug builds.
 - **`StratumShortcutStyle`** — `button` (a raised cap) or `subtle` (a flat cap).
@@ -453,8 +453,8 @@ not two or more keys that read as one combination or a key on a dark surface (us
 nor a single key a screen mainly teaches (use `StratumLargeShortcut`), nor a combination it mainly teaches (use
 `StratumLargeShortcutGroup`). It never binds or runs the shortcut: the app's own `Shortcuts` and `Actions` do that.
 
-**Short example:** `const StratumShortcut(keyboardKey: StratumKey.character('K'))`; for a cap that sinks while the user
-holds Command, `const StratumShortcut(keyboardKey: StratumKey.command(), pressesOnKey: true)`.
+**Short example:** `const StratumShortcut(keyboardKey: StratumKey.character('K'))`; the cap sinks while the user holds K. For a cap that
+stays still, `const StratumShortcut(keyboardKey: StratumKey.character('K'), pressesOnKey: false)`.
 
 **Key props:**
 
@@ -471,9 +471,11 @@ holds Command, `const StratumShortcut(keyboardKey: StratumKey.command(), presses
 - **`customHeight`** — the whole cap height in logical px, depth included, finite and above 0; wins over `size`. The face
   takes what the depth leaves, and the glyph, padding, radius, and depth follow the largest step that fits it; a size
   below the smallest step takes the smallest.
-- **`pressesOnKey`** — true sinks a `button` cap by its depth while its hardware key is down, and drops its shadow; a
-  modifier matches either side. False, the default, or a `subtle` cap adds no keyboard handler. The cap never handles
-  a key event, so the app's shortcuts and a focused field get every key; leave it off for menu hints beside a text field.
+- **`pressesOnKey`** — true (default) sinks a `button` cap by its depth while its hardware key is down, and drops its
+  shadow; a modifier matches either side, and a dimmed cap stays up. False, or a `subtle` cap, adds no keyboard handler.
+  All caps share one handler, and the cap never handles a key event, so the app's shortcuts and a focused field get
+  every key.
+  While a person types in a focused text field, with no Command, Control, or Alt down, no cap sinks.
 - **`onPressed`** — a tap, Enter, or Space runs it; the cap then takes focus, shows the focus ring, sinks while pressed,
   and grows its target to 44 px on iOS, 48 px on Android, and 24 px on desktop and web. Null takes no focus and no tap.
 - **`state`** — `FullWidgetState.pressed` fixes the sunk look, for previews; the package exports `FullWidgetState`.
@@ -534,8 +536,11 @@ row, add `style: StratumShortcutStyle.subtle`.
   size below the smallest step takes the smallest. It goes to every cap.
 - **`onColor`** — true gives every cap the look drawn for a dark or brand surface: a 12 % white fill, an on-color
   border, and an on-color glyph.
-- **`pressesOnKey`** — true sinks each `button` cap while its hardware key is down, so holding Command and S sinks both;
-  it never handles a key event. False, the default, adds no keyboard handler.
+- **`pressesOnKey`** — true (default) sinks each `button` cap while its hardware key is down, so holding Command and S
+  sinks both. In a group with a modifier, any other cap sinks only while every modifier of the group is down too, so
+  typing its letter moves nothing; a modifier held alone sinks its cap, and a dimmed cap stays up. No cap sinks while a
+  person types in a focused text field with no Command, Control, or Alt down. It never handles a key event. False adds no
+  keyboard handler.
 - **`semanticLabel`** — what a screen reader reads in place of the joined key names.
   `''` trips an assert in debug (a release build keeps it as given), and `ExcludeSemantics` drops the node.
 - **`customStyle`** — a `WidgetStyle` laid over the row box (for example a fill or padding behind the caps), after the
@@ -571,7 +576,7 @@ an action label such as a menu item or tooltip (use `StratumShortcut`). It never
 own `Shortcuts` and `Actions` do that.
 
 **Short example:** `const StratumLargeShortcut(keyboardKey: StratumKey.command())`; on a dark surface, add
-`darkKeys: true`; for a cap that sinks while the user holds Command, add `pressesOnKey: true`.
+`darkKeys: true`. The cap sinks while the user holds Command; add `pressesOnKey: false` for one that stays still.
 
 **Key props:**
 
@@ -589,8 +594,9 @@ own `Shortcuts` and `Actions` do that.
   current mode.
 - **`state`** — `FullWidgetState.pressed` fixes the sunk look, for previews; the package exports `FullWidgetState`.
 - **`disabled`** — dims the cap and reports it disabled; with `onPressed` it also refuses taps, keys, and focus.
-- **`pressesOnKey`** — true sinks the cap 4 px while its hardware key is down, with its shadow gone; it never handles
-  a key event. False, the default, adds no keyboard handler.
+- **`pressesOnKey`** — true (default) sinks the cap 4 px while its hardware key is down, with its shadow gone, unless it
+  is dimmed or a person is typing in a focused text field with no Command, Control, or Alt down; it never handles a key
+  event. False adds no keyboard handler.
 - **`onPressed`** — a tap, Enter, or Space runs it; the cap then takes focus, shows the focus ring, sinks while pressed,
   and grows its target to the platform minimum. Null takes no focus and no tap.
 - **`semanticLabel`** — what a screen reader reads in place of the key's name.
@@ -651,8 +657,10 @@ surface, add `darkKeys: true, showBackground: false`.
 - **`darkKeys`** — true draws black caps with white text; false (default) light caps with dark text, which the default
   dark theme draws dark with light text. The app's theme mode never picks it: each look's tokens resolve in the app's
   current mode.
-- **`pressesOnKey`** — true sinks each cap 4 px while its hardware key is down, with its shadow gone; it never handles a
-  key event. False, the default, adds no keyboard handler.
+- **`pressesOnKey`** — true (default) sinks each cap 4 px while its hardware key is down, with its shadow gone. In a
+  group with a modifier, any other cap sinks only while every modifier of the group is down too; a dimmed cap stays up,
+  and no cap sinks while a person types in a focused text field. It never handles a key event. False adds no keyboard
+  handler.
 - **`semanticLabel`** — what a screen reader reads in place of the joined key names.
   `''` trips an assert in debug (a release build keeps it as given), and `ExcludeSemantics` drops the node.
 - **`customStyle`** — a `WidgetStyle` laid over the plate (or over the bare row without `showBackground`), after the
@@ -1439,8 +1447,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   StratumNumberText(8, suffix: '%', decimals: 0), values: costs, trendColor: StratumTrendColor.negative, note: 'vs last
   month')`. `number` is a `StratumNumberText`, a value or a `.formatted` one with its `sign`; the trend reads its
   value, unit, words, `isCompact`, `isApproximate`, `isHidden`, and `loading`, and sets the size, color, mono font, sign,
-  and arrow itself. The number's `fontSize`, `textColor`, `isMono`, `signDisplay`, `showTrend`, `isRolling`, `themeMode`,
-  and `customStyle` are not read, so it never rolls. A range asserts. `mark` is a `StratumTrendMark`: `line` (the default) through `values`, and nothing
+  and arrow itself. The number's `fontSize`, `textColor`, `isMono`, `signDisplay`, `showTrend`, `isRolling`, `isSelectable`,
+  `themeMode`, and `customStyle` are not read, so it never rolls. A range asserts. `mark` is a `StratumTrendMark`: `line` (the default) through `values`, and nothing
   when there are none; `arrow`, which follows the number's sign; or `none`. `trendColor` colors the mark and the number
   together by whether the move is good; a number that shows as zero is neutral, with no sign and no arrow, and a
   `.formatted` number with no `sign` asserts in the positive and negative colors. `fontSize` is `FontSize.s14` (the
@@ -2013,6 +2021,14 @@ code.
   grows and down as it falls, over the theme's normal duration. Only the default constructor takes it. The first value
   never rolls, nor does a number that becomes hidden, shown, loading, or missing. With reduced motion the new value
   shows at once.
+- **`isSelectable`** — on by default, on all three constructors; a mouse drag selects a part of the number, and a double
+  click, a triple click, or a touch long press all of it. Copy takes the text shown: `1.2M` for a compact number, the
+  dots for a hidden one, and the new number while its digits roll. The trend arrow is not copied. A touch long press
+  selects nothing where it does something else: on a compact number that is cut, in a list item that it moves, and in a
+  tooltip container that it opens; a mouse still selects there. Set it to `false` in a press handler of your own,
+  such as a `GestureDetector`, whose mouse click and touch long press the number takes. Inside a Stratum control or a
+  chat message with `onLongPress` the press goes to that widget. In a page's `SelectionArea` the number
+  joins that selection. None of these needs the option.
 - **`loading`** — a skeleton as high as the number's line and as wide as `฿10,000.00` at that size. It wins over
   `isHidden`, which wins over a missing value.
 - **`customStyle`** — a `WidgetStyle` for the box around the number.

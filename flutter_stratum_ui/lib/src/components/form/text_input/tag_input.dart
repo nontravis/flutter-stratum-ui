@@ -40,6 +40,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.da
 import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart'
     show CloseReachBox;
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/text_selection_color.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/box_row.dart'
@@ -517,6 +518,7 @@ class _StratumTagInputState extends State<StratumTagInput>
           errorText: widget.errorText,
           warningText: widget.warningText,
           successText: widget.successText,
+          showsFocusLook: hint.isPressed && !widget.loading,
           style: widget.style,
           size: fit.step,
           builder: (context, state) => _buildBox(
@@ -1015,7 +1017,8 @@ class _StratumTagInputState extends State<StratumTagInput>
       StratumFieldStatus.error => TagInputLookState.negative,
       StratumFieldStatus.warning => TagInputLookState.warning,
       StratumFieldStatus.success => TagInputLookState.positive,
-      null when state.isFocused => TagInputLookState.focused,
+      null when state.ringState == FullWidgetState.focused =>
+        TagInputLookState.focused,
       null when state.isHovered => TagInputLookState.hovered,
       null => TagInputLookState.normal,
     };
@@ -1409,7 +1412,7 @@ class _StratumTagInputState extends State<StratumTagInput>
         backgroundCursorColor: colors.text.defaults.tertiary,
         selectionColor: selectionColorWhenFocused(
           _focusNode,
-          colors.border.color.brand.withValues(alpha: 0.3),
+          textSelectionColorOf(colors),
         ),
         selectionControls: textSelectionHandlesOf(Theme.of(context).platform),
         contextMenuBuilder: selectTooltipMenuOf(

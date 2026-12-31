@@ -739,8 +739,10 @@ void main() {
 
       expect(th.pinCodeLengthLabel(6), 'รหัส 6 หลัก');
       expect(th.pinReferenceLabel('A1B2'), 'อ้างอิง: A1B2');
+      expect(th.pinFilledCountLabel(3, 6), '3 จาก 6');
       expect(ja.pinCodeLengthLabel(6), '6-digit code');
       expect(ja.pinReferenceLabel('A1B2'), 'Reference: A1B2');
+      expect(ja.pinFilledCountLabel(3, 6), '3 of 6');
     });
   });
 }

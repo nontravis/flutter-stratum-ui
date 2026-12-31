@@ -4,8 +4,9 @@ enum FocusType {
   focused,
 
   /// Every other focusable node: the ring follows the shared rule: shown
-  /// after a key, hidden after a pointer press, the platform default before
-  /// any input, and an always-traditional or always-touch strategy wins.
+  /// after a key or where a shortcut its keys ran moves the focus, hidden
+  /// after a pointer press, the platform default before any input, and an
+  /// always-traditional or always-touch strategy wins.
   focusedVisible,
 
   /// Never focusable.

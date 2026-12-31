@@ -41,7 +41,6 @@ Widget _darkKeys(BuildContext context) => const StratumLargeShortcutGroup(
   keys: [StratumKey.command(), StratumKey.shift(), StratumKey.character('Z')],
   darkKeys: true,
   showBackground: false,
-  pressesOnKey: true,
 );
 
 /// One cap in your own layout, such as a keyboard map.
@@ -59,7 +58,8 @@ final _docs = CatalogDocs(
     'Keep the combination to five keys or fewer, so it stays readable at a '
         'glance.',
     'Pair it with text that names the action, such as "Search everything".',
-    'Turn on pressesOnKey where the user is invited to try the shortcut.',
+    'Leave pressesOnKey on, its default, where the user is invited to try '
+        'the shortcut.',
   ],
   donts: [
     'Use it beside a menu item or in a table cell; use the Shortcut group '
@@ -192,7 +192,7 @@ Widget _variantsGrid() => VariantsGrid(
 
 /// A shortcut that listens to its keys.
 Widget _component(BuildContext context) =>
-    const StratumLargeShortcutGroup(keys: _commandK, pressesOnKey: true);
+    const StratumLargeShortcutGroup(keys: _commandK);
 
 final $Playground = _Story(
   args: _knobs(),
@@ -259,7 +259,7 @@ Widget _notesScene(BuildContext context) => ColumnLayout(
       style: StratumTextStyle.header.s20.build(context),
     ),
     Text(_notesBody.of(context)),
-    const StratumLargeShortcutGroup(keys: _commandK, pressesOnKey: true),
+    const StratumLargeShortcutGroup(keys: _commandK),
     const StratumSlot(name: _notesPart),
   ],
 );
@@ -288,7 +288,6 @@ Widget _photoScene(BuildContext context) {
             ],
             darkKeys: true,
             showBackground: false,
-            pressesOnKey: true,
           ),
         ],
       ),

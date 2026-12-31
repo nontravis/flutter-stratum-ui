@@ -79,6 +79,9 @@ final _docs = CatalogDocs(
     'Tags that do not fit collapse into a "+N" count read as "N more".',
     'An empty list shows one disabled "No options" row, and a loading list '
         'shows three loading rows read as one busy node.',
+    'When the keys run its shortcut, the field shows its focused '
+        'border for 100 ms and takes no focus by itself, with nothing '
+        'announced; a disabled or loading field shows none.',
   ],
 );
 

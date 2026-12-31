@@ -1260,6 +1260,14 @@
       "reference": {"type": "String"}
     }
   },
+  "pinFilledCountLabel": "{filled} of {length}",
+  "@pinFilledCountLabel": {
+    "description": "Pin filled count label: the part of a secure PinInput field's accessibility hint on iOS that says how many cells are filled.",
+    "placeholders": {
+      "filled": {"type": "int"},
+      "length": {"type": "int"}
+    }
+  },
   "playLabel": "Play",
   "@playLabel": {
     "description": "Play label: the name of a media player's play button while it is paused."

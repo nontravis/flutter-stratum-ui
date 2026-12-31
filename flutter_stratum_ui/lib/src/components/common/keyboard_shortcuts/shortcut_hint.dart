@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_resolution.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
@@ -21,6 +22,7 @@ final class ShortcutHint {
     this.tap,
     this.isInert = false,
     this.shownId,
+    this.isPressed = false,
   });
 
   /// Resolves [shortcut] for a component built at [context].
@@ -34,12 +36,15 @@ final class ShortcutHint {
   /// - [ownAction]: the component's own tap action; null runs the shortcut.
   /// - [registersWithTrigger]: false keeps [shownId] null, for a tooltip
   ///   bubble whose caps its trigger must still read.
+  /// - [readsPress]: false keeps [isPressed] false and [context] from
+  ///   rebuilding for a press, for a call that asks only about focus or size.
   static ShortcutHint of(
     BuildContext context,
     StratumKeyboardShortcut? shortcut, {
     required bool componentDisabled,
     required VoidCallback? ownAction,
     bool registersWithTrigger = true,
+    bool readsPress = true,
     @visibleForTesting bool debugSkipsDeclaredCheck = false,
   }) {
     if (shortcut == null) {
@@ -48,7 +53,7 @@ final class ShortcutHint {
         tap: componentDisabled ? null : ownAction,
       );
     }
-    final resolved = resolveShortcut(context, shortcut);
+    final resolved = resolveShortcut(context, shortcut, readsPress: readsPress);
     assert(
       debugSkipsDeclaredCheck || resolved.isDeclared,
       "No StratumShortcutScope above declares the shortcut '${shortcut.id}'.",
@@ -63,6 +68,10 @@ final class ShortcutHint {
       tap: componentDisabled ? null : action,
       isInert: ownAction == null && !resolved.canRun,
       shownId: shows && registersWithTrigger ? shortcut.id : null,
+      isPressed:
+          resolved.isPressed &&
+          !componentDisabled &&
+          !StratumDisabledScope.of(context),
     );
   }
 
@@ -99,6 +108,13 @@ final class ShortcutHint {
   /// while [keyPhrase] ends its name, even where it hides its own caps;
   /// else null.
   final String? shownId;
+
+  /// Whether the component shows a press its keys caused: true for
+  /// `ShortcutPresses.lookTime` after they run the shortcut, never after a
+  /// tap, and false while the component or one above it is disabled.
+  ///
+  /// A component masks it while loading, which the hint does not know.
+  final bool isPressed;
 
   static String _phraseOf(BuildContext context, List<StratumKey> keys) {
     final labels = builtInLabelsOf(context);
