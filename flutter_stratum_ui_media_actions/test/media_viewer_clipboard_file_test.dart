@@ -149,7 +149,15 @@ void main() {
     (tester) async {
       emptyings = [false];
 
-      expect(await put(tester), same(_busy));
+      // The channel makes the error anew from its code and message.
+      expect(
+        await put(tester),
+        isA<PlatformException>().having(
+          (error) => error.message,
+          'message',
+          _busy.message,
+        ),
+      );
 
       expect(calls, [for (var i = 0; i < 5; i++) 'empty']);
     },
