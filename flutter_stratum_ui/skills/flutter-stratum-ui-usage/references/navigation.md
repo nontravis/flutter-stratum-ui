@@ -341,7 +341,7 @@ reads by `backLabel` and the forward half by `forwardLabel`, each its built-in n
 
 **Related:** Use tabs to switch views under the bar; use a breadcrumb for the path to the page.
 
-**Catalog path:** Navigation / Top navigation
+**Catalog path:** Navigation / Top and bottom navigation / Top navigation
 
 ## Title top navigation
 
@@ -407,6 +407,8 @@ by `backLabel` and the forward half by `forwardLabel`, each its built-in name wh
 leaves the focus order and the screen reader, and focus on Back moves to the Back control of a new look.
 
 **Related:** Use the top navigation actions for the buttons at the end of the bar.
+
+**Catalog path:** Navigation / Top and bottom navigation / Title top navigation
 
 ## Top navigation actions
 

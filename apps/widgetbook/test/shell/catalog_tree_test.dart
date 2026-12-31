@@ -96,6 +96,19 @@ void main() {
     );
   });
 
+  test('the Top and bottom navigation folder lists its pages in order', () {
+    final ordered = orderBySection(components);
+
+    expect(
+      [
+        for (final component in ordered)
+          if (component.path == CatalogFolder.topAndBottomNavigation)
+            component.name,
+      ],
+      ['Top navigation', 'Title top navigation'],
+    );
+  });
+
   test('the Avatar folder lists Circle avatar, then Squared avatar', () {
     final ordered = orderBySection(components);
 

@@ -5,6 +5,7 @@ const _feedbackLabel = '─── Feedback ────────────�
 const _formLabel = '─── Form ────────────────────';
 const _foundationLabel = 'Foundation';
 const _layoutLabel = 'Layout';
+const _navigationLabel = '─── Navigation ──────────────';
 const _overlayLabel = '─── Overlay ─────────────────';
 
 /// The path of a catalog folder that lists its pages in a set order.
@@ -152,6 +153,11 @@ abstract final class CatalogFolder {
   /// and File uploader pages, as the Figma file groups them on its File
   /// uploader page.
   static const fileUploader = '$_formLabel/File uploader';
+
+  /// The Navigation folder holding the top navigation pages, as the Figma file
+  /// draws them on its Navigation: top & bottom page.
+  static const topAndBottomNavigation =
+      '$_navigationLabel/Top and bottom navigation';
 }
 
 /// One top-level section of the catalog tree, in the fixed display order
@@ -168,7 +174,7 @@ enum CatalogSection {
   display(_displayLabel),
   feedback(_feedbackLabel),
   form(_formLabel),
-  navigation('─── Navigation ──────────────'),
+  navigation(_navigationLabel),
   overlay(_overlayLabel);
 
   const CatalogSection(this.label);

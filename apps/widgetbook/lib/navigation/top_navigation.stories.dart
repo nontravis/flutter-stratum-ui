@@ -81,7 +81,7 @@ const meta = Meta(StratumTopNavigation.new, argsType: TopNavigationKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Top navigation',
-  path: CatalogSection.navigation.label,
+  path: CatalogFolder.topAndBottomNavigation,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],
