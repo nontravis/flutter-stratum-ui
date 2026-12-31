@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/search_top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/title_top_navigation.dart';
@@ -119,6 +120,27 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the search and more stand-ins draw their icon in the color of '
+      'the sort button', (tester) async {
+    await openStory<StratumTopNavigationActions>(
+      tester,
+      _playground,
+      knobs: _everyPart,
+      catalog: _catalog,
+    );
+
+    final actions = _actions(tester);
+    Color? iconColor(Widget part) => tester
+        .widget<Icon>(
+          find.descendant(of: find.byWidget(part), matching: find.byType(Icon)),
+        )
+        .color;
+    final sort = iconColor(actions.sortButton!);
+    expect(iconColor(actions.searchButton!), sort);
+    expect(iconColor(actions.moreButton!), sort);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the Playground draws the parts the other way under '
       'right-to-left text', (tester) async {
     await openStory<StratumTopNavigationActions>(
@@ -150,6 +172,11 @@ void main() {
       find.byType(StratumTopNavigation),
     );
     expect(bar.brand, isNotNull);
+    final label = tester.renderObject<RenderParagraph>(find.text('❖ Brand'));
+    expect(
+      label.size.width,
+      greaterThanOrEqualTo(label.getMaxIntrinsicWidth(double.infinity)),
+    );
     expect(bar.windowSize, WindowSize.mobile);
     expect(bar.right, isA<StratumTopNavigationActions>());
     final actions = bar.right! as StratumTopNavigationActions;

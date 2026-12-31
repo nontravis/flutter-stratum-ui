@@ -26,6 +26,9 @@
 - A part the window does not draw is left out of `StratumTopNavigation` with no debug error. A debug build still names
   the actions the other bars hide: the `searchButton` on `StratumSearchTopNavigation`, and the `sortButton` and
   `filterButton` on a centered phone `StratumTitleTopNavigation`.
+- Fix: a top navigation `center` squeezed to nothing takes no focus and no screen reader node.
+- Fix: the automatic status bar icons take their color from the fill a top navigation bar paints, not from the page
+  behind it.
 - New: `StratumSearchTopNavigation`, the header of a search page, with Back, `searchField`, and `actions`. It draws the
   phone look at every window size at the normal position, with no desktop look, and it shows no search button from its
   actions.

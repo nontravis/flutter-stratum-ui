@@ -1,10 +1,12 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/close_button/close_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/filter_button/filter_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
@@ -16,15 +18,19 @@ import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/titl
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_actions.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_clip_focus.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_end.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_fill.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_slots.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_title_split.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bar_fill.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../../themes/system/system_style_fakes.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 /// The view of a phone.
@@ -654,5 +660,166 @@ Future<void> sweepStartFocus(
         reason: '${look.name} ${direction.name}: a cell shows a gap only',
       );
     }
+  }
+}
+
+/// Expects the status bar icons to hold 3:1 on [bar], in light and dark mode,
+/// with its own fill and under a [TopNavigationFill]. The page behind declares
+/// the color the icons of the other side would be picked for.
+Future<void> expectStatusIconsHold(
+  WidgetTester tester,
+  Widget bar,
+  Finder finder,
+) async {
+  systemBarsView(tester);
+  const white = Color(0xFFFFFFFF);
+  const black = Color(0xFF000000);
+  for (final (mode, behind, fill) in [
+    (ThemeMode.light, black, null),
+    (ThemeMode.dark, white, null),
+    (ThemeMode.light, white, black),
+    (ThemeMode.dark, black, white),
+  ]) {
+    await tester.pumpWidget(
+      systemStyleApp(
+        themeMode: mode,
+        home: SystemBarFill(
+          color: behind,
+          child: ColoredBox(
+            color: behind,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: fill == null
+                  ? bar
+                  : TopNavigationFill(color: fill, child: bar),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      contrastRatio(latestStatusIconColor(), paintedFill(tester, finder)),
+      greaterThanOrEqualTo(3),
+      reason: '${mode.name}, fill $fill',
+    );
+  }
+}
+
+/// Narrows the bar [build] makes around a center part, and expects the part to
+/// keep its focus stop and screen reader node while any of it shows, to have
+/// neither once it shows none, and to come back with the same state.
+Future<void> expectSqueezedCenterLeaves(
+  WidgetTester tester,
+  Widget Function(Widget center) build,
+) async {
+  final handle = tester.ensureSemantics();
+  final node = FocusNode(debugLabel: 'center');
+  addTearDown(node.dispose);
+  final bar = build(namedStop('center', node));
+  final center = find.byKey(partKey('center'));
+  Future<void> show(double width) =>
+      pumpStartFocus(tester, bar, width, TextDirection.ltr);
+  Iterable<String> readOut() => tester.semantics
+      .simulatedAccessibilityTraversal()
+      .map((read) => read.label);
+
+  await show(1400);
+  final state = tester.state(center);
+  final seen = <bool>{};
+  for (var width = 600.0; width >= 0; width -= 4) {
+    await show(width);
+    final shown = paintedRect(tester.renderObject(center)).width;
+    if (shown > sweepTolerance && shown < 40 - sweepTolerance) {
+      seen.add(true);
+      expect(node.canRequestFocus, isTrue, reason: 'in part at $width');
+      expect(readOut(), contains('center'), reason: 'in part at $width');
+    } else if (shown <= sweepTolerance) {
+      seen.add(false);
+      expect(node.canRequestFocus, isFalse, reason: 'none at $width');
+      expect(await tabLabels(tester, 3), isNot(contains('center')));
+      expect(readOut(), isNot(contains('center')), reason: 'none at $width');
+    }
+  }
+  expect(seen, {true, false}, reason: 'shown in part, then not at all');
+
+  await show(1400);
+  expect(tester.state(center), same(state));
+  expect(node.canRequestFocus, isTrue);
+  expect(readOut(), contains('center'));
+  handle.dispose();
+}
+
+/// Tabs to the button [button] finds in [bar], and expects its focus ring on
+/// screen: all four sides paint something the idle look does not.
+Future<void> expectPaintedFocusRing(
+  WidgetTester tester,
+  Widget bar,
+  Finder button,
+) async {
+  const boundary = Key('boundary');
+  await tester.pumpWidget(const SizedBox.shrink());
+  await pumpHost(
+    tester,
+    keyboardHost(
+      RepaintBoundary(
+        key: boundary,
+        child: ColoredBox(
+          color: fakeTheme.color.background.defaults.normal,
+          child: Center(child: bar),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+
+  Future<ByteData> capture() async => (await tester.runAsync(() async {
+    final image = await tester
+        .renderObject<RenderRepaintBoundary>(find.byKey(boundary))
+        .toImage();
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    image.dispose();
+    return bytes!;
+  }))!;
+
+  final idle = await capture();
+  bool hasFocus() => focusableIn(tester, button).any((n) => n.hasPrimaryFocus);
+  for (var step = 0; step < 10 && !hasFocus(); step++) {
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+  }
+  expect(hasFocus(), isTrue, reason: 'Tab reaches the button');
+  final focused = await capture();
+
+  final ring = tester.renderObject<RenderBox>(
+    find.descendant(of: button, matching: find.byType(StratumFocusBorder)),
+  );
+  late RRect outer;
+  late RRect inner;
+  expect(
+    ring,
+    paints..everything((method, arguments) {
+      if (method == #drawDRRect) {
+        outer = arguments[0] as RRect;
+        inner = arguments[1] as RRect;
+      }
+      return true;
+    }),
+  );
+  final width = tester.view.physicalSize.width.round();
+  for (final (side, point) in [
+    ('top', Offset(outer.center.dx, (outer.top + inner.top) / 2)),
+    ('bottom', Offset(outer.center.dx, (outer.bottom + inner.bottom) / 2)),
+    ('left', Offset((outer.left + inner.left) / 2, outer.center.dy)),
+    ('right', Offset((outer.right + inner.right) / 2, outer.center.dy)),
+  ]) {
+    final pixel = ring.localToGlobal(point);
+    final index = (pixel.dy.floor() * width + pixel.dx.floor()) * 4;
+    expect(
+      focused.getUint32(index),
+      isNot(idle.getUint32(index)),
+      reason: '$side of the ring at $pixel',
+    );
   }
 }

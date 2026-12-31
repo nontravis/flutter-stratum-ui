@@ -278,6 +278,21 @@ Map<String, Finder> _bareParts() => {
 };
 
 void main() {
+  testWidgets(
+    'keyboard and focus: a center squeezed to nothing takes no focus and no '
+    'screen reader node, and comes back with its state',
+    (tester) => expectSqueezedCenterLeaves(
+      tester,
+      (center) => StratumTitleTopNavigation(
+        windowSize: WindowSize.desktop,
+        fullWidth: true,
+        title: pageTitle,
+        center: center,
+        actions: const StratumTopNavigationActions(closeButton: barCloseButton),
+      ),
+    ),
+  );
+
   group('StratumTitleTopNavigation give-way order of a title row', () {
     testWidgets(
       'width sweep: no two parts paint over each other, and the title keeps '

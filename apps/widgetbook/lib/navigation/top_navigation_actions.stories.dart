@@ -1,4 +1,5 @@
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/control/close_button/close_button.dart';
@@ -13,6 +14,7 @@ import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -100,7 +102,15 @@ const _desktopWidth = 1440.0;
 /// The padding of a placeholder, which makes it 40 px high as the buttons are.
 const _slotPadding = EdgeInsets.symmetric(horizontal: 12, vertical: 8);
 
-StratumIconButton _iconButton({
+/// The icon color Figma binds to the search and more buttons, the one the sort
+/// and filter buttons draw.
+StratumIconButtonCustomStyle _standInStyle(BuildContext context) =>
+    StratumIconButtonCustomStyle(
+      foreground: StratumTheme.of(context).color.icon.defaults.secondary,
+    );
+
+StratumIconButton _iconButton(
+  BuildContext context, {
   required IconData icon,
   required String label,
   required VoidCallback onPressed,
@@ -108,6 +118,7 @@ StratumIconButton _iconButton({
   icon: icon,
   semanticLabel: label,
   style: StratumButtonStyle.ghost,
+  customStyle: _standInStyle(context),
   size: WidgetSize.medium,
   onPressed: onPressed,
 );
@@ -122,6 +133,7 @@ VoidCallback _reportOr(
 
 StratumIconButton _searchButton(BuildContext context, {bool quiet = false}) =>
     _iconButton(
+      context,
       icon: PhosphorIconsRegular.magnifyingGlass,
       label: _searchLabel.of(context),
       onPressed: _reportOr(context, 'onSearchPressed', quiet: quiet),
@@ -141,6 +153,7 @@ StratumFilterButton _filterButton(BuildContext context, {bool quiet = false}) =>
 
 StratumIconButton _moreButton(BuildContext context, {bool quiet = false}) =>
     _iconButton(
+      context,
       icon: PhosphorIconsRegular.dotsThree,
       label: _moreLabel.of(context),
       onPressed: _reportOr(context, 'onMorePressed', quiet: quiet),
@@ -176,13 +189,15 @@ final _closeButtons = <Preset<StratumCloseButton>>[
   Preset('Close button', _closeButton),
 ];
 
+/// [part] at the size of its content in both axes, since a placeholder fills
+/// the room it is given.
+Widget _hug(Widget part) => IntrinsicWidth(child: IntrinsicHeight(child: part));
+
 /// The widget the slot knob [preset] names; a placeholder hugs its content, as
 /// the actions take their own size.
 Widget? _rightOf(BuildContext context, SlotPreset preset) => switch (preset) {
-  SlotPreset.slot => IntrinsicWidth(
-    child: IntrinsicHeight(
-      child: StratumSlot(name: _rightGroup.of(context), padding: _slotPadding),
-    ),
+  SlotPreset.slot => _hug(
+    StratumSlot(name: _rightGroup.of(context), padding: _slotPadding),
   ),
   _ => slotFor(context, preset, name: _rightGroup.of(context)),
 };
@@ -311,11 +326,8 @@ Widget _streamingScene(BuildContext context) => _frame(
   StratumTopNavigation.brand(
     windowSize: WindowSize.mobile,
     fullWidth: true,
-    brand: StratumSlot(
-      name: _brandName.of(context),
-      width: 40,
-      height: 40,
-      padding: EdgeInsets.zero,
+    brand: _hug(
+      StratumSlot(name: _brandName.of(context), padding: _slotPadding),
     ),
     right: StratumTopNavigationActions(
       searchButton: _searchButton(context),

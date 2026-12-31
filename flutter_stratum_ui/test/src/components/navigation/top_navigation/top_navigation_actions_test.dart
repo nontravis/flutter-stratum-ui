@@ -1,8 +1,14 @@
+import 'dart:math' as math;
+import 'dart:ui' show ImageByteFormat, Tristate;
+
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/control/close_button/close_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/filter_button/filter_button.dart';
@@ -11,12 +17,16 @@ import 'package:flutter_stratum_ui/src/components/control/sort_button/sort_butto
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_actions.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import 'top_navigation_harness.dart' show expectPaintedFocusRing;
 
 const _buttonSide = 40.0;
 const _caretWidth = 16.0;
@@ -98,6 +108,44 @@ List<StratumThemeData> get _bundledThemes => [
   ?defaultThemeSet.highContrastLight,
   ?defaultThemeSet.highContrastDark,
 ];
+
+/// The highest contrast against white that each icon of the [index]th actions
+/// paints inside the box keyed [boundary], in row order.
+Future<List<double>> _paintedInk(
+  WidgetTester tester,
+  Key boundary,
+  int index,
+) async {
+  final box = tester.renderObject<RenderRepaintBoundary>(find.byKey(boundary));
+  final bytes = (await tester.runAsync(() async {
+    final image = await box.toImage();
+    final data = await image.toByteData(format: ImageByteFormat.rawRgba);
+    image.dispose();
+    return data!;
+  }))!;
+  final width = box.size.width.round();
+  double inkIn(Rect rect) {
+    var ink = 1.0;
+    for (var y = rect.top.floor(); y < rect.bottom.ceil(); y++) {
+      for (var x = rect.left.floor(); x < rect.right.ceil(); x++) {
+        final rgba = bytes.getUint32((y * width + x) * 4);
+        final color = Color(0xFF000000 | rgba >> 8);
+        ink = math.max(ink, contrastRatio(color, const Color(0xFFFFFFFF)));
+      }
+    }
+    return ink;
+  }
+
+  final icons = find.descendant(
+    of: find.byType(StratumTopNavigationActions).at(index),
+    matching: find.byType(Icon),
+  );
+  final origin = box.localToGlobal(Offset.zero);
+  return [
+    for (var i = 0; i < icons.evaluate().length; i++)
+      inkIn(tester.getRect(icons.at(i)).shift(-origin)),
+  ];
+}
 
 /// The caret's painted glyph.
 RenderObject _caretPaint(WidgetTester tester) => tester.renderObject(
@@ -324,6 +372,76 @@ void main() {
         },
       );
     }
+
+    testWidgets('keyboard and focus: in a bar the focused first and last '
+        'buttons paint their whole ring, unlike idle', (tester) async {
+      final bar = StratumTopNavigation(
+        windowSize: WindowSize.mobile,
+        right: _actions(),
+      );
+      for (final button in [StratumSortButton, StratumCloseButton]) {
+        await expectPaintedFocusRing(tester, bar, find.byType(button));
+      }
+    });
+
+    testWidgets('color-only meaning: under high contrast a disabled button '
+        'paints fainter than an enabled one, shows the forbidden cursor, and '
+        'reads as disabled', (tester) async {
+      final handle = tester.ensureSemantics();
+      const boundary = Key('boundary');
+      await tester.pumpWidget(
+        StratumThemeApplication(
+          themes: defaultThemeSet,
+          themeMode: ThemeMode.light,
+          highContrast: StratumHighContrastMode.on,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: RepaintBoundary(
+              key: boundary,
+              child: ColoredBox(
+                color: const Color(0xFFFFFFFF),
+                child: Center(
+                  child: HitOnlyRegion(
+                    child: ColumnLayout(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [_actions(), _actions(disabled: true)],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final enabled = await _paintedInk(tester, boundary, 0);
+      final disabled = await _paintedInk(tester, boundary, 1);
+      expect(enabled, hasLength(_labels.length));
+      for (final (index, label) in _labels.indexed) {
+        expect(disabled[index], lessThan(enabled[index]), reason: label);
+      }
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      for (final label in _labels) {
+        final button = find.bySemanticsLabel(label).last;
+        await mouse.moveTo(tester.getCenter(button));
+        await tester.pump();
+        expect(
+          RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
+          SystemMouseCursors.forbidden,
+          reason: label,
+        );
+        expect(
+          tester.getSemantics(button).flagsCollection.isEnabled,
+          Tristate.isFalse,
+          reason: label,
+        );
+      }
+      handle.dispose();
+    });
 
     testWidgets('contrast and labels: every button is named', (tester) async {
       final handle = tester.ensureSemantics();

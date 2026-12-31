@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/control/close_button/close_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/filter_button/filter_button.dart';
@@ -15,6 +16,7 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -122,6 +124,13 @@ const _phoneWidth = 390.0;
 /// controls are.
 const _slotPadding = EdgeInsets.symmetric(horizontal: 12, vertical: 8);
 
+/// The icon color Figma binds to the search and more buttons, the one the sort
+/// and filter buttons draw.
+StratumIconButtonCustomStyle _standInStyle(BuildContext context) =>
+    StratumIconButtonCustomStyle(
+      foreground: StratumTheme.of(context).color.icon.defaults.secondary,
+    );
+
 StratumIconButton _searchButton(
   BuildContext context, {
   required VoidCallback onPressed,
@@ -129,6 +138,7 @@ StratumIconButton _searchButton(
   icon: PhosphorIconsRegular.magnifyingGlass,
   semanticLabel: _searchLabel.of(context),
   style: StratumButtonStyle.ghost,
+  customStyle: _standInStyle(context),
   size: WidgetSize.medium,
   onPressed: onPressed,
 );
@@ -153,6 +163,7 @@ StratumIconButton _moreButton(BuildContext context) => StratumIconButton(
   icon: PhosphorIconsRegular.dotsThree,
   semanticLabel: _moreLabel.of(context),
   style: StratumButtonStyle.ghost,
+  customStyle: _standInStyle(context),
   size: WidgetSize.medium,
   onPressed: reportCallback(context, 'onMorePressed'),
 );

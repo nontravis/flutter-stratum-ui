@@ -83,12 +83,20 @@ const List<TopNavigationYield> topNavigationSearchGiveWay = [
 
 /// The cell [box] is, or the one its chain of proxy boxes holds: a Stratum
 /// widget used as a cell sits below the boxes its base wraps it in.
-TopNavigationStagedCell topNavigationStagedCellOf(RenderBox box) {
+TopNavigationStagedCell topNavigationStagedCellOf(RenderBox box) =>
+    _stagedCellIn(box)!;
+
+/// [topNavigationStagedCellOf], or null for a cell that is not staged.
+TopNavigationStagedCell? _stagedCellIn(RenderBox box) {
   var cell = box;
   while (cell is! TopNavigationStagedCell && cell is RenderProxyBox) {
-    cell = cell.child!;
+    final child = cell.child;
+    if (child == null) break;
+    cell = child;
   }
-  return cell as TopNavigationStagedCell;
+  return cell is TopNavigationStagedCell
+      ? cell as TopNavigationStagedCell
+      : null;
 }
 
 /// Lays out the start, center, and end cells of a bar row.
@@ -105,6 +113,9 @@ TopNavigationStagedCell topNavigationStagedCellOf(RenderBox box) {
 /// lists, each to its floor before the next moves, and the center holds
 /// [centerFloor] until its turn comes.
 ///
+/// A center squeezed or clipped to nothing takes no focus and no screen reader
+/// node.
+///
 /// Needs a bounded width; the row is as high as its highest cell.
 class TopNavigationSlots extends MultiChildRenderObjectWidget {
   /// Creates the row of [start], [center], and [end], [gap] px apart.
@@ -119,7 +130,13 @@ class TopNavigationSlots extends MultiChildRenderObjectWidget {
     required Widget start,
     required Widget center,
     required Widget end,
-  }) : super(children: [start, center, end]);
+  }) : super(
+         children: [
+           start,
+           TopNavigationClipFocus(child: center),
+           end,
+         ],
+       );
 
   /// The least space in px between two neighbor cells.
   final double gap;
@@ -364,8 +381,8 @@ class RenderTopNavigationSlots extends RenderBox
     bool dry,
   ) {
     final center = _center;
-    if (center is TopNavigationStagedCell) {
-      final staged = center as TopNavigationStagedCell;
+    final staged = _stagedCellIn(center);
+    if (staged != null) {
       if (dry) return staged.dryWidths(loose);
       layoutChild(center, loose);
       return staged.widths;
@@ -524,6 +541,14 @@ class RenderTopNavigationSlots extends RenderBox
   @override
   Rect? describeSemanticsClip(RenderObject? child) =>
       _clipsOverflow ? Offset.zero & size : null;
+
+  /// Leaves out a center laid out to no width: its box may still report nodes.
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    visitor(_start);
+    if (_center.size.width > _tolerance) visitor(_center);
+    visitor(_end);
+  }
 
   /// Sets [child]'s offset from its [start] edge in the row's direction,
   /// centered on the row's height.

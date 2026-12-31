@@ -10,13 +10,11 @@ import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-import '../../../themes/system/system_style_fakes.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import 'top_navigation_harness.dart';
@@ -582,8 +580,8 @@ void main() {
   );
 
   testWidgets(
-    'the empty state of the UX states row holds alike in a Column and in a '
-    'bounded parent',
+    'a bar with no content holds its lowest height alike in a Column and in '
+    'a bounded parent',
     (tester) async {
       for (final window in [WindowSize.desktop, WindowSize.mobile]) {
         final floor = window == WindowSize.desktop ? 64.0 : 72.0;
@@ -981,26 +979,13 @@ void main() {
     );
   });
 
-  testWidgets('system bar icons: on a phone page the status bar icons hold 3:1 '
-      'on the bar in light and dark mode', (tester) async {
-    systemBarsView(tester);
-    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
-      await tester.pumpWidget(
-        systemStyleApp(
-          themeMode: mode,
-          home: const Align(
-            alignment: Alignment.topCenter,
-            child: StratumTopNavigation.brand(windowSize: WindowSize.mobile),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        contrastRatio(latestStatusIconColor(), paintedFill(tester, _barFinder)),
-        greaterThanOrEqualTo(3),
-        reason: mode.name,
-      );
-    }
-  });
+  testWidgets(
+    'system bar icons: on a phone page the status bar icons hold 3:1 on the '
+    'bar in light and dark mode',
+    (tester) => expectStatusIconsHold(
+      tester,
+      const StratumTopNavigation.brand(windowSize: WindowSize.mobile),
+      _barFinder,
+    ),
+  );
 }

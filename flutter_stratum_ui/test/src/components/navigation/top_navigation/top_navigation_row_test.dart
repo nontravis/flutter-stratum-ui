@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -364,6 +365,22 @@ void main() {
           theme.color.icon.color.brand,
         );
         expect(
+          contrastRatio(
+            tester
+                .widget<RichText>(
+                  find.descendant(
+                    of: _byKey('brand'),
+                    matching: find.byType(RichText),
+                  ),
+                )
+                .text
+                .style!
+                .color!,
+            paintedFill(tester, _barFinder),
+          ),
+          greaterThanOrEqualTo(3),
+        );
+        expect(
           tester
               .widget<ContainerLayout>(_in(find.byType(ContainerLayout)).first)
               .style!
@@ -380,6 +397,54 @@ void main() {
   });
 
   group('StratumTopNavigation slot row yields in order', () {
+    for (final (name, build) in <(String, Widget Function(Widget))>[
+      (
+        'desktop base',
+        (center) => _bar(
+          window: WindowSize.desktop,
+          left: boxPart('left'),
+          center: center,
+          right: boxPart('right'),
+        ),
+      ),
+      (
+        'desktop brand',
+        (center) => _bar(
+          window: WindowSize.desktop,
+          isBrand: true,
+          brand: boxPart('brand'),
+          center: center,
+          right: boxPart('right'),
+        ),
+      ),
+      (
+        'phone brand',
+        (center) => _bar(
+          window: WindowSize.mobile,
+          isBrand: true,
+          brand: boxPart('brand'),
+          center: center,
+          right: boxPart('right'),
+        ),
+      ),
+      (
+        'phone centered',
+        (center) => StratumTopNavigation(
+          windowSize: WindowSize.mobile,
+          align: StratumTopNavigationAlign.center,
+          left: boxPart('left'),
+          center: center,
+          right: boxPart('right'),
+        ),
+      ),
+    ]) {
+      testWidgets(
+        'keyboard and focus: a center squeezed to nothing takes no focus and '
+        'no screen reader node, and comes back with its state ($name)',
+        (tester) => expectSqueezedCenterLeaves(tester, build),
+      );
+    }
+
     testWidgets(
       'a full-width center field keeps the left slot at its own width '
       'and fills the rest',

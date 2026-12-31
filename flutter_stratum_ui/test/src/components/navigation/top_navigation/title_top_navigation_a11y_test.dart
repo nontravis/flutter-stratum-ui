@@ -21,12 +21,10 @@ import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/titl
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_actions.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-import '../../../themes/system/system_style_fakes.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import 'top_navigation_harness.dart';
@@ -1170,31 +1168,28 @@ void main() {
   testWidgets(
     'system bar icons: on a phone page the status bar icons hold 3:1 on the '
     'bar in light and dark mode',
-    (tester) async {
-      systemBarsView(tester);
-      for (final mode in [ThemeMode.light, ThemeMode.dark]) {
-        await tester.pumpWidget(
-          systemStyleApp(
-            themeMode: mode,
-            home: const Align(
-              alignment: Alignment.topCenter,
-              child: StratumTitleTopNavigation(
-                windowSize: WindowSize.mobile,
-                title: pageTitle,
-              ),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
+    (tester) => expectStatusIconsHold(
+      tester,
+      const StratumTitleTopNavigation(
+        windowSize: WindowSize.mobile,
+        title: pageTitle,
+      ),
+      barFinder,
+    ),
+  );
 
-        expect(
-          contrastRatio(
-            latestStatusIconColor(),
-            paintedFill(tester, barFinder),
-          ),
-          greaterThanOrEqualTo(3),
-          reason: mode.name,
-        );
+  testWidgets(
+    'keyboard and focus: the focused Back and Close buttons paint their whole '
+    'ring, unlike idle',
+    (tester) async {
+      const bar = StratumTitleTopNavigation(
+        windowSize: WindowSize.mobile,
+        title: pageTitle,
+        onBack: noop,
+        actions: StratumTopNavigationActions(closeButton: barCloseButton),
+      );
+      for (final button in [StratumBackButton, StratumCloseButton]) {
+        await expectPaintedFocusRing(tester, bar, find.byType(button));
       }
     },
   );

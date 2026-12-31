@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_slots.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bar_fill.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -85,38 +86,42 @@ class TopNavigationShell extends StatelessWidget {
     final beside = fullWidth ? null : cell;
     final barPadding = _barPadding(theme, isTall: isTall);
     final row = _row(context, theme, fullWidth ? cell : null, isTall: isTall);
+    final fill =
+        TopNavigationFill.maybeOf(context) ??
+        theme.color.background.defaults.normal;
     return TopNavigationHeight(
       child: HitOnlyRegion(
         child: Semantics(
           container: true,
-          child: ContainerLayout(
-            style: WidgetStyle(
-              backgroundColor:
-                  TopNavigationFill.maybeOf(context) ??
-                  theme.color.background.defaults.normal,
-              minHeight: !isTall
-                  ? desktopFloor
-                  : primary
-                  ? _tallFloor
-                  : _secondaryFloor,
-              padding: beside == null
-                  ? barPadding
-                  : barPadding.copyWith(start: 0, end: 0),
-              border: hasHairline
-                  ? Border(
-                      bottom: BorderSide(
-                        color: theme.color.border.defaults.normal,
-                        width: _hairlineWidth,
-                      ),
+          child: SystemBarFill(
+            color: fill,
+            child: ContainerLayout(
+              style: WidgetStyle(
+                backgroundColor: fill,
+                minHeight: !isTall
+                    ? desktopFloor
+                    : primary
+                    ? _tallFloor
+                    : _secondaryFloor,
+                padding: beside == null
+                    ? barPadding
+                    : barPadding.copyWith(start: 0, end: 0),
+                border: hasHairline
+                    ? Border(
+                        bottom: BorderSide(
+                          color: theme.color.border.defaults.normal,
+                          width: _hairlineWidth,
+                        ),
+                      )
+                    : null,
+              ),
+              child: beside == null
+                  ? RowLayout(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [Flexible(child: row)],
                     )
-                  : null,
+                  : _besideMinimize(beside, row, barPadding.horizontal / 2),
             ),
-            child: beside == null
-                ? RowLayout(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [Flexible(child: row)],
-                  )
-                : _besideMinimize(beside, row, barPadding.horizontal / 2),
           ),
         ),
       ),

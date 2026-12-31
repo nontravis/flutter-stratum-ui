@@ -27,7 +27,6 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-import '../../../themes/system/system_style_fakes.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import 'top_navigation_harness.dart';
@@ -374,33 +373,14 @@ void main() {
   testWidgets(
     'system bar icons: on a phone page the status bar icons hold 3:1 on the '
     'bar in light and dark mode',
-    (tester) async {
-      systemBarsView(tester);
-      for (final mode in [ThemeMode.light, ThemeMode.dark]) {
-        await tester.pumpWidget(
-          systemStyleApp(
-            themeMode: mode,
-            home: const Align(
-              alignment: Alignment.topCenter,
-              child: StratumSearchTopNavigation(
-                windowSize: WindowSize.mobile,
-                searchField: _field,
-              ),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(
-          contrastRatio(
-            latestStatusIconColor(),
-            paintedFill(tester, _barFinder),
-          ),
-          greaterThanOrEqualTo(3),
-          reason: mode.name,
-        );
-      }
-    },
+    (tester) => expectStatusIconsHold(
+      tester,
+      const StratumSearchTopNavigation(
+        windowSize: WindowSize.mobile,
+        searchField: _field,
+      ),
+      _barFinder,
+    ),
   );
 
   testWidgets('a search button in the actions is named and not shown', (
@@ -1140,29 +1120,48 @@ void main() {
       expect(paintedFill(tester, _barFinder), isNot(isSameColorAs(light)));
     });
 
-    testWidgets('contrast in every theme: text contrast passes in every '
-        'bundled theme', (tester) async {
-      final handle = tester.ensureSemantics();
+    testWidgets('contrast in every theme: the typed value and the placeholder '
+        'reach 4.5:1 on the field in every bundled theme', (tester) async {
       final themes = [
         defaultThemeSet.light,
         defaultThemeSet.dark,
         defaultThemeSet.highContrastLight,
         defaultThemeSet.highContrastDark,
       ].nonNulls;
-      for (final theme in themes) {
+      for (final (index, theme) in themes.indexed) {
         await pumpWide(
           tester,
-          ColoredBox(
-            color: theme.color.background.defaults.normal,
-            child: _bar(field: _namedField),
-          ),
+          // A new field per theme: one that stays keeps its typed text.
+          KeyedSubtree(key: ValueKey(index), child: _bar()),
           view: phoneView,
           theme: theme,
         );
         await tester.pumpAndSettle();
-        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        final field = _in(find.byType(StratumTextInput));
+        final under = Color.alphaBlend(
+          paintedFill(tester, field),
+          paintedFill(tester, _barFinder),
+        );
+        final placeholder = tester.widget<Text>(
+          find.descendant(of: field, matching: find.text('Search')),
+        );
+        expect(
+          contrastRatio(placeholder.style!.color!, under),
+          greaterThanOrEqualTo(4.5),
+          reason: 'placeholder, theme $index',
+        );
+
+        await tester.enterText(find.byType(EditableText), 'shoes');
+        await tester.pumpAndSettle();
+        expect(
+          contrastRatio(
+            tester.widget<EditableText>(find.byType(EditableText)).style.color!,
+            under,
+          ),
+          greaterThanOrEqualTo(4.5),
+          reason: 'typed value, theme $index',
+        );
       }
-      handle.dispose();
     });
   });
 }
