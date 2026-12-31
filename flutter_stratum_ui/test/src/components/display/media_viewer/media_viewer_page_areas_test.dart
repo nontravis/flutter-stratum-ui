@@ -738,6 +738,7 @@ void main() {
       Size window = _phone,
       String? caption,
       bool hasStrip = true,
+      double appScale = 1,
       StratumToastPlacement placement = const StratumToastPlacement.float(
         StratumToastCorner.bottomCenter,
       ),
@@ -751,6 +752,7 @@ void main() {
         ],
         factory: factory,
         window: window,
+        appScale: appScale,
       );
       tester
           .element(find.byType(MediaViewer))
@@ -804,6 +806,24 @@ void main() {
 
       expect(notice(tester).top, closeTo(topBand(tester).bottom, 1));
     });
+
+    for (final scale in [0.5, 1.5]) {
+      for (final (kind, window) in [('short', short), ('tall', _phone)]) {
+        testWidgets(
+          'in an app drawn at $scale times a notice in a $kind window '
+          'keeps the place it has unscaled',
+          (tester) async {
+            await openSound(tester, window: window);
+            final unscaled = notice(tester).top;
+            await tester.pumpWidget(const SizedBox());
+
+            await openSound(tester, window: window, appScale: scale);
+
+            expect(notice(tester).top / scale, closeTo(unscaled, 0.01));
+          },
+        );
+      }
+    }
 
     testWidgets('a notice beside the player stays above the footer', (
       tester,

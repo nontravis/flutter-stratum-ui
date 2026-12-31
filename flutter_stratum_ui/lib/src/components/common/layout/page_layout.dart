@@ -1383,7 +1383,7 @@ class _PageLayoutState extends State<PageLayout>
         case _Slot.header:
           _writeAreas(
             (areas) => (areas ?? const PageAreas()).copyWith(
-              headerBottom: rect.bottom,
+              headerBottom: _globalEndOf(rect),
             ),
           );
         case _Slot.body:
@@ -1410,6 +1410,14 @@ class _PageLayoutState extends State<PageLayout>
     },
     child: child,
   );
+
+  /// The global bottom of a slot reported as [rect], whose size a scaled app
+  /// draws at another one.
+  double _globalEndOf(Rect rect) {
+    final page = context.findRenderObject()! as RenderBox;
+    final corner = page.globalToLocal(rect.topLeft);
+    return page.localToGlobal(corner + Offset(0, rect.height)).dy;
+  }
 
   /// Whether [PageLayout.bottom] floats apart from the page's edges: a medium
   /// or larger window; a compact one spans the center column.

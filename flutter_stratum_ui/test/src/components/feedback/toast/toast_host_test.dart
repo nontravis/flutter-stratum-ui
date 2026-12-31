@@ -1661,6 +1661,79 @@ void main() {
     expect(scaled, [for (final gap in unscaled) closeTo(gap, 0.01)]);
   });
 
+  group('in an app drawn scaled', () {
+    const window = Size(740, 360);
+
+    /// A host drawn at [scale] from its top left corner over a page with a
+    /// header, and a footer of [footer].
+    Widget scaledApp(ValueListenable<double> scale, double footer) =>
+        MaterialApp(
+          builder: (context, child) => StratumThemeApplication(
+            themes: StratumThemeSet(light: fakeTheme),
+            themeMode: ThemeMode.light,
+            child: ValueListenableBuilder(
+              valueListenable: scale,
+              child: StratumToastHost(child: child!),
+              builder: (_, scale, host) => Transform.scale(
+                scale: scale,
+                alignment: Alignment.topLeft,
+                child: host,
+              ),
+            ),
+          ),
+          home: PageLayout(
+            header: const SizedBox(height: 90, child: Text('header')),
+            body: const Text('body'),
+            footer: SizedBox(height: footer, child: const Text('footer')),
+          ),
+        );
+
+    /// The notice's top in the app's own pixels.
+    double topAt(WidgetTester tester, double scale) =>
+        tester.getRect(_fill('Saved')).top / scale;
+
+    Future<double> topOver(
+      WidgetTester tester, {
+      required double scale,
+      required double footer,
+    }) async {
+      _view(tester, window);
+      await tester.pumpWidget(scaledApp(ValueNotifier(scale), footer));
+      await showOn(tester, floatBottom);
+      final top = topAt(tester, scale);
+      await tester.pumpWidget(const SizedBox());
+      return top;
+    }
+
+    for (final (scale, footer) in [(0.5, 120.0), (1.5, 180.0)]) {
+      testWidgets('at $scale times a notice keeps the place between the header '
+          'and a footer of $footer it has unscaled', (tester) async {
+        final unscaled = await topOver(tester, scale: 1, footer: footer);
+
+        expect(
+          await topOver(tester, scale: scale, footer: footer),
+          closeTo(unscaled, 0.01),
+        );
+      });
+    }
+
+    testWidgets('a notice keeps its place as the scale changes', (
+      tester,
+    ) async {
+      _view(tester, window);
+      final scale = ValueNotifier(1.0);
+      addTearDown(scale.dispose);
+      await tester.pumpWidget(scaledApp(scale, 120));
+      await showOn(tester, floatBottom);
+      final unscaled = topAt(tester, 1);
+
+      scale.value = 0.5;
+      await tester.pumpAndSettle();
+
+      expect(topAt(tester, 0.5), closeTo(unscaled, 0.01));
+    });
+  });
+
   testWidgets('a notice in an app box that ends above the window bottom rides '
       'above the keyboard only by what the keyboard covers of it', (
     tester,

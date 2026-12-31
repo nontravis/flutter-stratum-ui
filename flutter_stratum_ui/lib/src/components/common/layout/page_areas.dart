@@ -441,14 +441,15 @@ class PageAreasController extends ChangeNotifier {
   }
 }
 
-/// Writes [child]'s global rect into [report] whenever it changes,
-/// post-frame, so a pane drag, a resize within one window size, the
-/// keyboard, or a route transition reaches the registry with no rebuild
-/// of the page.
+/// Writes [child]'s global corner and own size into [report] whenever its place
+/// on screen changes, post-frame, so a pane drag, a resize within one window
+/// size, the keyboard, or a route transition reaches the registry with no
+/// rebuild of the page.
 class PageAreasReporter extends SingleChildRenderObjectWidget {
   const new({super.key, required this.report, required super.child});
 
-  /// Receives the child's global rect after each move that changes it.
+  /// Receives the child's global corner and its own size, which a scaled app
+  /// draws at another one, after each move or rescale.
   final ValueChanged<Rect> report;
 
   @override
@@ -518,6 +519,10 @@ class PageAreasReporterBox extends RenderProxyBox {
   }
 
   Rect? _lastRect;
+
+  /// The box as drawn, whose size a scaled app changes and [_lastRect]'s does
+  /// not.
+  Rect? _lastDrawn;
   Offset? _lastOffset;
   bool _changed = false;
   bool _detached = false;
@@ -543,8 +548,13 @@ class PageAreasReporterBox extends RenderProxyBox {
   /// Measures the global rect and reports a change after this frame.
   void _compare() {
     final rect = localToGlobal(Offset.zero) & size;
-    if (rect == _lastRect) return;
+    final drawn = MatrixUtils.transformRect(
+      getTransformTo(null),
+      Offset.zero & size,
+    );
+    if (rect == _lastRect && drawn == _lastDrawn) return;
     _lastRect = rect;
+    _lastDrawn = drawn;
     final scheduler = SchedulerBinding.instance;
     if (scheduler.schedulerPhase == SchedulerPhase.postFrameCallbacks) {
       _report(rect);
@@ -587,6 +597,7 @@ class PageAreasReporterBox extends RenderProxyBox {
   void detach() {
     _detached = true;
     _lastRect = null;
+    _lastDrawn = null;
     _lastOffset = null;
     _unlistenRoute();
     _overlayRect?.removeListener(_measure);

@@ -141,19 +141,18 @@ class MediaViewerPageAreasState extends State<MediaViewerPageAreas> {
     // The top bar is the viewer's header, and takes its room as the bottom
     // controls do.
     final header = _hasControls ? widget.barExtents.value.top : 0.0;
-    final origin = box.localToGlobal(Offset.zero);
+    final headerEnd = box.localToGlobal(Offset(0, header));
+    final player = widget.playerArea.value;
+    // A rect holds its global corner and its own size, as a page's does.
     _handle.value = PageAreas(
-      headerBottom: origin.dy + header,
-      body: Rect.fromLTRB(
-        origin.dx,
-        origin.dy + header,
-        origin.dx + box.size.width,
-        origin.dy + box.size.height,
-      ),
+      headerBottom: headerEnd.dy,
+      body: headerEnd & Size(box.size.width, box.size.height - header),
       footerTop: bottom == 0
           ? null
           : box.localToGlobal(Offset(0, box.size.height - bottom)).dy,
-      keepClear: widget.playerArea.value?.shift(origin),
+      keepClear: player == null
+          ? null
+          : box.localToGlobal(player.topLeft) & player.size,
     );
   }
 
