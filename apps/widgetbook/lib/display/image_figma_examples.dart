@@ -20,7 +20,10 @@ const _coverBody = SampleText(
   en: 'Uptempo instrumental hip hop beats.',
 );
 const _missingLabel = SampleText(th: 'รูปจากทริป', en: 'A photo from the trip');
-const _unavailable = SampleText(th: 'ไม่มีรูปภาพ', en: 'Photo unavailable');
+const _unavailable = SampleText(
+  th: 'แสดงรูปภาพไม่ได้',
+  en: 'Photo unavailable',
+);
 const _sendLabel = SampleText(
   th: 'พระอาทิตย์ตกที่อ่าว',
   en: 'Sunset over the bay',

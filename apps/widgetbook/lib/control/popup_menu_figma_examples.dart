@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_min_max_position.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/horizontal_slider.dart';
@@ -41,7 +42,11 @@ class _OpenMenu extends StatefulWidget {
 }
 
 class _OpenMenuState extends State<_OpenMenu> {
-  final FocusScopeNode _scope = FocusScopeNode(debugLabel: 'Figma menu');
+  final FocusScopeNode _scope = FocusScopeNode(
+    debugLabel: 'Figma menu',
+    // Drawn with no overlay, so Tab is the only way out of the menu.
+    traversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
+  );
 
   @override
   void dispose() {
@@ -311,6 +316,7 @@ const _search = SampleText(th: 'การค้นหา', en: 'Search');
 const _renderer = SampleText(th: 'ตัวเรนเดอร์', en: 'Renderer');
 const _redesign = SampleText(th: 'ออกแบบใหม่', en: 'Redesign');
 const _deleteFilters = SampleText(th: 'ลบตัวกรอง', en: 'Delete filters');
+const _noMatch = SampleText(th: 'ไม่พบป้ายกำกับ', en: 'No matching label');
 const _labels = [_core, _api, _admin, _search, _renderer, _redesign];
 
 class _LabelMenu extends StatefulWidget {
@@ -322,32 +328,57 @@ class _LabelMenu extends StatefulWidget {
 
 class _LabelMenuState extends State<_LabelMenu> {
   final _checked = {_api, _search};
+  var _query = '';
 
   @override
-  Widget build(BuildContext context) => _OpenMenu(
-    name: _labelsName,
-    items: [
-      StratumMenuItem.textField(
-        placeholder: _searchLabels.of(context),
-        semanticLabel: _searchLabels.of(context),
-      ),
+  Widget build(BuildContext context) {
+    final reportDelete = reportCallback(context, _deleteFilters.en);
+    final query = _query.toLowerCase();
+    final matches = [
       for (final label in _labels)
-        StratumMenuItem.checkbox(
-          label: label.of(context),
-          value: _checked.contains(label),
-          onChanged: (next) => setState(
-            () => next ? _checked.add(label) : _checked.remove(label),
-          ),
+        if (label.of(context).toLowerCase().contains(query)) label,
+    ];
+    return _OpenMenu(
+      name: _labelsName,
+      items: [
+        StratumMenuItem.textField(
+          placeholder: _searchLabels.of(context),
+          semanticLabel: _searchLabels.of(context),
+          onChanged: (text) => setState(() => _query = text),
         ),
-      const StratumMenuItem.divider(),
-      _action(
-        context,
-        _deleteFilters,
-        icon: PhosphorIconsRegular.trash,
-        isDestructive: true,
-      ),
-    ],
-  );
+        for (final label in matches)
+          StratumMenuItem.checkbox(
+            label: label.of(context),
+            value: _checked.contains(label),
+            onChanged: (next) => setState(
+              () => next ? _checked.add(label) : _checked.remove(label),
+            ),
+          ),
+        if (matches.isEmpty)
+          StratumMenuItem.slot(
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                _noMatch.of(context),
+                style: StratumTextStyle.paragraph.s16.colorPrimary.build(
+                  context,
+                ),
+              ),
+            ),
+          ),
+        const StratumMenuItem.divider(),
+        StratumMenuItem.action(
+          label: _deleteFilters.of(context),
+          lead: const StratumIconContent.icon(PhosphorIconsRegular.trash),
+          isDestructive: true,
+          onPressed: () {
+            reportDelete();
+            setState(_checked.clear);
+          },
+        ),
+      ],
+    );
+  }
 }
 
 // MARK: - Edit a slide
@@ -484,7 +515,7 @@ const _docsUsed = SampleText(
   en: 'Your team used 25 of 50 docs.',
 );
 const _teamSettings = SampleText(th: 'ตั้งค่าทีม', en: 'Team settings');
-const _members = SampleText(th: 'สมาชิกและผู้มาเยือน', en: 'Members & guests');
+const _members = SampleText(th: 'สมาชิกและผู้เยี่ยมชม', en: 'Members & guests');
 const _invite = SampleText(th: 'เชิญคน', en: 'Invite people');
 const _roles = SampleText(th: 'จัดการบทบาท', en: 'Manage roles');
 const _download = SampleText(th: 'ดาวน์โหลดแอป Mac', en: 'Download Mac app');

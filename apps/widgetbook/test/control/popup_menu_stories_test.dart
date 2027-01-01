@@ -371,11 +371,15 @@ void main() {
       expect(positions(i).$1, closeTo(0.3, 0.001), reason: '$i');
       expect(positions(i).$2, closeTo(0.7, 0.001), reason: '$i');
     }
-    await tester.ensureVisible(sliders.first);
-    await tester.tapAt(tester.getCenter(sliders.first) + const Offset(0, 14));
-    await tester.pump(const Duration(seconds: 1));
+    for (var i = 0; i < 2; i++) {
+      final before = positions(i);
+      await tester.ensureVisible(sliders.at(i));
+      await tester.pump();
+      await tester.tapAt(tester.getCenter(sliders.at(i)) + const Offset(0, 14));
+      await tester.pump(const Duration(seconds: 1));
 
-    expect(positions(0), isNot((closeTo(0.3, 0.001), closeTo(0.7, 0.001))));
+      expect(positions(i), isNot(before), reason: '$i');
+    }
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -469,6 +473,97 @@ void main() {
     expect(find.textContaining('called'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('Tab leaves a gallery menu for the next one and Shift and Tab '
+      'comes back, while arrow keys stay inside', (tester) async {
+    await openGallery<StratumHorizontalSlider>(tester, _page);
+    final menus = find.byType(MenuList);
+    Focus.of(tester.element(find.text('Disconnect'))).requestFocus();
+    await tester.pump();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    expect(_hasFocusIn(menus.at(0)), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pump();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(_hasFocusIn(menus.at(1)), isTrue);
+
+    await _shiftTab(tester);
+    expect(_hasFocusIn(_row('Disconnect')), isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Tab leaves an open menu of the Variants story and Shift and Tab '
+      'comes back', (tester) async {
+    await openStory<StratumPopupMenu>(
+      tester,
+      '${_page.fullPath}/${StoryNames.variants}',
+      toolbar: const {
+        'locale': {'name': 'en'},
+      },
+      catalog: _catalog,
+    );
+    final menu = find.byType(MenuList).first;
+    final label = find.descendant(of: menu, matching: find.text('Menu item 4'));
+    Focus.of(tester.element(label)).requestFocus();
+    await tester.pump();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(_hasFocusIn(menu), isFalse);
+
+    await _shiftTab(tester);
+    expect(
+      _hasFocusIn(find.ancestor(of: label, matching: find.byType(MenuItemRow))),
+      isTrue,
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a typed text filters the labels, a text that matches none says '
+      'so, and Delete filters clears the checks', (tester) async {
+    await openGallery<StratumHorizontalSlider>(tester, _page);
+    final field = find.descendant(
+      of: find.byType(MenuList).at(3),
+      matching: find.byType(EditableText),
+    );
+    await press(tester, field);
+
+    await tester.enterText(field, 'RE');
+    await tester.pump();
+    for (final label in const ['Core', 'Renderer', 'Redesign']) {
+      expect(_row(label), findsOneWidget, reason: label);
+    }
+    for (final label in const ['API', 'Admin', 'Search']) {
+      expect(_row(label), findsNothing, reason: label);
+    }
+    expect(find.text('No matching label'), findsNothing);
+
+    await tester.enterText(field, 'zzz');
+    await tester.pump();
+    expect(_row('Core'), findsNothing);
+    expect(find.text('No matching label'), findsOneWidget);
+
+    await tester.enterText(field, '');
+    await tester.pump();
+    await press(tester, find.text('Delete filters'));
+    for (final label in const ['API', 'Search']) {
+      expect(_valueOf(tester, label), isFalse, reason: label);
+    }
+    expect(find.text('Delete filters called'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+}
+
+/// Presses Tab with Shift held.
+Future<void> _shiftTab(WidgetTester tester) async {
+  await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+  await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+  await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+  await tester.pump();
 }
 
 /// The row of a gallery menu labelled [label].

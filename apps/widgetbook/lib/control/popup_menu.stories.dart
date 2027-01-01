@@ -214,7 +214,11 @@ class _OpenMenu extends StatefulWidget {
 }
 
 class _OpenMenuState extends State<_OpenMenu> {
-  final FocusScopeNode _scope = FocusScopeNode(debugLabel: 'Open menu');
+  final FocusScopeNode _scope = FocusScopeNode(
+    debugLabel: 'Open menu',
+    // Drawn with no overlay, so Tab is the only way out of the menu.
+    traversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
+  );
 
   @override
   void dispose() {
