@@ -458,10 +458,7 @@ final mediaPreviewerPresets = <Preset<List<MediaViewerPreviewer>>>[
 
 /// Download, Share, Copy, Open with, and Delete, which removes the item from
 /// the viewer and shows `'Delete called'` in the page's report.
-List<MediaViewerAction> mediaReadyActions(
-  BuildContext context, {
-  bool isConfirmed = true,
-}) {
+List<MediaViewerAction> mediaReadyActions(BuildContext context) {
   final reportDelete = reportCallback(context, 'Delete');
   return [
     MediaViewerActions.download(),
@@ -470,7 +467,6 @@ List<MediaViewerAction> mediaReadyActions(
     MediaViewerActions.openWith(),
     MediaViewerAction.ready(
       MediaViewerDeleteAction(
-        confirm: isConfirmed,
         onDelete: (item) async {
           reportDelete();
           return true;
@@ -682,12 +678,6 @@ final mediaPdfPageLabelPresets = <Preset<String Function(int page, int count)>>[
 /// Comfortably over the 512 KiB the viewer's text page shows.
 const _longTextBytes = 600 * 1024;
 
-const _picturePath = 'assets/sample_sunset.png';
-
-const _svg =
-    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">'
-    '<circle cx="12" cy="12" r="10"/></svg>';
-
 const _notes =
     'Trip notes\n\nบันทึกการเดินทาง\n\n'
     '08:00 Meet at the pier.\n09:30 The boat leaves.\n'
@@ -703,19 +693,25 @@ final _longText = () {
 }();
 
 /// A PDF of three A6 pages, each with one line of text.
-final _pdf = () {
-  const lines = ['Day 1: the pier', 'Day 2: the island', 'Day 3: home'];
+final _pdf = samplePdf([
+  for (final line in ['Day 1: the pier', 'Day 2: the island', 'Day 3: home'])
+    'BT /F 24 Tf 32 340 Td ($line) Tj ET',
+]);
+
+/// A PDF of A6 pages in Helvetica, one for each of the drawing commands in
+/// [pages]; ASCII only.
+Uint8List samplePdf(List<String> pages) {
   final kids = [
-    for (var page = 0; page < lines.length; page++) '${4 + page * 2} 0 R',
+    for (var page = 0; page < pages.length; page++) '${4 + page * 2} 0 R',
   ];
   final objects = [
     '<</Type/Catalog/Pages 2 0 R>>',
-    '<</Type/Pages/Count ${lines.length}/Kids[${kids.join(' ')}]>>',
+    '<</Type/Pages/Count ${pages.length}/Kids[${kids.join(' ')}]>>',
     '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>',
-    for (final (page, line) in lines.indexed) ...[
+    for (final (page, commands) in pages.indexed) ...[
       '<</Type/Page/Parent 2 0 R/MediaBox[0 0 298 420]'
           '/Resources<</Font<</F 3 0 R>>>>/Contents ${5 + page * 2} 0 R>>',
-      _pdfText('BT /F 24 Tf 32 340 Td ($line) Tj ET'),
+      '<</Length ${commands.length}>>\nstream\n$commands\nendstream',
     ],
   ];
   final file = StringBuffer('%PDF-1.4\n');
@@ -734,10 +730,7 @@ final _pdf = () {
     'startxref\n$table\n%%EOF\n',
   );
   return utf8.encode('$file');
-}();
-
-String _pdfText(String commands) =>
-    '<</Length ${commands.length}>>\nstream\n$commands\nendstream';
+}
 
 final _notesFile = MediaViewerFile.bytes(
   utf8.encode(_notes),
@@ -813,106 +806,3 @@ final mediaFileSamples = <MediaSample>[
 
 MediaSample _fileSample(String id, MediaViewerFile file, SampleText name) =>
     MediaSample(id: id, name: name, file: file, caption: name);
-
-/// One item per page of the files example, each a file but the slow picture,
-/// built afresh so a slow or failing load runs again on the next open.
-List<MediaViewerItem> mediaFileItems(BuildContext context) {
-  MediaViewerItem item(
-    MediaViewerFile file,
-    SampleText caption, {
-    ImageProvider? preview,
-  }) => MediaViewerItem.file(
-    file,
-    preview: preview,
-    title: file.name,
-    caption: caption.of(context),
-  );
-
-  return [
-    item(
-      MediaViewerFile.load((_) async {
-        await Future<void>.delayed(SampleLoad.slowDelay);
-        final data = await rootBundle.load(_picturePath);
-        return data.buffer.asUint8List();
-      }, name: 'sunset.png'),
-      const SampleText(
-        th: 'ไฟล์รูปที่โหลดช้า แถบรูปย่อเห็นภาพเบลอก่อนภาพจริง',
-        en: 'A slow image file, blurred in the strip until it loads',
-      ),
-      preview: ThumbHashImage.tryParse(_sunsetHash),
-    ),
-    MediaViewerItem.image(
-      LoadingPicture(const AssetImage(_oceanPath), SampleLoad.slow),
-      file: _oceanFile,
-      title: _oceanFile.name,
-      caption: const SampleText(
-        th: 'รูปที่โหลดช้าและไม่มีพรีวิว แสดงตัวหมุนจนกว่าภาพจะมา',
-        en: 'A slow picture with no preview, so a spinner shows until it loads',
-      ).of(context),
-    ),
-    item(
-      MediaViewerFile.bytes(utf8.encode(_svg), name: 'logo.svg'),
-      const SampleText(
-        th: 'ไฟล์ SVG แสดงการ์ดที่พรีวิวไม่ได้',
-        en: 'An SVG file shows the cannot-preview card',
-      ),
-    ),
-    item(_notesFile, const SampleText(th: 'ไฟล์ข้อความ', en: 'A text file')),
-    item(
-      _emptyFile,
-      const SampleText(th: 'ไฟล์ข้อความว่าง', en: 'An empty text file'),
-    ),
-    item(
-      _longFile,
-      const SampleText(
-        th: 'ข้อความยาวเกินเพดาน ถูกตัดท้าย',
-        en: 'A text over the cap, cut at the end',
-      ),
-    ),
-    item(
-      MediaViewerFile.bytes(
-        // 0xFF starts no UTF-8 character.
-        Uint8List.fromList(const [0x48, 0x69, 0xFF, 0xFE]),
-        name: 'broken.txt',
-      ),
-      const SampleText(
-        th: 'ข้อความที่ไม่ใช่ UTF-8',
-        en: 'A text that is not UTF-8',
-      ),
-    ),
-    item(
-      MediaViewerFile.bytes(Uint8List(1024), name: 'voice-memo.mp3'),
-      const SampleText(th: 'ไฟล์เสียงไม่มีปก', en: 'Audio with no cover'),
-    ),
-    item(
-      _clipFile,
-      const SampleText(th: 'ไฟล์วิดีโอไม่มีปก', en: 'Video with no cover'),
-    ),
-    item(
-      _pdfFile,
-      const SampleText(
-        th: 'ไฟล์ PDF แสดงเมื่อเปิดตัวพรีวิว',
-        en: 'A PDF, which shows with the previewer on',
-      ),
-    ),
-    item(
-      MediaViewerFile.bytes(utf8.encode('%PDF-1.4'), name: 'ticket.pdf'),
-      const SampleText(th: 'PDF ที่เสีย', en: 'A broken PDF'),
-    ),
-    item(
-      _zipFile,
-      const SampleText(th: 'ไฟล์ที่ไม่รู้จักชนิด', en: 'An unknown kind'),
-    ),
-    item(
-      MediaViewerFile.bytes(Uint8List(2048), name: 'lease.docx'),
-      const SampleText(th: 'ไฟล์เอกสาร', en: 'A document'),
-    ),
-    item(
-      _failingFile,
-      const SampleText(
-        th: 'โหลดไม่สำเร็จ มีปุ่มลองใหม่',
-        en: 'A load that fails, with Retry',
-      ),
-    ),
-  ];
-}
