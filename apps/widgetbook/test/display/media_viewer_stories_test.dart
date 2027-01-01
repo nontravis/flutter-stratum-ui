@@ -29,8 +29,6 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui_media/flutter_stratum_ui_media.dart';
-import 'package:flutter_stratum_ui_media_actions/src/media_viewer_pdf_page.dart'
-    show MediaViewerPdfPage;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -45,6 +43,7 @@ import 'package:stratum_ui_widgetbook/display/media_viewer_knobs.dart';
 import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 
+import '../support/finish_pdf.dart';
 import '../support/open_story.dart';
 
 final _page = stories.MediaViewerComponent;
@@ -149,37 +148,13 @@ void _expectSampleFactory(Iterable<MediaViewer> viewers) {
   }
 }
 
-/// Finishes the open PDF in real time: the PDF engine outlives a test, and a
-/// load left in a test's fake time would hold up each later open.
-Future<void> _finishPdf(WidgetTester tester) async {
-  final pages = find.byType(MediaViewerPdfPage, skipOffstage: false);
-  final pictures = find.descendant(
-    of: pages,
-    matching: find.byType(RawImage, skipOffstage: false),
-    skipOffstage: false,
-  );
-  bool hasDrawn() =>
-      pages.evaluate().isNotEmpty &&
-      pictures.evaluate().length >= pages.evaluate().length;
-  // Some rounds past the first pictures, for a page that draws again at rest.
-  var after = 0;
-  for (var i = 0; i < 500 && after < 25; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 20)),
-    );
-    await tester.pump(_frame);
-    if (hasDrawn()) after++;
-  }
-  expect(hasDrawn(), isTrue, reason: 'the PDF never drew');
-}
-
 Future<void> _openViewersOfAccessibility(WidgetTester tester) async {
   await openAccessibilityScenario<MediaViewer>(
     tester,
     _page,
     StoryNames.highContrast,
   );
-  await _finishPdf(tester);
+  await finishPdf(tester);
 }
 
 void main() {
@@ -590,7 +565,7 @@ void main() {
         tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
       );
       await openGallery<MediaViewer>(tester, _page);
-      await _finishPdf(tester);
+      await finishPdf(tester);
     }
 
     Future<void> settle(WidgetTester tester) async {

@@ -32,6 +32,7 @@ import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../support/finish_pdf.dart';
 import '../support/open_story.dart';
 
 /// The pages whose Figma gallery must fit a phone stage. The toast and the
@@ -107,6 +108,7 @@ void main() {
           );
         }
         expect(tester.takeException(), isNull);
+        if (page == MediaViewerComponent) await finishPdf(tester);
         await tester.pumpWidget(const SizedBox());
       });
     }
