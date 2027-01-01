@@ -36,7 +36,7 @@ class MessageCloseButton extends StatelessWidget {
       onClose: onClose,
       label: label ?? builtInLabelsOf(context).closeButtonLabel,
       color: look.closeIcon,
-      themeMode: themeMode,
+      themeMode: look.contentMode ?? themeMode,
     );
   }
 
@@ -46,7 +46,7 @@ class MessageCloseButton extends StatelessWidget {
   /// The color of the X; null keeps the button's own.
   final Color? color;
 
-  /// The theme mode of the message widget; null follows the app's.
+  /// The mode the button draws in; null follows the app's.
   final ThemeMode? themeMode;
 
   @override

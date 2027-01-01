@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A strong warning `StratumAlert` or `StratumInlineAlert` now draws its title, description, icon, link, and close button
+  in the light theme's colors in a dark theme too. The dark theme's near-white content was hard to read on its amber
+  surface.
 - An inline toast, `StratumInlineAlert`, or `StratumInlineCallout` whose whole message fits on one line beside its
   buttons now keeps them in one row. A message shorter than 120 px moved the buttons under it although the row had room.
 - `StratumStateSection` and `StratumEmptyStateSection` take an `icon`, which replaces the kind's mark, the brand mark,

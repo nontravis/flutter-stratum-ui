@@ -10,6 +10,7 @@ class MessageLook {
     this.border,
     this.textShadows = const [],
     this.closeIcon,
+    this.contentMode,
   });
 
   /// The border width of the light accent.
@@ -32,6 +33,10 @@ class MessageLook {
   /// The color of the close button's X; null keeps the button's own.
   final Color? closeIcon;
 
+  /// The theme mode the close button draws in; null keeps the message
+  /// widget's.
+  final ThemeMode? contentMode;
+
   /// This look with each non-null color laid over its own.
   ///
   /// [icon] recolors the close button's X as well. [borderColor] keeps the
@@ -52,6 +57,7 @@ class MessageLook {
           : Border.all(color: borderColor, width: border.top.width),
       textShadows: textShadows,
       closeIcon: icon ?? closeIcon,
+      contentMode: contentMode,
     );
   }
 }
