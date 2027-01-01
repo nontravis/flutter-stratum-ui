@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show clampDouble, kIsWeb;
 import 'package:flutter/gestures.dart'
     show
+        DeviceGestureSettings,
         GestureBinding,
         PointerDeviceKind,
         PointerDownEvent,
@@ -10,7 +11,8 @@ import 'package:flutter/gestures.dart'
         PointerPanZoomStartEvent,
         PointerScrollEvent,
         PointerSignalEvent,
-        kPrimaryButton;
+        kPrimaryButton,
+        kTouchSlop;
 import 'package:flutter/rendering.dart'
     show BoxHitTestEntry, BoxHitTestResult, RenderProxyBox;
 import 'package:flutter/services.dart'
@@ -460,6 +462,23 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
   /// Whether that drag moves mostly along x; null until it has moved.
   bool? _isAlongX;
 
+  /// Takes the drag of a zoomed item from a page around the viewer: at half the
+  /// slop it wins over that page's scroll, which `InteractiveViewer`'s own
+  /// recognizer loses to.
+  late final _pageDrag =
+      ClickScaleGestureRecognizer(
+          debugOwner: this,
+          supportedDevices: const {
+            PointerDeviceKind.touch,
+            PointerDeviceKind.stylus,
+            PointerDeviceKind.invertedStylus,
+            PointerDeviceKind.trackpad,
+          },
+        )
+        ..onStart = _onStart
+        ..onUpdate = _onPageDragUpdate
+        ..onEnd = _onEnd;
+
   /// The dismiss drag that takes the drag now, else null.
   MediaViewerDismissState? _dismissing;
 
@@ -522,6 +541,7 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
     widget.controller?.detach(this);
     _endDrags(_pager);
     _controlDrag.dispose();
+    _pageDrag.dispose();
     _idle.dispose();
     super.dispose();
   }
@@ -613,16 +633,41 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
   void _onPointerDown(PointerDownEvent event) {
     if (_downs.isEmpty) _isRegrip = false;
     _downs[event.pointer] = event;
-    if (_keepsClick(event.position)) _controlDrag.addPointer(event);
+    if (_keepsClick(event.position)) {
+      _controlDrag.addPointer(event);
+    } else if (_isZoomedInPage) {
+      _pageDrag
+        ..gestureSettings = _halfSlop
+        ..addPointer(event);
+    }
   }
+
+  /// Whether a zoomed item pans inside a page that scrolls; one that scrolls by
+  /// itself already takes its own fingers.
+  bool get _isZoomedInPage =>
+      _isActive &&
+      _zoom.isZoomed &&
+      widget.scroller == null &&
+      !(_pager?.standsAlone ?? true);
+
+  DeviceGestureSettings get _halfSlop => DeviceGestureSettings(
+    touchSlop:
+        (MediaQuery.maybeGestureSettingsOf(context)?.touchSlop ?? kTouchSlop) /
+        2,
+  );
 
   /// Whether the mouse press at [position] stands on what takes a click: a
   /// control of the item, or the scrollbar over it.
   bool _keepsClick(Offset position) =>
       _isOnControl || MediaViewerScrollbar.isAt(context, position);
 
-  void _onPanStart(PointerPanZoomStartEvent event) =>
-      _downs[event.pointer] = event;
+  void _onPanStart(PointerPanZoomStartEvent event) {
+    _downs[event.pointer] = event;
+    if (!_isZoomedInPage) return;
+    _pageDrag
+      ..gestureSettings = _halfSlop
+      ..addPointerPanZoom(event);
+  }
 
   void _onPointerEnd(PointerEvent event) => _downs.remove(event.pointer);
 
@@ -674,6 +719,15 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
   void _onControlUpdate(ScaleUpdateDetails details) {
     if (_isActive) _zoom.panBy(Offset(0, details.focalPointDelta.dy));
     _onUpdate(details);
+  }
+
+  /// Pans both ways, as `InteractiveViewer` does not see this drag.
+  void _onPageDragUpdate(ScaleUpdateDetails details) {
+    // One finger's sideways travel goes through the hand-off to the pager.
+    if (details.pointerCount > 1) {
+      _zoom.panBy(Offset(details.focalPointDelta.dx, 0));
+    }
+    _onControlUpdate(details);
   }
 
   void _onEnd(ScaleEndDetails details) {
@@ -830,7 +884,14 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
     final keepsWheel = _zoom.isZoomed && !(pager?.isLeaving ?? false);
     if (!isZoomKeyDown && !keepsWheel) return;
     pager?.hold(event);
+    final before = _zoom.transformation.value.getTranslation();
     _zoomOrPan(event, isZoomKeyDown: isZoomKeyDown);
+    // A mouse wheel that can pan no further scrolls the page around the viewer.
+    final isAtBound =
+        !isZoomKeyDown &&
+        event.kind != PointerDeviceKind.trackpad &&
+        _zoom.transformation.value.getTranslation() == before;
+    if (isAtBound && !(pager?.standsAlone ?? true)) return;
     GestureBinding.instance.pointerSignalResolver.register(event, _swallow);
   }
 

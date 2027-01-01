@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A `MediaViewer` drawn inside a page that scrolls now lets the page have its Tab, mouse wheel, and vertical drag. It
+  no longer takes the focus as it opens, keeps Tab inside, or closes by a drag there. A sideways drag still pages.
+  `showMediaViewer` behaves as before.
 - On an iPhone with rounded screen corners and iOS 26 or later, a modal that names no type, such as one from
   `showAutoModal`, now opens as a floating modal. The package read the screen corner radius as 0 there, so it opened a
   bottom sheet. `showSheetModal` still opens a bottom sheet. The bottom corners of a sheet, a

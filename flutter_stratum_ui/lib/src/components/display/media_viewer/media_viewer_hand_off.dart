@@ -7,6 +7,10 @@ import 'package:flutter/painting.dart' show Offset;
 /// lets any part under them take its own; a page speaks up only for what its
 /// own gestures won.
 abstract interface class MediaViewerHandOff {
+  /// Whether the viewer stands in a route of its own; false in a page that
+  /// scrolls, which keeps its Tab, wheel, and vertical drag.
+  bool get standsAlone;
+
   /// Whether the pager sits off its page, so the whole drag moves it back.
   bool get isDisplaced;
 
@@ -62,7 +66,8 @@ abstract interface class MediaViewerHandOff {
   /// so no scroll may take it.
   bool isSideways(PointerScrollEvent event);
 
-  /// Takes the wheel [event] before a scroll under the pointer can.
+  /// Takes the wheel [event] before a scroll under the pointer can; not one
+  /// that a page around the viewer scrolls by.
   void claim(PointerScrollEvent event);
 
   /// Notes that the item zoomed, panned, or scrolled by the wheel [event], so

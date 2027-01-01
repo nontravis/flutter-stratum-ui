@@ -38,30 +38,28 @@ GalleryExample _boxed(
       fit: BoxFit.scaleDown,
       child: SizedBox.fromSize(
         size: size,
-        child: _EnteredByUser(
-          child: MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              size: size,
-              padding: insets,
-              viewPadding: insets,
-              viewInsets: EdgeInsets.zero,
-            ),
-            child: WindowSizeScope(
-              child: ClipRect(
-                child: Navigator(
-                  requestFocus: false,
-                  routeTraversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
-                  onDidRemovePage: (_) {},
-                  pages: [
-                    MaterialPage<void>(
-                      child: PopScope(
-                        canPop: false,
-                        onPopInvokedWithResult: (_, _) => close(),
-                        child: viewer(context),
-                      ),
+        child: MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            size: size,
+            padding: insets,
+            viewPadding: insets,
+            viewInsets: EdgeInsets.zero,
+          ),
+          child: WindowSizeScope(
+            child: ClipRect(
+              child: Navigator(
+                requestFocus: false,
+                routeTraversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
+                onDidRemovePage: (_) {},
+                pages: [
+                  MaterialPage<void>(
+                    child: PopScope(
+                      canPop: false,
+                      onPopInvokedWithResult: (_, _) => close(),
+                      child: viewer(context),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -70,34 +68,6 @@ GalleryExample _boxed(
     );
   },
 );
-
-/// Keeps [child] from taking the focus by itself as it first shows; the user
-/// can move the focus into it after that.
-class _EnteredByUser extends StatefulWidget {
-  const _EnteredByUser({required this.child});
-
-  final Widget child;
-
-  @override
-  State<_EnteredByUser> createState() => _EnteredByUserState();
-}
-
-class _EnteredByUserState extends State<_EnteredByUser> {
-  bool _isOpening = true;
-
-  @override
-  void initState() {
-    super.initState();
-    // The autofocus of the first build is applied before the next frame.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _isOpening = false);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      ExcludeFocus(excluding: _isOpening, child: widget.child);
-}
 
 // MARK: - Items
 

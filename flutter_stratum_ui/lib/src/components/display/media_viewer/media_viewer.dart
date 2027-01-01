@@ -65,6 +65,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// The viewer's full-screen stage: a black ground, the item in view, and the
 /// controls inside the notch and system-bar insets.
 ///
+/// In a page that scrolls up and down it leaves Tab, the wheel, and a
+/// vertical drag to that page.
+///
 /// Reads every dark-theme token from [ThemeMode.dark], whatever the app's
 /// mode. Out of range, [initialIndex] falls to the nearest valid index.
 class MediaViewer extends StratumStatefulWidget {
@@ -503,6 +506,10 @@ class MediaViewerState extends State<MediaViewer>
     super.didChangeDependencies();
     _pages.clear();
     _followStrip();
+    _swipe.standsAlone = MediaViewerRoute.isAloneAt(context);
+    _scope.traversalEdgeBehavior = _swipe.standsAlone
+        ? TraversalEdgeBehavior.closedLoop
+        : TraversalEdgeBehavior.parentScope;
     final isScreenReaderOn = MediaQuery.accessibleNavigationOf(context);
     _chrome.isScreenReaderOn = isScreenReaderOn;
     _sideButtons.isScreenReaderOn = isScreenReaderOn;
@@ -1040,11 +1047,12 @@ class MediaViewerState extends State<MediaViewer>
                       policy: OrderedTraversalPolicy(),
                       child: FocusScope(
                         node: _scope,
-                        autofocus: true,
+                        autofocus: _swipe.standsAlone,
                         child: _pointerWatch(
                           child: MediaViewerDismiss(
                             // An item that scrolls closes only from its start.
                             isEnabled: () =>
+                                _swipe.standsAlone &&
                                 !_swipe.isHeld &&
                                 !_zoom.isZoomed &&
                                 !_zoom.isSelecting &&

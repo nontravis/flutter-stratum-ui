@@ -53,6 +53,9 @@ class MediaViewerSwipe implements MediaViewerHandOff {
   /// false when no item lies that way.
   final bool Function(int step) pageBy;
 
+  @override
+  bool standsAlone = true;
+
   late final VoidCallback _stopBrowserWheel;
   late final _recognizer = _SwipeRecognizer(this);
   final _fingers = <int, _Finger>{};
@@ -361,8 +364,11 @@ class MediaViewerSwipe implements MediaViewerHandOff {
   }
 
   @override
-  void claim(PointerScrollEvent event) =>
-      GestureBinding.instance.pointerSignalResolver.register(event, _takeWheel);
+  void claim(PointerScrollEvent event) {
+    // Up and down is the page's, unless the wheel pages or zooms.
+    if (!standsAlone && !_isZoomKeyDown && !isSideways(event)) return;
+    GestureBinding.instance.pointerSignalResolver.register(event, _takeWheel);
+  }
 
   void _takeWheel(PointerSignalEvent event) {
     if (event is! PointerScrollEvent) return;

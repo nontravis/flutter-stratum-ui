@@ -636,6 +636,20 @@ void main() {
       }
     });
 
+    testWidgets('Tab goes from the first box on to the second', (tester) async {
+      await openBoxes(tester);
+      Future<void> tabInto(int index) async {
+        for (var i = 0; i < 60 && !holdsFocus(box(index)); i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+        }
+        expect(holdsFocus(box(index)), isTrue, reason: 'box $index');
+      }
+
+      await tabInto(0);
+      await tabInto(1);
+    });
+
     testWidgets('Escape and the back button in a box stay on the page', (
       tester,
     ) async {
