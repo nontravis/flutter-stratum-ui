@@ -35,7 +35,11 @@ void main() {
           .widget<ExampleGallery>(find.byType(ExampleGallery))
           .examples
           .map((example) => example.caption),
-      ['A person in a field', 'A filter in use', 'A recipient of an email'],
+      [
+        'A person in a field',
+        'A skill on a profile',
+        'A recipient of an email',
+      ],
     );
     await tester.pumpWidget(const SizedBox());
   });
@@ -45,7 +49,7 @@ void main() {
   ) async {
     await _openGallery(tester);
 
-    for (final label in ['Jane Cooper', 'Under ฿500', 'malee@example.com']) {
+    for (final label in ['Jane Cooper', 'Photography', 'malee@example.com']) {
       final tag = find.widgetWithText(StratumTag, label);
       await tester.tap(find.bySemanticsLabel('Remove $label'));
       await tester.pumpAndSettle();

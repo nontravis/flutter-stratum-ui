@@ -114,7 +114,7 @@ final List<GalleryExample> tagExamples = [
       image: const AssetImage(samplePicturePath),
     ),
   ),
-  _tag('A filter in use', _underPrice),
+  _tag('A skill on a profile', _photography),
   _tag('A recipient of an email', _recipient),
 ];
 
@@ -140,7 +140,7 @@ const _views = SampleText(th: '8.4 พัน', en: '8.4k');
 
 const _jane = SampleText(th: 'สมชาย ใจดี', en: 'Jane Cooper');
 const _janeInitials = SampleText(th: 'สจ', en: 'JC');
-const _underPrice = SampleText(th: 'ไม่เกิน ฿500', en: 'Under ฿500');
+const _photography = SampleText(th: 'การถ่ายภาพ', en: 'Photography');
 const _recipient = SampleText(th: 'malee@example.com', en: 'malee@example.com');
 
 const _canceled = SampleText(th: 'ยกเลิกแล้ว', en: 'Canceled');
