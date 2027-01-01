@@ -1062,8 +1062,8 @@ section takes `StratumAlert`.
   it (280 px at `large`, 220 px at `medium`; a narrower parent still wins); `customHeight` is a least height above the
   size's. The icon and the close button sit at the top of the first row, each centered in a 32 px box, and the text has
   4 px above and below it, so one line fills 32 px. It keeps one row, wrapping the text,
-  while the text keeps 120 px, or its longest word when wider, beside the actions, which center on the text; when it
-  does not, only the actions move under the text, 4 px below it at `large` and right under it at `medium`, from its
+  while the text keeps 120 px beside the actions (its one line when that is narrower, its longest word when that is
+  wider), and the actions center on the text; when it does not, only the actions move under the text, 4 px below it at `large` and right under it at `medium`, from its
   start edge, while the close button keeps the end of the first row, so a narrow parent or a large text scale makes it
   taller and never clips or overflows at or above its least width. A tight parent narrower than the least width may
   overflow. It needs a bounded width: in a `Row` or a horizontal scroll, wrap it in `Expanded` or a `SizedBox`.
