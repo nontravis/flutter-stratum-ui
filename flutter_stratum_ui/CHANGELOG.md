@@ -33,7 +33,9 @@
   draws on one line ending in an ellipsis; give the `Text` its own `maxLines` or `overflow` to change that. A tappable
   Stratum part, a button, or a checkbox label in a slot takes one line too. Under a Flutter `Material`, as a
   `TextButton`, set `maxLines: 1` yourself. Stratum menus, tooltips, popovers, modals, and form fields in a slot keep
-  their own lines, as do the helper and error text of a Stratum control.
+  their own lines, as do the helper, error, and outcome text of a Stratum control, a step's subtitle and description, and
+  the message of a media or code part that cannot show. A callout or an alert takes one line for its title and one for
+  its body.
 - Look change: a phone or right-side `StratumTitleTopNavigation` title with no icon starts 10 px after the way back,
   in place of 14 px, and a modal page header's title moves with it.
 - Look change: a desktop `StratumTitleTopNavigation` with no title starts its breadcrumbs 12 px after Back and its

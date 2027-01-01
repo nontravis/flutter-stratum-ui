@@ -272,7 +272,8 @@ StratumTopNavigation.brand(
   two lines. The same holds for `center` of the title bar and `right` of the actions, and for text in a tappable
   Stratum part, a button, or a checkbox label in a slot. Under a Flutter `Material`, such as a `TextButton`, set
   `maxLines: 1` yourself. A Stratum menu, tooltip, popover, modal, or form field inside a slot keeps its own lines, as
-  do the helper and error text of a Stratum control.
+  do the helper, error, and outcome text of a Stratum control, a step's subtitle and description, and the message of a
+  media or code part that cannot show. A callout or an alert in a slot takes one line for its title and one for its body.
 - A scroll view or other widget that fills its width in `left`, `brand`, or `right` needs a bounded width, such as a
   `SizedBox` with a width, or the `center` gets no room.
 - A row too narrow for its parts gives up room in this order, each down to nothing before the next moves: the `center`
