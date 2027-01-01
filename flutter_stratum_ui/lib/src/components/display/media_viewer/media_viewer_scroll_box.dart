@@ -8,7 +8,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// Grows with its [child] up to the height its parent allows, then scrolls.
 ///
 /// Once it scrolls, a wheel that moves mostly up or down stays with it, so a
-/// burst that reaches its end never pages the viewer.
+/// burst that reaches its end never pages the viewer; a viewer in a page that
+/// scrolls hands that burst to the page.
 ///
 /// Pads nothing for the window's safe-area insets: the band around it already
 /// places them.
@@ -35,6 +36,8 @@ class _MediaViewerScrollBoxState extends State<MediaViewerScrollBox> {
   /// viewer never reads it as a page step.
   void _onWheel(PointerSignalEvent event) {
     if (event is! PointerScrollEvent || !_scroll.hasClients) return;
+    // A page around the viewer scrolls on by it.
+    if (!(MediaViewerSwipeArea.of(context)?.standsAlone ?? true)) return;
     final position = _scroll.position;
     final delta = event.scrollDelta;
     if (position.maxScrollExtent <= position.minScrollExtent ||

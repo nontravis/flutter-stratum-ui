@@ -635,7 +635,8 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
   /// Takes every wheel event over a strip that overflows, so a burst that
   /// reaches the strip's end never pages: a wheel that moves mostly up or
   /// down scrolls it, as a horizontal list does for a mouse. A strip whose
-  /// thumbnails all fit leaves the wheel to the viewer.
+  /// thumbnails all fit leaves the wheel to the viewer, and one at its end in a
+  /// page that scrolls leaves it to the page.
   void _onWheel(PointerSignalEvent event) {
     final scroll = _scroll;
     if (event is! PointerScrollEvent || scroll == null || !scroll.hasClients) {
@@ -645,6 +646,11 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
     if (_geometry.fits(_roomOf(position))) return;
     final delta = event.scrollDelta;
     final along = delta.dy.abs() > delta.dx.abs() ? delta.dy : 0.0;
+    final isAtEnd =
+        along < 0 && position.extentBefore == 0 ||
+        along > 0 && position.extentAfter == 0;
+    final standsAlone = MediaViewerSwipeArea.of(context)?.standsAlone ?? true;
+    if (isAtEnd && !standsAlone) return;
     GestureBinding.instance.pointerSignalResolver.register(event, (event) {
       event.respond(allowPlatformDefault: false);
       position.pointerScroll(along);

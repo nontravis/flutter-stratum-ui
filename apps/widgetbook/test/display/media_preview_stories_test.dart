@@ -8,6 +8,7 @@ import 'package:stratum_ui_widgetbook/display/media_preview.stories.dart'
     as stories;
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 
+import '../support/finish_pdf.dart';
 import '../support/open_story.dart';
 
 final _page = stories.StratumMediaPreviewComponent;
@@ -102,6 +103,7 @@ void main() {
     await _pumpFrames(tester);
 
     expect(find.byType(MediaViewer), findsOneWidget);
+    await finishPdf(tester);
     expect(find.text('Cannot preview'), findsNothing);
   });
 

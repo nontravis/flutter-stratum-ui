@@ -3,14 +3,18 @@ import 'package:flutter_stratum_ui/src/components/display/avatar/squared_avatar.
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:stratum_ui_widgetbook/control/popup_menu.stories.dart';
 import 'package:stratum_ui_widgetbook/display/avatar_group.stories.dart';
 import 'package:stratum_ui_widgetbook/display/badge.stories.dart';
 import 'package:stratum_ui_widgetbook/display/circle_avatar.stories.dart';
+import 'package:stratum_ui_widgetbook/display/image.stories.dart';
 import 'package:stratum_ui_widgetbook/display/large_shortcut_group.stories.dart';
+import 'package:stratum_ui_widgetbook/display/media_viewer.stories.dart';
 import 'package:stratum_ui_widgetbook/display/shortcut_group.stories.dart';
 import 'package:stratum_ui_widgetbook/display/squared_avatar.stories.dart';
 import 'package:stratum_ui_widgetbook/display/status_indicator.stories.dart';
 import 'package:stratum_ui_widgetbook/display/tag.stories.dart';
+import 'package:stratum_ui_widgetbook/display/video.stories.dart';
 import 'package:stratum_ui_widgetbook/feedback/alert.stories.dart';
 import 'package:stratum_ui_widgetbook/feedback/buffering_bar.stories.dart';
 import 'package:stratum_ui_widgetbook/feedback/callout.stories.dart';
@@ -28,6 +32,7 @@ import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../support/finish_pdf.dart';
 import '../support/open_story.dart';
 
 /// The pages whose Figma gallery must fit a phone stage. The toast and the
@@ -37,6 +42,7 @@ final _galleries = <String, Component>{
   'Badge': StratumBadgeComponent,
   'Circle avatar': StratumCircleAvatarComponent,
   'Large shortcut group': StratumLargeShortcutGroupComponent,
+  'Media viewer': MediaViewerComponent,
   'Shortcut group': StratumShortcutGroupComponent,
   'Squared avatar': StratumSquaredAvatarComponent,
   'Status indicator': StratumStatusIndicatorComponent,
@@ -53,6 +59,9 @@ final _galleries = <String, Component>{
   'Spinner': StratumSpinnerComponent,
   'State section': StratumStateSectionComponent,
   'Toast': toast.StratumToastHostComponent,
+  'Popup menu': StratumPopupMenuComponent,
+  'Image': StratumImageComponent,
+  'Video': StratumVideoComponent,
 };
 
 /// The room a mark drawn outside an avatar's box needs, in px.
@@ -99,6 +108,7 @@ void main() {
           );
         }
         expect(tester.takeException(), isNull);
+        if (page == MediaViewerComponent) await finishPdf(tester);
         await tester.pumpWidget(const SizedBox());
       });
     }

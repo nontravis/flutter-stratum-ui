@@ -19,6 +19,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
+import 'viewer_route.dart';
 
 const Size _window = Size(400, 800);
 const Duration _rest = Duration(milliseconds: 400);
@@ -68,8 +69,8 @@ void main() {
                 unawaited(showMediaViewer(context, items: items));
               } else {
                 Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => PopScope(
+                  viewerRoute(
+                    (_) => PopScope(
                       canPop: false,
                       child: MediaViewer(items: items),
                     ),

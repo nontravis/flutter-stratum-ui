@@ -1,6 +1,6 @@
 import 'dart:async' show unawaited;
 
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart' show ValueListenable, internal;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart'
@@ -65,6 +65,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// The viewer's full-screen stage: a black ground, the item in view, and the
 /// controls inside the notch and system-bar insets.
 ///
+/// Outside the route `showMediaViewer` opens, it is part of the page around
+/// it: it names no route and leaves Tab, the wheel, and a vertical drag to
+/// that page.
+///
 /// Reads every dark-theme token from [ThemeMode.dark], whatever the app's
 /// mode. Out of range, [initialIndex] falls to the nearest valid index.
 class MediaViewer extends StratumStatefulWidget {
@@ -98,8 +102,14 @@ class MediaViewer extends StratumStatefulWidget {
     this.fileFailedLabel,
     this.loadFailedLabel,
     this.pdfPageLabelBuilder,
+    this.isChromeInitiallyShown = true,
   }) : assert(items.length > 0, 'A MediaViewer needs at least one item.'),
        super(themeMode: ThemeMode.dark);
+
+  /// Whether the bars show as the viewer opens; a running screen reader shows
+  /// them whatever this says.
+  @internal
+  final bool isChromeInitiallyShown;
 
   /// The items to show; at least one. The viewer copies the list once, so a
   /// later change to it shows nothing, and a delete removes from the copy.
@@ -231,7 +241,9 @@ class MediaViewerState extends State<MediaViewer>
     landOnAim: () => _jumpTo(_aimed.value),
     pageBy: _onWheelStep,
   );
-  final _chrome = MediaViewerChromeVisibility();
+  late final _chrome = MediaViewerChromeVisibility(
+    isShown: widget.isChromeInitiallyShown,
+  );
   final _sideButtons = MediaViewerSideButtonsVisibility();
   final _extents = MediaViewerChromeExtents();
 
@@ -304,7 +316,7 @@ class MediaViewerState extends State<MediaViewer>
   /// Whether the viewer, empty under another route, closes once its own route
   /// is the current one.
   bool _closesOnceCurrent = false;
-  double _topInset = 0;
+  double? _topInset;
 
   /// The position words after the last removal, and how many there were, so
   /// each is told once.
@@ -496,6 +508,10 @@ class MediaViewerState extends State<MediaViewer>
     super.didChangeDependencies();
     _pages.clear();
     _followStrip();
+    _swipe.standsAlone = MediaViewerRoute.isAloneAt(context);
+    _scope.traversalEdgeBehavior = _swipe.standsAlone
+        ? TraversalEdgeBehavior.closedLoop
+        : TraversalEdgeBehavior.parentScope;
     final isScreenReaderOn = MediaQuery.accessibleNavigationOf(context);
     _chrome.isScreenReaderOn = isScreenReaderOn;
     _sideButtons.isScreenReaderOn = isScreenReaderOn;
@@ -512,7 +528,8 @@ class MediaViewerState extends State<MediaViewer>
   /// the top inset it last had while the chrome hides, since hiding the status
   /// bar drops that inset to 0 and the chrome must not move meanwhile.
   MediaQueryData _held(MediaQueryData data) {
-    if (_chrome.isShown) {
+    // A viewer that starts hidden holds the inset of its first build.
+    if (_chrome.isShown || _topInset == null) {
       _topInset = data.viewPadding.top;
       return data;
     }
@@ -988,8 +1005,8 @@ class MediaViewerState extends State<MediaViewer>
     // too: a zoomed item's pan action sits below and takes them first.
     final stage = ScrollKeyLayer(
       child: Semantics(
-        scopesRoute: true,
-        namesRoute: true,
+        scopesRoute: _swipe.standsAlone,
+        namesRoute: _swipe.standsAlone,
         explicitChildNodes: true,
         label: label,
         child: Shortcuts(
@@ -1032,11 +1049,12 @@ class MediaViewerState extends State<MediaViewer>
                       policy: OrderedTraversalPolicy(),
                       child: FocusScope(
                         node: _scope,
-                        autofocus: true,
+                        autofocus: _swipe.standsAlone,
                         child: _pointerWatch(
                           child: MediaViewerDismiss(
                             // An item that scrolls closes only from its start.
                             isEnabled: () =>
+                                _swipe.standsAlone &&
                                 !_swipe.isHeld &&
                                 !_zoom.isZoomed &&
                                 !_zoom.isSelecting &&

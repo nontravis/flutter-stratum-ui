@@ -3,7 +3,6 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart'
     show ModalLayoutScope, ModalLayoutStyle;
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -24,14 +23,15 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
-import 'menu_editor_scene.dart';
 import 'menu_item_knobs.dart' show noFigmaVariantCaption;
+import 'popup_menu_figma_examples.dart';
 import 'popup_menu_knobs.dart';
 
 part 'popup_menu.stories.g.dart';
@@ -214,7 +214,11 @@ class _OpenMenu extends StatefulWidget {
 }
 
 class _OpenMenuState extends State<_OpenMenu> {
-  final FocusScopeNode _scope = FocusScopeNode(debugLabel: 'Open menu');
+  final FocusScopeNode _scope = FocusScopeNode(
+    debugLabel: 'Open menu',
+    // Drawn with no overlay, so Tab is the only way out of the menu.
+    traversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
+  );
 
   @override
   void dispose() {
@@ -401,159 +405,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _accountScenario = 'Account - a menu opened from a name';
-const _documentsScenario = 'Documents - sorting and filtering a list';
-const _editorScenario = 'Editor - edit commands with their shortcuts';
-const _toolbarScenario = 'Toolbar - a short list in a dense layout';
-const _settingsScenario = 'Settings - switching a setting in place';
-
-/// [trigger] opening a menu of [items], centered at its own height.
-Widget _scene(
-  BuildContext context, {
-  required SampleText trigger,
-  required List<StratumMenuItem> items,
-  WidgetSize? size,
-}) => Align(
-  alignment: Alignment.topCenter,
-  heightFactor: 1,
-  child: ColumnLayout(
-    mainAxisSize: MainAxisSize.min,
-    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-    children: [
-      StratumPopupMenu(
-        useRootNavigator: false,
-        triggerLabel: trigger.of(context),
-        items: items,
-        size: size,
-        child: _trigger(context, trigger.of(context)),
-      ),
-    ],
-  ),
-);
-
-Widget _accountScene(BuildContext context) => _scene(
-  context,
-  trigger: const SampleText(th: 'สมหญิง ใจดี', en: 'Somying Jaidee'),
-  items: [
-    StratumMenuItem.action(
-      label: const SampleText(th: 'โปรไฟล์', en: 'Profile').of(context),
-      lead: const StratumIconContent.icon(PhosphorIconsRegular.user),
-      onPressed: () {},
-    ),
-    StratumMenuItem.action(
-      label: const SampleText(th: 'ตั้งค่า', en: 'Settings').of(context),
-      lead: const StratumIconContent.icon(PhosphorIconsRegular.gear),
-      onPressed: () {},
-    ),
-    const StratumMenuItem.divider(),
-    StratumMenuItem.action(
-      label: const SampleText(th: 'ออกจากระบบ', en: 'Sign out').of(context),
-      isDestructive: true,
-      onPressed: () {},
-    ),
-  ],
-);
-
-/// The Documents menu: one sort order out of three, then a filter.
-class _DocumentsMenu extends StatefulWidget {
-  const _DocumentsMenu();
-
-  @override
-  State<_DocumentsMenu> createState() => _DocumentsMenuState();
-}
-
-class _DocumentsMenuState extends State<_DocumentsMenu> {
-  int _order = 0;
-  bool _shared = true;
-
-  @override
-  Widget build(BuildContext context) {
-    final orders = [
-      PopupMenuTexts.newest.of(context),
-      PopupMenuTexts.oldest.of(context),
-    ];
-    return _scene(
-      context,
-      trigger: PopupMenuTexts.sortBy,
-      items: [
-        StratumMenuItem.groupHeading(PopupMenuTexts.sortBy.of(context)),
-        for (var i = 0; i < orders.length; i++)
-          StratumMenuItem.radio(
-            label: orders[i],
-            value: _order == i,
-            onChanged: (_) => setState(() => _order = i),
-          ),
-        const StratumMenuItem.divider(),
-        StratumMenuItem.checkbox(
-          label: PopupMenuTexts.shared.of(context),
-          value: _shared,
-          onChanged: (next) => setState(() => _shared = next),
-        ),
-      ],
-    );
-  }
-}
-
-Widget _editorScene(BuildContext _) => MenuEditorScene(
-  menuBuilder: (context, items) =>
-      _scene(context, trigger: _triggerLabel, items: items),
-);
-
-Widget _toolbarScene(BuildContext context) => _scene(
-  context,
-  trigger: const SampleText(th: 'มุมมอง', en: 'View'),
-  size: WidgetSize.small,
-  items: [
-    StratumMenuItem.action(
-      label: const SampleText(th: 'ขยายเข้า', en: 'Zoom in').of(context),
-      onPressed: () {},
-    ),
-    StratumMenuItem.action(
-      label: const SampleText(th: 'ขยายออก', en: 'Zoom out').of(context),
-      onPressed: () {},
-    ),
-  ],
-);
-
-/// The Settings menu: a toggle that switches in place.
-class _SettingsMenu extends StatefulWidget {
-  const _SettingsMenu();
-
-  @override
-  State<_SettingsMenu> createState() => _SettingsMenuState();
-}
-
-class _SettingsMenuState extends State<_SettingsMenu> {
-  bool _dark = false;
-
-  @override
-  Widget build(BuildContext context) => _scene(
-    context,
-    trigger: const SampleText(th: 'การแสดงผล', en: 'Appearance'),
-    items: [
-      StratumMenuItem.toggle(
-        label: PopupMenuTexts.darkMode.of(context),
-        value: _dark,
-        onChanged: (next) => setState(() => _dark = next),
-      ),
-    ],
-  );
-}
-
 final $Example = _Story(
-  scenarios: exampleScenarios([
-    ExampleScenario(name: _accountScenario, scene: _accountScene),
-    ExampleScenario(
-      name: _documentsScenario,
-      scene: (_) => const _DocumentsMenu(),
-    ),
-    ExampleScenario(name: _editorScenario, scene: _editorScene),
-    ExampleScenario(name: _toolbarScenario, scene: _toolbarScene),
-    ExampleScenario(
-      name: _settingsScenario,
-      scene: (_) => const _SettingsMenu(),
-    ),
-  ]),
+  scenarios: [ExampleGalleryScenario(examples: popupMenuExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

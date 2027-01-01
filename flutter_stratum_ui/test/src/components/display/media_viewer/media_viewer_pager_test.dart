@@ -39,6 +39,7 @@ import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
 import 'media_viewer_clip_host.dart' show tapSide;
 import 'recorded_trackpad_streams.dart';
+import 'viewer_route.dart';
 
 const Size _window = Size(400, 800);
 final ValueNotifier<double> _noPixelRatio = ValueNotifier(1);
@@ -154,14 +155,16 @@ void main() {
             ),
           ),
         ),
-        home: MediaViewer(
-          items: items != null
-              ? items()
-              : [
-                  for (var i = 0; i < count; i++)
-                    MediaViewerItem.image(pictures[i]),
-                ],
-          initialIndex: initialIndex,
+        onGenerateRoute: (_) => viewerRoute(
+          (_) => MediaViewer(
+            items: items != null
+                ? items()
+                : [
+                    for (var i = 0; i < count; i++)
+                      MediaViewerItem.image(pictures[i]),
+                  ],
+            initialIndex: initialIndex,
+          ),
         ),
       ),
     );

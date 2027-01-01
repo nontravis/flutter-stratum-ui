@@ -2,54 +2,48 @@
 // ignore_for_file: invalid_use_of_internal_member
 
 import 'dart:async';
-import 'dart:convert' show utf8;
-import 'dart:typed_data' show Uint8List;
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/services.dart' show LogicalKeyboardKey, rootBundle;
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_flight.dart';
-import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_clip_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
+import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_play_badge.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
-import 'package:flutter_stratum_ui/src/components/control/toggle/right_toggle.dart';
-import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_confirm.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_file.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui_media/flutter_stratum_ui_media.dart';
-import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart'
-    show MediaViewerPdfPreviewer;
-import 'package:flutter_stratum_ui_media_actions/src/media_viewer_pdf_page.dart'
-    show MediaViewerPdfPage;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../feedback/gallery_support.dart';
+
 import 'package:stratum_ui_widgetbook/control/media_player_presets.dart';
 import 'package:stratum_ui_widgetbook/display/image_knobs.dart'
     show thumbHashPresets;
 import 'package:stratum_ui_widgetbook/display/media_viewer.stories.dart'
     as stories;
 import 'package:stratum_ui_widgetbook/display/media_viewer_knobs.dart';
-import 'package:stratum_ui_widgetbook/display/sample_load.dart';
+import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 
+import '../support/finish_pdf.dart';
 import '../support/open_story.dart';
 
 final _page = stories.MediaViewerComponent;
@@ -140,42 +134,6 @@ Future<List<double>> _averageColour(ui.Image image) async {
 /// picture's average; a hash of another picture strays by far more.
 const _colourTolerance = 24.0;
 
-/// Opens the files scenario and its viewer, and returns the viewer's widget.
-///
-/// [confirm] false turns the scene's confirm toggle off first, and
-/// [waitsForSlow] false returns while the slow image still loads.
-Future<MediaViewer> _openFiles(
-  WidgetTester tester, {
-  bool confirm = true,
-  bool waitsForSlow = true,
-}) async {
-  await openScenario<StratumButton>(
-    tester,
-    '${_page.fullPath}/${StoryNames.example}',
-    'Cloud storage - preview files and act on them',
-    catalog: [_page],
-  );
-  if (!confirm) {
-    await tester.tap(find.byType(StratumRightToggle).first);
-    await tester.pumpAndSettle();
-  }
-  await tester.tap(find.byType(StratumButton));
-  // A spinner may still turn, so the frames are counted.
-  for (var i = 0; i < 10; i++) {
-    await tester.pump(_frame);
-  }
-  if (waitsForSlow) await tester.pump(SampleLoad.slowDelay);
-  return tester.widget<MediaViewer>(find.byType(MediaViewer));
-}
-
-MediaViewerDeleteAction _deleteOf(MediaViewer viewer) => [
-  for (final action in viewer.actions)
-    if (action case MediaViewerReadyEntry(
-      :final MediaViewerDeleteAction action,
-    ))
-      action,
-].single;
-
 /// Each of [viewers] takes its clips' controllers from the sample factory,
 /// which opens no engine.
 void _expectSampleFactory(Iterable<MediaViewer> viewers) {
@@ -190,90 +148,16 @@ void _expectSampleFactory(Iterable<MediaViewer> viewers) {
   }
 }
 
-/// Opens the Accessibility scenario, and finishes its PDF in real time: the
-/// PDF engine outlives a test, and a load left in a test's fake time would
-/// hold up each later open.
 Future<void> _openViewersOfAccessibility(WidgetTester tester) async {
   await openAccessibilityScenario<MediaViewer>(
     tester,
     _page,
     StoryNames.highContrast,
   );
-  final pages = find.byType(MediaViewerPdfPage, skipOffstage: false);
-  final pictures = find.descendant(
-    of: pages,
-    matching: find.byType(RawImage, skipOffstage: false),
-    skipOffstage: false,
-  );
-  bool hasDrawn() =>
-      pages.evaluate().isNotEmpty &&
-      pictures.evaluate().length >= pages.evaluate().length;
-  // Some rounds past the first pictures, for a page that draws again at rest.
-  var after = 0;
-  for (var i = 0; i < 500 && after < 25; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 20)),
-    );
-    await tester.pump(_frame);
-    if (hasDrawn()) after++;
-  }
-  expect(hasDrawn(), isTrue, reason: 'the PDF never drew');
+  await finishPdf(tester);
 }
 
-Uint8List _bytesOf(MediaViewerFile file) =>
-    (file as MediaViewerBytesFile).bytes;
-
 void main() {
-  testWidgets('the files and actions story opens a viewer whose pages cover '
-      'every file kind', (tester) async {
-    final viewer = await _openFiles(tester);
-
-    final files = {
-      for (final item in viewer.items) item.file!.name: item.file!,
-    };
-    expect({
-      for (final file in files.values) previewKindOf(file),
-    }, MediaViewerPreviewKind.values.toSet());
-    // A PDF, a clip, a document, and a text file to press Copy and Open on.
-    expect(
-      files.keys,
-      containsAll([
-        'itinerary.pdf',
-        'boat-trip.mp4',
-        'lease.docx',
-        'trip-notes.txt',
-      ]),
-    );
-    expect(previewKindOf(files['logo.svg']!), MediaViewerPreviewKind.none);
-    expect(_bytesOf(files['empty.txt']!), isEmpty);
-    expect(
-      _bytesOf(files['long-log.log']!).length,
-      greaterThan(kMediaViewerTextMaxBytes),
-    );
-    expect(
-      () => utf8.decode(_bytesOf(files['broken.txt']!)),
-      throwsFormatException,
-    );
-    final failing = files['unreachable.txt']! as MediaViewerLoadedFile;
-    await expectLater(failing.load((_) {}), throwsStateError);
-    expect(
-      [
-        for (final action in viewer.actions)
-          (action as MediaViewerReadyEntry).action.role,
-      ],
-      [
-        MediaViewerReadyRole.download,
-        MediaViewerReadyRole.share,
-        MediaViewerReadyRole.copy,
-        MediaViewerReadyRole.openWith,
-        MediaViewerReadyRole.delete,
-      ],
-    );
-    expect(_deleteOf(viewer).confirm, isTrue);
-    expect(viewer.previewers, [isA<MediaViewerPdfPreviewer>()]);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('the clip knobs reach the viewer the Playground opens', (
     tester,
   ) async {
@@ -307,57 +191,6 @@ void main() {
       tester.widget<MediaViewer>(find.byType(MediaViewer)).playbackFactory,
       isA<MediaFilePlaybackFactory>(),
     );
-  });
-
-  testWidgets('a clip of the files example plays on a sample controller', (
-    tester,
-  ) async {
-    _expectSampleFactory([await _openFiles(tester)]);
-  });
-
-  for (final scenario in [
-    'Chat - tap a photo in a message',
-    'Photo library - open a gallery grid',
-    'Shop - one product photo with app actions',
-  ]) {
-    testWidgets('a clip of the example "$scenario" plays on a sample '
-        'controller', (tester) async {
-      await openScenario<StratumImage>(
-        tester,
-        '${_page.fullPath}/${StoryNames.example}',
-        scenario,
-        catalog: [_page],
-      );
-      final button = find.widgetWithText(StratumButton, 'Open the viewer');
-      await tester.tap(
-        button.evaluate().isEmpty ? find.byType(StratumImage).first : button,
-      );
-      await tester.pumpAndSettle();
-      // The gallery's slow picture waits on a timer.
-      await tester.pump(SampleLoad.slowDelay);
-
-      _expectSampleFactory(tester.widgetList(find.byType(MediaViewer)));
-    });
-  }
-
-  testWidgets('a sample video of the files example brings its bar once it '
-      'plays', (tester) async {
-    final viewer = await _openFiles(tester);
-    tester
-        .state<MediaViewerState>(find.byType(MediaViewer))
-        .showItem(
-          viewer.items.indexWhere((item) => item.file!.name == 'boat-trip.mp4'),
-        );
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(_frame);
-    }
-    await tester.tap(find.bySemanticsLabel(RegExp('^Play, ')));
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(_frame);
-    }
-
-    expect(find.bySemanticsLabel('Pause'), findsOneWidget);
-    expect(find.byType(VideoPlayBadge), findsNothing);
   });
 
   testWidgets('a clip of the Accessibility story plays on a sample '
@@ -449,7 +282,6 @@ void main() {
     final items = [
       for (final sample in samples)
         if (sample.file != null) sample.toItem(context, null),
-      ...mediaFileItems(context),
     ];
     unawaited(
       showMediaViewer(
@@ -530,155 +362,24 @@ void main() {
     );
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
-  testWidgets('the slow image of the files and actions story shows its blur in '
-      'the strip, then its picture', (tester) async {
-    await _openFiles(tester, waitsForSlow: false);
-    final thumbnail = find.descendant(
-      of: find
-          .descendant(
-            of: find.byType(MediaViewerStrip),
-            matching: find.byType(StratumInkWell),
-          )
-          .first,
-      matching: find.byType(RawImage),
+  testWidgets('the ready Delete of the Playground reports its call', (
+    tester,
+  ) async {
+    await _openPlayground(tester);
+    final context = tester.element(find.byType(StratumImage).first);
+    final delete = mediaReadyActions(context)
+        .whereType<MediaViewerReadyEntry>()
+        .map((entry) => entry.action)
+        .whereType<MediaViewerDeleteAction>()
+        .single;
+
+    expect(
+      await delete.onDelete(mediaGallerySamples.first.toItem(context, null)),
+      isTrue,
     );
-    // The picture fades in over the blur, last of the two.
-    int width() => tester.widget<RawImage>(thumbnail.last).image!.width;
-    // A ThumbHash decodes to 32 px at most.
-    expect(width(), lessThanOrEqualTo(32));
-
-    await tester.pump(SampleLoad.slowDelay);
-    // The picture is read and decoded off the fake clock.
-    for (var i = 0; i < 500 && width() <= 32; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(_frame);
-    }
-
-    expect(width(), greaterThan(32));
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('each page of the files and actions story lands on the look of '
-      'its kind', (tester) async {
-    final viewer = await _openFiles(tester);
-    final state = tester.state<MediaViewerState>(find.byType(MediaViewer));
-
-    Finder on(Finder page, Finder matching) =>
-        find.descendant(of: page, matching: matching);
-
-    /// The page of the file named [name], once it shows [look] alone.
-    Future<Finder> show(String name, Finder look) async {
-      final index = viewer.items.indexWhere((item) => item.file!.name == name);
-      final page = find.byWidgetPredicate(
-        (widget) =>
-            widget is MediaViewerPage &&
-            identical(widget.item, viewer.items[index]),
-      );
-      state.showItem(index);
-      // An asset loads and a file is checked off the fake clock, and a
-      // spinner never settles.
-      bool hasLanded() => on(page, look).evaluate().length == 1;
-      for (var i = 0; i < 10 || (i < 500 && !hasLanded()); i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump(_frame);
-      }
-      return page;
-    }
-
-    final card = find.byType(MediaViewerCannotPreview);
-    final retry = find.widgetWithText(StratumButton, 'Retry');
-
-    var page = await show('sunset.png', find.byType(RawImage));
-    expect(on(page, find.byType(RawImage)), findsOneWidget);
-    expect(on(page, card), findsNothing);
-
-    page = await show(
-      'trip-notes.txt',
-      find.textContaining('Meet at the pier.'),
-    );
-    expect(on(page, find.textContaining('Meet at the pier.')), findsOneWidget);
-    expect(on(page, card), findsNothing);
-
-    page = await show('empty.txt', find.text('Empty file'));
-    expect(on(page, find.text('Empty file')), findsOneWidget);
-
-    page = await show('long-log.log', find.byType(Scrollable));
-    final tooLong = on(page, find.textContaining('This file is too long'));
-    final position = tester
-        .state<ScrollableState>(on(page, find.byType(Scrollable)).first)
-        .position;
-    // The list is lazy, so its end moves as more of it is laid out.
-    for (var i = 0; i < 20 && tooLong.evaluate().isEmpty; i++) {
-      position.jumpTo(position.maxScrollExtent);
-      await tester.pump(_frame);
-    }
-    expect(tooLong, findsOneWidget);
-
-    for (final name in ['logo.svg', 'broken.txt', 'backup.zip']) {
-      page = await show(name, card);
-      expect(on(page, card), findsOneWidget, reason: name);
-      expect(on(page, retry), findsNothing, reason: name);
-    }
-
-    // A clip plays in place: a sound under its file mark, a video under its
-    // play button.
-    for (final (name, look) in [
-      ('voice-memo.mp3', find.byType(FileMark)),
-      ('boat-trip.mp4', find.byType(VideoPlayBadge)),
-    ]) {
-      page = await show(name, look);
-      expect(on(page, look), findsOneWidget, reason: name);
-      expect(on(page, card), findsNothing, reason: name);
-    }
-    expect(tester.takeException(), isNull);
-
-    final reports = <FlutterErrorDetails>[];
-
-    /// The page of the file named [name] once it shows [look]; what it reports
-    /// goes to [reports] alone.
-    Future<Finder> showFailing(String name, Finder look) async {
-      reports.clear();
-      final onError = FlutterError.onError;
-      FlutterError.onError = reports.add;
-      try {
-        return await show(name, look);
-      } finally {
-        // An expectation that fails reports here too.
-        FlutterError.onError = onError;
-      }
-    }
-
-    final broken = find.text("The file couldn't be opened.");
-    page = await showFailing('ticket.pdf', broken);
-    expect(on(page, broken), findsOneWidget);
-    expect(on(page, retry), findsNothing);
-    expect('${reports.single.exception}', contains('PDF does not open'));
-    expect(reports.single.silent, isTrue);
-
-    final failed = find.text("Couldn't load the file. Try again.");
-    page = await showFailing('unreachable.txt', failed);
-    expect(on(page, failed), findsOneWidget);
-    expect(on(page, retry), findsOneWidget);
-    expect(reports.single.exception, isStateError);
-    expect(reports.single.silent, isTrue);
-  });
-
-  testWidgets('the files and actions story deletes at once with its confirm '
-      'toggle off', (tester) async {
-    final viewer = await _openFiles(tester, confirm: false);
-    expect(_deleteOf(viewer).confirm, isFalse);
-
-    // Delete sits in More, whose menu opens on the root navigator, so the
-    // action is called as the viewer calls it.
-    expect(await _deleteOf(viewer).onDelete(viewer.items.first), isTrue);
     await tester.pump(_frame);
 
     expect(find.text('Delete called'), findsOneWidget);
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the Accessibility story shows a file page, a card, a text page, '
@@ -815,51 +516,251 @@ void main() {
     },
   );
 
-  testWidgets('the chat example flies a tapped photo into the viewer', (
-    tester,
-  ) async {
-    await openStory<StratumImage>(
+  group('the Example gallery', () {
+    const hiddenBox = 3;
+    const videoBox = 2;
+    const wideBox = 5;
+
+    Finder box(int index) => find.byType(MediaViewer).at(index);
+
+    MediaViewerState stateOf(WidgetTester tester, int index) =>
+        tester.state<MediaViewerState>(box(index));
+
+    /// Whether the bars of each box show.
+    List<bool> bars(WidgetTester tester) => [
+      for (var i = 0; i < 6; i++)
+        tester
+                .widget<FadeTransition>(
+                  find
+                      .descendant(
+                        of: find.descendant(
+                          of: box(i),
+                          matching: find.byType(MediaViewerChromeFade),
+                        ),
+                        matching: find.byType(FadeTransition),
+                      )
+                      .first,
+                )
+                .opacity
+                .value >
+            0,
+    ];
+
+    bool holdsFocus(Finder finder) {
+      final focused = FocusManager.instance.primaryFocus?.context;
+      return focused != null &&
+          find
+              .descendant(
+                of: finder,
+                matching: find.byElementPredicate((e) => identical(e, focused)),
+              )
+              .evaluate()
+              .isNotEmpty;
+    }
+
+    Future<void> openBoxes(WidgetTester tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await openGallery<MediaViewer>(tester, _page);
+      await finishPdf(tester);
+    }
+
+    Future<void> settle(WidgetTester tester) async {
+      await tester.pump(kDoubleTapTimeout + _frame);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(_frame);
+      }
+    }
+
+    /// A spot of the picture of box [index] that no control covers.
+    Future<Offset> pictureOf(WidgetTester tester, int index) async {
+      await tester.ensureVisible(box(index));
+      await tester.pump();
+      // Beside the middle, where a video draws its play button.
+      return tester.getCenter(box(index)) + const Offset(-80, 0);
+    }
+
+    testWidgets('holds the six Figma examples in order, each in a box of its '
+        'size', (tester) async {
+      await openBoxes(tester);
+
+      expect(captionsOf(tester), [
+        'A photo in an album',
+        'A photo with a long caption',
+        'One video',
+        'A photo with the bars hidden',
+        'A document in a chat',
+        'A photo on a computer',
+      ]);
+      expect(
+        [for (var i = 0; i < 6; i++) tester.getSize(box(i))],
+        [
+          for (var i = 0; i < 5; i++) const Size(390, 844),
+          const Size(800, 600),
+        ],
+      );
+      expect(bars(tester), [for (var i = 0; i < 6; i++) i != hiddenBox]);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a tap on the picture of a box hides and shows its bars and '
+        'no other', (tester) async {
+      await openBoxes(tester);
+      final atRest = bars(tester);
+
+      for (final index in [0, 1, videoBox, hiddenBox, wideBox]) {
+        final spot = await pictureOf(tester, index);
+        await tester.tapAt(spot);
+        await settle(tester);
+        expect(bars(tester), [
+          for (var i = 0; i < 6; i++) i == index ? !atRest[i] : atRest[i],
+        ], reason: 'one tap on box $index');
+
+        await tester.tapAt(spot);
+        await settle(tester);
+        expect(bars(tester), atRest, reason: 'two taps on box $index');
+      }
+    });
+
+    testWidgets('no box takes the focus as the page opens', (tester) async {
+      await openBoxes(tester);
+      await settle(tester);
+
+      for (var i = 0; i < 6; i++) {
+        expect(holdsFocus(box(i)), isFalse, reason: 'box $i');
+      }
+    });
+
+    testWidgets('a screen reader finds every box, not the last one alone', (
       tester,
-      '${_page.fullPath}/${StoryNames.example}',
-      catalog: [_page],
-    );
-    final resting = _thumbnails(tester);
+    ) async {
+      await openBoxes(tester);
 
-    await tester.tap(find.byType(StratumImage).first);
-    await tester.pump();
-    await tester.pump();
-    await tester.pump(_frame);
+      for (final (index, name) in [
+        'A photo in an album',
+        'A photo with a long caption',
+        'One video',
+        'A photo with the bars hidden',
+        'A document in a chat',
+        'A photo on a computer',
+      ].indexed) {
+        // A box off the screen has no semantics to find.
+        await tester.ensureVisible(box(index));
+        await tester.pump();
 
-    _expectFlying(
-      _flyingRect(tester),
-      resting.first,
-      _windowOf(tester),
-      'mid-open',
-    );
-    await tester.pumpAndSettle();
-  });
+        expect(
+          find.descendant(
+            of: box(index),
+            matching: find.bySemanticsLabel(name),
+          ),
+          findsOneWidget,
+          reason: name,
+        );
+      }
+    });
 
-  testWidgets('the news example opens a photo whose long caption scrolls', (
-    tester,
-  ) async {
-    await openScenario<StratumImage>(
+    testWidgets('the sample clip of the video box plays on a press', (
       tester,
-      '${_page.fullPath}/${StoryNames.example}',
-      'News - read a long caption under a photo',
-      catalog: [_page],
-    );
+    ) async {
+      await openBoxes(tester);
+      Finder inBox(Finder matching) =>
+          find.descendant(of: box(videoBox), matching: matching);
+      // A box off the screen has no semantics to find.
+      await tester.ensureVisible(box(videoBox));
+      await tester.pump();
 
-    await tester.tap(find.byType(StratumImage));
-    await tester.pumpAndSettle();
+      await press(tester, inBox(find.bySemanticsLabel(RegExp('^Play, '))));
+      await settle(tester);
 
-    final viewer = tester.widget<MediaViewer>(find.byType(MediaViewer));
-    expect(viewer.items.single.caption!.length, greaterThan(400));
-    final scroll = tester.state<ScrollableState>(
-      find.descendant(
-        of: find.byType(MediaViewerCaption),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    expect(scroll.position.maxScrollExtent, greaterThan(0));
+      expect(inBox(find.bySemanticsLabel('Pause')), findsOneWidget);
+      expect(inBox(find.byType(VideoPlayBadge)), findsNothing);
+    });
+
+    testWidgets('the long caption of the second box scrolls', (tester) async {
+      await openBoxes(tester);
+
+      final caption = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.descendant(
+            of: box(1),
+            matching: find.byType(MediaViewerCaption),
+          ),
+          matching: find.byType(Scrollable),
+        ),
+      );
+
+      expect(caption.position.maxScrollExtent, greaterThan(0));
+    });
+
+    testWidgets('no box is a route for a screen reader', (tester) async {
+      await openBoxes(tester);
+
+      expect(
+        find.descendant(
+          of: find.byType(ExampleGallery),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Semantics && (widget.properties.scopesRoute ?? false),
+          ),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('Tab goes from the first box on to the second', (tester) async {
+      await openBoxes(tester);
+      Future<void> tabInto(int index) async {
+        for (var i = 0; i < 60 && !holdsFocus(box(index)); i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+        }
+        expect(holdsFocus(box(index)), isTrue, reason: 'box $index');
+      }
+
+      await tabInto(0);
+      await tabInto(1);
+    });
+
+    testWidgets('Escape and the back button in a box stay on the page', (
+      tester,
+    ) async {
+      await openBoxes(tester);
+      final back = find.descendant(
+        of: box(0),
+        matching: find.byType(StratumBackButton),
+      );
+
+      await press(tester, back);
+      expect(find.text('Close called'), findsOneWidget);
+      expect(find.byType(ExampleGallery), findsOneWidget);
+
+      for (var i = 0; i < 60 && !holdsFocus(box(0)); i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      expect(holdsFocus(box(0)), isTrue, reason: 'Tab never enters a box');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(tester);
+
+      expect(find.byType(ExampleGallery), findsOneWidget);
+      expect(find.byType(MediaViewer), findsNWidgets(6));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('paging one box moves no other', (tester) async {
+      await openBoxes(tester);
+      List<int> places() => [
+        for (var i = 0; i < 6; i++) stateOf(tester, i).index,
+      ];
+      expect(places(), [1, 1, 0, 1, 0, 1]);
+
+      await tester.dragFrom(await pictureOf(tester, 0), const Offset(-200, 0));
+      await settle(tester);
+
+      expect(places(), [2, 1, 0, 1, 0, 1]);
+    });
   });
 }

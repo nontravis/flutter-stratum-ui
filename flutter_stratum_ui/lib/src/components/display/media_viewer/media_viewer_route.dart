@@ -113,6 +113,9 @@ class MediaViewerRoute extends PageRoute<void> {
   static bool isAnimatingOn(NavigatorState navigator) =>
       _animatingOn[navigator]?.isNotEmpty ?? false;
 
+  /// Whether the viewer at [context] stands in this route, a route of its own.
+  static bool isAloneAt(BuildContext context) => _scope(context) != null;
+
   static _MediaViewerRouteScope? _scope(BuildContext context) =>
       context.getInheritedWidgetOfExactType<_MediaViewerRouteScope>();
 

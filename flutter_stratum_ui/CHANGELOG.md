@@ -971,8 +971,8 @@
 - A disabled accordion or accordion group fades as one, with no per-part disabled look.
 - Breaking: `StratumLinkTextStyle.disabledColor` is removed; to fade a link without the gray, disable it through a
   wrapping `StratumDisabled(grayscale: false)` instead of its own `disabled`.
-- A slot row of a menu no longer cuts the corners off its content: the content is clipped at its own 6 px corner,
-  4 px at small, in place of the row's larger one.
+- A slot row of a menu no longer clips its content, so a focus ring and a slider handle show whole. Content that
+  needs rounded corners rounds its own.
 - At a larger text size, the checkbox, radio, and lead of a menu row now stay centered on the label's first line, as the
   toggle does, in place of standing above it.
 - At a larger text size, a count badge no longer makes a small menu row taller, or moves its label off the center of the

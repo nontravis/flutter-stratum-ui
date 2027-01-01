@@ -21,6 +21,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
 import 'recorded_trackpad_streams.dart';
+import 'viewer_route.dart';
 
 /// What the pages of a rig show.
 enum FlickPage { picture, card, text, loading, pdf, mixed, failed }
@@ -145,17 +146,19 @@ class FlickRig {
             ),
           ),
         ),
-        home: PopScope(
-          canPop: false,
-          onPopInvokedWithResult: (_, _) => onClose?.call(),
-          child: MediaViewer(
-            items: [
-              for (var i = 0; i < _count; i++)
-                _itemOf(page, i, picture, caption),
-            ],
-            initialIndex: home,
-            previewers: previewers,
-            actions: actions,
+        onGenerateRoute: (_) => viewerRoute(
+          (_) => PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (_, _) => onClose?.call(),
+            child: MediaViewer(
+              items: [
+                for (var i = 0; i < _count; i++)
+                  _itemOf(page, i, picture, caption),
+              ],
+              initialIndex: home,
+              previewers: previewers,
+              actions: actions,
+            ),
           ),
         ),
       ),

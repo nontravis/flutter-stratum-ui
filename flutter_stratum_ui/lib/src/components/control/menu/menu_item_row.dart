@@ -10,7 +10,6 @@ import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shor
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shown_shortcuts.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
@@ -33,7 +32,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/str
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toggle/stratum_toggle_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/bent_radius.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
@@ -1249,22 +1247,12 @@ class MenuItemRow extends StratumStatelessWidget {
     StratumMenuItemSlot slot,
   ) {
     final radius = BorderRadius.circular(_radiusOf(theme));
-    // The content sits inside the padding, with its own smaller corners; the
-    // row's corner would cut into them.
-    final contentRadius = BorderRadius.circular(_smallRadiusOf(theme));
-    final content = ContainerLayout(
+    // Not clipped: a focus ring and a slider handle paint past the content's
+    // box, and the content owns its corners.
+    final child = ContainerLayout(
       style: WidgetStyle(opacity: slot.disabled ? _disabledPartOpacity : null),
       child: slot.child,
     );
-    final modalShape = ModalShapeScope.maybeOf(context);
-    // Inside a modal layout the clip measures its own box, a padding inside
-    // the face, so it bends to its own place, not the face's.
-    final child = modalShape == null
-        ? ClipRRect(borderRadius: contentRadius, child: content)
-        : BentRadius(
-            scope: modalShape,
-            child: BentClipRRect(borderRadius: contentRadius, child: content),
-          );
     final padding = EdgeInsetsDirectional.all(_paddingOf(theme));
     final onPressed = slot.onPressed;
     if (onPressed == null) {
@@ -1307,16 +1295,16 @@ class MenuItemRow extends StratumStatelessWidget {
 
   /// The corner radius the design draws: a heading, a divider, and a text field
   /// have smaller corners than the other kinds.
-  double _radiusOf(StratumTheme theme) => switch (item) {
-    StratumMenuItemGroupHeading() ||
-    StratumMenuItemDivider() ||
-    StratumMenuItemTextField() => _smallRadiusOf(theme),
-    _ => _drawn == WidgetSize.small ? theme.radius.md : theme.radius.lg,
-  };
-
-  /// The smaller corner radius the design draws.
-  double _smallRadiusOf(StratumTheme theme) =>
-      _drawn == WidgetSize.small ? theme.radius.xs2 : theme.radius.xs;
+  double _radiusOf(StratumTheme theme) {
+    final isSmall = _drawn == WidgetSize.small;
+    return switch (item) {
+      StratumMenuItemGroupHeading() ||
+      StratumMenuItemDivider() ||
+      StratumMenuItemTextField() =>
+        isSmall ? theme.radius.xs2 : theme.radius.xs,
+      _ => isSmall ? theme.radius.md : theme.radius.lg,
+    };
+  }
 
   double _paddingOf(StratumTheme theme) => switch (_drawn) {
     WidgetSize.large => theme.space.sm,
