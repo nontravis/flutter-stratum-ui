@@ -33,6 +33,7 @@ import 'package:flutter_stratum_ui/src/themes/animation.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
 import 'package:flutter_stratum_ui/src/themes/media_plate_ink.dart';
+import 'package:flutter_stratum_ui/src/themes/own_text_lines.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 
@@ -1147,7 +1148,10 @@ class _StratumInkWellState extends State<StratumInkWell>
                     ? ringVisible && FocusVisibility.instance.value
                     : null,
                 // The Material around it sets a default text style anew.
-                child: MediaPlateInk.resume(context, child: content),
+                child: BarSlotScope.resume(
+                  context,
+                  child: MediaPlateInk.resume(context, child: content),
+                ),
               ),
             ),
           ),

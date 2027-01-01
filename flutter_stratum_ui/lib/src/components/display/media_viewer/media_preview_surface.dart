@@ -35,6 +35,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/own_text_lines.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -497,21 +498,23 @@ class MediaPreviewSurface extends StatelessWidget {
       children: [
         LayoutId(
           id: _FailedPart.label,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              if (_fitsWhole(context, labelStyle, constraints.biggest)) {
-                return Text(
-                  cannotPreviewLabel,
-                  textAlign: TextAlign.center,
-                  style: labelStyle,
+          child: OwnTextLines(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                if (_fitsWhole(context, labelStyle, constraints.biggest)) {
+                  return Text(
+                    cannotPreviewLabel,
+                    textAlign: TextAlign.center,
+                    style: labelStyle,
+                  );
+                }
+                return Icon(
+                  PhosphorIconsFill.image,
+                  size: math.min(_glyphSize, constraints.biggest.shortestSide),
+                  color: theme.color.icon.defaults.tertiary,
                 );
-              }
-              return Icon(
-                PhosphorIconsFill.image,
-                size: math.min(_glyphSize, constraints.biggest.shortestSide),
-                color: theme.color.icon.defaults.tertiary,
-              );
-            },
+              },
+            ),
           ),
         ),
         if (name != null)

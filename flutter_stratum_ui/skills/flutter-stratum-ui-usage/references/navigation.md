@@ -266,8 +266,13 @@ StratumTopNavigation.brand(
 - `primary` true, the default, draws the bar at the top of the screen; pass `false` inside a modal or sheet, which trims
   the top inset of the phone look from 20 to 12 px and its height floor from 72 to 64 px. `fullWidth` false stops the
   row at the theme's content width and centres it.
-- The bar grows to hug slot content taller than its row, and clips none of it. Give a text in a slot one line with an
-  ellipsis: the `center` gives up its width first, so a wrapping text makes the bar taller as it narrows.
+- The bar grows to hug slot content taller than its row, and clips none of it.
+- Plain text in `left`, `brand`, `center`, or `right` draws on one line ending in an ellipsis, so a narrow row never
+  grows the bar by wrapping it. Give the `Text` its own `maxLines` or `overflow` to change that, as `maxLines: 2` for
+  two lines. The same holds for `center` of the title bar and `right` of the actions, and for text in a tappable
+  Stratum part, a button, or a checkbox label in a slot. Under a Flutter `Material`, such as a `TextButton`, set
+  `maxLines: 1` yourself. A Stratum menu, tooltip, popover, modal, or form field inside a slot keeps its own lines, as
+  do the helper and error text of a Stratum control.
 - A scroll view or other widget that fills its width in `left`, `brand`, or `right` needs a bounded width, such as a
   `SizedBox` with a width, or the `center` gets no room.
 - A row too narrow for its parts gives up room in this order, each down to nothing before the next moves: the `center`

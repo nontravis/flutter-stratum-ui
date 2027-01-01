@@ -11,6 +11,7 @@ import 'package:flutter_stratum_ui/src/components/control/close_button/close_but
 import 'package:flutter_stratum_ui/src/components/control/filter_button/filter_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/sort_button/sort_button.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_end.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_slot_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The width of the sub menu caret box.
@@ -87,7 +88,8 @@ class StratumTopNavigationActions extends StratumStatelessWidget {
   /// The filter button.
   final StratumFilterButton? filterButton;
 
-  /// The app's own items, between the filter and more buttons.
+  /// The app's own items, between the filter and more buttons. Their plain text
+  /// draws on one line ending in an ellipsis.
   final Widget? right;
 
   /// The more control; it keeps its own tap target rule.
@@ -112,7 +114,7 @@ class StratumTopNavigationActions extends StratumStatelessWidget {
           ?_part(_Role.filter, _hitOnly(filterButton)),
         ],
       ],
-      slot: right ?? const SizedBox.shrink(),
+      slot: TopNavigationSlotText(child: right ?? const SizedBox.shrink()),
       trailing: [
         ?_part(_Role.more, moreButton),
         ?_part(_Role.close, _hitOnly(closeButton)),

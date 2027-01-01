@@ -17,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/display/divider/divider.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/own_text_lines.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -935,21 +936,23 @@ class _SelectionRowState extends State<SelectionRow> {
             children: [
               _labelLine(labelStyle, dims),
               if (helper != null)
-                ContainerLayout(
-                  style: WidgetStyle(
-                    opacity: dims ? selectionBlockedHelperOpacity : null,
-                  ),
-                  child: ExcludeSemantics(
-                    child: Text(
-                      helper,
-                      style: _recipe(StratumTextStyle.body.s12.colorSecondary)
-                          .build(context),
+                OwnTextLines(
+                  child: ContainerLayout(
+                    style: WidgetStyle(
+                      opacity: dims ? selectionBlockedHelperOpacity : null,
+                    ),
+                    child: ExcludeSemantics(
+                      child: Text(
+                        helper,
+                        style: _recipe(StratumTextStyle.body.s12.colorSecondary)
+                            .build(context),
+                      ),
                     ),
                   ),
                 ),
             ],
           ),
-          if (error != null) _error(context, theme, error),
+          if (error != null) OwnTextLines(child: _error(context, theme, error)),
         ],
       ),
     );

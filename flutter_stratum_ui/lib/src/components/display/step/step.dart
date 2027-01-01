@@ -26,6 +26,7 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/own_text_lines.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -351,11 +352,13 @@ class _StratumStepState extends State<StratumStep> {
       gap: metrics.textGap,
       children: [
         if (subtitle != null)
-          ExcludeSemantics(
-            child: Text(
-              subtitle,
-              style: StratumTextStyle.body.s12.regular.colorSecondary.build(
-                context,
+          OwnTextLines(
+            child: ExcludeSemantics(
+              child: Text(
+                subtitle,
+                style: StratumTextStyle.body.s12.regular.colorSecondary.build(
+                  context,
+                ),
               ),
             ),
           ),
@@ -370,14 +373,16 @@ class _StratumStepState extends State<StratumStep> {
           ),
         ),
         if (description != null)
-          ExcludeSemantics(
-            child: Text(
-              description,
-              style: StratumTextStyle.type(metrics.descriptionType)
-                  .copyWith(fontSize: metrics.descriptionSize)
-                  .regular
-                  .colorPrimary
-                  .build(context),
+          OwnTextLines(
+            child: ExcludeSemantics(
+              child: Text(
+                description,
+                style: StratumTextStyle.type(metrics.descriptionType)
+                    .copyWith(fontSize: metrics.descriptionSize)
+                    .regular
+                    .colorPrimary
+                    .build(context),
+              ),
             ),
           ),
       ],

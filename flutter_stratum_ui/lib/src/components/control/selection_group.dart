@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratu
 import 'package:flutter_stratum_ui/src/components/control/selection_row.dart'
     show SelectionHelperGap, SelectionRowDefaults;
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/own_text_lines.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -164,17 +165,19 @@ class SelectionGroup extends StatelessWidget {
               child: Text(groupLabel, style: _labelRecipe(size).build(context)),
             ),
             if (helper != null)
-              ExcludeSemantics(
-                child: Text(
-                  helper,
-                  style: StratumTextStyle.body.s12.colorSecondary.build(
-                    context,
+              OwnTextLines(
+                child: ExcludeSemantics(
+                  child: Text(
+                    helper,
+                    style: StratumTextStyle.body.s12.colorSecondary.build(
+                      context,
+                    ),
                   ),
                 ),
               ),
           ],
         ),
-        if (error != null) _error(context, theme, error),
+        if (error != null) OwnTextLines(child: _error(context, theme, error)),
       ],
     );
   }

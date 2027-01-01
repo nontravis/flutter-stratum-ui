@@ -246,7 +246,7 @@ const _desktopStarts = {
   'badge': 229.64,
   'info': 301.9,
 };
-const _phoneStarts = {'back': 8.0, 'icon': 54.0, 'badge': 94.0, 'info': 162.24};
+const _phoneStarts = {'back': 8.0, 'icon': 54.0, 'badge': 90.0, 'info': 158.24};
 
 /// A trail stub that lays out 120 wide while its widest intrinsic width stays
 /// 200.

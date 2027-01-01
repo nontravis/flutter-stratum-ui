@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_med
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/own_text_lines.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -86,10 +87,12 @@ class MediaPlaceholder extends StatelessWidget {
         if (text != null && showLabel)
           LayoutId(
             id: _Part.label,
-            child: Text(
-              text,
-              textAlign: TextAlign.center,
-              style: _labelStyle(context, custom),
+            child: OwnTextLines(
+              child: Text(
+                text,
+                textAlign: TextAlign.center,
+                style: _labelStyle(context, custom),
+              ),
             ),
           ),
       ],

@@ -1,17 +1,47 @@
+import 'dart:typed_data' show Uint8List;
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter_stratum_ui/src/animations/page_transition.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox_group.dart';
+import 'package:flutter_stratum_ui/src/components/control/checkbox/left_checkbox.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_failure_line.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/horizontal_slider.dart';
+import 'package:flutter_stratum_ui/src/components/disclosure/accordion/accordion.dart';
+import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview_look.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview_surface.dart';
+import 'package:flutter_stratum_ui/src/components/display/qr_code_and_barcode/qr_code.dart';
+import 'package:flutter_stratum_ui/src/components/display/step/step.dart';
+import 'package:flutter_stratum_ui/src/components/display/step/steps.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/progress_bar.dart';
+import 'package:flutter_stratum_ui/src/components/form/file_uploader/drop_zone.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/pin_input.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/title_top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_actions.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/popover/popover.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/popover/popover_container.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip_container.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -20,6 +50,11 @@ import '../../common/fakes/fake_stratum_theme.dart';
 import 'top_navigation_harness.dart';
 
 const _hairline = 0.5;
+
+void _ignore(bool? _) {}
+
+bool _isBar(Widget widget) =>
+    widget is StratumTopNavigation || widget is StratumTitleTopNavigation;
 
 /// The bar, or its brand constructor when [isBrand].
 StratumTopNavigation _bar({
@@ -895,11 +930,7 @@ void main() {
 
   testWidgets('text scale: at 200 percent a phone brand bar and a desktop bar '
       'show no overflow', (tester) async {
-    const oneLineEllipsisCaption = Text(
-      'A long caption of the brand and the menu',
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    );
+    const caption = Text('A long caption of the brand and the menu');
     for (final (window, view) in [
       (WindowSize.mobile, phoneView),
       (WindowSize.desktop, wideView),
@@ -909,9 +940,9 @@ void main() {
         _bar(
           windowSize: window,
           isBrand: window == WindowSize.mobile,
-          brand: oneLineEllipsisCaption,
-          left: oneLineEllipsisCaption,
-          center: oneLineEllipsisCaption,
+          brand: caption,
+          left: caption,
+          center: caption,
           right: const StratumTopNavigationActions(
             sortButton: barSortButton,
             filterButton: barFilterButton,
@@ -923,6 +954,438 @@ void main() {
       );
       expect(tester.takeException(), isNull, reason: window.name);
     }
+  });
+
+  group('slot text', () {
+    const long = 'A long caption of the brand and the menu';
+    const narrowView = Size(240, 800);
+    const sentence =
+        'A long sentence an overlay wraps over several lines because it does '
+        'not fit on one line of a narrow window of the app';
+
+    void expectOneCutLine(WidgetTester tester, String data) {
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(data));
+      expect(paragraph.maxLines, 1);
+      expect(paragraph.overflow, TextOverflow.ellipsis);
+      expect(paragraph.didExceedMaxLines, isTrue);
+    }
+
+    /// The drawn lines of the text [finder] finds.
+    int drawnLines(WidgetTester tester, Finder finder) {
+      final paragraph = tester.renderObject<RenderParagraph>(finder);
+      final boxes = paragraph.getBoxesForSelection(
+        TextSelection(
+          baseOffset: 0,
+          extentOffset: paragraph.text.toPlainText().length,
+        ),
+      );
+      return {for (final box in boxes) box.top}.length;
+    }
+
+    /// The text around [finder] is back to the app's own lines and overflow.
+    void expectUncut(WidgetTester tester, Finder finder) {
+      final defaults = DefaultTextStyle.of(tester.element(finder));
+      expect(defaults.maxLines, isNull);
+      expect(defaults.overflow, isNot(TextOverflow.ellipsis));
+    }
+
+    /// [pumpWide] under a `MaterialApp`, for the surfaces that push a route.
+    Future<void> pumpApp(WidgetTester tester, Widget bar, Size view) {
+      tester.view.physicalSize = view;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      return tester.pumpWidget(
+        MaterialApp(
+          home: StratumThemeApplication(
+            themes: StratumThemeSet(light: fakeTheme),
+            themeMode: ThemeMode.light,
+            child: Center(child: bar),
+          ),
+        ),
+      );
+    }
+
+    for (final (slotName, build) in <(String, Widget Function(Widget))>[
+      ('left', (slot) => _bar(windowSize: WindowSize.mobile, left: slot)),
+      (
+        'brand',
+        (slot) =>
+            _bar(windowSize: WindowSize.mobile, isBrand: true, brand: slot),
+      ),
+      (
+        'center',
+        (slot) => _bar(
+          windowSize: WindowSize.mobile,
+          isBrand: true,
+          brand: const Text('Acme'),
+          center: slot,
+        ),
+      ),
+      ('right', (slot) => _bar(windowSize: WindowSize.mobile, right: slot)),
+      (
+        'a tappable brand',
+        (slot) => _bar(
+          windowSize: WindowSize.mobile,
+          isBrand: true,
+          brand: StratumInkWell(onTap: noop, child: slot),
+        ),
+      ),
+      (
+        'a tappable center',
+        (slot) => _bar(
+          windowSize: WindowSize.mobile,
+          isBrand: true,
+          brand: const Text('Acme'),
+          center: StratumInkWell(onTap: noop, child: slot),
+        ),
+      ),
+      (
+        'actions right',
+        (slot) => _bar(
+          windowSize: WindowSize.mobile,
+          right: StratumTopNavigationActions(right: slot),
+        ),
+      ),
+      (
+        'title center',
+        (slot) => StratumTitleTopNavigation(
+          windowSize: WindowSize.desktop,
+          center: slot,
+        ),
+      ),
+    ]) {
+      testWidgets('a long text in $slotName draws on one line with an ellipsis '
+          'and keeps the bar height', (tester) async {
+        for (final direction in TextDirection.values) {
+          for (final scale in [1.0, 2.0]) {
+            Future<double> heightWith(String data) async {
+              await pumpWide(
+                tester,
+                build(Text(data)),
+                view: narrowView,
+                textScale: scale,
+                textDirection: direction,
+              );
+              return tester.getSize(find.byWidgetPredicate(_isBar)).height;
+            }
+
+            final short = await heightWith('Ab');
+            final reason = '${direction.name} at $scale';
+            expect(await heightWith(long), short, reason: reason);
+            expectOneCutLine(tester, long);
+          }
+        }
+      });
+    }
+
+    testWidgets('an app text with its own maxLines still wraps', (
+      tester,
+    ) async {
+      await pumpWide(
+        tester,
+        _bar(
+          windowSize: WindowSize.mobile,
+          isBrand: true,
+          center: const Text(long, maxLines: 2),
+        ),
+        view: narrowView,
+      );
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(long));
+      final lines = paragraph.getBoxesForSelection(
+        const TextSelection(baseOffset: 0, extentOffset: long.length),
+      );
+      expect({for (final box in lines) box.top}, hasLength(2));
+    });
+
+    testWidgets('a tooltip opened from a slot wraps its own text', (
+      tester,
+    ) async {
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await pumpWide(
+        tester,
+        _bar(
+          windowSize: WindowSize.mobile,
+          left: StratumSimpleTooltipContainer(
+            triggerLabel: 'Help',
+            text: sentence,
+            controller: controller,
+            child: const Text('Help'),
+          ),
+        ),
+        view: phoneView,
+      );
+      controller.open();
+      await tester.pumpAndSettle();
+      expectUncut(tester, find.text(sentence));
+    });
+
+    testWidgets('a popover opened from a slot wraps its own text', (
+      tester,
+    ) async {
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await pumpWide(
+        tester,
+        _bar(
+          windowSize: WindowSize.mobile,
+          left: StratumPopoverContainer(
+            triggerLabel: 'Open',
+            controller: controller,
+            popover: const StratumPopover(description: sentence),
+            child: const Text('Open'),
+          ),
+        ),
+        view: phoneView,
+      );
+      controller.open();
+      await tester.pumpAndSettle();
+      expect(drawnLines(tester, find.text(sentence)), greaterThan(1));
+    });
+
+    testWidgets("a pin input's error in a slot wraps", (tester) async {
+      await pumpWide(
+        tester,
+        _bar(
+          windowSize: WindowSize.mobile,
+          isBrand: true,
+          center: const StratumPinInput(
+            semanticLabel: 'Code',
+            errorText: sentence,
+          ),
+        ),
+        view: phoneView,
+      );
+      await tester.pumpAndSettle();
+      expect(drawnLines(tester, find.text(sentence)), greaterThan(1));
+    });
+
+    testWidgets("an app's own one-line default around a field outside a bar "
+        'still holds', (tester) async {
+      await pumpWide(
+        tester,
+        DefaultTextStyle.merge(
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          child: const SizedBox(
+            width: 300,
+            child: StratumTextInput(errorText: sentence),
+          ),
+        ),
+        view: phoneView,
+      );
+      await tester.pumpAndSettle();
+      expect(drawnLines(tester, find.text(sentence)), 1);
+    });
+
+    testWidgets('a page pushed from a slot with its themes wraps its text', (
+      tester,
+    ) async {
+      late BuildContext slotContext;
+      await pumpApp(
+        tester,
+        _bar(
+          windowSize: WindowSize.mobile,
+          left: Builder(
+            builder: (context) {
+              slotContext = context;
+              return const Text('Open');
+            },
+          ),
+        ),
+        phoneView,
+      );
+      // The push completes only when the page pops.
+      Navigator.of(slotContext)
+          .push(
+            PageTransition<void>(
+              type: ScreenTransitionType.fade,
+              inheritTheme: true,
+              ctx: slotContext,
+              child: const Align(child: Text(sentence)),
+            ),
+          )
+          .ignore();
+      await tester.pumpAndSettle();
+      expect(drawnLines(tester, find.text(sentence)), greaterThan(1));
+    });
+
+    for (final (name, control, message) in <(String, Widget, String)>[
+      (
+        'checkbox error',
+        const StratumLeftCheckbox(
+          value: false,
+          label: long,
+          errorText: sentence,
+          onChanged: _ignore,
+        ),
+        sentence,
+      ),
+      (
+        'checkbox helper',
+        const StratumLeftCheckbox(
+          value: false,
+          label: long,
+          helperText: sentence,
+          onChanged: _ignore,
+        ),
+        sentence,
+      ),
+      (
+        'drop zone error',
+        const StratumDropZone(errorText: sentence, onPressed: noop),
+        sentence,
+      ),
+      (
+        'drop zone helper',
+        const StratumDropZone(helperText: sentence, onPressed: noop),
+        sentence,
+      ),
+      (
+        'accordion helper',
+        const StratumAccordion.text(
+          label: 'Row',
+          content: 'Body',
+          helperText: sentence,
+        ),
+        sentence,
+      ),
+      (
+        'step description',
+        const StratumSteps(
+          axis: Axis.vertical,
+          steps: [
+            StratumStep(title: 'Step', description: sentence, onPressed: noop),
+          ],
+        ),
+        sentence,
+      ),
+      (
+        'checkbox group helper',
+        const StratumCheckboxGroup(
+          groupLabel: 'Group',
+          groupHelperText: sentence,
+          children: [],
+        ),
+        sentence,
+      ),
+      (
+        'slider helper',
+        const StratumHorizontalSlider(
+          value: 1,
+          helperText: sentence,
+          semanticLabel: 'Volume',
+        ),
+        sentence,
+      ),
+      (
+        'progress bar helper',
+        const StratumProgressBar(value: 0.5, helperText: sentence),
+        sentence,
+      ),
+      (
+        'progress bar outcome',
+        const StratumProgressBar(
+          feedbackState: FeedbackState.negative,
+          errorMessage: sentence,
+        ),
+        sentence,
+      ),
+      (
+        'media failure line',
+        const SizedBox(
+          width: 200,
+          child: MediaFailureLine(
+            message: sentence,
+            messageStyle: TextStyle(fontSize: 14),
+            retryLabel: 'Retry',
+            gap: 4,
+            size: WidgetSize.small,
+            onRetry: null,
+          ),
+        ),
+        sentence,
+      ),
+      (
+        'code state message',
+        const StratumQrCode(data: 'a', expired: true, expiredText: sentence),
+        sentence,
+      ),
+      (
+        'media placeholder label',
+        const SizedBox(
+          width: 200,
+          height: 200,
+          child: MediaPlaceholder(
+            icon: Icons.image,
+            showIcon: false,
+            label: sentence,
+          ),
+        ),
+        sentence,
+      ),
+      (
+        'cannot preview message',
+        SizedBox(
+          width: 320,
+          height: 320,
+          child: MediaPreviewSurface(
+            look: MediaPreviewLook.image,
+            item: MediaViewerItem.image(MemoryImage(Uint8List(0))),
+            tag: 'slot',
+            ground: MediaGroundPictureLink(),
+            isFailed: true,
+            cannotPreviewLabel: sentence,
+          ),
+        ),
+        sentence,
+      ),
+    ]) {
+      testWidgets('the $name of a control in a slot wraps', (tester) async {
+        await pumpWide(
+          tester,
+          _bar(windowSize: WindowSize.mobile, isBrand: true, center: control),
+          view: phoneView,
+        );
+        await tester.pumpAndSettle();
+        expect(drawnLines(tester, find.text(message)), greaterThan(1));
+        if (control is StratumLeftCheckbox) {
+          expect(drawnLines(tester, find.text(long)), 1);
+        }
+      });
+    }
+
+    testWidgets('a button label in a slot draws one line', (tester) async {
+      await pumpWide(
+        tester,
+        _bar(
+          windowSize: WindowSize.mobile,
+          isBrand: true,
+          center: const StratumButton(label: long, onPressed: noop),
+        ),
+        view: phoneView,
+      );
+      await tester.pumpAndSettle();
+      expect(drawnLines(tester, find.text(long)), 1);
+    });
+
+    testWidgets('the message of a text field in center stays whole', (
+      tester,
+    ) async {
+      await pumpWide(
+        tester,
+        _bar(
+          windowSize: WindowSize.mobile,
+          isBrand: true,
+          center: const StratumTextInput(errorText: sentence),
+        ),
+        view: phoneView,
+      );
+      await tester.pumpAndSettle();
+      expectUncut(tester, find.text(sentence));
+      await tester.enterText(find.byType(EditableText), 'abc');
+      expect(find.text('abc'), findsOneWidget);
+    });
   });
 
   testWidgets(

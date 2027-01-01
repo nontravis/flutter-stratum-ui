@@ -15,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/squar
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/own_text_lines.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -381,12 +382,14 @@ class _StateContent extends StatelessWidget {
         ExcludeSemantics(
           child: Icon(icon, size: space.xl, color: iconColor),
         ),
-        ExcludeSemantics(
-          child: Text(
-            text,
-            textAlign: TextAlign.center,
-            style: StratumTextStyle.body.s14.regular.lightTheme.colorSecondary
-                .build(context),
+        OwnTextLines(
+          child: ExcludeSemantics(
+            child: Text(
+              text,
+              textAlign: TextAlign.center,
+              style: StratumTextStyle.body.s14.regular.lightTheme.colorSecondary
+                  .build(context),
+            ),
           ),
         ),
         if (onRefreshPressed != null && refreshLabel != null)

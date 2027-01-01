@@ -26,6 +26,13 @@
 - A part the window does not draw is left out of `StratumTopNavigation` with no debug error. A debug build still names
   the actions the other bars hide: the `searchButton` on `StratumSearchTopNavigation`, and the `sortButton` and
   `filterButton` on a centered phone `StratumTitleTopNavigation`.
+- Look change: plain text an app puts in `left`, `brand`, `center`, or `right` of a bar, the actions' `right` included,
+  draws on one line ending in an ellipsis; give the `Text` its own `maxLines` or `overflow` to change that. A tappable
+  Stratum part, a button, or a checkbox label in a slot takes one line too. Under a Flutter `Material`, as a
+  `TextButton`, set `maxLines: 1` yourself. Stratum menus, tooltips, popovers, modals, and form fields in a slot keep
+  their own lines, as do the helper and error text of a Stratum control.
+- Look change: a phone or right-side `StratumTitleTopNavigation` title with no icon starts 10 px after the way back,
+  in place of 14 px, and a modal page header's title moves with it.
 - Fix: a top navigation `center` squeezed to nothing takes no focus and no screen reader node.
 - Fix: the automatic status bar icons take their color from the fill a top navigation bar paints, not from the page
   behind it.

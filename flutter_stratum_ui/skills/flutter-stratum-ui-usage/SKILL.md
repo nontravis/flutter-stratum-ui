@@ -241,12 +241,12 @@ Open only the reference your task needs.
 | Class                           | Figma name                | Status  |
 |---------------------------------|---------------------------|---------|
 | `StratumBreadcrumb`             | Breadcrumb                | built   |
-| `StratumSearchTopNavigation`    | SearchTopNavigation       | planned |
+| `StratumSearchTopNavigation`    | SearchTopNavigation       | built   |
 | `StratumSideNavigation`         | Side navigation           | planned |
 | `StratumTopAndBottomNavigation` | Top and bottom navigation | planned |
 | `StratumTopNavigation`          | TopNavigation             | built   |
-| `StratumTitleTopNavigation`     | TitleTopNavigation        | planned |
-| `StratumTopNavigationActions`   | TopNavigationActions      | planned |
+| `StratumTitleTopNavigation`     | TitleTopNavigation        | built   |
+| `StratumTopNavigationActions`   | TopNavigationActions      | built   |
 | `StratumPagination`             | Pagination                | planned |
 | `StratumTabs`                   | Tabs                      | built   |
 | `StratumTreeView`               | Tree view                 | built   |

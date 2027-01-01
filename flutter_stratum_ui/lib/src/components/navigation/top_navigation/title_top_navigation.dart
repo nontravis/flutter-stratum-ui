@@ -19,6 +19,7 @@ import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_report.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_shell.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_slot_text.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_slots.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_title_split.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -111,7 +112,8 @@ class StratumTitleTopNavigation extends StratumStatelessWidget {
   /// The info control after the title.
   final Widget? infoButton;
 
-  /// The content in the middle of the row, on the desktop look only.
+  /// The content in the middle of the row, on the desktop look only. Its plain
+  /// text draws on one line ending in an ellipsis.
   final Widget? center;
 
   /// The actions at the end of the row.
@@ -205,10 +207,12 @@ class StratumTitleTopNavigation extends StratumStatelessWidget {
   }) {
     final theme = StratumTheme.of(context);
     final isDesktop = look == TopNavigationLook.desktop;
+    final slot = this.center;
+    // The centered title is the bar's own text, so it takes no slot default.
     final center = isCentered
         ? _centerCluster(context, theme, keys)
-        : isDesktop
-        ? this.center
+        : isDesktop && slot != null
+        ? TopNavigationSlotText(child: slot)
         : null;
     final actions = this.actions;
     return TopNavigationSlots(
@@ -291,12 +295,11 @@ class StratumTitleTopNavigation extends StratumStatelessWidget {
       icon: isTitled && isDesktop ? icon : null,
     );
     return TopNavigationStart(
-      gap: framedIcon != null && isTitled
+      // On a touch look only the inset parts the title group from the way back.
+      gap: !isDesktop || cluster == null
           ? 0
-          : isTitled && isDesktop
+          : isTitled
           ? _desktopRowGap
-          : cluster == null
-          ? 0
           : theme.space.xs4,
       inset: isDesktop || cluster == null ? 0 : theme.space.xs,
       lead: lead,

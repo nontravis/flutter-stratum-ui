@@ -257,14 +257,14 @@ void main() {
           final headerHeight = scale == 1 ? 64.0 : 72.0;
           final backTop = scale == 1 ? 12.0 : 16.0;
           final titleRight = scale == 1
-              ? 200.3
+              ? 196.3
               : width == 380
               ? 322.0
-              : 338.6;
+              : 334.6;
           final ltrBack = Rect.fromLTWH(8, backTop, 40, 40);
           final ltrTitle = scale == 1
-              ? Rect.fromLTRB(62, 18, titleRight, 46)
-              : Rect.fromLTRB(62, 12, titleRight, 60);
+              ? Rect.fromLTRB(58, 18, titleRight, 46)
+              : Rect.fromLTRB(58, 12, titleRight, 60);
           Matcher drawnAt(Rect ltr) => rectMoreOrLessEquals(
             direction == TextDirection.ltr
                 ? ltr

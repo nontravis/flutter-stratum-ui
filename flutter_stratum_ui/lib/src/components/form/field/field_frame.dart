@@ -15,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/hover_builder.d
 import 'package:flutter_stratum_ui/src/components/form/common/field_ring.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/own_text_lines.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
 /// The label, the box, and the helper text or status message of a form field.
@@ -315,16 +316,18 @@ class _StratumFieldFrameState extends State<StratumFieldFrame> {
     final disabled = StratumDisabledScope.of(context);
     final label = _label(context);
     final message = _message(context, theme);
-    return Semantics(
-      container: true,
-      label: widget.semanticLabel ?? widget.label,
-      hint: widget.statusText ?? widget.helperText,
-      enabled: !disabled,
-      child: ColumnLayout(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        gap: theme.space.xs4,
-        children: [?label, _box(context), ?message],
+    return OwnTextLines(
+      child: Semantics(
+        container: true,
+        label: widget.semanticLabel ?? widget.label,
+        hint: widget.statusText ?? widget.helperText,
+        enabled: !disabled,
+        child: ColumnLayout(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          gap: theme.space.xs4,
+          children: [?label, _box(context), ?message],
+        ),
       ),
     );
   }

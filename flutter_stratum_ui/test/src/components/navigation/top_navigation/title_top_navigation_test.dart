@@ -581,6 +581,45 @@ void main() {
       expect(tester.getTopLeft(find.text('Title')).dx, 90);
     });
 
+    testWidgets('a phone or right-side title with no icon starts 10 px after '
+        'the way back', (tester) async {
+      for (final direction in TextDirection.values) {
+        for (final (window, position, control) in [
+          (
+            WindowSize.mobile,
+            StratumTopNavigationPosition.normal,
+            StratumBackButton,
+          ),
+          (
+            WindowSize.desktop,
+            StratumTopNavigationPosition.rightSide,
+            StratumCloseDrawerButton,
+          ),
+        ]) {
+          await pumpWide(
+            tester,
+            StratumTitleTopNavigation(
+              windowSize: window,
+              position: position,
+              title: 'Title',
+              onBack: noop,
+            ),
+            view: const Size(380, 800),
+            textDirection: direction,
+          );
+          final back = tester.getRect(find.byType(control));
+          final title = tester.getRect(find.text('Title'));
+          expect(
+            direction == TextDirection.ltr
+                ? title.left - back.right
+                : back.left - title.right,
+            _tokens(tester).space.xs,
+            reason: '${window.name} ${direction.name}',
+          );
+        }
+      }
+    });
+
     testWidgets('the right-side inset follows the mobile page-space-half', (
       tester,
     ) async {

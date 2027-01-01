@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_report.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_shell.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_slot_text.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_slots.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart';
@@ -102,8 +103,8 @@ class StratumTopNavigation extends StratumStatelessWidget {
 
   /// The content in the middle of the row; null hides it.
   ///
-  /// It gives up its width first, so give a text one line with an ellipsis: a
-  /// wrapping one makes the bar taller as it narrows.
+  /// Plain text in any slot draws on one line ending in an ellipsis; a `Text`
+  /// with its own `maxLines` or `overflow` keeps it.
   final Widget? center;
 
   /// The content at the end of the row; null hides it. The buttons of a
@@ -166,10 +167,12 @@ class StratumTopNavigation extends StratumStatelessWidget {
     hasCenter: center != null,
     centerHugs: !isDesktop && align == StratumTopNavigationAlign.center,
     start: _startCell(context, minimize),
-    center: center ?? const SizedBox.shrink(),
+    center: TopNavigationSlotText(child: center ?? const SizedBox.shrink()),
     end: switch (right) {
       final StratumTopNavigationActions actions => actions,
-      final part => TopNavigationEnd(slot: part ?? const SizedBox.shrink()),
+      final part => TopNavigationEnd(
+        slot: TopNavigationSlotText(child: part ?? const SizedBox.shrink()),
+      ),
     },
   );
 
@@ -196,7 +199,7 @@ class StratumTopNavigation extends StratumStatelessWidget {
       // minimize button comes or goes.
       slot: ContainerLayout(
         style: WidgetStyle(padding: EdgeInsetsDirectional.only(start: gap)),
-        child: part ?? const SizedBox.shrink(),
+        child: TopNavigationSlotText(child: part ?? const SizedBox.shrink()),
       ),
     );
   }
