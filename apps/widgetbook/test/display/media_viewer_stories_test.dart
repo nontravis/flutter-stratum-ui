@@ -17,10 +17,13 @@ import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_imag
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_play_badge.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_confirm.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
@@ -384,6 +387,26 @@ void main() {
     );
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
+  testWidgets('the ready Delete of the Playground reports its call', (
+    tester,
+  ) async {
+    await _openPlayground(tester);
+    final context = tester.element(find.byType(StratumImage).first);
+    final delete = mediaReadyActions(context)
+        .whereType<MediaViewerReadyEntry>()
+        .map((entry) => entry.action)
+        .whereType<MediaViewerDeleteAction>()
+        .single;
+
+    expect(
+      await delete.onDelete(mediaGallerySamples.first.toItem(context, null)),
+      isTrue,
+    );
+    await tester.pump(_frame);
+
+    expect(find.text('Delete called'), findsOneWidget);
+  });
+
   testWidgets('the Accessibility story shows a file page, a card, a text page, '
       'a PDF page, and the delete prompt', (tester) async {
     await _openViewersOfAccessibility(tester);
@@ -634,6 +657,82 @@ void main() {
       for (var i = 0; i < 6; i++) {
         expect(holdsFocus(box(i)), isFalse, reason: 'box $i');
       }
+    });
+
+    testWidgets('a screen reader finds every box, not the last one alone', (
+      tester,
+    ) async {
+      await openBoxes(tester);
+
+      for (final (index, name) in [
+        'A photo in an album',
+        'A photo with a long caption',
+        'One video',
+        'A photo with the bars hidden',
+        'A document in a chat',
+        'A photo on a computer',
+      ].indexed) {
+        // A box off the screen has no semantics to find.
+        await tester.ensureVisible(box(index));
+        await tester.pump();
+
+        expect(
+          find.descendant(
+            of: box(index),
+            matching: find.bySemanticsLabel(name),
+          ),
+          findsOneWidget,
+          reason: name,
+        );
+      }
+    });
+
+    testWidgets('the sample clip of the video box plays on a press', (
+      tester,
+    ) async {
+      await openBoxes(tester);
+      Finder inBox(Finder matching) =>
+          find.descendant(of: box(videoBox), matching: matching);
+      // A box off the screen has no semantics to find.
+      await tester.ensureVisible(box(videoBox));
+      await tester.pump();
+
+      await press(tester, inBox(find.bySemanticsLabel(RegExp('^Play, '))));
+      await settle(tester);
+
+      expect(inBox(find.bySemanticsLabel('Pause')), findsOneWidget);
+      expect(inBox(find.byType(VideoPlayBadge)), findsNothing);
+    });
+
+    testWidgets('the long caption of the second box scrolls', (tester) async {
+      await openBoxes(tester);
+
+      final caption = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.descendant(
+            of: box(1),
+            matching: find.byType(MediaViewerCaption),
+          ),
+          matching: find.byType(Scrollable),
+        ),
+      );
+
+      expect(caption.position.maxScrollExtent, greaterThan(0));
+    });
+
+    testWidgets('no box is a route for a screen reader', (tester) async {
+      await openBoxes(tester);
+
+      expect(
+        find.descendant(
+          of: find.byType(ExampleGallery),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Semantics && (widget.properties.scopesRoute ?? false),
+          ),
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets('Tab goes from the first box on to the second', (tester) async {

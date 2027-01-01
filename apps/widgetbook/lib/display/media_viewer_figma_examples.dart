@@ -46,20 +46,26 @@ GalleryExample _boxed(
             viewInsets: EdgeInsets.zero,
           ),
           child: WindowSizeScope(
-            child: ClipRect(
-              child: Navigator(
-                requestFocus: false,
-                routeTraversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
-                onDidRemovePage: (_) {},
-                pages: [
-                  MaterialPage<void>(
-                    child: PopScope(
-                      canPop: false,
-                      onPopInvokedWithResult: (_, _) => close(),
-                      child: viewer(context),
+            // A route's barrier hides from a screen reader all that is painted
+            // before it, as far as the nearest container: the other boxes.
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              child: ClipRect(
+                child: Navigator(
+                  requestFocus: false,
+                  routeTraversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
+                  onDidRemovePage: (_) {},
+                  pages: [
+                    _BoxPage(
+                      PopScope(
+                        canPop: false,
+                        onPopInvokedWithResult: (_, _) => close(),
+                        child: viewer(context),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -68,6 +74,21 @@ GalleryExample _boxed(
     );
   },
 );
+
+/// A box's one page. A `MaterialPage` names a route to a screen reader, which
+/// the web then focuses, inside a box the user has not entered.
+class _BoxPage extends Page<void> {
+  const new(this.child);
+
+  final Widget child;
+
+  @override
+  Route<void> createRoute(BuildContext context) => PageRouteBuilder<void>(
+    settings: this,
+    pageBuilder: (context, _, _) =>
+        (ModalRoute.settingsOf(context)! as _BoxPage).child,
+  );
+}
 
 // MARK: - Items
 
