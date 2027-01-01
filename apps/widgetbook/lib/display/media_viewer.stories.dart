@@ -4,20 +4,15 @@ import 'package:flutter/semantics.dart' show SemanticsProperties;
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart'
     show ModalLayout;
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_attachment.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_factory.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
-import 'package:flutter_stratum_ui/src/components/control/chat/media_attachment.dart';
-import 'package:flutter_stratum_ui/src/components/control/toggle/right_toggle.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
@@ -38,6 +33,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -46,6 +42,7 @@ import '../kit/story_set.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'image_knobs.dart' show samplePicturePath;
+import 'media_viewer_figma_examples.dart';
 import 'media_viewer_knobs.dart';
 
 part 'media_viewer.stories.g.dart';
@@ -620,245 +617,13 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _chatScenario = 'Chat: tap a photo in a message';
-const _galleryScenario = 'Photo library: open a gallery grid';
-const _shopScenario = 'Shop: one product photo with app actions';
-
-const _chatSender = SampleText(th: 'มะลิ', en: 'Mali');
-const _chatWidth = 280.0;
-const _chatRatio = 4 / 3;
-
-/// The tag a chat photo shares with its item in the viewer.
-Object _chatTag(MediaSample sample) => 'chat-${sample.id}';
-
-/// A message holding three photos; a tap opens the viewer at the one tapped,
-/// and the photo flies from its tile into the viewer and back.
-Widget _chatScene(BuildContext context) {
-  final samples = [for (final sample in mediaGallerySamples.take(3)) sample];
-  final media = [
-    for (final sample in samples)
-      StratumChatAttachmentMedia(
-        id: sample.id,
-        image: sample.picture!,
-        aspectRatio: _chatRatio,
-        name: '${sample.id}.png',
-        tag: _chatTag(sample),
-      ),
-  ];
-  return ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: context.theme.space.sm,
-    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-    children: [
-      Text(_chatSender.of(context)),
-      ContainerLayout(
-        style: const WidgetStyle(width: _chatWidth),
-        child: StratumMediaAttachment(
-          media: media,
-          onMediaPressed: (picture) => unawaited(
-            showMediaViewer(
-              context,
-              items: [
-                for (final sample in samples)
-                  sample.toItem(context, _chatTag(sample)),
-              ],
-              initialIndex: samples.indexWhere(
-                (sample) => sample.id == picture.id,
-              ),
-              playbackFactory: mediaSampleFactory,
-              useRootNavigator: false,
-            ),
-          ),
-        ),
-      ),
-    ],
-  );
-}
-
-/// Six pictures in a grid, one that fails among them; each enlarges from its
-/// thumbnail and shrinks back to the one in view when the viewer closes.
-Widget _galleryScene(BuildContext context) => Padding(
-  padding: EdgeInsets.all(context.theme.space.md),
-  child: _MediaLauncher(
-    samples: [...mediaGallerySamples, mediaSlowSample, mediaFailedSample],
-    open: (context, items, index) => showMediaViewer(
-      context,
-      items: items,
-      initialIndex: index,
-      positionLabelBuilder: (position, count, item) =>
-          '${_photoWord.of(context)} $position/$count',
-      playbackFactory: mediaSampleFactory,
-      useRootNavigator: false,
-    ),
-  ),
-);
-
-const _photoWord = SampleText(th: 'รูปที่', en: 'Photo');
-
-/// One product photo opened with the app's own share and delete actions,
-/// which report their press under the scene.
-Widget _shopScene(BuildContext context) => Padding(
-  padding: EdgeInsets.all(context.theme.space.md),
-  child: _MediaLauncher(
-    samples: [mediaImageSample],
-    startIndex: 0,
-    open: (context, items, index) => showMediaViewer(
-      context,
-      items: items,
-      initialIndex: index,
-      actions: mediaActions(context),
-      playbackFactory: mediaSampleFactory,
-      useRootNavigator: false,
-    ),
-  ),
-);
-
-const _filesScenario = 'Cloud storage: preview files and act on them';
-
-const _openFiles = SampleText(th: 'เปิดดูไฟล์', en: 'Open the files');
-
-const _confirmDelete = SampleText(
-  th: 'ถามยืนยันก่อนลบ',
-  en: 'Confirm before deleting',
-);
-
-const _previewPdf = SampleText(th: 'พรีวิวไฟล์ PDF', en: 'Preview PDF files');
-
-/// One file item of every kind, opened with Download, Share, Copy, Open with,
-/// and Delete.
-///
-Widget _filesScene(BuildContext context) =>
-    _ownNavigator(const _FilesLauncher());
-
-/// Opens the files viewer, with a toggle for Delete's `confirm` and one for the
-/// PDF previewer. The toggles sit in the scene because Widgetbook edits no knob
-/// on a scenario.
-class _FilesLauncher extends StatefulWidget {
-  const _FilesLauncher();
-
-  @override
-  State<_FilesLauncher> createState() => _FilesLauncherState();
-}
-
-class _FilesLauncherState extends State<_FilesLauncher> {
-  bool _isConfirmed = true;
-  bool _isPdfShown = true;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: ColumnLayout(
-      mainAxisSize: MainAxisSize.min,
-      gap: context.theme.space.md,
-      style: const WidgetStyle(width: _chatWidth),
-      children: [
-        StratumRightToggle(
-          value: _isConfirmed,
-          label: _confirmDelete.of(context),
-          onChanged: (value) => setState(() => _isConfirmed = value ?? true),
-        ),
-        StratumRightToggle(
-          value: _isPdfShown,
-          label: _previewPdf.of(context),
-          onChanged: (value) => setState(() => _isPdfShown = value ?? true),
-        ),
-        StratumButton(
-          label: _openFiles.of(context),
-          onPressed: () => _showFiles(
-            context,
-            isConfirmed: _isConfirmed,
-            isPdfShown: _isPdfShown,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-void _showFiles(
-  BuildContext context, {
-  required bool isConfirmed,
-  required bool isPdfShown,
-}) {
-  unawaited(
-    showMediaViewer(
-      context,
-      items: mediaFileItems(context),
-      previewers: [if (isPdfShown) const MediaViewerPdfPreviewer()],
-      actions: mediaReadyActions(context, isConfirmed: isConfirmed),
-      playbackFactory: mediaSampleFactory,
-      useRootNavigator: false,
-    ),
-  );
-}
-
-const _newsScenario = 'News: read a long caption under a photo';
-
-final _newsSample = MediaSample(
-  id: 'news',
-  name: const SampleText(th: 'อ่าวตอนพลบค่ำ', en: 'The bay at dusk'),
-  picture: mediaImageSample.picture,
-  previewHash: mediaImageSample.previewHash,
-  caption: const SampleText(
-    th:
-        'ชาวประมงในอ่าวกลับเข้าฝั่งเร็วกว่าปกติในเย็นวันอังคาร หลังกรมอุตุนิยมวิทยาเตือนว่าจะมีลมแรงตลอดคืน '
-        'เรือกว่าสี่สิบลำจอดเรียงกันตามแนวเขื่อนกันคลื่น ขณะที่เจ้าของร้านอาหารริมหาดช่วยกันเก็บโต๊ะและผูกผ้าใบ '
-        'ผู้ใหญ่บ้านบอกว่าปีนี้มรสุมมาเร็วกว่าปีก่อนเกือบสามสัปดาห์ และหลายครอบครัวยังซ่อมหลังคาไม่เสร็จ '
-        'เทศบาลเปิดศาลาประชาคมเป็นที่พักชั่วคราว พร้อมน้ำดื่ม ไฟสำรอง และที่ชาร์จโทรศัพท์ '
-        'เรือโดยสารไปเกาะจะหยุดให้บริการจนถึงเช้าวันพฤหัสบดี ผู้ที่จองตั๋วไว้เลื่อนวันเดินทางหรือขอคืนเงินได้ที่ท่าเรือ',
-    en:
-        'Fishing crews came back into the bay early on Tuesday evening, after '
-        'the weather office warned of strong winds through the night. More '
-        'than forty boats now sit in a row along the breakwater, while the '
-        'owners of the beach restaurants stack tables and lash down their '
-        'awnings. The village head says the monsoon has arrived almost three '
-        'weeks earlier than last year, and several families are still mending '
-        'their roofs. The town has opened the community hall as a shelter.',
-  ),
-);
-
-/// One photo from a news story, whose caption is longer than the room the
-/// viewer gives it, so it scrolls and fades at its end.
-Widget _newsScene(BuildContext context) => Padding(
-  padding: EdgeInsets.all(context.theme.space.md),
-  child: _MediaLauncher(
-    samples: [_newsSample],
-    open: (context, items, index) => showMediaViewer(
-      context,
-      items: items,
-      initialIndex: index,
-      useRootNavigator: false,
-    ),
-  ),
-);
-
 final $Example = _Story(
-  scenarios: exampleScenarios([
-    ExampleScenario(
-      name: _chatScenario,
-      scene: _chatScene,
-      needsWholeStage: true,
+  scenarios: [
+    ExampleGalleryScenario(
+      examples: mediaViewerExamples,
+      scrollsSideways: false,
     ),
-    ExampleScenario(
-      name: _galleryScenario,
-      scene: _galleryScene,
-      needsWholeStage: true,
-    ),
-    ExampleScenario(
-      name: _shopScenario,
-      scene: _shopScene,
-      needsWholeStage: true,
-    ),
-    ExampleScenario(
-      name: _filesScenario,
-      scene: _filesScene,
-      needsWholeStage: true,
-    ),
-    ExampleScenario(
-      name: _newsScenario,
-      scene: _newsScene,
-      needsWholeStage: true,
-    ),
-  ]),
+  ],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

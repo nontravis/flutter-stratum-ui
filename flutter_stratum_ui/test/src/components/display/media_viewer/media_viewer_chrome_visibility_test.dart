@@ -45,6 +45,7 @@ void main() {
     TargetPlatform? platform,
     SystemStyle? outerStyle,
     double topPadding = 0,
+    bool isChromeInitiallyShown = true,
   }) async {
     if (platform != null) {
       debugDefaultTargetPlatformOverride = platform;
@@ -80,9 +81,21 @@ void main() {
             ),
           ),
         ),
-        home: SizedBox(key: _openerKey),
+        home: isChromeInitiallyShown
+            ? SizedBox(key: _openerKey)
+            : MediaViewer(
+                items: [
+                  for (var i = 0; i < 3; i++) MediaViewerItem.image(picture),
+                ],
+                initialIndex: initialIndex,
+                isChromeInitiallyShown: false,
+              ),
       ),
     );
+    if (!isChromeInitiallyShown) {
+      await tester.pumpAndSettle();
+      return tester.state<MediaViewerState>(find.byType(MediaViewer));
+    }
     unawaited(
       showMediaViewer(
         tester.element(find.byKey(_openerKey)),
@@ -621,6 +634,36 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(holdsFocus(find.byType(StratumBackButton)), isTrue);
+      expect(isShown(tester), isTrue);
+    });
+  });
+
+  group('a viewer that starts with the chrome hidden', () {
+    testWidgets('draws no chrome, keeps the top inset for it, and a tap brings '
+        'it', (tester) async {
+      await open(tester, topPadding: 44, isChromeInitiallyShown: false);
+      expect(shownFraction(tester), 0);
+      final hidden = tester.getSize(find.byType(MediaViewerTopBar));
+
+      await tapItem(tester);
+
+      expect(isShown(tester), isTrue);
+      expect(tester.getSize(find.byType(MediaViewerTopBar)), hidden);
+    });
+
+    testWidgets('shows it as Tab reaches a control', (tester) async {
+      await open(tester, isChromeInitiallyShown: false);
+
+      await pressTab(tester);
+      await tester.pumpAndSettle();
+
+      expect(holdsFocus(find.byType(StratumBackButton)), isTrue);
+      expect(isShown(tester), isTrue);
+    });
+
+    testWidgets('shows it while a screen reader runs', (tester) async {
+      await open(tester, hasScreenReader: true, isChromeInitiallyShown: false);
+
       expect(isShown(tester), isTrue);
     });
   });

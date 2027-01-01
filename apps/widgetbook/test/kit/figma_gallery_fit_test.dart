@@ -9,6 +9,7 @@ import 'package:stratum_ui_widgetbook/display/badge.stories.dart';
 import 'package:stratum_ui_widgetbook/display/circle_avatar.stories.dart';
 import 'package:stratum_ui_widgetbook/display/image.stories.dart';
 import 'package:stratum_ui_widgetbook/display/large_shortcut_group.stories.dart';
+import 'package:stratum_ui_widgetbook/display/media_viewer.stories.dart';
 import 'package:stratum_ui_widgetbook/display/shortcut_group.stories.dart';
 import 'package:stratum_ui_widgetbook/display/squared_avatar.stories.dart';
 import 'package:stratum_ui_widgetbook/display/status_indicator.stories.dart';
@@ -40,6 +41,7 @@ final _galleries = <String, Component>{
   'Badge': StratumBadgeComponent,
   'Circle avatar': StratumCircleAvatarComponent,
   'Large shortcut group': StratumLargeShortcutGroupComponent,
+  'Media viewer': MediaViewerComponent,
   'Shortcut group': StratumShortcutGroupComponent,
   'Squared avatar': StratumSquaredAvatarComponent,
   'Status indicator': StratumStatusIndicatorComponent,
