@@ -26,6 +26,7 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/own_text_lines.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -452,14 +453,17 @@ class _StratumDropZoneState extends State<StratumDropZone> {
           child: Text(text, style: look.labelStyle, textAlign: look.textAlign),
         ),
         if (helper != null)
-          ExcludeSemantics(
-            child: Text(
-              helper,
-              style: look.helperStyle,
-              textAlign: look.textAlign,
+          OwnTextLines(
+            child: ExcludeSemantics(
+              child: Text(
+                helper,
+                style: look.helperStyle,
+                textAlign: look.textAlign,
+              ),
             ),
           ),
-        if (errorText != null) _buildError(look, errorText),
+        if (errorText != null)
+          OwnTextLines(child: _buildError(look, errorText)),
       ],
     );
   }

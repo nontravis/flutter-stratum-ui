@@ -1,4 +1,5 @@
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart';
+import 'package:flutter_stratum_ui/src/themes/own_text_lines.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 enum ScreenTransitionType {
@@ -108,7 +109,7 @@ class PageTransition<T> extends PageRouteBuilder<T> {
              ? InheritedTheme.capture(
                  from: ctx!,
                  to: _captureTarget(ctx, Navigator.of(context)),
-               ).wrap(child)
+               ).wrap(BarSlotScope.leave(ctx, child))
              : child,
          maintainState: true,
        );

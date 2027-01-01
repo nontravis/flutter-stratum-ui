@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/own_text_lines.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
 /// The fraction a loading bar fills to: [value] clamped to 0.0 to 1.0 while
@@ -341,12 +342,15 @@ class _BarFrameState extends State<BarFrame> {
   Widget? _bottom(BuildContext context, StratumTheme theme) {
     final helper = widget.helperText;
     final rows = [
-      if (widget.feedbackState != null) _feedbackRow(context, theme),
+      if (widget.feedbackState != null)
+        OwnTextLines(child: _feedbackRow(context, theme)),
       if (helper != null)
-        Text(
-          helper,
-          style: _inThemeMode(StratumTextStyle.body.s12.colorSecondary)
-              .build(context),
+        OwnTextLines(
+          child: Text(
+            helper,
+            style: _inThemeMode(StratumTextStyle.body.s12.colorSecondary)
+                .build(context),
+          ),
         ),
     ];
     if (rows.isEmpty) return null;

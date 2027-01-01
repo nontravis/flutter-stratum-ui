@@ -70,6 +70,12 @@ const _folderPageOrder = <String, List<String>>{
     'Icon dropdown',
   ],
   CatalogFolder.textInput: ['Text input', 'Tag input', 'Pin input'],
+  CatalogFolder.topAndBottomNavigation: [
+    'Top navigation',
+    'Title top navigation',
+    'Search top navigation',
+    'Top navigation actions',
+  ],
   CatalogFolder.fileUploader: ['Drop zone'],
   CatalogFolder.file: ['File', 'File Icon'],
   CatalogFolder.mediaViewer: ['Media viewer', 'Media preview'],

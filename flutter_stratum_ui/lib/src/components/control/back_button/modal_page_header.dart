@@ -2,13 +2,12 @@
 /// @docImport 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
 library;
 
-import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
-import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/title_top_navigation.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The header of a [ModalPage] past the first: a [StratumTopNavigation] of
-/// the title type at the mobile size, so one look holds on every window.
+/// The header of a [ModalPage] past the first: a [StratumTitleTopNavigation]
+/// at the mobile size, so one look holds on every window.
 ///
 /// It is at least 64 px high and grows with scaled text; a long title ends
 /// in an ellipsis. The Back button reads the built-in back label and the
@@ -27,13 +26,12 @@ class ModalPageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StratumTopNavigation(
+    return StratumTitleTopNavigation(
       title: title,
+      onBack: onBack,
       fullWidth: true,
       primary: false,
       windowSize: WindowSize.mobile,
-      type: StratumTopNavigationType.title,
-      onBack: onBack,
     );
   }
 }

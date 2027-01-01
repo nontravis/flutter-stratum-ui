@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_min_max_position.dart';
+import 'package:flutter_stratum_ui/src/themes/own_text_lines.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
 
@@ -134,7 +135,7 @@ class HorizontalSliderFrame extends StatelessWidget {
             _YieldsToTrack(
               child: Padding(
                 padding: EdgeInsets.only(top: lengths.helperInset),
-                child: Text(helper, style: helperStyle),
+                child: OwnTextLines(child: Text(helper, style: helperStyle)),
               ),
             ),
         ],

@@ -224,124 +224,242 @@ close action on an enabled expandable row. `levelLabel`, `positionLabel`, `expan
 
 ## Top navigation
 
-**When to use and not:** Give every page one consistent top bar for its page-level controls; for the main
-navigation in a side panel, use the side navigation instead. The bar draws only itself and keeps its look while
-the content under it scrolls.
+**When to use and not:** Give every page one consistent top bar with the brand or the app's own navigation, such as
+menus and the account. A bar that names the page and holds Back is `StratumTitleTopNavigation`, and one with a search
+field in place of the title is `StratumSearchTopNavigation`. For the main navigation in a side panel, use the side
+navigation instead.
 
-**Short example:** A modal-header-like bar with a title, a back control, and a close button. It pins the mobile
-look with `windowSize`, since a desktop title bar at the normal position draws no close button.
+**Short example:** A phone bar with the brand and two buttons. The second constructor, `StratumTopNavigation(…)`, takes
+`left` and `align` in place of `brand`.
 
 ```dart
-StratumTopNavigation(
-  type: StratumTopNavigationType.title,
-  windowSize: WindowSize.mobile,
-  title: 'Settings',
-  onBack: () => Navigator.of(context).pop(),
-  closeButton: StratumCloseButton(
-    semanticLabel: 'Close settings',
-    onPressed: dismiss,
+StratumTopNavigation.brand(
+  brand: Image.asset('assets/logo.png', height: 40),
+  right: StratumTopNavigationActions(
+    sortButton: StratumSortButton(semanticLabel: 'Sort', onPressed: sort),
+    moreButton: StratumIconButton(
+      icon: Icons.more_horiz,
+      semanticLabel: 'More',
+      onPressed: openMore,
+    ),
   ),
 )
 ```
 
-**Key props:** `type`, `position`, `align`, `title`, `icon`, `brand`, `searchField`, `badge`, `breadcrumbs`, `sortButton`,
-`filterButton`, `closeButton`, `minimizeButton`, `searchButton`, `infoButton`, `moreButton`, `showSubMenu`, `left`,
-`center`, `right`, `onBack`, `onForward`, `backLabel`, `forwardLabel`, `fullWidth`, `primary`, and `windowSize`.
-`breadcrumbs` holds the parent pages only: the desktop title look draws it after the back and forward controls,
-then one trailing separator in the breadcrumb's own separator look, then the icon and the title, so leave the
-current page out of it. The bar ends the trail at a parent link, so give every item, the last included, its
-`onPressed`; the last one is a link too and reads no current page marker. With `breadcrumbs`, the title keeps its
-own width and the breadcrumbs shrink and scroll first.
+**Key props:** `StratumTopNavigation` takes `left`, `center`, `right`, `minimizeButton`, `align`, `fullWidth`,
+`primary`, `windowSize`, and `themeMode`. `StratumTopNavigation.brand` takes `brand` in place of `left`, and no `align`.
 
-- A window of watch or mobile size draws the mobile look and a larger window the desktop look, from `windowSize`
-  or the nearest window size scope.
-- **Back control** — the `title` and `search` types draw it when `onBack` is set; `base` and `brand` draw none. The
-  mobile look draws a back button, the desktop look a back and forward pair, and the right side position a close
-  drawer button. `onForward` runs on the pair's forward half; null draws it disabled; on the mobile and right side looks, which draw
-  no pair, `onForward` and `forwardLabel` are dropped. Without `onBack` nothing draws, and a given `onForward` or
-  `forwardLabel` is dropped and reported.
-- `backLabel` and `forwardLabel` replace the built-in Back and Next names; leave them null to follow the app's
-  language.
-- `showSubMenu` true draws a caret at the row's end; it only shows a sub menu exists and takes no press.
-- `primary` true, the default, draws the bar at the top of the screen; pass `false` for a bar inside a modal or sheet,
-  which trims the top inset and height floor of the mobile and right-side looks from 20 and 72 px to 12 and 64 px.
-- `fullWidth` false stops the row at the theme's content width and centres it; true fills the bar. A capped row draws
-  `minimizeButton` outside the row, 8 px in from the bar's start edge and centred in height; when the room there is
-  short, the row moves toward the end just enough to clear it. A full-width bar draws it as the row's first part and
-  pushes the rest along. Pass `minimizeButton` as a `StratumIconButton` with `style: StratumButtonStyle.ghost` and
-  `size: WidgetSize.large`; any other look asserts in debug and still draws. A resize keeps focus and slot state.
-- The bar draws its back control, the back and forward pair, the close-drawer control, and the `sortButton`,
-  `filterButton`, and `closeButton` at their drawn size on every platform (40 px, the pair 80 px) and `minimizeButton`
-  at its own 48 px,
-  growing only each one's tap area and screen-reader node to the platform minimum, and keeps the paddings and heights
-  Figma draws. The `left`, `center`, and `right` slots, the `searchButton`, `infoButton`, and `moreButton`, and the
-  breadcrumbs keep their own platform tap target; a bar holding one taller than its row draws grows to hug it and
-  clips nothing.
-- Pass the bar in the page's top slot; it spans the width its parent gives, which must be bounded (inside a `Row`,
-  wrap it in `Expanded`), and is at least as high as its look draws it. The drawn bar follows its content in any
-  parent, with no wrapping: a slot child that fills its height does not stretch the bar, and one that forces an
-  infinite height raises a layout error. A tight parent (`Expanded`, `Positioned.fill`) gives the box the parent's
-  height, with the bar drawn at its top.
-- `align: StratumTopNavigationAlign.center` puts the middle of a mobile `base` or `title` bar in the middle of the
-  bar: the `center` slot at its own width, or the icon, title, badge, and info control together. `start`, the default,
-  draws as before. A side that reaches into the middle part moves it just clear; with no place left, parts give up
-  room as at `start`. A centered `title` bar draws no `sortButton` or `filterButton`, and every other look draws the
-  `start` align; a debug build reports both.
-- A bar with no `title` gives up room in a fixed order too, each part down to nothing before the next moves: the
-  `center` from 200 px on the desktop looks (it keeps no floor on the mobile and right-side looks), then the `right`
-  slot, then the `left` slot, each clipping its content. A search bar's field fills the room the other parts leave;
-  in a short row the `right` slot gives up first, the field keeps its least width, and the end controls clip last. The brand
-  part, the back and close-drawer controls, and the minimize button keep their size; the end controls of a search bar
-  clip last. The center sits on the bar's middle when it fits between the others, else right after the start cell. A
-  scroll view or other widget that fills its width in `left` or `right` needs a bounded width (a `SizedBox` with a
-  width) for the center to show. A row too short for `left` or `right` at its own width asks it for its least intrinsic
-  width, so a slot there holds no `LayoutBuilder`. A control clipped to nothing leaves the focus order and the screen
-  reader.
-- A bar that shows a `title` gives up room in its own fixed order, each part to its floor before the next moves:
-  the breadcrumbs to their least width, then the desktop `center` from 200 px to 0, the `right` slot to its content's
-  least width, then the title to its first four characters and an ellipsis. Only a row narrower than all of those
-  clips the `right` slot, then the end controls off the row's end edge. The icon, logo, back control, badge, and info
-  control keep their size. A row too short for `right` at its own width asks it for its least intrinsic width, so
-  `right` there holds no `LayoutBuilder`. A control clipped to nothing leaves the focus order and the screen reader.
+- The bar spans the width its parent gives, which must be bounded: inside a `Row`, wrap it in `Expanded`. It is at
+  least as high as its look draws it: 64 px on the desktop look, 72 px for a brand bar there and for a phone bar. A slot
+  child that fills its height does not stretch the bar, and one that forces an infinite height raises a layout error. A
+  tight parent (`Expanded`, `Positioned.fill`) gives the box the parent's height, with the bar drawn at its top.
+- A window of watch or mobile size draws the phone look and a larger window the desktop look, from `windowSize` or the
+  nearest window size scope. A part the look does not draw is left out with no report.
+- `brand` draws at the start of the row with its icons in the brand color. A phone brand bar has no heading, so give the
+  page's content one.
+- `align: StratumTopNavigationAlign.center` puts `center` in the middle of a phone bar, at its own width. Use it only
+  with at most two actions on each side.
+- `minimizeButton` shows on the desktop look only. Pass it as a `StratumIconButton` with
+  `style: StratumButtonStyle.ghost` and `size: WidgetSize.large`; a debug build reports any other look, and the button
+  still draws. A capped row draws it outside the row, 8 px in from the bar's start edge; a full-width bar draws it as
+  the row's first part.
+- `primary` true, the default, draws the bar at the top of the screen; pass `false` inside a modal or sheet, which trims
+  the top inset of the phone look from 20 to 12 px and its height floor from 72 to 64 px. `fullWidth` false stops the
+  row at the theme's content width and centres it.
+- The bar grows to hug slot content taller than its row, and clips none of it.
+- Plain text in `left`, `brand`, `center`, or `right` draws on one line ending in an ellipsis, so a narrow row never
+  grows the bar by wrapping it. Give the `Text` its own `maxLines` or `overflow` to change that, as `maxLines: 2` for
+  two lines. The same holds for `center` of the title bar and `right` of the actions, and for text in a tappable
+  Stratum part, a button, or a checkbox label in a slot. Under a Flutter `Material`, such as a `TextButton`, set
+  `maxLines: 1` yourself. A Stratum menu, tooltip, popover, modal, or form field inside a slot keeps its own lines, as
+  do the helper, error, and outcome text of a Stratum control, a step's subtitle and description, and the message of a
+  media or code part that cannot show. A callout or an alert in a slot takes one line for its title and one for its body.
+- A scroll view or other widget that fills its width in `left`, `brand`, or `right` needs a bounded width, such as a
+  `SizedBox` with a width, or the `center` gets no room.
+- A row too narrow for its parts gives up room in this order, each down to nothing before the next moves: the `center`
+  (from 200 px on the desktop look), then `left` or `brand`, then `right`. The buttons of a
+  `StratumTopNavigationActions` in `right` clip last, one by one. The minimize button keeps its size. A row too short
+  for `left`, `brand`, or `right` at its own width asks it for its least intrinsic width, so none of them holds a
+  `LayoutBuilder`. `left`, `brand`, `center`, and a plain `right` each leave the focus order and the screen reader as a
+  whole, once clipped to nothing; a control clipped inside a `center` that still shows keeps its Tab stop.
+- A `center` of fixed-size controls, such as a `Row` of menu buttons, must be able to shrink or scroll: a row too
+  short for it clips it to its cell, and the app's own `Row` still reports its overflow in a debug build.
+- On a phone, put the page's buttons in `right` as `StratumTopNavigationActions`.
 
-**Variants:** Four types and two positions.
+**Slots:** `left`, `brand`, `center`, and `right` take any widget; `minimizeButton` is a `StratumIconButton`.
 
-- **`StratumTopNavigationType`** — `base` (only the slots), `brand` (a brand mark), `search` (a search field), and
-  `title` (the page title).
-- **`StratumTopNavigationPosition`** — `normal` (across the top, the default) or `rightSide` (above a side drawer
-  on the right of the page). A mobile window ignores it.
-- A part the chosen look does not draw is dropped, and a debug build reports each one in a single error that names
-  the look; the bar still builds. Pick the look that draws the part:
-  - `title` and `badge` and `infoButton` need the `title` type, or the mobile `brand` look; `icon` needs `title`.
-  - `searchField` needs `search`; `brand` needs `brand`; a mobile `brand` bar draws `brand` as a 40 px logo.
-  - `sortButton`, `filterButton`, `closeButton`, and `moreButton` need a `search` bar, or a mobile or right side
-    `title` or mobile `brand` look; `searchButton` needs the same, except `search`.
-  - `center` needs `base` (mobile or desktop), or the desktop normal `brand` or `title` look; it drops on `search`,
-    the mobile `brand` and `title` looks, and the right side position.
-  - `breadcrumbs` and `minimizeButton` need the desktop normal look: `minimizeButton` on `base`, `brand`, and
-    `title`, `breadcrumbs` on `title` only.
-  - `left` needs `base`, or the desktop `brand` look with no `brand` given; it drops on `title`, `search`, and
-    the mobile `brand` look.
-  - `showSubMenu` needs a mobile or right side `title`, `search`, or the mobile `brand` look.
-
-**Slots:** Typed parts and free slots.
-
-- Typed parts take one component each: `searchField` (`StratumTextInput`, kept as built; give it the outline style and the medium size, other
-  values raise a debug report), `badge`
-  (`StratumBadge`), `breadcrumbs` (`StratumBreadcrumb`), `sortButton`, `filterButton`, `closeButton`, and
-  `minimizeButton`.
-- Free slots take any widget: `left`, `center`, `right`, `icon`, `brand`, `searchButton`, `infoButton`, and
-  `moreButton`.
-
-**Responsive props:** `windowSize` picks the mobile or desktop look; `fullWidth` and the row's content width cap
-set the bar's own width.
-
-**Accessibility:** The bar reads as one container and its `title` as a heading cut to one line; the back control
-reads by `backLabel` and the forward half by `forwardLabel`, each its built-in name when null.
+**Accessibility:** The bar reads as one container with its controls in row order, and adds no name of its own.
 
 **Related:** Use tabs to switch views under the bar; use a breadcrumb for the path to the page.
 
-**Catalog path:** Navigation / Top navigation
+**Catalog path:** Navigation / Top and bottom navigation / Top navigation
+
+## Title top navigation
+
+**When to use and not:** Put `StratumTitleTopNavigation` at the top of a page, or of a surface such as a modal or a
+drawer, when the bar names it: Back, the page's icon and title, and the actions of that page. For the brand or the
+app's own navigation use `StratumTopNavigation`.
+
+**Short example:** A page header with Back and a more button.
+
+```dart
+StratumTitleTopNavigation(
+  title: 'Settings',
+  onBack: () => Navigator.of(context).pop(),
+  actions: StratumTopNavigationActions(
+    moreButton: StratumIconButton(
+      icon: Icons.more_horiz,
+      semanticLabel: 'More',
+      onPressed: openMore,
+    ),
+  ),
+)
+```
+
+**Key props:** `backLabel`, `forwardLabel`, `breadcrumbs`, `icon`, `title`, `badge`, `infoButton`, `center`, `actions`,
+`minimizeButton`, `position`, `align`, `fullWidth`, `primary`, `windowSize`, `themeMode`, `onBack`, and `onForward`.
+
+- The bar spans the width its parent gives, which must be bounded: inside a `Row`, wrap it in `Expanded`.
+- A window of watch or mobile size draws the phone look and a larger window the desktop look, from `windowSize` or the
+  nearest window size scope. On a larger window `position: StratumTopNavigationPosition.rightSide` draws the right-side
+  look, as in a drawer; a phone window ignores `position`.
+- **Back control:** `onBack` shows it: a back button on the phone look, a close drawer button on the right side, and a
+  back and forward pair on the desktop look. `onForward` runs on the pair's forward half; null draws it disabled.
+  Without `onBack` nothing draws, `onForward` alone shows no pair. `backLabel` and `forwardLabel` replace the built-in
+  Back and Next names.
+- `breadcrumbs`, `center`, and `minimizeButton` show on the desktop look only; another look leaves them out with no
+  report. `breadcrumbs` holds the parent pages only: the bar draws it after the back and forward pair, then one
+  trailing separator, then the icon and the title, so leave the current page out of it. Give every item, the last
+  included, its `onPressed`: the bar ends the trail at a parent link.
+- An empty `title` counts as none. The desktop look draws a smaller title than the other two, and a hairline under
+  the bar.
+- The desktop look shows every given action at the end of its row, search, sort, filter, more, and close included.
+- `align: StratumTopNavigationAlign.center` applies to the phone look only: the icon, title, badge, and info control
+  sit together in the middle of the bar, and a title takes all the room between the two sides. A side that reaches into
+  the middle moves them just clear. A centered title shows no sort or filter button, and a debug build names each one
+  the app gave.
+- Pass `minimizeButton` as a `StratumIconButton` with `style: StratumButtonStyle.ghost` and `size: WidgetSize.large`;
+  a debug build reports any other look, and the button still draws. A capped row draws it outside the row, 8 px in from
+  the bar's start edge; a full-width bar draws it as the row's first part.
+- `primary` true, the default, draws the bar at the top of the screen; pass `false` inside a modal or sheet, which
+  trims the top inset and height floor of the phone and right-side looks from 20 and 72 px to 12 and 64 px. The desktop
+  look is at least 64 px high. `fullWidth` false stops the row at the theme's content width and centres it.
+- A row too narrow for its parts gives up room in this order, each part to its floor before the next moves: the
+  breadcrumbs to their least width, then the `center` from 200 px to 0, the `right` slot of the actions to its content's
+  least width, then the title to its first four characters and an ellipsis. Only a row narrower than all of those clips
+  the actions off the row's end. A bar with no title follows the same order without the title's step. The back control,
+  icon, badge, and info control keep their size.
+
+**Slots:** `breadcrumbs` (`StratumBreadcrumb`), `badge` (`StratumBadge`), `actions` (`StratumTopNavigationActions`),
+and `minimizeButton` (`StratumIconButton`) are typed; `icon`, `infoButton`, and `center` take any widget.
+
+**Accessibility:** The bar reads as one container and its `title` as a heading cut to one line; the back control reads
+by `backLabel` and the forward half by `forwardLabel`, each its built-in name when null. A part clipped to nothing
+leaves the focus order and the screen reader, and focus on Back moves to the Back control of a new look.
+
+**Related:** Use the top navigation actions for the buttons at the end of the bar.
+
+**Catalog path:** Navigation / Top and bottom navigation / Title top navigation
+
+## Search top navigation
+
+**When to use and not:** Put `StratumSearchTopNavigation` at the top of a search page, where the search field takes the
+place of the page title on a phone or in a side panel. When search is one action beside a title, give the search button
+to `StratumTitleTopNavigation` instead.
+
+**Short example:** A product search page with Back, sort, and filter.
+
+```dart
+StratumSearchTopNavigation(
+  searchField: StratumTextInput(
+    label: 'Search products',
+    placeholder: 'Name or code',
+    size: WidgetSize.medium,
+    onSubmitted: search,
+  ),
+  onBack: () => Navigator.of(context).pop(),
+  actions: StratumTopNavigationActions(
+    sortButton: StratumSortButton(semanticLabel: 'Sort', onPressed: sort),
+    filterButton: StratumFilterButton(semanticLabel: 'Filter', onPressed: filter),
+  ),
+)
+```
+
+**Key props:** `searchField` (required), `backLabel`, `actions`, `position`, `fullWidth`, `primary`, `windowSize`,
+`themeMode`, and `onBack`.
+
+- The bar spans the width its parent gives, which must be bounded: inside a `Row`, wrap it in `Expanded`.
+- At `position: StratumTopNavigationPosition.normal`, the default, every window draws the phone look; there is no
+  desktop look. On a window larger than a phone `rightSide` draws the right-side look, as in a drawer; a phone window
+  ignores `position`.
+- **Back control:** `onBack` shows it: a back button, or a close drawer button on the right side. Without `onBack`
+  nothing draws. `backLabel` replaces the built-in Back name.
+- Give `searchField` the outline style and the medium size, or leave the size unset; a debug build reports any other
+  look, and the field still draws.
+- A debug build also reports a `searchButton` in `actions`, which the bar does not show.
+- `primary` true, the default, draws the bar at the top of the screen; pass `false` inside a modal or sheet, which
+  trims the top inset from 20 to 12 px and the height floor from 72 to 64 px. `fullWidth` false stops the row at the
+  theme's content width and centres it.
+- A row too narrow for its parts gives up room in this order: the field down to its least width, then the `right` slot
+  of the actions, then the other actions off the row's end. Back keeps its size.
+- The bar draws no hairline and no minimize button.
+
+**Slots:** `searchField` (`StratumTextInput`) and `actions` (`StratumTopNavigationActions`) are typed.
+
+**Accessibility:** The bar reads as one container with no heading; Back reads by `backLabel`, or its built-in name when
+null. The field takes its screen-reader name from its `label`, which draws above the box and makes the bar higher; a
+`placeholder` alone gives it no name. A part clipped to nothing leaves the focus order and the screen reader, and focus
+on Back moves to the Back control of a new look.
+
+**Related:** Use the title top navigation for a page named by a title.
+
+**Catalog path:** Navigation / Top and bottom navigation / Search top navigation
+
+## Top navigation actions
+
+**When to use and not:** Put the icon actions of a page or search header at its end with this widget, such as in the
+`right` slot of a phone `StratumTopNavigation`. Actions that finish a flow step belong in the bottom actions instead.
+
+**Short example:** Sort, filter, and more on a list page.
+
+```dart
+StratumTopNavigation(
+  windowSize: WindowSize.mobile,
+  right: StratumTopNavigationActions(
+    sortButton: StratumSortButton(semanticLabel: 'Sort', onPressed: sort),
+    filterButton: StratumFilterButton(semanticLabel: 'Filter', onPressed: filter),
+    moreButton: StratumIconButton(
+      icon: Icons.more_horiz,
+      semanticLabel: 'More',
+      onPressed: openMore,
+    ),
+  ),
+)
+```
+
+**Key props:** `searchButton`, `sortButton`, `filterButton`, `right`, `moreButton`, `closeButton`, `showSubMenu`,
+`disabled`, and `themeMode`. The order is fixed: search, sort, filter, `right`, more, close, then the sub menu caret.
+A part left out takes no space. Show at most three actions on a phone and put the rest in the more button, and give
+every icon-only action a name of its purpose.
+
+- `showSubMenu` true draws a caret at the end; it only shows a sub menu exists and takes no press.
+- When the row is narrower than the actions, `right` clips first, then the buttons off the row's end. Each button
+  clips on its own: a button clipped whole leaves the focus order and the screen reader, while one clipped in part keeps
+  both. The `right` widget stays one part.
+- A row too short for `right` at its own width asks it for its least intrinsic width, so it holds no `LayoutBuilder`.
+- `disabled` true takes every action out of focus and refuses its tap.
+
+**Slots:** `sortButton` (`StratumSortButton`), `filterButton` (`StratumFilterButton`), and `closeButton`
+(`StratumCloseButton`) are typed; `searchButton`, `right`, and `moreButton` take any widget.
+
+**Accessibility:** Each button reads by its own name, in row order, and the caret has no screen-reader node. The sort,
+filter, and close buttons draw 40 px and grow only their tap area and screen-reader node to the platform minimum;
+`searchButton`, `right`, and `moreButton` keep their own tap target. Outside a Stratum bar or `StratumApplication`, wrap
+the actions in `HitOnlyRegion`.
+
+**Related:** Use the top navigation for the bar that holds these actions.
+
+**Catalog path:** Navigation / Top and bottom navigation / Top navigation actions
 
 ## Planned
 

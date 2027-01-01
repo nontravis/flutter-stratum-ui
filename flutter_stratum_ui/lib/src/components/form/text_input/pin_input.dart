@@ -28,6 +28,7 @@ import 'package:flutter_stratum_ui/src/components/form/text_input/browser_input/
 import 'package:flutter_stratum_ui/src/components/form/text_input/pin_code.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/pin_input_cells.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/pin_input_semantics.dart';
+import 'package:flutter_stratum_ui/src/themes/own_text_lines.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -268,14 +269,16 @@ class _StratumPinInputState extends State<StratumPinInput> {
     final theme = StratumTheme.of(context);
     final errorText = widget.errorText;
     final reference = widget.reference;
-    return ColumnLayout(
-      mainAxisSize: MainAxisSize.min,
-      gap: theme.space.sm,
-      children: [
-        _buildRow(context, isNegative: errorText != null && !_isDisabled),
-        _errorRow(context, theme, errorText),
-        if (reference != null) _referenceLine(context, reference),
-      ],
+    return OwnTextLines(
+      child: ColumnLayout(
+        mainAxisSize: MainAxisSize.min,
+        gap: theme.space.sm,
+        children: [
+          _buildRow(context, isNegative: errorText != null && !_isDisabled),
+          _errorRow(context, theme, errorText),
+          if (reference != null) _referenceLine(context, reference),
+        ],
+      ),
     );
   }
 
