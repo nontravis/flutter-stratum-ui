@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
+import 'viewer_route.dart';
 
 const Size _window = Size(400, 800);
 const Offset _center = Offset(200, 400);
@@ -625,7 +626,7 @@ void main() {
             themeMode: ThemeMode.dark,
             child: child!,
           ),
-          home: MediaViewer(items: items),
+          onGenerateRoute: (_) => viewerRoute((_) => MediaViewer(items: items)),
         ),
       );
       await tester.pumpAndSettle();

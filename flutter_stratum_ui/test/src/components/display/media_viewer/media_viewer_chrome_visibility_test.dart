@@ -29,6 +29,7 @@ import '../../../themes/system/system_style_fakes.dart'
     show argumentsOf, lastMode, lastOverlays;
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
+import 'viewer_route.dart';
 
 const Size _tablet = Size(800, 844);
 const Offset _itemSpot = Offset(195, 422);
@@ -81,14 +82,17 @@ void main() {
             ),
           ),
         ),
-        home: isChromeInitiallyShown
-            ? SizedBox(key: _openerKey)
-            : MediaViewer(
-                items: [
-                  for (var i = 0; i < 3; i++) MediaViewerItem.image(picture),
-                ],
-                initialIndex: initialIndex,
-                isChromeInitiallyShown: false,
+        home: isChromeInitiallyShown ? SizedBox(key: _openerKey) : null,
+        onGenerateRoute: isChromeInitiallyShown
+            ? null
+            : (_) => viewerRoute(
+                (_) => MediaViewer(
+                  items: [
+                    for (var i = 0; i < 3; i++) MediaViewerItem.image(picture),
+                  ],
+                  initialIndex: initialIndex,
+                  isChromeInitiallyShown: false,
+                ),
               ),
       ),
     );

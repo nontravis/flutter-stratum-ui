@@ -65,8 +65,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// The viewer's full-screen stage: a black ground, the item in view, and the
 /// controls inside the notch and system-bar insets.
 ///
-/// In a page that scrolls up and down it leaves Tab, the wheel, and a
-/// vertical drag to that page.
+/// Outside the route `showMediaViewer` opens, it is part of the page around
+/// it: it names no route and leaves Tab, the wheel, and a vertical drag to
+/// that page.
 ///
 /// Reads every dark-theme token from [ThemeMode.dark], whatever the app's
 /// mode. Out of range, [initialIndex] falls to the nearest valid index.
@@ -1003,8 +1004,8 @@ class MediaViewerState extends State<MediaViewer>
     // too: a zoomed item's pan action sits below and takes them first.
     final stage = ScrollKeyLayer(
       child: Semantics(
-        scopesRoute: true,
-        namesRoute: true,
+        scopesRoute: _swipe.standsAlone,
+        namesRoute: _swipe.standsAlone,
         explicitChildNodes: true,
         label: label,
         child: Shortcuts(

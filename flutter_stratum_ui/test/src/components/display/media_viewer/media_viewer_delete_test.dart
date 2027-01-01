@@ -39,6 +39,7 @@ import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
 import 'fake_open_with_action.dart';
 import 'load_reports.dart';
+import 'viewer_route.dart';
 
 const Size _tablet = Size(800, 1000);
 const String _prompt = 'Delete this item?';
@@ -126,8 +127,8 @@ void main() {
     unawaited(
       isPopBlocked
           ? Navigator.of(opener).push(
-              PageRouteBuilder<void>(
-                pageBuilder: (_, _, _) => PopScope(
+              viewerRoute(
+                (_) => PopScope(
                   canPop: false,
                   child: MediaViewer(
                     items: shown,

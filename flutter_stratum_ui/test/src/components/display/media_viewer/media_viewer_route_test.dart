@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_playback/video_playback_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_attachment.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_factory.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_source.dart';
@@ -19,6 +20,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/chat/media_attachment.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
@@ -42,6 +44,7 @@ import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/scroll_keys.dart';
 import '../media/fake_picture.dart';
 import 'load_reports.dart';
+import 'viewer_route.dart';
 
 const Size _window = Size(390, 844);
 const Size _thumbSize = Size(40, 40);
@@ -271,9 +274,9 @@ void main() {
       testWidgets('start index $start opens at the nearest valid index', (
         tester,
       ) async {
-        await pumpApp(
-          tester,
-          home: () => MediaViewer(items: items(), initialIndex: start),
+        await pumpApp(tester);
+        Navigator.of(tester.element(find.byKey(_openerKey))).push(
+          viewerRoute((_) => MediaViewer(items: items(), initialIndex: start)),
         );
         await tester.pumpAndSettle();
 
@@ -1432,6 +1435,48 @@ void main() {
       await tester.pump();
       expectOnChord(await centers(route.reverseTransitionDuration), 'close');
       await tester.pumpAndSettle();
+    });
+  });
+
+  group('open from a chat attachment', () {
+    testWidgets('a photo flies from StratumMediaAttachment into the viewer', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        home: () => Builder(
+          builder: (context) => Align(
+            key: _openerKey,
+            child: SizedBox(
+              width: 250,
+              child: StratumMediaAttachment(
+                media: [
+                  StratumChatAttachmentMedia(
+                    id: 'p0',
+                    image: pictures[0],
+                    aspectRatio: 4 / 3,
+                    tag: 'a',
+                  ),
+                ],
+                onMediaPressed: (_) => run.start(
+                  showMediaViewer(context, items: items(tagOf0: 'a')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byType(StratumImage));
+      // The route's first frame, then the one that draws the flight.
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(_midFlight);
+
+      expect(flightPicture(), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.byType(SharedElementFlightView), findsNothing);
+      expect(pictureOf(0), findsOneWidget);
     });
   });
 

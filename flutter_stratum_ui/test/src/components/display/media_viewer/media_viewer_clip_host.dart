@@ -32,6 +32,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/media_playback/fake_playback_controller.dart';
 import '../media/fake_picture.dart';
+import 'viewer_route.dart';
 
 const _openerKey = Key('opener');
 
@@ -181,10 +182,13 @@ Future<void> embedClips(
 ) async {
   await tester.pumpWidget(
     MaterialApp(
-      home: StratumThemeApplication(
+      builder: (context, child) => StratumThemeApplication(
         themes: defaultThemeSet,
         themeMode: ThemeMode.light,
-        child: ValueListenableBuilder(
+        child: child!,
+      ),
+      onGenerateRoute: (_) => viewerRoute(
+        (_) => ValueListenableBuilder(
           valueListenable: factory,
           builder: (context, factory, _) =>
               MediaViewer(items: items, playbackFactory: factory),

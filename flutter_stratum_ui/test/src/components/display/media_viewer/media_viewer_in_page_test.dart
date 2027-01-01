@@ -34,8 +34,13 @@ void main() {
       MediaViewerItem.image(picture, caption: caption),
   ];
 
-  /// A route holding a page that scrolls, with [inPage] between two buttons.
-  Future<void> pumpPage(WidgetTester tester, Widget Function() inPage) async {
+  /// A route holding a page, with [inPage] between two buttons; [scrolls] false
+  /// leaves no scroll view around them.
+  Future<void> pumpPage(
+    WidgetTester tester,
+    Widget Function() inPage, {
+    bool scrolls = true,
+  }) async {
     tester.view.physicalSize = _window;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -59,30 +64,30 @@ void main() {
         home: const SizedBox(),
       ),
     );
+    final column = Column(
+      children: [
+        TextButton(
+          focusNode: before,
+          onPressed: () {},
+          child: const Text('Before'),
+        ),
+        SizedBox(height: _viewerHeight, child: inPage()),
+        TextButton(
+          focusNode: after,
+          onPressed: () {},
+          child: const Text('After'),
+        ),
+        if (scrolls) const SizedBox(height: 1200),
+      ],
+    );
     tester
         .state<NavigatorState>(find.byType(Navigator))
         .push(
           MaterialPageRoute<void>(
             builder: (_) => Scaffold(
-              body: SingleChildScrollView(
-                controller: page,
-                child: Column(
-                  children: [
-                    TextButton(
-                      focusNode: before,
-                      onPressed: () {},
-                      child: const Text('Before'),
-                    ),
-                    SizedBox(height: _viewerHeight, child: inPage()),
-                    TextButton(
-                      focusNode: after,
-                      onPressed: () {},
-                      child: const Text('After'),
-                    ),
-                    const SizedBox(height: 1200),
-                  ],
-                ),
-              ),
+              body: scrolls
+                  ? SingleChildScrollView(controller: page, child: column)
+                  : column,
             ),
           ),
         );
@@ -177,6 +182,52 @@ void main() {
       await fingerDrag(tester, _picture, const Offset(0, 100));
       expect(page.offset, lessThan(scrolled));
       expect(find.byType(MediaViewer), findsOneWidget);
+    });
+
+    testWidgets('lets a finger flick that starts with a long move scroll the '
+        'page', (tester) async {
+      await pumpPage(tester, () => MediaViewer(items: pictures(3)));
+
+      final finger = await tester.startGesture(_picture);
+      await finger.moveBy(const Offset(0, -60));
+      await finger.moveBy(const Offset(0, -40));
+      await finger.up();
+      await tester.pumpAndSettle();
+
+      expect(page.offset, greaterThan(0));
+    });
+
+    testWidgets('still zooms by a pinch', (tester) async {
+      await pumpPage(tester, () => MediaViewer(items: pictures(3)));
+
+      final left = await tester.startGesture(_picture, pointer: 1);
+      final right = await tester.startGesture(
+        _picture + const Offset(100, 0),
+        pointer: 2,
+      );
+      await left.moveBy(const Offset(-60, 0));
+      await right.moveBy(const Offset(60, 0));
+      await left.up();
+      await right.up();
+      await tester.pumpAndSettle();
+
+      expect(viewer(tester).zoom.isZoomed, isTrue);
+      expect(page.offset, 0);
+    });
+
+    testWidgets('is no route for a screen reader', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpPage(tester, () => MediaViewer(items: pictures(3)));
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Media viewer')),
+        isSemantics(
+          label: 'Media viewer',
+          scopesRoute: false,
+          namesRoute: false,
+        ),
+      );
+      semantics.dispose();
     });
 
     testWidgets('lets a two-finger trackpad scroll over the picture scroll '
@@ -307,6 +358,24 @@ void main() {
       await wheel(tester, over(), const Offset(0, 50));
       expect(page.offset, 50);
     });
+  });
+
+  testWidgets('a viewer drawn in a page that does not scroll is no keyboard '
+      'trap', (tester) async {
+    await pumpPage(
+      tester,
+      () => MediaViewer(items: pictures(3)),
+      scrolls: false,
+    );
+    before.requestFocus();
+    await tester.pump();
+
+    for (var i = 0; i < 30 && !after.hasFocus; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+    }
+
+    expect(after.hasFocus, isTrue, reason: 'Tab never leaves the viewer');
   });
 
   testWidgets('a viewer opened on a navigator inside a page keeps the wheel '

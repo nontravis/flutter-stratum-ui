@@ -411,6 +411,9 @@ class MediaViewerZoom extends StatefulWidget {
   State<MediaViewerZoom> createState() => MediaViewerZoomState();
 }
 
+/// Gestures that no pan can pass, so only a pinch is left to win.
+const _noPanSlop = DeviceGestureSettings(touchSlop: double.infinity);
+
 /// The state of [MediaViewerZoom], which an item that scrolls asks about its
 /// touches and its wheel.
 class MediaViewerZoomState extends State<MediaViewerZoom> {
@@ -571,6 +574,7 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
     return LayoutBuilder(
       builder: (context, constraints) {
         _setViewport(constraints.biggest);
+        final media = MediaQuery.of(context);
         return _WheelGuard(
           controller: _transformation,
           holdsTrackpad: widget.scroller != null,
@@ -594,20 +598,30 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
                 isShut: (press) =>
                     press.kind == PointerDeviceKind.mouse &&
                     _keepsClick(press.position),
-                child: InteractiveViewer(
-                  transformationController: _transformation,
-                  panEnabled: _isActive,
-                  scaleEnabled: _isActive,
-                  boundaryMargin: EdgeInsets.zero,
-                  minScale: MediaViewerZoomController.minScale / 2,
-                  maxScale: MediaViewerZoomController.maxScale * 2,
-                  onInteractionStart: _onStart,
-                  onInteractionUpdate: _onUpdate,
-                  onInteractionEnd: _onEnd,
-                  child: ClickWatch(
-                    onPress: ({required isOnControl}) =>
-                        _isOnControl = isOnControl,
-                    child: widget.child,
+                // In a page, `InteractiveViewer` would win a finger that moves
+                // far at once from the page's scroll, and move nothing at 1x.
+                child: MediaQuery(
+                  data: _isInPage
+                      ? media.copyWith(gestureSettings: _noPanSlop)
+                      : media,
+                  child: InteractiveViewer(
+                    transformationController: _transformation,
+                    panEnabled: _isActive,
+                    scaleEnabled: _isActive,
+                    boundaryMargin: EdgeInsets.zero,
+                    minScale: MediaViewerZoomController.minScale / 2,
+                    maxScale: MediaViewerZoomController.maxScale * 2,
+                    onInteractionStart: _onStart,
+                    onInteractionUpdate: _onUpdate,
+                    onInteractionEnd: _onEnd,
+                    child: MediaQuery(
+                      data: media,
+                      child: ClickWatch(
+                        onPress: ({required isOnControl}) =>
+                            _isOnControl = isOnControl,
+                        child: widget.child,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -642,13 +656,12 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
     }
   }
 
-  /// Whether a zoomed item pans inside a page that scrolls; one that scrolls by
-  /// itself already takes its own fingers.
-  bool get _isZoomedInPage =>
-      _isActive &&
-      _zoom.isZoomed &&
-      widget.scroller == null &&
-      !(_pager?.standsAlone ?? true);
+  /// Whether the item stands in a page; one that scrolls by itself already
+  /// takes its own fingers.
+  bool get _isInPage =>
+      widget.scroller == null && !(_pager?.standsAlone ?? true);
+
+  bool get _isZoomedInPage => _isActive && _zoom.isZoomed && _isInPage;
 
   DeviceGestureSettings get _halfSlop => DeviceGestureSettings(
     touchSlop:

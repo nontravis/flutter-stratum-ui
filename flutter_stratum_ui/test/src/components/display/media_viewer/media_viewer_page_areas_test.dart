@@ -29,6 +29,7 @@ import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/toast_surface.dart';
 import '../media/fake_picture.dart';
 import 'media_viewer_clip_host.dart';
+import 'viewer_route.dart';
 
 const Size _phone = Size(390, 844);
 const Size _landscapePhone = Size(844, 390);
@@ -355,8 +356,8 @@ void main() {
     addTearDown(isShown.dispose);
     final viewer = MediaViewer(items: [image(), image()]);
     Navigator.of(tester.element(find.text('opener'))).push(
-      PageRouteBuilder<void>(
-        pageBuilder: (_, _, _) => ValueListenableBuilder(
+      viewerRoute(
+        (_) => ValueListenableBuilder(
           valueListenable: isShown,
           builder: (_, isShown, _) => isShown ? viewer : const SizedBox(),
         ),
