@@ -241,10 +241,10 @@ StratumBreadcrumb _trail(int count) => StratumBreadcrumb(
 /// logical px from the left edge of the bar.
 const _desktopStarts = {
   'back': 42.0,
-  'icon': 126.0,
-  'trail': 150.0,
-  'badge': 229.64,
-  'info': 301.9,
+  'trail': 134.0,
+  'icon': 221.64,
+  'badge': 251.64,
+  'info': 323.9,
 };
 const _phoneStarts = {'back': 8.0, 'icon': 54.0, 'badge': 90.0, 'info': 158.24};
 
@@ -2207,6 +2207,112 @@ void main() {
             tester.getTopLeft(parts[name]!).dx,
             closeTo(start, 0.01),
             reason: '${window.name} $name',
+          );
+        }
+      }
+    },
+  );
+
+  testWidgets(
+    'a full desktop bar keeps space.pageSpace after the minimize button, and '
+    'a group with no icon stands 6 px in from what is before it',
+    (tester) async {
+      // Bar inset 10, the button 8 px into its cell, its 48 px, page space 32.
+      const minimizeStart = 18.0;
+      const afterMinimize = 98.0;
+      const filling = SizedBox(
+        key: Key('center'),
+        width: double.infinity,
+        height: 40,
+      );
+      for (final (reason, bar, name, start) in [
+        (
+          'minimize',
+          titleBar(minimizeButton: barMinimizeButton),
+          'minimize',
+          minimizeStart,
+        ),
+        (
+          'minimize, back',
+          const StratumTitleTopNavigation(
+            windowSize: WindowSize.desktop,
+            fullWidth: true,
+            title: pageTitle,
+            minimizeButton: barMinimizeButton,
+            onBack: noop,
+          ),
+          'back',
+          afterMinimize,
+        ),
+        (
+          'minimize, title',
+          titleBar(minimizeButton: barMinimizeButton),
+          'title',
+          afterMinimize + _desktopTitlePad,
+        ),
+        (
+          'minimize, center',
+          const StratumTitleTopNavigation(
+            windowSize: WindowSize.desktop,
+            fullWidth: true,
+            minimizeButton: barMinimizeButton,
+            center: filling,
+          ),
+          'center',
+          afterMinimize,
+        ),
+        ('title', titleBar(), 'title', 48.0),
+        (
+          'back, title',
+          const StratumTitleTopNavigation(
+            windowSize: WindowSize.desktop,
+            fullWidth: true,
+            title: pageTitle,
+            onBack: noop,
+          ),
+          'title',
+          140.0,
+        ),
+        (
+          'back, badge',
+          const StratumTitleTopNavigation(
+            windowSize: WindowSize.desktop,
+            fullWidth: true,
+            badge: StratumBadge(label: 'Beta'),
+            onBack: noop,
+          ),
+          'badge',
+          140.0,
+        ),
+        (
+          'info',
+          StratumTitleTopNavigation(
+            windowSize: WindowSize.desktop,
+            fullWidth: true,
+            infoButton: boxPart('info'),
+          ),
+          'info',
+          48.0,
+        ),
+      ]) {
+        for (final direction in TextDirection.values) {
+          await pumpWide(
+            tester,
+            bar,
+            view: const Size(1400, 800),
+            textDirection: direction,
+          );
+          final finder = switch (name) {
+            'minimize' => inBar(find.byWidget(barMinimizeButton)),
+            'title' => inBar(find.text(pageTitle)),
+            'back' => inBar(find.byType(StratumBackForwardButton)),
+            _ => _bareParts()[name]!,
+          };
+          final rect = tester.getRect(finder);
+          expect(
+            direction == TextDirection.ltr ? rect.left : 1400 - rect.right,
+            closeTo(start, 0.01),
+            reason: '$reason ${direction.name}',
           );
         }
       }

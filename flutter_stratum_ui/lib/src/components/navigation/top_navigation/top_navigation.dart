@@ -2,6 +2,8 @@
 /// @docImport 'package:flutter_stratum_ui/src/components/navigation/top_navigation/title_top_navigation.dart';
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
@@ -187,7 +189,15 @@ class StratumTopNavigation extends StratumStatelessWidget {
             data: IconThemeData(color: theme.color.icon.color.brand),
             child: brand,
           );
-    final gap = minimize != null && part != null ? theme.space.xs4 : 0.0;
+    // With no part the row's own gap makes up the rest of the page space.
+    final double gap;
+    if (minimize == null) {
+      gap = 0;
+    } else if (part != null) {
+      gap = theme.space.pageSpace;
+    } else {
+      gap = math.max(0, theme.space.pageSpace - _desktopRowGap);
+    }
     return TopNavigationLead(
       fixed: minimize == null
           ? const SizedBox.shrink()

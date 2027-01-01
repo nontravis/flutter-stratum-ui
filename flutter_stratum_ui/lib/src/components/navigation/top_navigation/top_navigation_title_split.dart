@@ -324,8 +324,7 @@ class TopNavigationTitleGroup extends MultiChildRenderObjectWidget {
     required List<Widget> children,
   }) : super(children: TopNavigationClipFocus.each(children));
 
-  /// The space in px before each child, in step with the children; the first
-  /// has none.
+  /// The space in px before each child, in step with the children.
   final List<double> gaps;
 
   /// The index of the title among the children, or null when there is none.
@@ -428,7 +427,7 @@ class RenderTopNavigationTitleGroup extends RenderBox
     var fixed = 0.0;
     var index = 0;
     for (var child = firstChild; child != null; child = childAfter(child)) {
-      fixed += index == 0 ? 0 : _gaps[index];
+      fixed += _gaps[index];
       if (index != _titleIndex) {
         sizes[index] = layoutChild(child, ownWidth);
         fixed += sizes[index].width;
@@ -487,7 +486,7 @@ class RenderTopNavigationTitleGroup extends RenderBox
     var start = 0.0;
     var index = 0;
     for (var child = firstChild; child != null; child = childAfter(child)) {
-      start += index == 0 ? 0 : _gaps[index];
+      start += _gaps[index];
       final childSize = plan.sizes[index];
       final x = _textDirection == TextDirection.ltr
           ? start
@@ -513,7 +512,7 @@ class RenderTopNavigationTitleGroup extends RenderBox
     var total = 0.0;
     var index = 0;
     for (var child = firstChild; child != null; child = childAfter(child)) {
-      total += (index == 0 ? 0 : _gaps[index]) + widthOf(child);
+      total += _gaps[index] + widthOf(child);
       index++;
     }
     return total;

@@ -286,6 +286,52 @@ void main() {
       }
     });
 
+    testWidgets('a full desktop bar draws the minimize button 18 px from its '
+        'start edge and the start part or the center 98 px from it', (
+      tester,
+    ) async {
+      const filling = SizedBox(
+        key: Key('center'),
+        width: double.infinity,
+        height: 40,
+      );
+      for (final (name, isBrand, left, brand, center) in [
+        ('left', false, boxPart('left'), null, null),
+        ('brand', true, null, boxPart('brand'), null),
+        ('center', false, null, null, filling),
+      ]) {
+        for (final direction in TextDirection.values) {
+          await pumpWide(
+            tester,
+            _bar(
+              window: WindowSize.desktop,
+              isBrand: isBrand,
+              minimizeButton: barMinimizeButton,
+              left: left,
+              brand: brand,
+              center: center,
+            ),
+            textDirection: direction,
+          );
+          final bar = tester.getRect(_barFinder);
+          double startOf(Finder finder) {
+            final rect = tester.getRect(finder);
+            return direction == TextDirection.ltr
+                ? rect.left - bar.left
+                : bar.right - rect.right;
+          }
+
+          final reason = '$name ${direction.name}';
+          expect(
+            startOf(_in(find.byWidget(barMinimizeButton))),
+            18,
+            reason: reason,
+          );
+          expect(startOf(_byKey(name)), 98, reason: reason);
+        }
+      }
+    });
+
     testWidgets('a minimize button that is not ghost and large asserts', (
       tester,
     ) async {

@@ -162,10 +162,14 @@ class TopNavigationShell extends StatelessWidget {
         padding: isTall
             ? EdgeInsetsDirectional.symmetric(horizontal: halfSpace)
             : EdgeInsetsDirectional.symmetric(
-                horizontal: theme.space.pageSpace,
                 vertical: minimize == null
                     ? _desktopRowInset
                     : _desktopRowInset - (_minimizeSide - _controlSide) / 2,
+              ).copyWith(
+                // A minimize button stands before the row's start inset, so
+                // the row's parts keep that space after it.
+                start: minimize == null ? theme.space.pageSpace : 0,
+                end: theme.space.pageSpace,
               ),
       ),
       child: rowBuilder(context, minimize),

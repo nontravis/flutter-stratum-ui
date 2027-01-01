@@ -2,6 +2,8 @@
 /// @docImport 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
@@ -255,8 +257,9 @@ class StratumTitleTopNavigation extends StratumStatelessWidget {
     return title == null || title.isEmpty ? null : title;
   }
 
-  /// The start cell in drawn order: [minimize], the [back] control, the icon,
-  /// then the trail and the title group.
+  /// The start cell in drawn order: [minimize], the [back] control, then the
+  /// trail and the title group. The icon leads the title group on the desktop
+  /// look and follows [back] on a touch look.
   Widget _startCell(
     BuildContext context,
     StratumTheme theme,
@@ -265,16 +268,13 @@ class StratumTitleTopNavigation extends StratumStatelessWidget {
     required Widget? back,
     required Widget? minimize,
   }) {
-    final isTitled = _drawnTitle != null;
     final icon = _icon(theme, keys, isDesktop: isDesktop);
-    // With no title the desktop icon stands among the controls; with one it
-    // joins the title group.
-    final controls = [?minimize, ?back, if (!isTitled && isDesktop) ?icon];
+    final controls = [?minimize, ?back];
     final controlRow = controls.isEmpty
         ? null
         : RowLayout(
             mainAxisSize: MainAxisSize.min,
-            gap: theme.space.xs4,
+            gap: theme.space.pageSpace,
             children: TopNavigationClipFocus.each(controls),
           );
     final framedIcon = isDesktop ? null : icon;
@@ -292,15 +292,22 @@ class StratumTitleTopNavigation extends StratumStatelessWidget {
       theme,
       keys,
       isDesktop: isDesktop,
-      icon: isTitled && isDesktop ? icon : null,
+      icon: isDesktop ? icon : null,
     );
+    // On a touch look only the inset parts the title group from the way back.
+    final double gap;
+    if (!isDesktop) {
+      gap = 0;
+    } else if (minimize != null && back == null) {
+      // With no cluster the row's own gap makes up the rest of the page space.
+      gap = cluster != null
+          ? theme.space.pageSpace
+          : math.max(0, theme.space.pageSpace - _desktopRowGap);
+    } else {
+      gap = cluster == null ? 0 : _desktopRowGap;
+    }
     return TopNavigationStart(
-      // On a touch look only the inset parts the title group from the way back.
-      gap: !isDesktop || cluster == null
-          ? 0
-          : isTitled
-          ? _desktopRowGap
-          : theme.space.xs4,
+      gap: gap,
       inset: isDesktop || cluster == null ? 0 : theme.space.xs,
       lead: lead,
       cluster: cluster ?? const SizedBox.shrink(),
@@ -379,7 +386,9 @@ class StratumTitleTopNavigation extends StratumStatelessWidget {
     final group = TopNavigationTitleGroup(
       gaps: [
         for (var index = 0; index < children.length; index++)
-          if (index == 0)
+          if (index == 0 && isDesktop && icon == null)
+            _desktopTitlePad
+          else if (index == 0)
             0
           else if (icon != null && index == 1)
             theme.space.xs4 + _desktopTitlePad
@@ -391,11 +400,7 @@ class StratumTitleTopNavigation extends StratumStatelessWidget {
     );
     if (crumbs == null) return group;
     return TopNavigationTitleSplit(
-      gap: title != null
-          ? theme.space.sm
-          : children.isEmpty
-          ? 0
-          : theme.space.xs4,
+      gap: children.isEmpty ? 0 : theme.space.sm,
       breadcrumbs: crumbs,
       separator: title == null
           ? const SizedBox.shrink()

@@ -33,6 +33,13 @@
   their own lines, as do the helper and error text of a Stratum control.
 - Look change: a phone or right-side `StratumTitleTopNavigation` title with no icon starts 10 px after the way back,
   in place of 14 px, and a modal page header's title moves with it.
+- Look change: a desktop `StratumTitleTopNavigation` with no title starts its breadcrumbs 12 px after Back and its
+  `icon` group 12 px after the breadcrumbs, as with a title, so the `icon` draws after the breadcrumbs, not before them.
+- Look change: a full-width desktop `StratumTopNavigation` or `StratumTitleTopNavigation` draws its minimize button
+  18 px from the bar's start edge, in place of 50 px, and starts the next part `space.pageSpace` (32 px) after it, 98 px
+  from that edge.
+- Look change: a desktop `StratumTitleTopNavigation` with no `icon` keeps 6 px before its title, or before its badge or
+  info control when it has no title.
 - Fix: a top navigation `center` squeezed to nothing takes no focus and no screen reader node.
 - Fix: the automatic status bar icons take their color from the fill a top navigation bar paints, not from the page
   behind it.

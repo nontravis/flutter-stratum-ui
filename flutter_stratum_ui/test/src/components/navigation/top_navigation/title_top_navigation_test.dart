@@ -709,7 +709,8 @@ void main() {
     );
 
     testWidgets(
-      'the desktop trail keeps its separator flush and 12 px before the title',
+      'the desktop trail keeps its separator flush and 18 px before a title '
+      'with no icon',
       (tester) async {
         for (final direction in TextDirection.values) {
           await pumpBar(
@@ -742,7 +743,8 @@ void main() {
           );
           expect(
             isLtr ? title.left - separator.right : separator.left - title.right,
-            12,
+            // The 12 px row gap, then the title frame's 6 px.
+            18,
             reason: direction.name,
           );
         }
@@ -972,7 +974,7 @@ void main() {
           );
           expect(
             insets.last,
-            closeTo(space.xs + space.pageSpace + 8, layoutTolerance),
+            closeTo(space.xs + 8, layoutTolerance),
             reason: direction.name,
           );
         }
