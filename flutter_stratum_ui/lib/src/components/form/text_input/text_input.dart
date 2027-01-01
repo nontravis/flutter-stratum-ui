@@ -27,6 +27,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/text_selection_color.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/box_row.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
@@ -382,6 +383,7 @@ class _StratumTextInputState extends State<StratumTextInput>
           errorText: widget.errorText,
           warningText: widget.warningText,
           successText: widget.successText,
+          showsFocusLook: hint.isPressed && !widget.loading,
           style: widget.style,
           size: step,
           builder: (context, state) => _buildBox(
@@ -865,7 +867,7 @@ class _StratumTextInputState extends State<StratumTextInput>
       backgroundCursorColor: colors.text.defaults.tertiary,
       selectionColor: selectionColorWhenFocused(
         _focusNode,
-        colors.border.color.brand.withValues(alpha: 0.3),
+        textSelectionColorOf(colors),
       ),
       selectionControls: textSelectionHandlesOf(Theme.of(context).platform),
       contextMenuBuilder: selectTooltipMenuOf(

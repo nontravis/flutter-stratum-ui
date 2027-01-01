@@ -556,6 +556,49 @@ void main() {
         });
       }
 
+      for (final (title, description) in [(null, 'All set'), ('Hi', 'ok')]) {
+        for (final slack in [-1.0, 1.0]) {
+          testWidgets(
+            'keeps the actions beside a message shorter than 120 while its one '
+            'line fits, ${title == null ? 'no title' : 'title beside'}: '
+            '${slack < 0 ? 'one px short' : 'one px to spare'}',
+            (tester) async {
+              Widget at(double width) => _inParent(
+                build(description: description, title: title, onClose: _noop),
+                width: width,
+              );
+              await tester.pumpWidget(at(1600));
+              final oneLine = oneLineRowWidthOf(tester, subject);
+              await tester.pumpWidget(at(oneLine + slack));
+
+              final text = tester.getRect(find.text(description));
+              final retryTop = tester.getTopLeft(_retryButton).dy;
+              expect(tester.takeException(), isNull);
+              if (slack < 0) {
+                expect(retryTop, greaterThanOrEqualTo(text.bottom));
+              } else {
+                expect(retryTop, lessThan(text.bottom));
+              }
+            },
+          );
+        }
+      }
+
+      testWidgets('text scale: a short message with its actions at twice the '
+          'text size in a 320 px parent shows no overflow', (tester) async {
+        await tester.pumpWidget(
+          _inParent(
+            SingleChildScrollView(
+              child: build(description: 'All set', onClose: _noop),
+            ),
+            width: 320,
+            scale: 2,
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+      });
+
       for (final stacked in [false, true]) {
         testWidgets(
           'mirrors in right-to-left text: ${stacked ? 'stacked' : 'one row'}',

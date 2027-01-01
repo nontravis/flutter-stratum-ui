@@ -1,8 +1,5 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/buffering_bar/buffering_bar.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -14,6 +11,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -23,6 +21,7 @@ import '../shell/catalog_section.dart';
 import 'buffering_bar_knobs.dart';
 import 'loading_feedback_knob.dart';
 import 'loading_range_knob.dart';
+import 'loading_figma_examples.dart';
 
 part 'buffering_bar.stories.g.dart';
 part 'buffering_bar.stories.usage.g.dart';
@@ -226,84 +225,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _videoScenario = 'Video: buffering a movie';
-const _musicScenario = 'Music: buffering a stream';
-const _podcastScenario = 'Podcast: buffering an episode';
-
-const _videoTitle = SampleText(th: 'ภาพยนตร์ตอนที่ 1', en: 'Movie, part 1');
-const _videoLabel = SampleText(th: 'กำลังโหลดวิดีโอ', en: 'Buffering video');
-const _videoHelper = SampleText(
-  th: 'โหลดล่วงหน้าอีก 30 วินาที',
-  en: '30 seconds buffered ahead',
-);
-
-const _musicTitle = SampleText(th: 'เพลงวันฝนพรำ', en: 'Rainy Day Song');
-const _musicLabel = SampleText(th: 'กำลังโหลดเพลง', en: 'Buffering song');
-const _musicHelper = SampleText(
-  th: 'สัญญาณอ่อน กำลังโหลดต่อ',
-  en: 'Weak signal, still loading',
-);
-
-const _podcastTitle = SampleText(th: 'พอดแคสต์เช้านี้', en: 'Morning podcast');
-const _podcastLabel = SampleText(th: 'กำลังโหลดตอน', en: 'Buffering episode');
-const _podcastHelper = SampleText(
-  th: 'เล่นต่อได้ใน 5 วินาที',
-  en: 'Plays again in 5 seconds',
-);
-
-Widget _screen(
-  BuildContext context, {
-  required SampleText title,
-  required SampleText label,
-  required SampleText helper,
-  required double value,
-}) => ColumnLayout(
-  mainAxisSize: MainAxisSize.min,
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.md,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(title.of(context)),
-    StratumBufferingBar(
-      value: value,
-      colored: true,
-      label: label.of(context),
-      showLabel: true,
-      helperText: helper.of(context),
-    ),
-  ],
-);
-
-Widget _videoScene(BuildContext context) => _screen(
-  context,
-  title: _videoTitle,
-  label: _videoLabel,
-  helper: _videoHelper,
-  value: 0.6,
-);
-
-Widget _musicScene(BuildContext context) => _screen(
-  context,
-  title: _musicTitle,
-  label: _musicLabel,
-  helper: _musicHelper,
-  value: 0.3,
-);
-
-Widget _podcastScene(BuildContext context) => _screen(
-  context,
-  title: _podcastTitle,
-  label: _podcastLabel,
-  helper: _podcastHelper,
-  value: 0.45,
-);
-
 final $Example = _Story(
-  scenarios: exampleScenarios([
-    ExampleScenario(name: _videoScenario, scene: _videoScene),
-    ExampleScenario(name: _musicScenario, scene: _musicScene),
-    ExampleScenario(name: _podcastScenario, scene: _podcastScene),
-  ]),
+  scenarios: [ExampleGalleryScenario(examples: bufferingBarExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

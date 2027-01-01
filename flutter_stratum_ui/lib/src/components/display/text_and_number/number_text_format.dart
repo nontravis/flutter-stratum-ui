@@ -23,6 +23,18 @@ const String numberTextAbout = '~';
 @internal
 const String numberTextLeftToRightMark = '\u200E';
 
+/// Start and end a text that runs left to right whatever stands around it;
+/// both take no width and draw nothing.
+@internal
+const String numberTextLeftToRightIsolate = '\u2066';
+
+@internal
+const String numberTextPopIsolate = '\u2069';
+
+/// The characters above, which keep a number in place and are not seen.
+@internal
+final RegExp numberTextMarks = RegExp('[\u200E\u2066\u2069]');
+
 @internal
 const String numberTextRangeDash = ' - ';
 

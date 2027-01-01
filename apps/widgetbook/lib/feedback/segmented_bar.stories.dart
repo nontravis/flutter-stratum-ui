@@ -1,8 +1,5 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/segmented_bar/segmented_bar.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -14,6 +11,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -23,6 +21,7 @@ import '../shell/catalog_section.dart';
 import 'loading_feedback_knob.dart';
 import 'loading_range_knob.dart';
 import 'segmented_bar_knobs.dart';
+import 'loading_figma_examples.dart';
 
 part 'segmented_bar.stories.g.dart';
 part 'segmented_bar.stories.usage.g.dart';
@@ -237,94 +236,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _setupScenario = 'Smart home: setting up a device';
-const _courseScenario = 'Learning: finishing a course';
-const _checkoutScenario = 'Shopping: checking out';
-
-const _setupTitle = SampleText(th: 'เพิ่มกล้องวงจรปิด', en: 'Add a camera');
-const _setupLabel = SampleText(th: 'ขั้นตอนการตั้งค่า', en: 'Setup steps');
-const _setupHelper = SampleText(
-  th: 'ต่อไป: เชื่อมต่อ Wi-Fi',
-  en: 'Next: connect to Wi-Fi',
-);
-
-const _courseTitle = SampleText(
-  th: 'ภาษาอังกฤษเพื่อการทำงาน',
-  en: 'Business English',
-);
-const _courseLabel = SampleText(
-  th: 'บทเรียนที่เรียนจบ',
-  en: 'Lessons completed',
-);
-const _courseHelper = SampleText(
-  th: 'อีก 3 บทจะได้ใบประกาศนียบัตร',
-  en: '3 more lessons to the certificate',
-);
-
-const _checkoutTitle = SampleText(th: 'ชำระเงิน', en: 'Checkout');
-const _checkoutLabel = SampleText(th: 'ขั้นตอนการสั่งซื้อ', en: 'Order steps');
-const _checkoutHelper = SampleText(
-  th: 'ต่อไป: เลือกวิธีชำระเงิน',
-  en: 'Next: choose a payment method',
-);
-
-Widget _screen(
-  BuildContext context, {
-  required SampleText title,
-  required SampleText label,
-  required SampleText helper,
-  required int segmentCount,
-  required int completedCount,
-}) => ColumnLayout(
-  mainAxisSize: MainAxisSize.min,
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.md,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(title.of(context)),
-    StratumSegmentedBar(
-      segmentCount: segmentCount,
-      completedCount: completedCount,
-      label: label.of(context),
-      showLabel: true,
-      helperText: helper.of(context),
-    ),
-  ],
-);
-
-Widget _setupScene(BuildContext context) => _screen(
-  context,
-  title: _setupTitle,
-  label: _setupLabel,
-  helper: _setupHelper,
-  segmentCount: 4,
-  completedCount: 2,
-);
-
-Widget _courseScene(BuildContext context) => _screen(
-  context,
-  title: _courseTitle,
-  label: _courseLabel,
-  helper: _courseHelper,
-  segmentCount: 8,
-  completedCount: 5,
-);
-
-Widget _checkoutScene(BuildContext context) => _screen(
-  context,
-  title: _checkoutTitle,
-  label: _checkoutLabel,
-  helper: _checkoutHelper,
-  segmentCount: 3,
-  completedCount: 1,
-);
-
 final $Example = _Story(
-  scenarios: exampleScenarios([
-    ExampleScenario(name: _setupScenario, scene: _setupScene),
-    ExampleScenario(name: _courseScenario, scene: _courseScene),
-    ExampleScenario(name: _checkoutScenario, scene: _checkoutScene),
-  ]),
+  scenarios: [ExampleGalleryScenario(examples: segmentedBarExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

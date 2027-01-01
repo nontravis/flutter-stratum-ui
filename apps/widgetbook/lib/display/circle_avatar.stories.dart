@@ -1,19 +1,11 @@
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/avatar/stratum_avatar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/avatar/stratum_avatar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chip_style/stratum_chip_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/counter/stratum_counter_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.dart';
-import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -34,6 +26,8 @@ import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'avatar_knobs.dart';
 import 'image_knobs.dart' show samplePicturePath;
+import 'avatar_figma_examples.dart';
+import '../kit/example_gallery.dart';
 
 part 'circle_avatar.stories.g.dart';
 part 'circle_avatar.stories.usage.g.dart';
@@ -379,173 +373,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _chatScenario = 'Chat - conversation list';
-const _socialScenario = 'Social feed - profile picture that fails to load';
-const _bankScenario = 'Banking - payee list while it loads';
-
-/// One conversation of the chat scene.
-class _Chat {
-  const _Chat({
-    required this.name,
-    required this.last,
-    required this.unread,
-    required this.isOnline,
-  });
-
-  final SampleText name;
-  final SampleText last;
-  final int unread;
-  final bool isOnline;
-}
-
-const _chats = [
-  _Chat(
-    name: SampleText(th: 'สมชาย ใจดี', en: 'Jane Cooper'),
-    last: SampleText(
-      th: 'พรุ่งนี้เจอกันที่ร้านนะ',
-      en: 'See you at the shop tomorrow',
-    ),
-    unread: 3,
-    isOnline: true,
-  ),
-  _Chat(
-    name: SampleText(th: 'วิภา รัตนากร', en: 'Wipa Rattanakorn'),
-    last: SampleText(th: 'โอนแล้วนะ ฿450', en: 'Sent you ฿450'),
-    unread: 0,
-    isOnline: false,
-  ),
-  _Chat(
-    name: SampleText(th: 'ธนา สุขสวัสดิ์', en: 'Thana Suksawat'),
-    last: SampleText(
-      th: 'ได้รับเอกสารแล้วครับ',
-      en: 'Got the documents, thanks',
-    ),
-    unread: 12,
-    isOnline: true,
-  ),
-];
-
-const _poster = SampleText(th: 'มาลี ศรีสุข', en: 'Malee Srisuk');
-const _postTime = SampleText(th: '5 นาทีที่แล้ว', en: '5 min ago');
-const _postText = SampleText(
-  th: 'ข้าวซอยร้านนี้อร่อยมาก ราคา ฿80 เท่านั้น',
-  en: 'The khao soi here is great, only ฿80',
-);
-
-const _payeesTitle = SampleText(th: 'ผู้รับเงินล่าสุด', en: 'Recent payees');
-const _payees = [
-  SampleText(th: 'ค่าไฟฟ้า', en: 'Electricity bill'),
-  SampleText(th: 'สมชาย ใจดี', en: 'Jane Cooper'),
-  SampleText(th: 'ร้านกาแฟดอยช้าง', en: 'Doi Chang Coffee'),
-];
-
-/// A surface the scene draws its rows on.
-Widget _card(BuildContext context, {required List<Widget> children}) =>
-    ContainerLayout(
-      style: WidgetStyle(
-        backgroundColor: context.theme.color.background.defaults.surface,
-        borderRadius: BorderRadius.circular(context.theme.radius.lg),
-        padding: SpaceDirectional.insetAll(context.theme.space.md),
-      ),
-      child: ColumnLayout(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        gap: context.theme.space.sm,
-        children: children,
-      ),
-    );
-
-/// One row: [leading], then [title] over [subtitle].
-Widget _row(
-  BuildContext context,
-  Widget leading,
-  String title,
-  String subtitle,
-) => RowLayout(
-  crossAxisAlignment: CrossAxisAlignment.center,
-  gap: context.theme.space.sm,
-  children: [
-    leading,
-    Flexible(
-      child: ColumnLayout(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title),
-          Text(
-            subtitle,
-            style: StratumTextStyle.body.s12.colorSecondary.build(context),
-          ),
-        ],
-      ),
-    ),
-  ],
-);
-
-Widget _chatScene(BuildContext context) => _card(
-  context,
-  children: [
-    for (final chat in _chats)
-      _row(
-        context,
-        StratumCircleAvatar(
-          name: chat.name.of(context),
-          style: StratumAvatarStyle.subtle,
-          color: StratumBadgeColor.fromSeed(chat.name.en),
-          size: WidgetSize.large,
-          statusDotColor: chat.isOnline ? ColorEnum.green : null,
-          statusLabel: chat.isOnline ? avatarOnline.of(context) : null,
-          badgeCount: chat.unread,
-          onPressed: () {},
-        ),
-        chat.name.of(context),
-        chat.last.of(context),
-      ),
-  ],
-);
-
-Widget _socialScene(BuildContext context) => _card(
-  context,
-  children: [
-    _row(
-      context,
-      StratumCircleAvatar.decorative(
-        name: _poster.of(context),
-        image: avatarFailingPicture,
-        size: WidgetSize.medium,
-      ),
-      _poster.of(context),
-      _postTime.of(context),
-    ),
-    Text(_postText.of(context)),
-  ],
-);
-
-Widget _bankScene(BuildContext context) => StratumSkeleton(
-  child: _card(
-    context,
-    children: [
-      Text(_payeesTitle.of(context)),
-      for (final payee in _payees)
-        _row(
-          context,
-          StratumCircleAvatar.decorative(
-            name: payee.of(context),
-            style: StratumAvatarStyle.subtle,
-            size: WidgetSize.medium,
-          ),
-          payee.of(context),
-          '฿1,200',
-        ),
-    ],
-  ),
-);
-
 final $Example = _Story(
-  scenarios: exampleScenarios([
-    ExampleScenario(name: _chatScenario, scene: _chatScene),
-    ExampleScenario(name: _socialScenario, scene: _socialScene),
-    ExampleScenario(name: _bankScenario, scene: _bankScene),
-  ]),
+  scenarios: [ExampleGalleryScenario(examples: circleAvatarExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

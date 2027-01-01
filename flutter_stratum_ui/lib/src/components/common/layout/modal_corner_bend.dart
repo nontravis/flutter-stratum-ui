@@ -304,9 +304,6 @@ class _SurfaceHolder extends ChangeNotifier {
   void cornersChanged() => notifyListeners();
 
   /// Repaints every painted part whose bent radius changed since it painted.
-  ///
-  /// Layout is frozen here, so each ancestor's transform to the surface is
-  /// computed once and shared by the parts below it.
   void _repaintMovedParts() {
     _passCount++;
     final surface = _box;
@@ -316,22 +313,9 @@ class _SurfaceHolder extends ChangeNotifier {
       _passCorners = corners;
       notifyListeners();
     }
-    final toSurface = <RenderObject, Matrix4?>{};
-    Matrix4? transformOf(RenderObject node) {
-      if (identical(node, surface)) return Matrix4.identity();
-      if (toSurface.containsKey(node)) return toSurface[node];
-      final parent = node.parent;
-      final above = parent == null ? null : transformOf(parent);
-      Matrix4? transform;
-      if (above != null) {
-        transform = above.clone();
-        parent!.applyPaintTransform(node, transform);
-      }
-      return toSurface[node] = transform;
-    }
-
+    final transforms = _SurfaceTransforms(surface);
     for (final part in _parts) {
-      part._repaintIfBendChanged(surface, transformOf);
+      part._repaintIfBendChanged(surface, transforms);
     }
   }
 
@@ -343,6 +327,78 @@ class _SurfaceHolder extends ChangeNotifier {
     super.dispose();
   }
 }
+
+/// The paint transforms of boxes into [_surface], valid while layout is
+/// frozen.
+///
+/// Boxes asked for in tree order share most ancestors with the box before
+/// them, so only the transforms where two paths part are kept: a map entry
+/// per ancestor costs more than applying its transform.
+final class _SurfaceTransforms {
+  new(this._surface) : _last = _surface;
+
+  final RenderObject _surface;
+
+  /// The box asked for last; every one of [_forks] is on its path.
+  RenderObject _last;
+
+  /// The shared ancestors with a known transform, the surface first.
+  late final List<_Fork> _forks = [_Fork(_surface, Matrix4.identity())];
+
+  final Matrix4 _transform = Matrix4.zero();
+
+  /// The paint transform from the surface down to [box]; null when the
+  /// surface is not a render ancestor. The next call overwrites it.
+  Matrix4? of(RenderObject box) {
+    final shared = _sharedAncestor(_last, box);
+    if (shared == null || shared.depth < _surface.depth) return null;
+    while (_forks.last.node.depth > shared.depth) {
+      _forks.removeLast();
+    }
+    var fork = _forks.last;
+    if (!identical(fork.node, shared)) {
+      final transform = fork.transform.clone();
+      _applyDown(fork.node, shared, transform);
+      _forks.add(fork = _Fork(shared, transform));
+    }
+    _last = box;
+    _transform.setFrom(fork.transform);
+    _applyDown(fork.node, box, _transform);
+    return _transform;
+  }
+
+  /// The lowest node on the paths of both [a] and [b]; null when they share
+  /// none.
+  static RenderObject? _sharedAncestor(RenderObject a, RenderObject b) {
+    RenderObject? left = a;
+    RenderObject? right = b;
+    while (!identical(left, right)) {
+      if (left == null || right == null) return null;
+      if (left.depth > right.depth) {
+        left = left.parent;
+      } else {
+        right = right.parent;
+      }
+    }
+    return left;
+  }
+
+  /// Multiplies the paint transforms from [ancestor] down to [node] into
+  /// [transform].
+  static void _applyDown(
+    RenderObject ancestor,
+    RenderObject node,
+    Matrix4 transform,
+  ) {
+    if (identical(node, ancestor)) return;
+    final parent = node.parent!;
+    _applyDown(ancestor, parent, transform);
+    parent.applyPaintTransform(node, transform);
+  }
+}
+
+/// The paint [transform] from a surface down to [node].
+class const _Fork(final RenderObject node, final Matrix4 transform);
 
 /// A pipeline owner with no nodes of its own: its parent, the view's owner,
 /// flushes it after laying out every node of the view and before painting
@@ -613,7 +669,7 @@ class RenderBentRadius extends RenderProxyBox {
     return _bent(
       own,
       surface,
-      measure: () => _rectBy((node) => _transformTo(surface!, node)),
+      measure: () => _rectIn(_SurfaceTransforms(surface!)),
     );
   }
 
@@ -679,15 +735,15 @@ class RenderBentRadius extends RenderProxyBox {
   Rect? _measured(RenderBox surface) {
     if (_rectPass == _holder._passCount) return _rect;
     if (!attached || !hasSize) return null;
-    return _remember(_rectBy((node) => _transformTo(surface, node)));
+    return _remember(_rectIn(_SurfaceTransforms(surface)));
   }
 
-  /// This box's rect from [transformOf]'s transform of it into the surface;
-  /// null when the surface is not a render ancestor or not a plain
-  /// translation away, such as for an overlay a part inside the modal opens.
-  Rect? _rectBy(Matrix4? Function(RenderObject node) transformOf) {
+  /// This box's rect in the surface of [transforms]; null when that is not a
+  /// render ancestor or not a plain translation away, such as for an overlay
+  /// a part inside the modal opens.
+  Rect? _rectIn(_SurfaceTransforms transforms) {
     if (!hasSize) return null;
-    final transform = transformOf(this);
+    final transform = transforms.of(this);
     final offset = transform == null
         ? null
         : MatrixUtils.getAsTranslation(transform);
@@ -702,35 +758,18 @@ class RenderBentRadius extends RenderProxyBox {
     return rect;
   }
 
-  /// The paint transform from [surface] down to [node] along its render
-  /// parents; null when [surface] is not one of them.
-  static Matrix4? _transformTo(RenderObject surface, RenderObject node) {
-    final path = <RenderObject>[];
-    RenderObject? current = node;
-    while (current != null && !identical(current, surface)) {
-      path.add(current);
-      current = current.parent;
-    }
-    if (current == null) return null;
-    final transform = Matrix4.identity();
-    for (final child in path.reversed) {
-      child.parent!.applyPaintTransform(child, transform);
-    }
-    return transform;
-  }
-
   /// Marks this box for paint when some answer its painters would get now
   /// differs from the one they painted; a box no painter has asked about is
   /// skipped.
   void _repaintIfBendChanged(
     _RenderModalSurfaceMarker surface,
-    Matrix4? Function(RenderObject node) transformOf,
+    _SurfaceTransforms transforms,
   ) {
     if (_asked.isEmpty || !hasSize) return;
     assert(identical(owner, surface.owner), 'A part shares its surface view.');
     Rect? measure() => _rectPass == _holder._passCount
         ? _rect
-        : _remember(_rectBy(transformOf));
+        : _remember(_rectIn(transforms));
 
     for (final MapEntry(key: ask, value: painted) in _asked.entries) {
       final now = switch (ask) {

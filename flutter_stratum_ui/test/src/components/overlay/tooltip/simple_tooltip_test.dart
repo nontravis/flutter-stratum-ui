@@ -664,5 +664,69 @@ void main() {
       await tester.pumpWidget(_themeHost(_widget(), mode: ThemeMode.dark));
       expect(_border(tester).side.color, isNot(isSameColorAs(light)));
     });
+
+    for (final disabled in [false, true]) {
+      testWidgets(
+        disabled
+            ? 'the dimmed caps of an off shortcut do not sink'
+            : 'the caps sink while their keys are down',
+        (tester) async {
+          final shortcut = _open(disabled: disabled);
+          await tester.pumpWidget(
+            _themeHost(_widget(shortcut: shortcut), declared: [shortcut]),
+          );
+          await tester.pumpAndSettle();
+          final glyph = find.descendant(
+            of: _shortcut,
+            matching: find.text('D'),
+          );
+          final rest = tester.getTopLeft(glyph).dy;
+
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.keyD);
+          await tester.pumpAndSettle();
+
+          expect(
+            tester.getTopLeft(glyph).dy,
+            disabled ? rest : greaterThan(rest),
+          );
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.keyD);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        },
+      );
+    }
+  });
+
+  testWidgets('shortcut press: a bubble whose caps are hidden draws the same', (
+    tester,
+  ) async {
+    final runs = <int>[];
+    final shortcut = _open(runs: runs);
+    await tester.pumpWidget(
+      _themeHost(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Focus(autofocus: true, child: SizedBox.square(dimension: 10)),
+            _widget(shortcut: shortcut),
+          ],
+        ),
+        declared: [shortcut],
+        visibility: StratumShortcutHintVisibility.never,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final decoration = _decoration(tester);
+    final bounds = tester.getRect(_subject);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+
+    expect(runs, hasLength(1));
+    expect(_decoration(tester), decoration);
+    expect(tester.getRect(_subject), bounds);
+    await tester.pump(const Duration(milliseconds: 100));
   });
 }

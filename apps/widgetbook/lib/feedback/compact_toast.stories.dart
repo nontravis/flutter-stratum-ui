@@ -226,9 +226,7 @@ final $Accessibility = _Story(
 
 final $Example = _Story(
   scenarios: exampleScenarios([
-    for (final MapEntry(:key, :value) in toastExampleScenes(
-      StratumToastLayout.compact,
-    ).entries)
+    for (final MapEntry(:key, :value) in compactToastExampleScenes.entries)
       ExampleScenario(name: key, scene: value, needsWholeStage: true),
   ]),
   args: _fixedKnobs(),

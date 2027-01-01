@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/feedback/state/empty_state_section.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -67,8 +68,8 @@ final _docs = CatalogDocs(
     'Explain more than one sentence; it sits in a small container.',
   ],
   accessibility: [
-    'A screen reader reads the title, then the description; the icon is '
-        'decorative.',
+    'A screen reader reads the title, then the description; the icon, also '
+        'one you pass, is decorative.',
     'At the start or full width stacked, Tab reaches the primary, '
         'secondary, then tertiary action; centered, at the end, or full '
         'width, it reaches tertiary, secondary, then primary; the section '
@@ -119,6 +120,7 @@ EmptyStateSectionKnobsArgs _knobs() => EmptyStateSectionKnobsArgs(
     name: 'description',
     values: stateDescriptions,
   ),
+  icon: presetKnob('icon', stateIcons),
   stateIconColor: presetKnob('stateIconColor', stateIconColors),
   brandMark: EnumArg<SlotPreset>(
     SlotPreset.none,
@@ -140,6 +142,7 @@ EmptyStateSectionKnobsArgs _knobs() => EmptyStateSectionKnobsArgs(
 EmptyStateSectionKnobsArgs _fixedKnobs() => EmptyStateSectionKnobsArgs.fixed(
   title: stateTitles.first,
   description: stateDescriptions.first,
+  icon: stateIcons.first,
   stateIconColor: stateIconColors.first,
   actions: stateActionPresets.first,
   customWidth: stateCustomWidths.first,
@@ -269,6 +272,20 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       ],
     ),
     VariantSection(
+      title: 'icon',
+      cells: [
+        _cell(
+          'Bell',
+          StratumEmptyStateSection(
+            title: SampleTexts.title.of(context),
+            description: SampleTexts.message.of(context),
+            icon: const Icon(PhosphorIconsRegular.bell),
+            center: false,
+          ),
+        ),
+      ],
+    ),
+    VariantSection(
       title: 'size',
       cells: [
         for (final size in stateSizes)
@@ -381,6 +398,7 @@ final $Playground = _Story(
   builder: (context, args) => StratumEmptyStateSection(
     title: args.title.valueOf(context),
     description: args.description.valueOf(context),
+    icon: args.icon.build(context),
     center: args.center,
     accent: args.accent,
     stateKind: args.stateKind,

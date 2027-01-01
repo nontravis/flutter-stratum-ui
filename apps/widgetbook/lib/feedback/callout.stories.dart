@@ -1,10 +1,7 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/callout/stratum_callout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/callout/callout.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -18,6 +15,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -26,6 +24,7 @@ import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'callout_knobs.dart';
 import 'message_knobs.dart';
+import 'callout_figma_examples.dart';
 
 part 'callout.stories.g.dart';
 part 'callout.stories.usage.g.dart';
@@ -255,108 +254,6 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
   ],
 );
 
-const _bankScenario = 'Banking - new transfer fee';
-const _travelScenario = 'Travel - visa rules before booking';
-const _shopScenario = 'E-commerce - return policy of sale items';
-
-const _transferHeading = SampleText(th: 'โอนเงิน', en: 'Transfer money');
-const _transferTo = SampleText(th: 'ไปยังธนาคารอื่น', en: 'To another bank');
-const _transferAmount = SampleText(th: 'จำนวน ฿5,000', en: 'Amount ฿5,000');
-const _feeTitle = SampleText(
-  th: 'ค่าธรรมเนียมเปลี่ยนวันที่ 1 มี.ค.',
-  en: 'Fees change on 1 March',
-);
-const _feeBody = SampleText(
-  th: 'การโอนไปธนาคารอื่นคิดค่าธรรมเนียม ฿10 ตั้งแต่วันดังกล่าว',
-  en: 'Transfers to other banks cost ฿10 from that date.',
-);
-const _readPolicy = SampleText(th: 'อ่านเงื่อนไข', en: 'Read the policy');
-const _gotIt = SampleText(th: 'รับทราบ', en: 'Got it');
-
-const _tripHeading = SampleText(th: 'จองเที่ยวบินไปโตเกียว', en: 'Book Tokyo');
-const _tripDates = SampleText(th: '12-19 เม.ย.', en: '12-19 April');
-const _tripFare = SampleText(
-  th: 'ตั๋วไป-กลับ ฿14,900',
-  en: 'Return fare ฿14,900',
-);
-const _visaTitle = SampleText(
-  th: 'ตรวจสอบวีซ่าก่อนจอง',
-  en: 'Check your visa first',
-);
-const _visaBody = SampleText(
-  th: 'บางสัญชาติต้องขอวีซ่าก่อนเดินทาง ใช้เวลาประมาณ 5 วันทำการ',
-  en: 'Some passports need a visa before you fly. It takes about 5 working days.',
-);
-const _checkRules = SampleText(th: 'ดูข้อกำหนด', en: 'See the rules');
-
-const _saleHeading = SampleText(th: 'รองเท้าผ้าใบ ฿990', en: 'Sneakers ฿990');
-const _saleSize = SampleText(th: 'ไซซ์ 42', en: 'Size 42');
-const _saleTitle = SampleText(
-  th: 'สินค้าลดราคาไม่รับคืน',
-  en: 'Sale items are final',
-);
-const _saleBody = SampleText(
-  th: 'สินค้าที่ลดราคาแล้วเปลี่ยนไซซ์ได้ภายใน 7 วัน แต่คืนเงินไม่ได้',
-  en: 'You can swap the size within 7 days, but sale items are not refunded.',
-);
-const _seePolicy = SampleText(th: 'ดูนโยบาย', en: 'See the policy');
-
-/// A screen of [heading] and [lines] around [callout], the way a page shows
-/// one.
-Widget _screen(
-  BuildContext context, {
-  required SampleText heading,
-  required List<SampleText> lines,
-  required Widget callout,
-}) => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  gap: context.theme.space.md,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(heading.of(context)),
-    for (final line in lines) Text(line.of(context)),
-    callout,
-  ],
-);
-
-Widget _bankScene(BuildContext context) => _screen(
-  context,
-  heading: _transferHeading,
-  lines: const [_transferTo, _transferAmount],
-  callout: StratumCallout(
-    title: _feeTitle.of(context),
-    description: _feeBody.of(context),
-    link: quietLinkText(_readPolicy, context),
-    primaryButton: quietButton(_gotIt, context),
-  ),
-);
-
-Widget _travelScene(BuildContext context) => _screen(
-  context,
-  heading: _tripHeading,
-  lines: const [_tripDates, _tripFare],
-  callout: StratumCallout(
-    title: _visaTitle.of(context),
-    description: _visaBody.of(context),
-    accent: StratumFeedbackAccent.medium,
-    link: quietLinkText(_checkRules, context),
-  ),
-);
-
-Widget _shopScene(BuildContext context) => _screen(
-  context,
-  heading: _saleHeading,
-  lines: const [_saleSize],
-  callout: StratumCallout(
-    title: _saleTitle.of(context),
-    description: _saleBody.of(context),
-    accent: StratumFeedbackAccent.strong,
-    secondaryButton: quietButton(_seePolicy, context),
-    onClose: () {},
-  ),
-);
-
 final $Playground = _Story(
   args: _knobs(),
   setup: playgroundSetup,
@@ -393,11 +290,9 @@ final $Accessibility = _Story(
 );
 
 final $Example = _Story(
-  scenarios: exampleScenarios([
-    ExampleScenario(name: _bankScenario, scene: _bankScene),
-    ExampleScenario(name: _travelScenario, scene: _travelScene),
-    ExampleScenario(name: _shopScenario, scene: _shopScene),
-  ]),
+  scenarios: [
+    ExampleGalleryScenario(examples: calloutExamples, scrollsSideways: false),
+  ],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

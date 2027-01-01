@@ -9,7 +9,7 @@ const _$usage = <CatalogUsage>[
     build: _quickSearch,
   ),
   ShowUsage(
-    code: 'const StratumLargeShortcutGroup(\n  keys: [StratumKey.command(), StratumKey.shift(), StratumKey.character(\'Z\')],\n  darkKeys: true,\n  showBackground: false,\n  pressesOnKey: true,\n)',
+    code: 'const StratumLargeShortcutGroup(\n  keys: [StratumKey.command(), StratumKey.shift(), StratumKey.character(\'Z\')],\n  darkKeys: true,\n  showBackground: false,\n)',
     caption:
         'Black caps on a dark surface that sink while the user holds the keys.',
     build: _darkKeys,

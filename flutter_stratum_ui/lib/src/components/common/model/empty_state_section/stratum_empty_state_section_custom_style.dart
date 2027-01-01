@@ -17,8 +17,8 @@ abstract class StratumEmptyStateSectionCustomStyle
     /// The color of the description.
     Color? descriptionColor,
 
-    /// The color of the light accent's search icon; the state icon follows
-    /// its own color.
+    /// The color of the light accent's search icon, and of a passed icon drawn
+    /// without a square; the state icon follows its own color.
     Color? iconColor,
   }) = _StratumEmptyStateSectionCustomStyle;
 }

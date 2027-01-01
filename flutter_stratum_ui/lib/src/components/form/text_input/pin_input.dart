@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart' show SemanticsService;
 import 'package:flutter/services.dart';
@@ -57,7 +57,8 @@ const Set<PointerDeviceKind> _longPressDevices = {
 /// it. An error text and a reference
 /// line sit under the cells. The cells share the parent's width, so the parent
 /// must bound it. A screen reader reads the field as one text field as large as
-/// the row, its error as the hint, and hears a new error once.
+/// the row, its error as the hint, and hears a new error once. In an iOS or
+/// iPadOS app, the hint of a [secure] field ends with its filled count.
 ///
 /// While focused, one cell, the next to fill or the last of a full code, draws
 /// the focus ring and a blinking caret; the caret stays steady and colors
@@ -79,6 +80,7 @@ class StratumPinInput extends StratumStatefulWidget {
     this.reference,
     this.referenceLabel,
     this.codeLengthLabel,
+    this.filledCountLabel,
     this.style = StratumFieldStyle.outline,
     super.disabled,
     this.onChanged,
@@ -129,6 +131,11 @@ class StratumPinInput extends StratumStatefulWidget {
   /// [length], in place of the built-in English or Thai text; it must not
   /// return empty text.
   final String Function(int length)? codeLengthLabel;
+
+  /// Builds the filled count that ends the screen-reader hint of a [secure]
+  /// field in an iOS or iPadOS app, in place of the built-in English or Thai
+  /// text; it must not return empty text.
+  final String Function(int filled, int length)? filledCountLabel;
 
   /// Gets the whole code after each edit of the user: typing, Backspace,
   /// autofill, or a paste. A write to [controller] makes no call.
@@ -545,7 +552,7 @@ class _StratumPinInputState extends State<StratumPinInput> {
     return Semantics(
       container: true,
       label: '${widget.semanticLabel}, $lengthText',
-      hint: widget.errorText,
+      hint: _hintOf(context),
       enabled: !disabled,
       onTap: disabled ? null : _focusField,
       child: PinFieldSemantics(
@@ -564,6 +571,21 @@ class _StratumPinInputState extends State<StratumPinInput> {
         ),
       ),
     );
+  }
+
+  /// The error text, then the filled count where the field states one.
+  String? _hintOf(BuildContext context) {
+    // VoiceOver on iOS states no count for a secure field. TalkBack does, so
+    // one here would be read twice.
+    final statesCount =
+        widget.secure && !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    if (!statesCount) return widget.errorText;
+    final filled = codeOf(_code, widget.length).length;
+    final countText =
+        widget.filledCountLabel?.call(filled, widget.length) ??
+        builtInLabelsOf(context).pinFilledCountLabel(filled, widget.length);
+    assert(countText != '', 'filledCountLabel must not return empty text.');
+    return [?widget.errorText, countText].join(', ');
   }
 
   /// Takes the paste, undo, and redo keys from [editor]: its paste inserts at

@@ -3,6 +3,7 @@ import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/hard
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/reserved_web_keys.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/scopes_off_focus_path.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_choices.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_press.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_resolution.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
@@ -190,7 +191,9 @@ class _StratumShortcutScopeState extends State<StratumShortcutScope> {
       child: ShortcutLinkScope(
         link: _link,
         chain: chain,
-        child: Focus(focusNode: _node, child: widget.child),
+        child: ShortcutPressScope(
+          child: Focus(focusNode: _node, child: widget.child),
+        ),
       ),
     );
   }

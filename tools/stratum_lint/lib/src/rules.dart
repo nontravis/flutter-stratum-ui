@@ -8,6 +8,7 @@ import 'package:stratum_lint/src/rules/no_doc_reference.dart';
 import 'package:stratum_lint/src/rules/no_own_barrel_import.dart';
 import 'package:stratum_lint/src/rules/no_raw_layout.dart';
 import 'package:stratum_lint/src/rules/restricted_import.dart';
+import 'package:stratum_lint/src/rules/shortcut_hint.dart';
 import 'package:stratum_lint/src/rules/value_model.dart';
 import 'package:stratum_lint/src/rules/workaround_shape.dart';
 
@@ -24,4 +25,5 @@ final List<AbstractAnalysisRule> stratumRules = [
   StratumCurve(),
   NoDocReference(),
   WorkaroundShape(),
+  ShortcutHintRead(),
 ];

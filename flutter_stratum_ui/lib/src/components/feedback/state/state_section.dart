@@ -45,6 +45,7 @@ class StratumStateSection extends StratumStatelessWidget {
     required this.title,
     required this.description,
     this.illustration,
+    this.icon,
     this.center = true,
     this.accent = StratumStateSectionAccent.strong,
     this.stateKind = StratumStateKind.positive,
@@ -73,6 +74,13 @@ class StratumStateSection extends StratumStatelessWidget {
   /// accent's icon color at 95% opacity; any other widget keeps its own
   /// colors. Null draws no graphic.
   final Widget? illustration;
+
+  /// Replaces the kind's mark, the brand mark, and the plain magnifier.
+  ///
+  /// An [Icon] with no size or color takes the section's; any other widget
+  /// keeps its look inside the glyph's box. Hidden from a screen reader; the
+  /// illustration type ignores it.
+  final Widget? icon;
 
   /// Whether the graphic sits above the text and both center, instead of the
   /// graphic sitting before the text.
@@ -278,7 +286,16 @@ class StratumStateSection extends StratumStatelessWidget {
         kind: stateKind,
         color: stateIconColor,
         brandMark: brandMark,
+        icon: icon,
         themeMode: themeMode,
+      );
+    }
+    final custom = icon;
+    if (custom != null) {
+      return StateCustomIcon(
+        icon: custom,
+        size: metrics.iconSide,
+        color: _iconColor(theme),
       );
     }
     return ExcludeSemantics(

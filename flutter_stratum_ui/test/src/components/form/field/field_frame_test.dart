@@ -85,11 +85,13 @@ Widget _frame({
   StratumFieldStyle style = StratumFieldStyle.outline,
   WidgetSize? size,
   bool drawsFocusRing = true,
+  bool showsFocusLook = false,
   FocusNode? node,
   VoidCallback? onTap,
 }) => StratumFieldFrame(
   size: size,
   drawsFocusRing: drawsFocusRing,
+  showsFocusLook: showsFocusLook,
   label: label,
   helperText: helper,
   errorText: error,
@@ -158,7 +160,10 @@ Color _fill(WidgetTester tester) {
 }
 
 /// The stroke align the box paints its border with.
-double _borderAlign(WidgetTester tester) {
+double _borderAlign(WidgetTester tester) => _borderSide(tester).strokeAlign;
+
+/// The side of the border the box paints.
+BorderSide _borderSide(WidgetTester tester) {
   for (final box in tester.widgetList<DecoratedBox>(
     find.descendant(of: _box, matching: find.byType(DecoratedBox)),
   )) {
@@ -166,7 +171,7 @@ double _borderAlign(WidgetTester tester) {
     if (box.position == DecorationPosition.foreground &&
         decoration is BoxDecoration &&
         decoration.border is Border) {
-      return (decoration.border! as Border).top.strokeAlign;
+      return (decoration.border! as Border).top;
     }
   }
   throw StateError('The box paints no border.');
@@ -1033,5 +1038,45 @@ void main() {
         }
       },
     );
+  });
+
+  group('StratumFieldFrame focus look', () {
+    for (final style in StratumFieldStyle.values) {
+      testWidgets('shortcut press: the focus look without focus: '
+          '${style.name}', (tester) async {
+        List<Object> look() => [
+          _borderSide(tester),
+          _ringColor(tester),
+          _seen!.ringState,
+        ];
+        await tester.pumpWidget(themedHost(_frame(style: style)));
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+        expect(_seen!.isFocused, isTrue);
+        final focused = look();
+
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          themedHost(_frame(style: style, showsFocusLook: true)),
+        );
+        await tester.pumpAndSettle();
+        expect(look(), focused);
+        expect(_seen!.isFocused, isFalse);
+
+        Widget disabled({required bool showsFocusLook}) => themedHost(
+          StratumDisabled(
+            disabled: true,
+            dims: false,
+            child: _frame(style: style, showsFocusLook: showsFocusLook),
+          ),
+        );
+        await tester.pumpWidget(disabled(showsFocusLook: false));
+        await tester.pumpAndSettle();
+        final rest = look();
+        await tester.pumpWidget(disabled(showsFocusLook: true));
+        await tester.pumpAndSettle();
+        expect(look(), rest);
+      });
+    }
   });
 }

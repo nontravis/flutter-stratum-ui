@@ -113,6 +113,34 @@ Widget _alert({
 );
 
 void main() {
+  testWidgets('keeps dark content on the amber surface of a strong warning '
+      'in the dark theme', (tester) async {
+    await tester.pumpWidget(
+      darkModePageHost(
+        const StratumInlineAlert(
+          title: _title,
+          description: _description,
+          feedbackState: FeedbackState.warning,
+          accent: StratumFeedbackAccent.strong,
+          link: StratumLinkText(
+            text: 'Learn more',
+            onPressed: _noop,
+            isExternal: false,
+          ),
+          onClose: _noop,
+        ),
+      ),
+    );
+
+    expectLightContentOnDarkWarning(
+      tester,
+      _subject,
+      title: _title,
+      description: _description,
+      link: 'Learn more',
+    );
+  });
+
   testWidgets(
     'speaks its kind word, title, and description when it appears later',
     (tester) async {
@@ -317,6 +345,7 @@ void main() {
         variants: alertKindsAndAccents,
         build: (variant) => _alert(kind: variant.$1, accent: variant.$2),
         figmaGaps: alertFigmaContrastGaps,
+        followsThemeModes: true,
         texts: find.byWidgetPredicate(
           (widget) =>
               widget is Text &&

@@ -24,10 +24,10 @@ final StratumShortcutComponent =
       docComment: r'''Shows one keyboard key as a key cap.
 
 Also called: Keycap, Kbd. A [StratumShortcutStyle.button] cap stands
-raised on its depth; with [pressesOnKey] it sinks while its hardware key
-is down and comes back on release, so a screen that teaches a shortcut
-answers the user's fingers. A [StratumShortcutStyle.subtle] cap is flat
-and never sinks.
+raised on its depth and sinks while its hardware key is down, so a screen
+that teaches a shortcut answers the user's fingers; [pressesOnKey] false
+keeps it still. It stays up while a person types in a focused text field.
+A [StratumShortcutStyle.subtle] cap is flat and never sinks.
 
 ## Use when
 
@@ -100,7 +100,7 @@ class ShortcutKnobsArgs extends StoryArgs<StratumShortcut> {
        this.pressesOnKeyArg = $initArg(
          'pressesOnKey',
          pressesOnKey,
-         BoolArg(false),
+         BoolArg(true),
        )!,
        this.semanticLabelArg = $initArg('semanticLabel', semanticLabel, null)!,
        this.styleArg = $initArg(
@@ -133,7 +133,7 @@ class ShortcutKnobsArgs extends StoryArgs<StratumShortcut> {
 
   ShortcutKnobsArgs.fixed({
     required RequiredPreset<StratumKey> keyboardKey,
-    bool pressesOnKey = false,
+    bool pressesOnKey = true,
     required Preset<String> semanticLabel,
     StratumShortcutStyle style = StratumShortcutStyle.button,
     WidgetSize? size = null,

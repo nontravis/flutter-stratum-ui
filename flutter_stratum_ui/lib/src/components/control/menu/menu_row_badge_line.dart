@@ -46,6 +46,13 @@ class _RenderMenuRowWidth extends RenderProxyBox {
   }
 }
 
+/// What the last layout of a [MenuRowBadgeLine] did with its end part, for the
+/// build above to read; layout writes it and notifies nothing.
+class MenuRowEndFit {
+  /// Whether the line holds an end part and had no room to show it.
+  bool isEndHidden = false;
+}
+
 /// The [label] of a menu row, the [badge] [gap] after it, and the [end] part
 /// [gap] after that, all centered on the cross axis.
 ///
@@ -73,6 +80,7 @@ class MenuRowBadgeLine
     required this.gap,
     this.badgeOverhangs = false,
     this.hidesEnd = false,
+    this.endFit,
   });
 
   final Widget label;
@@ -94,6 +102,9 @@ class MenuRowBadgeLine
   /// where it would otherwise leave the label too little room.
   final bool hidesEnd;
 
+  /// Takes what each layout did with the end part; null tells no one.
+  final MenuRowEndFit? endFit;
+
   @override
   Iterable<MenuRowLineSlot> get slots => MenuRowLineSlot.values;
 
@@ -111,6 +122,7 @@ class MenuRowBadgeLine
     gap: gap,
     badgeOverhangs: badgeOverhangs,
     hidesEnd: hidesEnd,
+    endFit: endFit,
     textDirection: Directionality.of(context),
   );
 
@@ -124,6 +136,7 @@ class MenuRowBadgeLine
       ..gap = gap
       ..badgeOverhangs = badgeOverhangs
       ..hidesEnd = hidesEnd
+      ..endFit = endFit
       ..textDirection = Directionality.of(context);
   }
 }
@@ -165,8 +178,10 @@ class RenderMenuRowBadgeLine extends RenderBox
     required TextDirection textDirection,
     required bool badgeOverhangs,
     required bool hidesEnd,
+    MenuRowEndFit? endFit,
   }) : _capsBadge = capsBadge,
        _hidesEnd = hidesEnd,
+       _endFit = endFit,
        _gap = gap,
        _badgeOverhangs = badgeOverhangs,
        _textDirection = textDirection;
@@ -196,6 +211,13 @@ class RenderMenuRowBadgeLine extends RenderBox
   set hidesEnd(bool value) {
     if (_hidesEnd == value) return;
     _hidesEnd = value;
+    markNeedsLayout();
+  }
+
+  MenuRowEndFit? _endFit;
+  set endFit(MenuRowEndFit? value) {
+    if (_endFit == value) return;
+    _endFit = value;
     markNeedsLayout();
   }
 
@@ -378,6 +400,7 @@ class RenderMenuRowBadgeLine extends RenderBox
     var badgeInset = 0.0;
     _endCut = null;
     _isEndHidden = _hidesEnd && fit.endWidth == 0;
+    _endFit?.isEndHidden = _isEndHidden && _end != null;
     if ((_end, fit.end) case (final end?, final endSize?) when !_isEndHidden) {
       badgeInset = _endSpace(fit.endWidth);
       // The end part starts where its box does, so a cut takes its tail.

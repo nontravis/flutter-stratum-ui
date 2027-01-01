@@ -26,9 +26,10 @@ final StratumLargeShortcutComponent =
 
 A modifier cap shows its glyph above its word, such as "command"; a
 character cap shows its character. The cap stands raised on its depth;
-[darkKeys] draws it black with white text, and with [pressesOnKey] it sinks
-while its hardware key is down and comes back on release, so a screen that
-teaches a key answers the user's fingers.
+[darkKeys] draws it black with white text. It sinks while its hardware key
+is down, so a screen that teaches a key answers the user's fingers;
+[pressesOnKey] false keeps it still. It stays up while a person types in a
+focused text field.
 
 ## Use when
 
@@ -105,7 +106,7 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
        this.pressesOnKeyArg = $initArg(
          'pressesOnKey',
          pressesOnKey,
-         BoolArg(false),
+         BoolArg(true),
        )!,
        this.semanticLabelArg = $initArg('semanticLabel', semanticLabel, null)!,
        this.customWidthArg = $initArg('customWidth', customWidth, null)!,
@@ -126,7 +127,7 @@ class LargeShortcutKnobsArgs extends StoryArgs<StratumLargeShortcut> {
   LargeShortcutKnobsArgs.fixed({
     required RequiredPreset<StratumKey> keyboardKey,
     bool darkKeys = false,
-    bool pressesOnKey = false,
+    bool pressesOnKey = true,
     required Preset<String> semanticLabel,
     required Preset<double> customWidth,
     required Preset<double> customHeight,

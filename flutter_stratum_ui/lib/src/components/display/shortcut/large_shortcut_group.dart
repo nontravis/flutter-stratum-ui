@@ -22,8 +22,13 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///
 /// Each modifier cap shows its glyph above its word, such as "command"; a
 /// character cap shows its character. [showBackground] draws the plate
-/// behind the caps, and [darkKeys] draws black caps with white text. With
-/// [pressesOnKey] each cap sinks while its hardware key is down.
+/// behind the caps, and [darkKeys] draws black caps with white text. Each cap
+/// sinks while its hardware key is down. In a group with a modifier, any
+/// other cap sinks only while every modifier of the group is down too, so
+/// typing its letter moves nothing; [pressesOnKey] false keeps every cap
+/// still.
+/// While a person types in a focused text field, with no Command, Control, or
+/// Alt down, no cap sinks.
 ///
 /// ## Use when
 ///
@@ -60,7 +65,7 @@ class StratumLargeShortcutGroup extends StratumStatelessWidget {
     required this.keys,
     this.showBackground = true,
     this.darkKeys = false,
-    this.pressesOnKey = false,
+    this.pressesOnKey = true,
     this.semanticLabel,
     super.customWidth,
     super.customHeight,
@@ -82,8 +87,9 @@ class StratumLargeShortcutGroup extends StratumStatelessWidget {
   /// this look.
   final bool darkKeys;
 
-  /// True: each cap sinks while its hardware key is down. False, the
-  /// default, adds no keyboard handler.
+  /// True, the default: each cap sinks while its key is down, unless it
+  /// is dimmed; in a group with a modifier, any other cap also waits for every
+  /// modifier. False keeps them still and adds no keyboard handler.
   final bool pressesOnKey;
 
   /// What a screen reader reads in place of the joined key names.
@@ -132,6 +138,10 @@ class StratumLargeShortcutGroup extends StratumStatelessWidget {
       customStyle,
     );
     final customWidth = fit.width;
+    final modifiers = [
+      for (final key in keys)
+        if (key.isModifier) key,
+    ];
     // Caps that do not fit the width wrap onto the next line, as text does,
     // rather than shrink below their drawn size.
     final caps = WrapLayout(
@@ -145,6 +155,7 @@ class StratumLargeShortcutGroup extends StratumStatelessWidget {
           ShortcutRowCap(
             child: LargeShortcutCap(
               keyboardKey: key,
+              modifiers: modifiers,
               metrics: capMetrics,
               darkKeys: darkKeys,
               layoutHeight: fit.height,

@@ -13,7 +13,7 @@ import '../kit/preset.dart';
 class ShortcutKnobs {
   const ShortcutKnobs({
     required this.keyboardKey,
-    this.pressesOnKey = false,
+    this.pressesOnKey = true,
     required this.semanticLabel,
     this.style = StratumShortcutStyle.button,
     this.size,

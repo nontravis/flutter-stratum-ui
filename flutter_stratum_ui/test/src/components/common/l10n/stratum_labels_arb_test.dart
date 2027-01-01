@@ -38,6 +38,7 @@ const _placeholders = <String, Object>{
   'page': 2,
   'action': 'Download',
   'length': 6,
+  'filled': 3,
   'reference': 'A1B2',
   'past': '25 seconds',
 };
@@ -423,6 +424,10 @@ final _getters = <String, String Function(StratumLabels)>{
       labels.pinCodeLengthLabel(_placeholders['length']! as int),
   'pinReferenceLabel': (labels) =>
       labels.pinReferenceLabel(_placeholders['reference']! as String),
+  'pinFilledCountLabel': (labels) => labels.pinFilledCountLabel(
+    _placeholders['filled']! as int,
+    _placeholders['length']! as int,
+  ),
   'playLabel': (labels) => labels.playLabel,
   'pauseLabel': (labels) => labels.pauseLabel,
   'replayLabel': (labels) => labels.replayLabel,
@@ -505,9 +510,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 278 built-in string kinds', () {
+  test('the table holds exactly the 279 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(278));
+    expect(_getters, hasLength(279));
   });
 
   test('the back label reads in English and Thai', () {

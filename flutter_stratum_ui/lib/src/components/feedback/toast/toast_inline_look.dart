@@ -63,7 +63,8 @@ class ToastInlineLook extends StatelessWidget {
   /// The space above and below the text inside the first line's box.
   final double textPadding;
 
-  /// The least width the text keeps beside the actions.
+  /// The least width the text keeps beside the actions, or its one line when
+  /// that is narrower.
   final double textLeastWidth;
 
   /// The space between the text and the actions moved under it.

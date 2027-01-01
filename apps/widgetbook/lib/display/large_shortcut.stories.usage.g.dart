@@ -10,7 +10,7 @@ const _$usage = <CatalogUsage>[
     build: _keyboardMap,
   ),
   ShowUsage(
-    code: 'const StratumLargeShortcut(\n  keyboardKey: StratumKey.command(),\n  darkKeys: true,\n  pressesOnKey: true,\n)',
+    code: 'const StratumLargeShortcut(\n  keyboardKey: StratumKey.command(),\n  darkKeys: true,\n)',
     caption: 'A black cap on a dark surface that sinks while the user holds Command.',
     build: _darkKey,
   ),

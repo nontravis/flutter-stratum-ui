@@ -28,6 +28,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/item_icon_probes.dart';
+import '../../display/shortcut/cap_glyph.dart';
 
 const _copy = 'Copy';
 
@@ -783,6 +784,53 @@ void main() {
       await tester.pump();
       expect(shown.shows('copy'), isFalse);
     });
+
+    testWidgets("a row's caps sink while their keys are down", (tester) async {
+      await openMenu(tester);
+      double top(String glyph) => tester
+          .getTopLeft(find.descendant(of: _copyRow, matching: capGlyph(glyph)))
+          .dy;
+      final control = top('⌃');
+      final c = top('C');
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+
+      expect(top('⌃'), greaterThan(control));
+      expect(top('C'), c);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    });
+
+    for (final (name, rowDisabled, shortcutDisabled) in [
+      ('a disabled row', true, false),
+      ('a row whose shortcut is off', false, true),
+    ]) {
+      testWidgets('the dimmed caps of $name do not sink', (tester) async {
+        final shortcut = StratumKeyboardShortcut(
+          id: 'copy',
+          keys: _controlC,
+          disabled: shortcutDisabled,
+          onInvoked: () {},
+        );
+        items = [
+          StratumMenuItem.action(
+            label: _copy,
+            disabled: rowDisabled,
+            shortcut: shortcut,
+            onPressed: () {},
+          ),
+        ];
+        await openMenu(tester, declared: [shortcut]);
+        final glyph = find.descendant(of: _copyRow, matching: capGlyph('⌃'));
+        final rest = tester.getTopLeft(glyph).dy;
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.pumpAndSettle();
+
+        expect(tester.getTopLeft(glyph).dy, rest);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      });
+    }
   });
 
   group('a row under the pointer', () {

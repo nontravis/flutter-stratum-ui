@@ -1,4 +1,6 @@
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Shows the callbacks the last action called under its [child], one line each
@@ -95,6 +97,31 @@ class _CallbackReportState extends State<CallbackReport> {
 /// A `VoidCallback` that reports `'$name called'`.
 VoidCallback reportCallback(BuildContext context, String name) =>
     CallbackReport.reporter(context, name);
+
+/// [child] under a scope that declares [shortcuts], each reporting
+/// `'<its id> shortcut called'` when its keys are pressed. A part of [child] that
+/// shows one of them finds it by its id.
+Widget reportShortcuts(
+  List<StratumKeyboardShortcut> shortcuts, {
+  required Widget child,
+}) => Builder(
+  builder: (context) => StratumShortcutScope(
+    shortcuts: [
+      for (final shortcut in shortcuts)
+        shortcut.copyWith(
+          onInvoked: reportCallback(context, '${shortcut.id} shortcut'),
+        ),
+    ],
+    child: child,
+  ),
+);
+
+/// [reportShortcuts] with a report of its own, for a story whose setup adds
+/// none.
+Widget shortcutReport(
+  List<StratumKeyboardShortcut> shortcuts, {
+  required Widget child,
+}) => CallbackReport(child: reportShortcuts(shortcuts, child: child));
 
 /// A `ValueChanged<T>` that reports `'$name called'`.
 ValueChanged<T> reportValue<T>(BuildContext context, String name) {
