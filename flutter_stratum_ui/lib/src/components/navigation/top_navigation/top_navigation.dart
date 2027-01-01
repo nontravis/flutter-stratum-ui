@@ -106,7 +106,9 @@ class StratumTopNavigation extends StratumStatelessWidget {
   /// The content in the middle of the row; null hides it.
   ///
   /// Plain text in any slot draws on one line ending in an ellipsis; a `Text`
-  /// with its own `maxLines` or `overflow` keeps it.
+  /// with its own `maxLines` or `overflow` keeps it. A row too short for a
+  /// center of fixed-size controls clips it to its cell, so such controls
+  /// must be able to shrink or scroll.
   final Widget? center;
 
   /// The content at the end of the row; null hides it. The buttons of a

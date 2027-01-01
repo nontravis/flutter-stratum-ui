@@ -1451,4 +1451,80 @@ void main() {
       _barFinder,
     ),
   );
+
+  testWidgets('typed text and focus in the center stay while a minimize button '
+      'bar crosses the phone breakpoint', (tester) async {
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    final bar = _bar(
+      minimizeButton: barMinimizeButton,
+      center: StratumTextInput(focusNode: focus),
+    );
+    await pumpHost(tester, keyboardHost(bar), view: wideView);
+    await tester.enterText(find.byType(EditableText), 'typed');
+    focus.requestFocus();
+    await tester.pump();
+
+    for (final view in [phoneView, wideView]) {
+      tester.view.physicalSize = view;
+      await tester.pumpAndSettle();
+
+      expect(find.text('typed'), findsOneWidget, reason: '$view');
+      expect(focus.hasFocus, isTrue, reason: '$view');
+    }
+  });
+
+  testWidgets('typed text and focus in every part stay while the minimize '
+      'button comes and goes', (tester) async {
+    for (final isBrand in [false, true]) {
+      for (final part in ['start', 'center', 'right']) {
+        final focus = FocusNode();
+        addTearDown(focus.dispose);
+        final field = SizedBox(
+          width: 160,
+          child: StratumTextInput(focusNode: focus),
+        );
+        Widget bar(StratumIconButton? minimizeButton) => keyboardHost(
+          _bar(
+            windowSize: WindowSize.desktop,
+            isBrand: isBrand,
+            minimizeButton: minimizeButton,
+            left: part == 'start' ? field : null,
+            brand: part == 'start' ? field : null,
+            center: part == 'center' ? field : null,
+            right: part == 'right' ? field : null,
+          ),
+        );
+        final reason = '${isBrand ? 'brand' : 'base'} $part';
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pumpHost(tester, bar(null), view: wideView);
+        await tester.enterText(find.byType(EditableText), 'typed');
+        focus.requestFocus();
+        await tester.pump();
+
+        for (final button in [barMinimizeButton, null]) {
+          await tester.pumpWidget(bar(button));
+          await tester.pumpAndSettle();
+
+          expect(find.text('typed'), findsOneWidget, reason: reason);
+          expect(focus.hasFocus, isTrue, reason: reason);
+        }
+      }
+    }
+  });
+
+  testWidgets('keyboard and focus: the focused minimize button paints its '
+      'whole ring, unlike idle, in a capped and a full bar', (tester) async {
+    for (final fullWidth in [false, true]) {
+      await expectPaintedFocusRing(
+        tester,
+        _bar(
+          windowSize: WindowSize.desktop,
+          fullWidth: fullWidth,
+          minimizeButton: barMinimizeButton,
+        ),
+        find.byWidget(barMinimizeButton),
+      );
+    }
+  });
 }

@@ -106,6 +106,21 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
+  testWidgets('the High contrast scenario shows the disabled actions with '
+      'their cue', (tester) async {
+    await openAccessibilityScenario<StratumTopNavigationActions>(
+      tester,
+      _page,
+      StoryNames.highContrast,
+    );
+
+    expect(
+      find.text('Disabled · Half opacity and no focus ring'),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the Playground draws every part in order', (tester) async {
     await openStory<StratumTopNavigationActions>(
       tester,

@@ -220,6 +220,14 @@ List<SweepRow> _sweepRows() => [
     ),
 ];
 
+Widget _inBoundedParent(Widget bar) => SizedBox(
+  height: 400,
+  child: Align(alignment: Alignment.topCenter, child: bar),
+);
+
+Widget _inColumn(Widget bar) =>
+    Column(mainAxisSize: MainAxisSize.min, children: [bar]);
+
 void main() {
   testWidgets('the bar draws the phone look at every window size', (
     tester,
@@ -685,61 +693,21 @@ void main() {
     });
 
     testWidgets(
-      'width sweep: the field gives up room only after the right slot',
-      (tester) async {
-        _reports();
-        for (final row in _sweepRows()) {
-          for (final direction in TextDirection.values) {
-            for (final scale in const [1.0, 2.0]) {
-              final wide = await takeSnapshot(
-                tester,
-                row,
-                width: bareWidths.first,
-                direction: direction,
-                scale: scale,
-              );
-              final rightFull = wide.paintedWidth('right');
-              final fieldLeast = tester
-                  .renderObject<RenderBox>(row.parts['field']!)
-                  .getMinIntrinsicWidth(double.infinity);
-              for (final width in bareWidths) {
-                final reason =
-                    '${row.name} ${direction.name} x$scale at $width';
-                final shot = await takeSnapshot(
-                  tester,
-                  row,
-                  width: width,
-                  direction: direction,
-                  scale: scale,
-                );
-                if (shot.paintedWidth('field') < fieldLeast - 0.5) {
-                  expect(
-                    shot.paintedWidth('right'),
-                    lessThanOrEqualTo(sweepTolerance),
-                    reason: '$reason: field before the right slot',
-                  );
-                }
-                expect(rightFull, greaterThan(0));
-              }
-            }
-          }
-        }
-      },
-    );
-
-    testWidgets(
       'width sweep: a search row gives up its right slot first, the field then '
       'holds its least width, and only then do the end controls clip',
       (tester) async {
         _reports();
         for (final row in _sweepRows()) {
-          for (final direction in TextDirection.values) {
+          for (final (direction, scale) in [
+            for (final direction in TextDirection.values)
+              for (final scale in const [1.0, 2.0]) (direction, scale),
+          ]) {
             final wide = await takeSnapshot(
               tester,
               row,
               width: bareWidths.first,
               direction: direction,
-              scale: 1,
+              scale: scale,
             );
             final least = tester
                 .renderObject<RenderBox>(row.parts['field']!)
@@ -748,22 +716,28 @@ void main() {
             expect(
               wide.paintedWidth('field'),
               greaterThan(least),
-              reason: '${row.name} fills at the widest row',
+              reason: '${row.name} fills at the widest row x$scale',
             );
+            expect(rightFull, greaterThan(0));
             for (final width in bareWidths) {
-              final reason = '${row.name} ${direction.name} at $width';
+              final reason = '${row.name} ${direction.name} x$scale at $width';
               final shot = await takeSnapshot(
                 tester,
                 row,
                 width: width,
                 direction: direction,
-                scale: 1,
+                scale: scale,
               );
               final field = shot.paintedWidth('field');
               final rightGone = shot.paintedWidth('right') <= sweepTolerance;
               final rightMoved = shot.paintedWidth('right') < rightFull - 0.5;
 
               if (field < least - 0.5) {
+                expect(
+                  rightGone,
+                  isTrue,
+                  reason: '$reason: field before the right slot',
+                );
                 expect(
                   shot.paintedWidth('more'),
                   lessThanOrEqualTo(sweepTolerance),
@@ -1163,5 +1137,66 @@ void main() {
         );
       }
     });
+  });
+
+  testWidgets(
+    'content that wraps in the actions grows the search bar, as high in a '
+    'bounded parent as in a Column',
+    (tester) async {
+      final bar = _bar(
+        actions: const StratumTopNavigationActions(
+          right: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(width: 40, height: 60),
+              SizedBox(width: 40, height: 60),
+            ],
+          ),
+        ),
+      );
+      await pumpBar(tester, _inColumn(bar));
+      final inColumn = tester.getSize(_barFinder).height;
+      await pumpBar(tester, _inBoundedParent(bar));
+
+      expect(inColumn, greaterThan(120));
+      expect(tester.getSize(_barFinder).height, inColumn);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
+  testWidgets(
+    'an actions child that forces infinite height errors in the search bar',
+    (tester) async {
+      final bar = _bar(
+        actions: const StratumTopNavigationActions(
+          right: SizedBox(width: 40, height: double.infinity),
+        ),
+      );
+      for (final parent in [_inColumn, _inBoundedParent]) {
+        final reported = <Object>[];
+        final original = FlutterError.onError;
+        FlutterError.onError = (details) => reported.add(details.exception);
+        await pumpBar(tester, parent(bar));
+        FlutterError.onError = original;
+
+        expect(
+          reported.firstOrNull.toString(),
+          contains('infinite size'),
+          reason: '$parent',
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
+  testWidgets('keyboard and focus: the focused Back and sort buttons paint '
+      'their whole ring, unlike idle', (tester) async {
+    final bar = _bar(
+      actions: const StratumTopNavigationActions(sortButton: _sort),
+    );
+    for (final button in [StratumBackButton, StratumSortButton]) {
+      await expectPaintedFocusRing(tester, bar, find.byType(button));
+    }
   });
 }

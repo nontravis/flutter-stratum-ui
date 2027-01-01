@@ -39,7 +39,7 @@ const double _minimizeInset = 8;
 /// minimize button.
 ///
 /// Library-internal: the barrel never exports it.
-class TopNavigationShell extends StatelessWidget {
+class TopNavigationShell extends StatefulWidget {
   /// Creates the frame of the row [rowBuilder] builds.
   const new({
     super.key,
@@ -79,13 +79,31 @@ class TopNavigationShell extends StatelessWidget {
   final Widget Function(BuildContext context, Widget? minimize) rowBuilder;
 
   @override
+  State<TopNavigationShell> createState() => _TopNavigationShellState();
+}
+
+class _TopNavigationShellState extends State<TopNavigationShell> {
+  /// Holds the row, which a minimize button beside it moves into another
+  /// parent, so its parts keep their state and focus when the button or the
+  /// look comes and goes.
+  final GlobalKey _rowKey = GlobalKey();
+
+  @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
-    final isTall = look != TopNavigationLook.desktop;
+    final isTall = widget.look != TopNavigationLook.desktop;
     final cell = isTall ? null : _minimizeCell(theme);
-    final beside = fullWidth ? null : cell;
+    final beside = widget.fullWidth ? null : cell;
     final barPadding = _barPadding(theme, isTall: isTall);
-    final row = _row(context, theme, fullWidth ? cell : null, isTall: isTall);
+    final row = KeyedSubtree(
+      key: _rowKey,
+      child: _row(
+        context,
+        theme,
+        widget.fullWidth ? cell : null,
+        isTall: isTall,
+      ),
+    );
     final fill =
         TopNavigationFill.maybeOf(context) ??
         theme.color.background.defaults.normal;
@@ -99,14 +117,14 @@ class TopNavigationShell extends StatelessWidget {
               style: WidgetStyle(
                 backgroundColor: fill,
                 minHeight: !isTall
-                    ? desktopFloor
-                    : primary
+                    ? widget.desktopFloor
+                    : widget.primary
                     ? _tallFloor
                     : _secondaryFloor,
                 padding: beside == null
                     ? barPadding
                     : barPadding.copyWith(start: 0, end: 0),
-                border: hasHairline
+                border: widget.hasHairline
                     ? Border(
                         bottom: BorderSide(
                           color: theme.color.border.defaults.normal,
@@ -135,14 +153,14 @@ class TopNavigationShell extends StatelessWidget {
     final space = theme.space;
     return isTall
         ? EdgeInsetsDirectional.only(
-            top: primary ? space.lg : space.sm,
+            top: widget.primary ? space.lg : space.sm,
             bottom: space.sm,
           )
         : EdgeInsetsDirectional.symmetric(horizontal: space.xs);
   }
 
-  /// The row capped at the content width unless [fullWidth]; [minimize]
-  /// reaches into the row's vertical inset, so the bar keeps its height.
+  /// The row, capped at the content width in a bar that is not full width;
+  /// [minimize] reaches into its vertical inset, so the bar keeps its height.
   Widget _row(
     BuildContext context,
     StratumTheme theme,
@@ -151,13 +169,14 @@ class TopNavigationShell extends StatelessWidget {
   }) {
     // A right-side bar takes the phone's inset on its wider window.
     final isNarrow =
-        windowSize == WindowSize.watch || windowSize == WindowSize.mobile;
+        widget.windowSize == WindowSize.watch ||
+        widget.windowSize == WindowSize.mobile;
     final halfSpace = isNarrow
         ? theme.space.pageSpaceHalf
         : theme.spaceAt(WindowSize.mobile).pageSpaceHalf;
     return ContainerLayout(
       style: WidgetStyle(
-        maxWidth: fullWidth ? null : theme.layouts.maxWidthContent,
+        maxWidth: widget.fullWidth ? null : theme.layouts.maxWidthContent,
         minHeight: _controlSide,
         padding: isTall
             ? EdgeInsetsDirectional.symmetric(horizontal: halfSpace)
@@ -172,14 +191,14 @@ class TopNavigationShell extends StatelessWidget {
                 end: theme.space.pageSpace,
               ),
       ),
-      child: rowBuilder(context, minimize),
+      child: widget.rowBuilder(context, minimize),
     );
   }
 
   /// The minimize button in its cell, 8 px from the cell start whatever its
   /// tap target.
   Widget? _minimizeCell(StratumTheme theme) {
-    final button = minimizeButton;
+    final button = widget.minimizeButton;
     if (button == null) return null;
     return ContainerLayout(
       style: const WidgetStyle(
@@ -195,8 +214,7 @@ class TopNavigationShell extends StatelessWidget {
   /// A capped [row] with the minimize cell 8 px from the bar box's own start
   /// edge, outside the bar padding, which [inset] keeps around the row. The
   /// row stays centred while the room beside it holds the cell, else moves
-  /// toward the end just enough to clear it. The tree keeps one shape at
-  /// every width, so a resize keeps focus and slot state.
+  /// toward the end just enough to clear it.
   Widget _besideMinimize(Widget minimize, Widget row, double inset) =>
       TopNavigationSlots(
         gap: 0,

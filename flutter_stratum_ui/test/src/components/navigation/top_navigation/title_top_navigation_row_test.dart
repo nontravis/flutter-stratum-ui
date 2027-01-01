@@ -238,7 +238,11 @@ StratumBreadcrumb _trail(int count) => StratumBreadcrumb(
 );
 
 /// Where each part of a bar with no title and a one-link trail starts, in
-/// logical px from the left edge of the bar.
+/// logical px from the left edge of the bar. Back: bar inset 10 and page space
+/// 32, on a phone page space half 8. Each next start adds the part before it
+/// and its gap: the 80 px pair and 12, the 20 px icon box and 4 + 6, on a phone
+/// the 40 px Back and 6 and the 24 px box and 2 + 4 + 6. The trail and badge
+/// widths are measured.
 const _desktopStarts = {
   'back': 42.0,
   'trail': 134.0,
@@ -2220,6 +2224,10 @@ void main() {
       // Bar inset 10, the button 8 px into its cell, its 48 px, page space 32.
       const minimizeStart = 18.0;
       const afterMinimize = 98.0;
+      // Bar inset 10, page space 32, then the 6 px pad of the group.
+      const noMinimizeTitle = 10 + 32 + _desktopTitlePad;
+      // The same, after the 80 px pair and the 12 px row gap.
+      const afterBackTitle = noMinimizeTitle + 80 + _desktopGap;
       const filling = SizedBox(
         key: Key('center'),
         width: double.infinity,
@@ -2261,7 +2269,7 @@ void main() {
           'center',
           afterMinimize,
         ),
-        ('title', titleBar(), 'title', 48.0),
+        ('title', titleBar(), 'title', noMinimizeTitle),
         (
           'back, title',
           const StratumTitleTopNavigation(
@@ -2271,7 +2279,7 @@ void main() {
             onBack: noop,
           ),
           'title',
-          140.0,
+          afterBackTitle,
         ),
         (
           'back, badge',
@@ -2282,7 +2290,7 @@ void main() {
             onBack: noop,
           ),
           'badge',
-          140.0,
+          afterBackTitle,
         ),
         (
           'info',
@@ -2292,7 +2300,7 @@ void main() {
             infoButton: boxPart('info'),
           ),
           'info',
-          48.0,
+          noMinimizeTitle,
         ),
       ]) {
         for (final direction in TextDirection.values) {

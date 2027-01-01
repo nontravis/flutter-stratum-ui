@@ -168,6 +168,20 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the Playground passes the full width and primary knobs to the '
+      'bar', (tester) async {
+    await openStory<StratumTitleTopNavigation>(
+      tester,
+      _playground,
+      knobs: {'fullWidth': 'true', 'primary': 'false'},
+      catalog: _catalog,
+    );
+
+    expect(_bar(tester).fullWidth, isTrue);
+    expect(_bar(tester).primary, isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the Playground passes the theme mode and forward label knobs '
       'to the bar', (tester) async {
     await openStory<StratumTitleTopNavigation>(

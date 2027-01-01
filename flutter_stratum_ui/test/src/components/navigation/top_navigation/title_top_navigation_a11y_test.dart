@@ -1205,4 +1205,20 @@ void main() {
 
     expect(paintedFill(tester, barFinder), isNot(isSameColorAs(light)));
   });
+
+  testWidgets('keyboard and focus: the focused minimize button of a title bar '
+      'paints its whole ring, unlike idle', (tester) async {
+    for (final fullWidth in [false, true]) {
+      await expectPaintedFocusRing(
+        tester,
+        StratumTitleTopNavigation(
+          windowSize: WindowSize.desktop,
+          fullWidth: fullWidth,
+          minimizeButton: barMinimizeButton,
+          title: pageTitle,
+        ),
+        find.byWidget(barMinimizeButton),
+      );
+    }
+  });
 }

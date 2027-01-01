@@ -132,8 +132,8 @@ const _variantSlotSizes = <String, Map<String, Size>>{
   },
 };
 
-/// One Example scenario with the window and parts its component doc example
-/// gives.
+/// One Example scenario: the window and width it draws for, and the parts and
+/// height its bar shows.
 typedef _Example = ({
   String name,
   WindowSize windowSize,
@@ -355,6 +355,21 @@ void main() {
 
     expect(_partsOf(_bar(tester)), _brandParts);
     expect(tester.getSize(find.byType(StratumTopNavigation)).height, 72);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the High contrast scenario shows the minimize button with its '
+      'cue', (tester) async {
+    await openAccessibilityScenario<StratumTopNavigation>(
+      tester,
+      _page,
+      StoryNames.highContrast,
+    );
+
+    expect(
+      find.text('Minimize button · The sidebar icon and the Minimize name'),
+      findsOneWidget,
+    );
     await tester.pumpWidget(const SizedBox());
   });
 

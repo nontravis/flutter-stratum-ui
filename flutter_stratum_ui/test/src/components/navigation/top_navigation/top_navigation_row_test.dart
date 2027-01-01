@@ -1,9 +1,14 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/close_button/close_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/filter_button/filter_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/sort_button/sort_button.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_actions.dart';
@@ -178,6 +183,31 @@ Future<void> _sweep(
   }
 }
 
+const _green = Color(0xFF00FF00);
+const _probe = Key('probe');
+
+/// The x range of the pure green pixels of the probed bar, or null when it
+/// shows none.
+Future<(int, int)?> _greenSpan(WidgetTester tester) async {
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.byKey(_probe),
+  );
+  final (width, bytes) = (await tester.runAsync(() async {
+    final image = await boundary.toImage();
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    final width = image.width;
+    image.dispose();
+    return (width, bytes!);
+  }))!;
+  (int, int)? span;
+  for (var index = 0; index < bytes.lengthInBytes ~/ 4; index++) {
+    if (bytes.getUint32(index * 4) != 0x00FF00FF) continue;
+    final x = index % width;
+    span = span == null ? (x, x) : (math.min(span.$1, x), math.max(span.$2, x));
+  }
+  return span;
+}
+
 void main() {
   group('StratumTopNavigation part placement', () {
     testWidgets('a capped row with no room beside it keeps the minimize button '
@@ -286,8 +316,8 @@ void main() {
       }
     });
 
-    testWidgets('a full desktop bar draws the minimize button 18 px from its '
-        'start edge and the start part or the center 98 px from it', (
+    testWidgets('a full desktop-look bar draws the minimize button 18 px from '
+        'its start edge and the next part one page space after it', (
       tester,
     ) async {
       const filling = SizedBox(
@@ -295,22 +325,29 @@ void main() {
         width: double.infinity,
         height: 40,
       );
-      for (final (name, isBrand, left, brand, center) in [
-        ('left', false, boxPart('left'), null, null),
-        ('brand', true, null, boxPart('brand'), null),
-        ('center', false, null, null, filling),
+      // 18 + the 48 px button + page space, 32 on desktop and 20 on tablet.
+      for (final (window, view, nextStart) in [
+        (WindowSize.desktop, wideView, 98),
+        (WindowSize.tablet, const Size(800, 800), 86),
       ]) {
-        for (final direction in TextDirection.values) {
+        for (final (name, isBrand, left, brand, center, direction) in [
+          for (final direction in TextDirection.values) ...[
+            ('left', false, boxPart('left'), null, null, direction),
+            ('brand', true, null, boxPart('brand'), null, direction),
+            ('center', false, null, null, filling, direction),
+          ],
+        ]) {
           await pumpWide(
             tester,
             _bar(
-              window: WindowSize.desktop,
+              window: window,
               isBrand: isBrand,
               minimizeButton: barMinimizeButton,
               left: left,
               brand: brand,
               center: center,
             ),
+            view: view,
             textDirection: direction,
           );
           final bar = tester.getRect(_barFinder);
@@ -321,13 +358,13 @@ void main() {
                 : bar.right - rect.right;
           }
 
-          final reason = '$name ${direction.name}';
+          final reason = '${window.name} $name ${direction.name}';
           expect(
             startOf(_in(find.byWidget(barMinimizeButton))),
             18,
             reason: reason,
           );
-          expect(startOf(_byKey(name)), 98, reason: reason);
+          expect(startOf(_byKey(name)), nextStart, reason: reason);
         }
       }
     });
@@ -1054,4 +1091,133 @@ void main() {
       handle.dispose();
     });
   });
+
+  testWidgets('a center of fixed-size controls in a row too short for them '
+      'paints nothing past its cell', (tester) async {
+    for (final isBrand in [false, true]) {
+      for (final direction in TextDirection.values) {
+        // A row reports its overflow once, so each case builds its own.
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pumpWide(
+          tester,
+          RepaintBoundary(
+            key: _probe,
+            child: _bar(
+              window: WindowSize.tablet,
+              isBrand: isBrand,
+              left: isBrand ? null : const SizedBox(width: 200, height: 40),
+              brand: isBrand ? const SizedBox(width: 200, height: 40) : null,
+              center: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var index = 0; index < 3; index++)
+                    const ColoredBox(
+                      color: _green,
+                      child: SizedBox(width: 80, height: 40),
+                    ),
+                ],
+              ),
+              right: const SizedBox(key: Key('right'), width: 200, height: 40),
+            ),
+          ),
+          view: const Size(600, 800),
+          textDirection: direction,
+        );
+        final reason = '${isBrand ? 'brand' : 'base'} ${direction.name}';
+        expect(tester.takeException(), isFlutterError, reason: reason);
+
+        final right = tester.getRect(_byKey('right'));
+        final (start, end) = (await _greenSpan(tester))!;
+        final space = StratumTheme.of(tester.element(_byKey('right'))).space;
+        final side = space.xs + space.pageSpace + 200 + _desktopGap;
+        expect(start, greaterThanOrEqualTo(side), reason: reason);
+        expect(end, lessThan(600 - side), reason: reason);
+        expect(right.width, 200, reason: reason);
+      }
+    }
+  });
+
+  testWidgets('a center that fits keeps the shadow it paints past its box', (
+    tester,
+  ) async {
+    await pumpWide(
+      tester,
+      RepaintBoundary(
+        key: _probe,
+        child: _bar(
+          window: WindowSize.tablet,
+          // The row of the center fills the cell, so its box ends at the
+          // cell's sides.
+          center: const Row(
+            children: [
+              Expanded(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    boxShadow: [BoxShadow(color: _green, spreadRadius: 4)],
+                  ),
+                  child: ColoredBox(
+                    color: Color(0xFF000000),
+                    child: SizedBox(height: 32),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      view: const Size(600, 800),
+    );
+
+    final space = StratumTheme.of(tester.element(_in(find.byType(Row)).last))
+        .space;
+    final side = space.xs + space.pageSpace;
+    final (start, end) = (await _greenSpan(tester))!;
+    expect(start, lessThan(side + _desktopGap));
+    expect(end, greaterThanOrEqualTo(600 - side - _desktopGap));
+  });
+
+  testWidgets('a center that fits paints the whole counter that overhangs its '
+      'end', (tester) async {
+    for (final direction in TextDirection.values) {
+      await pumpWide(
+        tester,
+        _bar(
+          window: WindowSize.desktop,
+          center: const Row(
+            key: Key('center'),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(width: 80, height: 32),
+              StratumFilterButton(
+                semanticLabel: 'Filters',
+                size: WidgetSize.small,
+                count: 12,
+                onPressed: noop,
+              ),
+            ],
+          ),
+        ),
+        textDirection: direction,
+      );
+
+      final counter = tester.renderObject<RenderBox>(
+        _in(find.byType(StratumCounter)),
+      );
+      final drawn = boxRect(counter);
+      final center = tester.getRect(_byKey('center'));
+      expect(
+        direction == TextDirection.ltr
+            ? drawn.right - center.right
+            : center.left - drawn.left,
+        greaterThan(0),
+        reason: 'the counter overhangs, ${direction.name}',
+      );
+      expect(paintedRect(counter), drawn, reason: direction.name);
+      for (final text in tester.renderObjectList<RenderBox>(
+        _in(find.text('12')),
+      )) {
+        expect(paintedRect(text), boxRect(text), reason: direction.name);
+      }
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 }

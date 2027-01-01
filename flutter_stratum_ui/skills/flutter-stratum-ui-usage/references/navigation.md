@@ -279,7 +279,10 @@ StratumTopNavigation.brand(
   (from 200 px on the desktop look), then `left` or `brand`, then `right`. The buttons of a
   `StratumTopNavigationActions` in `right` clip last, one by one. The minimize button keeps its size. A row too short
   for `left`, `brand`, or `right` at its own width asks it for its least intrinsic width, so none of them holds a
-  `LayoutBuilder`. A control clipped to nothing leaves the focus order and the screen reader.
+  `LayoutBuilder`. `left`, `brand`, `center`, and a plain `right` each leave the focus order and the screen reader as a
+  whole, once clipped to nothing; a control clipped inside a `center` that still shows keeps its Tab stop.
+- A `center` of fixed-size controls, such as a `Row` of menu buttons, must be able to shrink or scroll: a row too
+  short for it clips it to its cell, and the app's own `Row` still reports its overflow in a debug build.
 - On a phone, put the page's buttons in `right` as `StratumTopNavigationActions`.
 
 **Slots:** `left`, `brand`, `center`, and `right` take any widget; `minimizeButton` is a `StratumIconButton`.
@@ -442,6 +445,7 @@ every icon-only action a name of its purpose.
 - When the row is narrower than the actions, `right` clips first, then the buttons off the row's end. Each button
   clips on its own: a button clipped whole leaves the focus order and the screen reader, while one clipped in part keeps
   both. The `right` widget stays one part.
+- A row too short for `right` at its own width asks it for its least intrinsic width, so it holds no `LayoutBuilder`.
 - `disabled` true takes every action out of focus and refuses its tap.
 
 **Slots:** `sortButton` (`StratumSortButton`), `filterButton` (`StratumFilterButton`), and `closeButton`

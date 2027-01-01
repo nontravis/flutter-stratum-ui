@@ -497,16 +497,29 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('text scale: at 200 percent the row shows no overflow', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-          child: _host(_actions()),
-        ),
-      );
+    testWidgets('text scale: at 200 percent on a phone the row shows no '
+        'overflow and each button keeps its size', (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      Future<List<Size>> sizesAt(double scale) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: _host(_actions()),
+          ),
+        );
+        return [
+          for (final label in _labels)
+            tester.getSize(find.bySemanticsLabel(label)),
+        ];
+      }
+
+      final handle = tester.ensureSemantics();
+      final sizes = await sizesAt(1);
+      expect(await sizesAt(2), sizes);
       expect(tester.takeException(), isNull);
+      handle.dispose();
     });
 
     testWidgets(

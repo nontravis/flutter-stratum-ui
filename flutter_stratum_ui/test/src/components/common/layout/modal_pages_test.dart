@@ -253,6 +253,9 @@ void main() {
           );
           await _push(tester, pages, _filters());
 
+          // The header is the sheet less 20 px each side. The title runs from
+          // 58 over the 138.3 px "Filters" measures per text scale, and the
+          // narrow sheet cuts it 18 px before the header's end.
           final headerWidth = width == 380 ? 340.0 : 400.0;
           final headerHeight = scale == 1 ? 64.0 : 72.0;
           final backTop = scale == 1 ? 12.0 : 16.0;

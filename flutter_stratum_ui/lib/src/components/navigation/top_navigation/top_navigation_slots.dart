@@ -113,8 +113,9 @@ TopNavigationStagedCell? _stagedCellIn(RenderBox box) {
 /// lists, each to its floor before the next moves, and the center holds
 /// [centerFloor] until its turn comes.
 ///
-/// A center squeezed or clipped to nothing takes no focus and no screen reader
-/// node.
+/// With a [giveWay], a center holding a row wider than its cell is clipped to
+/// the cell. A center squeezed or clipped to nothing takes no focus and no
+/// screen reader node.
 ///
 /// Needs a bounded width; the row is as high as its highest cell.
 class TopNavigationSlots extends MultiChildRenderObjectWidget {
@@ -534,13 +535,59 @@ class RenderTopNavigationSlots extends RenderBox
   /// only a row narrower than its start cell's floor does.
   bool get clipsOverflow => _clipsOverflow;
 
-  @override
-  Rect? clipOnScreenOf(RenderBox child) =>
-      _clipsOverflow ? onScreen(Offset.zero & size) : null;
+  /// The part of the row the center paints in, in the row's coordinates, or
+  /// null when it fits its cell; a fitting center keeps the ring or shadow it
+  /// paints past its box.
+  Rect? get centerClipRect {
+    final center = _center;
+    if (_giveWay == null || !_hasOverflowingFlex(center)) return null;
+    final left = (center.parentData! as _SlotParentData).offset.dx;
+    return Rect.fromLTWH(left, 0, center.size.width, size.height);
+  }
+
+  /// Whether a horizontal flex at or under [node] lays a child past its own
+  /// sides, as a row of fixed-size controls does in too little room; a mark
+  /// that overhangs the center on purpose is no such child. Read from the
+  /// laid-out boxes, since a center may hold a layout builder or a viewport,
+  /// which answer no intrinsic width query. A box that clips its own child
+  /// hides what is under it.
+  bool _hasOverflowingFlex(RenderObject node) {
+    var isOverflowing = false;
+    node.visitChildren((child) {
+      if (isOverflowing ||
+          !node.paintsChild(child) ||
+          node.describeApproximatePaintClip(child) != null) {
+        return;
+      }
+      if (node is RenderFlex &&
+          node.direction == Axis.horizontal &&
+          child is RenderBox) {
+        final start = (child.parentData! as FlexParentData).offset.dx;
+        isOverflowing =
+            start < -_tolerance ||
+            start + child.size.width > node.size.width + _tolerance;
+      }
+      isOverflowing = isOverflowing || _hasOverflowingFlex(child);
+    });
+    return isOverflowing;
+  }
+
+  Rect? _clipOf(RenderObject? child) {
+    final rowClip = _clipsOverflow ? Offset.zero & size : null;
+    if (!identical(child, _center)) return rowClip;
+    final centerClip = centerClipRect;
+    if (centerClip == null) return rowClip;
+    return rowClip?.intersect(centerClip) ?? centerClip;
+  }
 
   @override
-  Rect? describeSemanticsClip(RenderObject? child) =>
-      _clipsOverflow ? Offset.zero & size : null;
+  Rect? clipOnScreenOf(RenderBox child) {
+    final clip = _clipOf(child);
+    return clip == null ? null : onScreen(clip);
+  }
+
+  @override
+  Rect? describeSemanticsClip(RenderObject? child) => _clipOf(child);
 
   /// Leaves out a center laid out to no width: its box may still report nodes.
   @override
@@ -593,15 +640,33 @@ class RenderTopNavigationSlots extends RenderBox
   @override
   void paint(PaintingContext context, Offset offset) {
     if (!_clipsOverflow) {
-      defaultPaint(context, offset);
+      _paintCells(context, offset);
       return;
     }
     context.pushClipRect(
       needsCompositing,
       offset,
       Offset.zero & size,
-      defaultPaint,
+      _paintCells,
     );
+  }
+
+  void _paintCells(PaintingContext context, Offset offset) {
+    final centerClip = centerClipRect;
+    for (final child in [_start, _center, _end]) {
+      final childOffset = (child.parentData! as _SlotParentData).offset;
+      if (centerClip == null || !identical(child, _center)) {
+        context.paintChild(child, offset + childOffset);
+        continue;
+      }
+      context.pushClipRect(
+        needsCompositing,
+        offset,
+        centerClip,
+        (inner, innerOffset) =>
+            inner.paintChild(child, innerOffset + childOffset),
+      );
+    }
   }
 
   @override

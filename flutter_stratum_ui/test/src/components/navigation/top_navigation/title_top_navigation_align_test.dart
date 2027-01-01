@@ -2,8 +2,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/close_button/close_button.dart';
-import 'package:flutter_stratum_ui/src/components/control/filter_button/filter_button.dart';
-import 'package:flutter_stratum_ui/src/components/control/sort_button/sort_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/title_top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_actions.dart';
@@ -267,35 +265,6 @@ void main() {
       final icon = _rect(tester, 'icon');
       final info = _rect(tester, 'info');
       expect((icon.right + 6 + info.left - 10) / 2, _width / 2);
-    });
-
-    testWidgets('draws no sort or filter button and names both', (
-      tester,
-    ) async {
-      final reports = titleReports();
-      await _pump(
-        tester,
-        const StratumTitleTopNavigation(
-          windowSize: WindowSize.mobile,
-          align: StratumTopNavigationAlign.center,
-          title: pageTitle,
-          actions: StratumTopNavigationActions(
-            sortButton: StratumSortButton(
-              semanticLabel: 'Sort',
-              onPressed: noop,
-            ),
-            filterButton: StratumFilterButton(
-              semanticLabel: 'Filter',
-              onPressed: noop,
-            ),
-          ),
-        ),
-      );
-
-      expect(find.byType(StratumSortButton), findsNothing);
-      expect(find.byType(StratumFilterButton), findsNothing);
-      expect(reports.single, contains('sortButton is not shown'));
-      expect(reports.single, contains('filterButton is not shown'));
     });
   });
 

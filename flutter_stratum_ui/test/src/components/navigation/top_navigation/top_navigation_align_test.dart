@@ -101,15 +101,3 @@ void main() {
     });
   });
 }
-
-class _Counter extends StatefulWidget {
-  const new();
-
-  @override
-  State<_Counter> createState() => _CounterState();
-}
-
-class _CounterState extends State<_Counter> {
-  @override
-  Widget build(BuildContext context) => const SizedBox(width: 40, height: 40);
-}

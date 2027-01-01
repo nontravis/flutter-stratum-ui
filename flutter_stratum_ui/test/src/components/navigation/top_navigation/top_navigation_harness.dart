@@ -251,7 +251,7 @@ Rect roomOf(WidgetTester tester, Finder part) {
 bool isInRow(FocusNode node, RenderBox row) =>
     node.rect.intersect(boxRect(row)).width > sweepTolerance;
 
-/// The rect [box] paints in: its layout rect cut by every clip of an
+/// The rect [box] paints in: its layout rect cut by every clip of a row or an
 /// end cell above it, since `getRect` knows no clip.
 Rect paintedRect(RenderBox box) {
   var rect = boxRect(box);
@@ -259,6 +259,14 @@ Rect paintedRect(RenderBox box) {
   for (var node = box.parent; node != null; node = node.parent) {
     if (node is RenderTopNavigationSlots && node.clipsOverflow) {
       rect = rect.intersect(boxRect(node));
+    }
+    if (node is RenderTopNavigationSlots && child is RenderBox) {
+      // The center is the row's second child.
+      final center = node.childAfter(node.firstChild!);
+      final clip = identical(child, center) ? node.centerClipRect : null;
+      if (clip != null) {
+        rect = rect.intersect(clip.shift(node.localToGlobal(Offset.zero)));
+      }
     }
     if (node is RenderTopNavigationEnd && child is RenderBox) {
       final clip = node.clipRectOf(child);

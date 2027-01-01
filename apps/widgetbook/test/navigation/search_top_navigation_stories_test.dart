@@ -136,6 +136,36 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the High contrast scenario shows Back with its cue', (
+    tester,
+  ) async {
+    await openAccessibilityScenario<StratumSearchTopNavigation>(
+      tester,
+      _page,
+      StoryNames.highContrast,
+    );
+
+    expect(
+      find.text('Back control · The arrow icon and the Back name'),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Playground passes the full width and primary knobs to the '
+      'bar', (tester) async {
+    await openStory<StratumSearchTopNavigation>(
+      tester,
+      _playground,
+      knobs: {'fullWidth': 'true', 'primary': 'false'},
+      catalog: _catalog,
+    );
+
+    expect(_bar(tester).fullWidth, isTrue);
+    expect(_bar(tester).primary, isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the Retail example searches products on a phone with sort and '
       'filter', (tester) async {
     await openScenario<StratumSearchTopNavigation>(

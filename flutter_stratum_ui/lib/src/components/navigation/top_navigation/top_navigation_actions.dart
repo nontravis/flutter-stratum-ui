@@ -89,7 +89,9 @@ class StratumTopNavigationActions extends StratumStatelessWidget {
   final StratumFilterButton? filterButton;
 
   /// The app's own items, between the filter and more buttons. Their plain text
-  /// draws on one line ending in an ellipsis.
+  /// draws on one line ending in an ellipsis. A row too short for it at its
+  /// own width asks it for its least intrinsic width, so it holds no layout
+  /// builder.
   final Widget? right;
 
   /// The more control; it keeps its own tap target rule.

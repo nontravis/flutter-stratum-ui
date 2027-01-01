@@ -235,6 +235,14 @@ StratumTitleTopNavigation _plain({
   onBack: onBack,
 );
 
+Widget _inBoundedParent(Widget bar) => SizedBox(
+  height: 400,
+  child: Align(alignment: Alignment.topCenter, child: bar),
+);
+
+Widget _inColumn(Widget bar) =>
+    Column(mainAxisSize: MainAxisSize.min, children: [bar]);
+
 void main() {
   testWidgets('a bar that is not primary draws the mobile title bar 64 high '
       'with its row 12 from the top, and primary stays 72 high', (
@@ -1015,22 +1023,6 @@ void main() {
       },
     );
 
-    testWidgets('desktop title keeps its center and right slots', (
-      tester,
-    ) async {
-      await pumpWide(
-        tester,
-        partsBar(
-          window: WindowSize.desktop,
-          parts: const {'title', 'back'},
-          center: boxPart('center'),
-          right: boxPart('right'),
-        ),
-      );
-      expect(byKeyInBar('center'), findsOneWidget);
-      expect(byKeyInBar('right'), findsOneWidget);
-    });
-
     testWidgets(
       'searchButton infoButton and moreButton render in their drawn spots and '
       'nothing renders when null',
@@ -1324,22 +1316,66 @@ void main() {
 
   testWidgets(
     'a filling center child leaves the desktop title bar at its floor in a '
-    'bounded parent',
+    'bounded parent and in a Column',
     (tester) async {
-      await pumpBar(
-        tester,
-        const SizedBox(
-          height: 400,
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: StratumTitleTopNavigation(
-              windowSize: WindowSize.desktop,
-              center: Center(child: SizedBox(width: 40, height: 40)),
-            ),
-          ),
+      const bar = StratumTitleTopNavigation(
+        windowSize: WindowSize.desktop,
+        center: Center(child: SizedBox(width: 40, height: 40)),
+      );
+      for (final parent in [_inBoundedParent, _inColumn]) {
+        await pumpBar(tester, parent(bar));
+        expect(tester.getSize(barFinder).height, 64);
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
+  testWidgets(
+    'content that wraps in the desktop center grows the title bar, as high in '
+    'a bounded parent as in a Column',
+    (tester) async {
+      const bar = StratumTitleTopNavigation(
+        windowSize: WindowSize.desktop,
+        center: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(width: 40, height: 50),
+            SizedBox(width: 40, height: 50),
+          ],
         ),
       );
-      expect(tester.getSize(barFinder).height, 64);
+      await pumpBar(tester, _inColumn(bar));
+      final inColumn = tester.getSize(barFinder).height;
+      await pumpBar(tester, _inBoundedParent(bar));
+
+      expect(inColumn, greaterThan(64));
+      expect(tester.getSize(barFinder).height, inColumn);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
+  testWidgets(
+    'a center child that forces infinite height errors in the desktop title '
+    'bar',
+    (tester) async {
+      const bar = StratumTitleTopNavigation(
+        windowSize: WindowSize.desktop,
+        center: SizedBox(width: 40, height: double.infinity),
+      );
+      for (final parent in [_inColumn, _inBoundedParent]) {
+        final reported = <Object>[];
+        final original = FlutterError.onError;
+        FlutterError.onError = (details) => reported.add(details.exception);
+        await pumpBar(tester, parent(bar));
+        FlutterError.onError = original;
+
+        expect(
+          reported.firstOrNull.toString(),
+          contains('infinite size'),
+          reason: '$parent',
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
     },
     variant: TargetPlatformVariant.only(TargetPlatform.macOS),
   );
@@ -1578,22 +1614,6 @@ void main() {
       expect(reports, isEmpty, reason: entry.name);
       expect(tester.takeException(), isNull, reason: entry.name);
     }
-
-    final lefts = <double>[];
-    for (final align in StratumTopNavigationAlign.values) {
-      await pumpBar(
-        tester,
-        StratumTitleTopNavigation(
-          windowSize: WindowSize.desktop,
-          align: align,
-          title: pageTitle,
-        ),
-        view: const Size(1200, 800),
-      );
-      lefts.add(tester.getTopLeft(find.text(pageTitle)).dx);
-    }
-    expect(lefts.last, lefts.first);
-    expect(reports, isEmpty);
   });
 
   testWidgets(
@@ -1617,8 +1637,8 @@ void main() {
         reports.single,
         allOf(
           startsWith('StratumTitleTopNavigation: '),
-          contains('sortButton'),
-          contains('filterButton'),
+          contains('sortButton is not shown'),
+          contains('filterButton is not shown'),
         ),
       );
       reports.clear();
@@ -1671,6 +1691,57 @@ void main() {
         disabled ? 0 : 1,
         reason: '${window.name} disabled $disabled',
       );
+    }
+  });
+
+  testWidgets('focus in the center and the actions stays while the minimize '
+      'button comes and goes', (tester) async {
+    final center = FocusNode(debugLabel: 'center');
+    final right = FocusNode(debugLabel: 'right');
+    addTearDown(center.dispose);
+    addTearDown(right.dispose);
+    Widget bar(StratumIconButton? minimizeButton) => keyboardHost(
+      StratumTitleTopNavigation(
+        windowSize: WindowSize.desktop,
+        minimizeButton: minimizeButton,
+        title: pageTitle,
+        center: focusStop(center),
+        actions: StratumTopNavigationActions(right: focusStop(right)),
+      ),
+    );
+    for (final node in [center, right]) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpHost(tester, bar(null), view: wideView);
+      node.requestFocus();
+      await tester.pump();
+
+      for (final button in [barMinimizeButton, null]) {
+        await tester.pumpWidget(bar(button));
+        await tester.pumpAndSettle();
+
+        expect(node.hasPrimaryFocus, isTrue, reason: node.debugLabel);
+      }
+    }
+  });
+
+  testWidgets('focus in the actions stays while a minimize button title bar '
+      'crosses the phone breakpoint', (tester) async {
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    final bar = StratumTitleTopNavigation(
+      minimizeButton: barMinimizeButton,
+      title: pageTitle,
+      actions: StratumTopNavigationActions(right: focusStop(focus)),
+    );
+    await pumpHost(tester, keyboardHost(bar), view: wideView);
+    focus.requestFocus();
+    await tester.pump();
+
+    for (final view in [phoneView, wideView]) {
+      tester.view.physicalSize = view;
+      await tester.pumpAndSettle();
+
+      expect(focus.hasPrimaryFocus, isTrue, reason: '$view');
     }
   });
 }

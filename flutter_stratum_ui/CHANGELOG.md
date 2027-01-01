@@ -20,8 +20,11 @@
   | `.right` of a title or search bar | `StratumTopNavigationActions.right` |
 
   `StratumTopNavigationPosition` and `StratumTopNavigationAlign` stay.
+- Look change: a `base` or `brand` bar with `position: StratumTopNavigationPosition.rightSide` has no replacement: pass
+  no `position`; it draws the desktop look, with its hairline and insets, and shows the `center` and minimize button it
+  left out before.
 - Look change: a phone brand bar draws no title, logo box, or buttons of its own; give its name in `brand` and its
-  buttons in `right`.
+  buttons in `right`. It starts its brand 8 px from the edge, in place of 16 px, and now draws `center`.
 - Look change: a crowded `StratumTopNavigation` gives up room from the center, then `left` or `brand`, then `right`.
 - A part the window does not draw is left out of `StratumTopNavigation` with no debug error. A debug build still names
   the actions the other bars hide: the `searchButton` on `StratumSearchTopNavigation`, and the `sortButton` and
@@ -36,8 +39,9 @@
 - Look change: a desktop `StratumTitleTopNavigation` with no title starts its breadcrumbs 12 px after Back and its
   `icon` group 12 px after the breadcrumbs, as with a title, so the `icon` draws after the breadcrumbs, not before them.
 - Look change: a full-width desktop `StratumTopNavigation` or `StratumTitleTopNavigation` draws its minimize button
-  18 px from the bar's start edge, in place of 50 px, and starts the next part `space.pageSpace` (32 px) after it, 98 px
-  from that edge.
+  18 px from the bar's start edge and starts the next part `space.pageSpace` after it. On a desktop window that button
+  was 50 px from the edge and the next part now starts 98 px from it; on a tablet window, where `space.pageSpace` is
+  20 px, the button was 38 px from the edge and the next part starts at 86 px.
 - Look change: a desktop `StratumTitleTopNavigation` with no `icon` keeps 6 px before its title, or before its badge or
   info control when it has no title.
 - Fix: a top navigation `center` squeezed to nothing takes no focus and no screen reader node.
