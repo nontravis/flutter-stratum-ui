@@ -1,10 +1,7 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_alert_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/alert/alert.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
@@ -19,6 +16,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -27,6 +25,7 @@ import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'alert_knobs.dart';
 import 'message_knobs.dart';
+import 'alert_figma_examples.dart';
 
 part 'alert.stories.g.dart';
 part 'alert.stories.usage.g.dart';
@@ -310,101 +309,6 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
   ],
 );
 
-const _bankScenario = 'Banking - account sync stopped';
-const _foodScenario = 'Food delivery - restaurant closes soon';
-const _storageScenario = 'Cloud storage - backup finished';
-
-const _accountsHeading = SampleText(th: 'บัญชีของฉัน', en: 'My accounts');
-const _savings = SampleText(th: 'ออมทรัพย์ ฿48,250', en: 'Savings ฿48,250');
-const _current = SampleText(th: 'กระแสรายวัน ฿12,900', en: 'Current ฿12,900');
-const _syncTitle = SampleText(th: 'ซิงก์บัญชีไม่สำเร็จ', en: 'Sync stopped');
-const _syncBody = SampleText(
-  th: 'ยอดเงินยังไม่อัปเดตตั้งแต่ 09:40 ลองอีกครั้งในอีกสักครู่',
-  en: 'Balances have not updated since 09:40. Try again in a moment.',
-);
-const _retry = SampleText(th: 'ลองอีกครั้ง', en: 'Retry');
-
-const _shopHeading = SampleText(
-  th: 'ร้านข้าวมันไก่ป้าแดง',
-  en: 'Pa Daeng Chicken Rice',
-);
-const _menuItem = SampleText(th: 'ข้าวมันไก่ ฿55', en: 'Chicken rice ฿55');
-const _menuItemTwo = SampleText(th: 'น้ำซุปหมูสับ ฿40', en: 'Pork soup ฿40');
-const _closingTitle = SampleText(th: 'ร้านใกล้ปิดแล้ว', en: 'Closing soon');
-const _closingBody = SampleText(
-  th: 'ร้านปิดรับออเดอร์เวลา 20:30 สั่งภายใน 15 นาที',
-  en: 'The shop stops taking orders at 20:30. Order within 15 minutes.',
-);
-const _orderNow = SampleText(th: 'สั่งเลย', en: 'Order now');
-
-const _storageHeading = SampleText(th: 'ไฟล์ของฉัน', en: 'My files');
-const _fileOne = SampleText(
-  th: 'รูปทริปเชียงใหม่.zip',
-  en: 'chiang-mai-trip.zip',
-);
-const _fileTwo = SampleText(th: 'สัญญาเช่า.pdf', en: 'lease-agreement.pdf');
-const _backupBody = SampleText(
-  th: 'สำรองข้อมูล 2 ไฟล์เรียบร้อยแล้ว',
-  en: 'Two files are backed up.',
-);
-
-/// A screen of [heading] and [lines] under [alert], the way a page shows one.
-Widget _screen(
-  BuildContext context, {
-  required SampleText heading,
-  required Widget alert,
-  required List<SampleText> lines,
-}) => ColumnLayout(
-  scroll: const Scroll(),
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  gap: context.theme.space.md,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(heading.of(context)),
-    alert,
-    for (final line in lines) Text(line.of(context)),
-  ],
-);
-
-Widget _bankScene(BuildContext context) => _screen(
-  context,
-  heading: _accountsHeading,
-  lines: const [_savings, _current],
-  alert: StratumAlert(
-    feedbackState: FeedbackState.negative,
-    title: _syncTitle.of(context),
-    description: _syncBody.of(context),
-    announce: false,
-    primaryButton: quietButton(_retry, context),
-  ),
-);
-
-Widget _foodScene(BuildContext context) => _screen(
-  context,
-  heading: _shopHeading,
-  lines: const [_menuItem, _menuItemTwo],
-  alert: StratumAlert(
-    feedbackState: FeedbackState.warning,
-    title: _closingTitle.of(context),
-    description: _closingBody.of(context),
-    announce: false,
-    accent: StratumFeedbackAccent.medium,
-    primaryButton: quietButton(_orderNow, context),
-  ),
-);
-
-Widget _storageScene(BuildContext context) => _screen(
-  context,
-  heading: _storageHeading,
-  lines: const [_fileOne, _fileTwo],
-  alert: StratumAlert(
-    feedbackState: FeedbackState.positive,
-    description: _backupBody.of(context),
-    announce: false,
-    onClose: () {},
-  ),
-);
-
 final $Playground = _Story(
   args: _knobs(),
   setup: playgroundSetup,
@@ -444,11 +348,9 @@ final $Accessibility = _Story(
 );
 
 final $Example = _Story(
-  scenarios: exampleScenarios([
-    ExampleScenario(name: _bankScenario, scene: _bankScene),
-    ExampleScenario(name: _foodScenario, scene: _foodScene),
-    ExampleScenario(name: _storageScenario, scene: _storageScene),
-  ]),
+  scenarios: [
+    ExampleGalleryScenario(examples: alertExamples, scrollsSideways: false),
+  ],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

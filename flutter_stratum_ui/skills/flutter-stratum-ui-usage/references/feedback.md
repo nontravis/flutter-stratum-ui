@@ -1062,14 +1062,14 @@ section takes `StratumAlert`.
   it (280 px at `large`, 220 px at `medium`; a narrower parent still wins); `customHeight` is a least height above the
   size's. The icon and the close button sit at the top of the first row, each centered in a 32 px box, and the text has
   4 px above and below it, so one line fills 32 px. It keeps one row, wrapping the text,
-  while the text keeps 120 px, or its longest word when wider, beside the actions, which center on the text; when it
-  does not, only the actions move under the text, 4 px below it at `large` and right under it at `medium`, from its
-  start edge, while the close button keeps the end of the first row, so a narrow parent or a large text scale makes it
-  taller and never clips or overflows at or above its least width. A tight parent narrower than the least width may
-  overflow. It needs a bounded width: in a `Row` or a horizontal scroll, wrap it in `Expanded` or a `SizedBox`.
-  `customStyle` is a `StratumInlineAlertCustomStyle` (`background`, `borderColor`, `textColor`, `iconColor`) that acts
-  as `StratumAlert`'s does. The buttons of a `strong` row draw in the dark theme mode as on `StratumAlert`, a `warning`
-  one in the light mode.
+  while the text keeps 120 px beside the actions (its one line when that is narrower, its longest word when that is
+  wider), and the actions center on the text; when it does not, only the actions move under the text, 4 px below it at
+  `large` and right under it at `medium`, from its start edge, while the close button keeps the end of the first row,
+  so a narrow parent or a large text scale makes it taller and never clips or overflows at or above its least width. A
+  tight parent narrower than the least width may overflow. It needs a bounded width: in a `Row` or a horizontal scroll,
+  wrap it in `Expanded` or a `SizedBox`. `customStyle` is a `StratumInlineAlertCustomStyle` (`background`,
+  `borderColor`, `textColor`, `iconColor`) that acts as `StratumAlert`'s does. The buttons of a `strong` row draw in
+  the dark theme mode as on `StratumAlert`, a `warning` one in the light mode.
 
 - **`StratumInlineAlertMetrics`** — `StratumInlineAlertMetrics.of(size)` holds the least width the row draws:
   `minWidth`, 280 px at `large` and above and 220 px at `medium` and below.
@@ -1189,6 +1189,11 @@ description, and optional actions. A panel, list, sidebar, or modal body that ha
   (`StratumStateActions.buttons(...)` or `.slot(widget)`, null for no row) work as in `StratumEmptyStateSection`,
   drawing and tabbing as in `StratumEmptyStateSection`; the kind shows only where
   the state icon does: `type: StratumStateSectionType.icon` at the `strong` accent and the `large` and `medium` sizes.
+  `icon` (a `Widget?`, null by default) replaces the icon type's graphic: the kind's mark and the brand mark on the state
+  icon, which then draws a neutral square and ring with the icon at 32 px in the primary icon color (the inverse icon
+  color under `stateIconColor`), and elsewhere the plain magnifier, at its size and color, `iconColor` included. An
+  `Icon` with no size or color takes those; any other widget keeps its look inside that box. It is hidden from a screen
+  reader, and the illustration type ignores it.
   The `brand` kind shows `brandMark`, else the theme's `logo` slot (its dark file in a section given `themeMode: ThemeMode.dark`), else the Stratum logo; only the Stratum logo draws
   in `icon.color.brand` (the inverse icon color under `stateIconColor`), while `brandMark` and the theme's logo keep
   their own colors. `customStyle` is a `StratumStateSectionCustomStyle` (`titleColor`, `descriptionColor`, `iconColor`)
@@ -1230,7 +1235,11 @@ and content that is still loading takes `StratumListSkeleton`.
   description in one group. It takes no focus itself. `stateKind` is a `StratumStateKind` (`brand` by default,
   `positive`, `info`, `warning`, `negative`, `search`) that picks the mark and colors of the state icon, drawn where
   the state icon shows (`strong` at `large` and `medium`); `stateIconColor` replaces the kind's colors and keeps its
-  mark.
+  mark. The `search` kind draws a neutral square and ring.
+  `icon` (a `Widget?`, null by default) wins over the kind and `brandMark`: on the state icon it sits at 32 px on a
+  neutral square and ring, in the primary icon color (the inverse icon color under `stateIconColor`); elsewhere it
+  replaces the magnifier or the logo at that size, in the accent's icon color or `customStyle.iconColor`. An `Icon`
+  with no size or color takes those; any other widget keeps its look inside that box. It is hidden from a screen reader.
   The state icon's ring draws 8 px past the section's top and start edges, so a clipping parent must leave that room.
   Wherever the section draws the logo (the `brand` kind's state icon, and the logo of `medium` and of `strong` at
   `small`) it shows `brandMark` if passed, else the theme's `logo` slot (its dark file in a section given `themeMode: ThemeMode.dark`), else the Stratum logo; only the Stratum logo is
@@ -1245,8 +1254,8 @@ and content that is still loading takes `StratumListSkeleton`.
   the section's. The row draws tertiary, secondary, then primary, but primary first at `start` and `vertical`; a
   `horizontal` row that stacks puts the primary on top, and Tab reaches the buttons in drawn order.
   `customStyle` is a `StratumEmptyStateSectionCustomStyle` (`titleColor`, `descriptionColor`, `iconColor`) that lays
-  your colors over the accent's, field by field; `iconColor` colors the `light` accent's magnifier only, since the state
-  icon takes `stateIconColor` and the logo has its own colors.
+  your colors over the accent's, field by field; `iconColor` colors the `light` accent's magnifier and an `icon` drawn
+  outside the state icon, since the state icon takes `stateIconColor` and the logo has its own colors.
 
 - **`StratumEmptyStateSectionMetrics`** — `StratumEmptyStateSectionMetrics.of(size, accent:)` holds the lengths a step
   draws: `minWidth`, `height` (which a custom height picks the step by), `iconSide`, and `textGap`.

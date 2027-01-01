@@ -132,7 +132,7 @@ class StratumInlineAlert extends StratumStatelessWidget {
     final theme = StratumTheme.of(context, themeMode: themeMode);
     final kind = feedbackState ?? FeedbackState.info;
     final custom = customStyle;
-    final look = AlertLook.of(theme, kind, accent).recolored(
+    final look = AlertLook.of(context, theme, kind, accent).recolored(
       background: custom?.background,
       borderColor: custom?.borderColor,
       text: custom?.textColor,

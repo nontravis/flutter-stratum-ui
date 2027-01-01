@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The state icon of a state section: a filled rounded square holding the
 /// mark of a [StratumStateKind], inside a wider ring of the kind's soft color.
+/// The search kind and a passed [icon] draw a neutral square and ring.
 ///
 /// The ring draws outside the square and takes no layout space.
 class StateIcon extends StatelessWidget {
@@ -18,6 +19,7 @@ class StateIcon extends StatelessWidget {
     super.key,
     this.kind = StratumStateKind.positive,
     this.brandMark,
+    this.icon,
     this.glyphColor,
     this.glyphShadows,
     this.color,
@@ -32,7 +34,7 @@ class StateIcon extends StatelessWidget {
   static const double _customRingAlpha = 0.2;
   static const double _checkInfoGlyph = 24;
   static const double _warningGlyph = 28;
-  static const double _searchGlyph = 32;
+  static const double _neutralGlyph = 32;
 
   /// What the icon says about the state.
   final StratumStateKind kind;
@@ -50,13 +52,18 @@ class StateIcon extends StatelessWidget {
   /// The mark of the brand kind, in place of the theme's logo.
   final Widget? brandMark;
 
+  /// Drawn in place of the kind's mark and the brand mark.
+  final Widget? icon;
+
   /// The theme mode to draw in; null uses the app's.
   final ThemeMode? themeMode;
 
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context, themeMode: themeMode);
-    final fill = color ?? _fill(theme.color);
+    final custom = icon;
+    final neutral = theme.color.transparent.p4Inverse;
+    final fill = color ?? (custom == null ? _fill(theme.color) : neutral);
     return ExcludeSemantics(
       child: ContainerLayout(
         style: WidgetStyle(
@@ -68,12 +75,20 @@ class StateIcon extends StatelessWidget {
           border: Border.all(
             color:
                 color?.withValues(alpha: _customRingAlpha) ??
-                _ring(theme.color),
+                (custom == null ? _ring(theme.color) : neutral),
             width: _ringWidth,
             strokeAlign: BorderSide.strokeAlignOutside,
           ),
         ),
-        child: _mark(theme.color),
+        child: custom == null
+            ? _mark(theme.color)
+            : StateCustomIcon(
+                icon: custom,
+                size: _neutralGlyph,
+                color: color == null
+                    ? theme.color.icon.defaults.primary
+                    : theme.color.icon.defaults.primaryInverse,
+              ),
       ),
     );
   }
@@ -83,7 +98,7 @@ class StateIcon extends StatelessWidget {
     StratumStateKind.info => c.icon.color.blue,
     StratumStateKind.warning => c.icon.color.warning,
     StratumStateKind.negative => c.icon.color.negative,
-    StratumStateKind.search ||
+    StratumStateKind.search => c.transparent.p4Inverse,
     StratumStateKind.brand => c.background.defaults.surface,
   };
 
@@ -92,7 +107,7 @@ class StateIcon extends StatelessWidget {
     StratumStateKind.info => c.background.subtle.blue,
     StratumStateKind.warning => c.background.subtle.warning,
     StratumStateKind.negative => c.background.subtle.negative,
-    StratumStateKind.search ||
+    StratumStateKind.search => c.transparent.p4Inverse,
     StratumStateKind.brand => c.background.defaults.surface,
   };
 
@@ -129,7 +144,7 @@ class StateIcon extends StatelessWidget {
         color:
             glyphColor ?? (color == null ? c.icon.defaults.primary : inverse),
         shadows: glyphShadows,
-        size: _searchGlyph,
+        size: _neutralGlyph,
       ),
       StratumStateKind.brand => StateLogo(
         brandMark: brandMark,
@@ -138,6 +153,35 @@ class StateIcon extends StatelessWidget {
       ),
     };
   }
+}
+
+/// The app's own icon in a square of [size], hidden from a screen reader.
+///
+/// An [Icon] with no size or color takes [size] and [color].
+class StateCustomIcon extends StatelessWidget {
+  const new({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.size,
+  });
+
+  final Widget icon;
+
+  final double size;
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox.square(
+      dimension: size,
+      child: IconTheme.merge(
+        data: IconThemeData(size: size, color: color),
+        child: icon,
+      ),
+    ),
+  );
 }
 
 /// The logo a state section draws wherever Figma draws its Logo: the

@@ -88,8 +88,8 @@ class MessageBodyStyle {
   /// The space above and below the text; used by an inline surface only.
   final double textPadding;
 
-  /// The least width the text keeps beside the actions; used by an inline
-  /// surface only.
+  /// The least width the text keeps beside the actions, or its one line when
+  /// that is narrower; used by an inline surface only.
   final double textLeastWidth;
 
   /// Whether the icon centers on the first line of text rather than sitting

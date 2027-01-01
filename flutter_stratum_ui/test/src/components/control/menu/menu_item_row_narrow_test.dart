@@ -3,11 +3,13 @@ import 'package:flutter/rendering.dart'
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_row_badge_line.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart';
@@ -107,8 +109,78 @@ bool _isCut(WidgetTester tester, String label) => tester
     )
     .didExceedMaxLines;
 
+/// The boxes of a row that draw the press fill.
+final Finder _pressed = find.descendant(
+  of: find.byType(MenuItemRow),
+  matching: find.byWidgetPredicate(
+    (widget) =>
+        widget is ContainerLayout &&
+        widget.style?.backgroundColor == fakeTheme.color.state.pressLight,
+  ),
+);
+
+Future<void> _pressKeys(WidgetTester tester) async {
+  await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+  await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+  await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+  await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+  await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+  await tester.pump();
+}
+
 void main() {
   setUp(_runs.clear);
+
+  group('a menu row too narrow for its shortcut keys, when they run', () {
+    testWidgets('shortcut press: shows its pressed fill until the keys fit', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host([_action(_long)], width: _narrow));
+      await tester.pump();
+      expect(_showsCaps(tester), isFalse);
+
+      await _pressKeys(tester);
+      expect(_runs, hasLength(1));
+      expect(_pressed, findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(_pressed, findsNothing);
+
+      await tester.pumpWidget(_host([_action(_long)], width: 600));
+      await tester.pump();
+      expect(_showsCaps(tester), isTrue);
+
+      await _pressKeys(tester);
+      expect(_runs, hasLength(2));
+      expect(_pressed, findsNothing);
+      await tester.pump(const Duration(milliseconds: 100));
+    });
+
+    testWidgets('shortcut press: a split row answers on its control side', (
+      tester,
+    ) async {
+      final item = StratumMenuItem.checkbox(
+        label: _long,
+        value: false,
+        onChanged: (_) {},
+        onContentPressed: () {},
+        shortcut: _shortcut,
+      );
+      await tester.pumpWidget(_host([item], width: _narrow));
+      await tester.pump();
+      expect(_showsCaps(tester), isFalse);
+
+      await _pressKeys(tester);
+
+      expect(_pressed, findsOneWidget);
+      expect(
+        find.descendant(of: _pressed, matching: find.byType(StratumCheckbox)),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(_pressed, findsNothing);
+    });
+  });
 
   group('a menu row too narrow for its label and its shortcut keys', () {
     testWidgets(

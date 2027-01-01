@@ -1,15 +1,7 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/avatar_group/stratum_avatar_group_member.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/avatar_group/stratum_avatar_group_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/avatar_group/stratum_avatar_group_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/avatar_group/stratum_avatar_group.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
@@ -28,9 +20,13 @@ import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'avatar_group_knobs.dart';
+import 'avatar_group_figma_examples.dart';
+import '../kit/example_gallery.dart';
 
 part 'avatar_group.stories.g.dart';
 part 'avatar_group.stories.usage.g.dart';
+
+const _assigneesLabel = SampleText(th: '12 ผู้รับผิดชอบ', en: '12 assignees');
 
 @UsageExample.show()
 Widget _assignees(BuildContext context) => StratumAvatarGroup(
@@ -343,173 +339,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _trackerScenario = 'Project tracker: assignees on a task card';
-const _callScenario = 'Video call: everyone in the room fits';
-const _docScenario = 'Document workspace: collaborators in a narrow toolbar';
-const _feedScenario = 'Social feed: friends who liked a post';
-const _adminScenario = 'Admin console: team beside each campaign budget';
-
-const _taskTitle = SampleText(
-  th: 'ออกแบบหน้าชำระเงิน',
-  en: 'Design the checkout page',
-);
-const _taskDue = SampleText(th: 'ครบกำหนด 15 ธ.ค.', en: 'Due 15 Dec');
-const _assigneesLabel = SampleText(th: '12 ผู้รับผิดชอบ', en: '12 assignees');
-
-const _callTitle = SampleText(
-  th: 'ประชุมทีมประจำสัปดาห์',
-  en: 'Weekly team sync',
-);
-const _callLabel = SampleText(th: '4 คนในห้อง', en: '4 people in the room');
-
-const _docTitle = SampleText(th: 'รายงานไตรมาส 3', en: 'Q3 report');
-const _docLabel = SampleText(th: '10 ผู้แก้ไข', en: '10 editors');
-
-const _postText = SampleText(
-  th: 'ข้าวซอยร้านนี้อร่อยมาก ราคา ฿80 เท่านั้น',
-  en: 'The khao soi here is great, only ฿80',
-);
-const _likesLabel = SampleText(
-  th: 'ถูกใจโดย 12,840 คน',
-  en: 'Liked by 12,840 people',
-);
-
-const _campaignRows = [
-  (SampleText(th: 'แคมเปญปีใหม่', en: 'New Year campaign'), '฿45,000', 5),
-  (SampleText(th: 'ร้านกาแฟเนินหมอก', en: 'Misty Hill Coffee'), '฿12,500', 4),
-];
-
-/// A surface the scene draws its content on.
-Widget _card(BuildContext context, {required List<Widget> children}) =>
-    ContainerLayout(
-      style: WidgetStyle(
-        backgroundColor: context.theme.color.background.defaults.surface,
-        borderRadius: BorderRadius.circular(context.theme.radius.lg),
-        padding: SpaceDirectional.insetAll(context.theme.space.md),
-      ),
-      child: ColumnLayout(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        gap: context.theme.space.sm,
-        children: children,
-      ),
-    );
-
-Widget _trackerScene(BuildContext context) => _card(
-  context,
-  children: [
-    Text(_taskTitle.of(context)),
-    Text(
-      _taskDue.of(context),
-      style: StratumTextStyle.body.s12.colorSecondary.build(context),
-    ),
-    _group(
-      context,
-      count: 3,
-      total: 12,
-      size: WidgetSize.small,
-      label: _assigneesLabel.of(context),
-      onPressed: () {},
-    ),
-  ],
-);
-
-Widget _callScene(BuildContext context) => _card(
-  context,
-  children: [
-    Text(_callTitle.of(context)),
-    _group(
-      context,
-      count: 4,
-      size: WidgetSize.medium,
-      showOverflow: false,
-      label: _callLabel.of(context),
-    ),
-  ],
-);
-
-/// The width of the toolbar's collaborator slot, in px: it holds fewer
-/// avatars than the group has people.
-const _toolbarSlotWidth = 132.0;
-
-Widget _docScene(BuildContext context) => _card(
-  context,
-  children: [
-    RowLayout(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      gap: context.theme.space.sm,
-      children: [
-        Expanded(child: Text(_docTitle.of(context))),
-        ContainerLayout(
-          style: const WidgetStyle(width: _toolbarSlotWidth),
-          child: _group(
-            context,
-            count: 10,
-            maxAvatars: 10,
-            size: WidgetSize.medium,
-            label: _docLabel.of(context),
-            onPressed: () {},
-          ),
-        ),
-      ],
-    ),
-  ],
-);
-
-Widget _feedScene(BuildContext context) => _card(
-  context,
-  children: [
-    Text(_postText.of(context)),
-    RowLayout(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      gap: context.theme.space.sm,
-      children: [
-        _group(
-          context,
-          count: 3,
-          total: 12840,
-          size: WidgetSize.small,
-          label: _likesLabel.of(context),
-        ),
-      ],
-    ),
-  ],
-);
-
-Widget _adminScene(BuildContext context) => _card(
-  context,
-  children: [
-    for (final (name, budget, people) in _campaignRows)
-      ColumnLayout(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(name.of(context)),
-          WrapLayout(
-            gap: context.theme.space.md,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(budget),
-              _group(
-                context,
-                count: people,
-                size: WidgetSize.tiny,
-                onPressed: () {},
-              ),
-            ],
-          ),
-        ],
-      ),
-  ],
-);
-
 final $Example = _Story(
-  scenarios: exampleScenarios([
-    ExampleScenario(name: _trackerScenario, scene: _trackerScene),
-    ExampleScenario(name: _callScenario, scene: _callScene),
-    ExampleScenario(name: _docScenario, scene: _docScene),
-    ExampleScenario(name: _feedScenario, scene: _feedScene),
-    ExampleScenario(name: _adminScenario, scene: _adminScene),
-  ]),
+  scenarios: [ExampleGalleryScenario(examples: avatarGroupExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

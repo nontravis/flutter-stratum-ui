@@ -69,6 +69,7 @@ class StateSectionKnobsArgs extends StoryArgs<StratumStateSection> {
     required Arg<RequiredPreset<String>> title,
     required Arg<RequiredPreset<String>> description,
     required Arg<Preset<Widget>> illustration,
+    required Arg<Preset<Widget>> icon,
     Arg<bool>? center,
     Arg<StratumStateSectionAccent>? accent,
     Arg<StratumStateKind>? stateKind,
@@ -84,6 +85,7 @@ class StateSectionKnobsArgs extends StoryArgs<StratumStateSection> {
   }) : this.titleArg = $initArg('title', title, null)!,
        this.descriptionArg = $initArg('description', description, null)!,
        this.illustrationArg = $initArg('illustration', illustration, null)!,
+       this.iconArg = $initArg('icon', icon, null)!,
        this.centerArg = $initArg('center', center, BoolArg(true))!,
        this.accentArg = $initArg(
          'accent',
@@ -138,6 +140,7 @@ class StateSectionKnobsArgs extends StoryArgs<StratumStateSection> {
     required RequiredPreset<String> title,
     required RequiredPreset<String> description,
     required Preset<Widget> illustration,
+    required Preset<Widget> icon,
     bool center = true,
     StratumStateSectionAccent accent = StratumStateSectionAccent.strong,
     StratumStateKind stateKind = StratumStateKind.positive,
@@ -161,6 +164,7 @@ class StateSectionKnobsArgs extends StoryArgs<StratumStateSection> {
          Arg.fixed(illustration),
          null,
        )!,
+       this.iconArg = $initArg('icon', Arg.fixed(icon), null)!,
        this.centerArg = $initArg('center', Arg.fixed(center), null)!,
        this.accentArg = $initArg('accent', Arg.fixed(accent), null)!,
        this.stateKindArg = $initArg('stateKind', Arg.fixed(stateKind), null)!,
@@ -204,6 +208,8 @@ class StateSectionKnobsArgs extends StoryArgs<StratumStateSection> {
 
   final Arg<Preset<Widget>> illustrationArg;
 
+  final Arg<Preset<Widget>> iconArg;
+
   final Arg<bool> centerArg;
 
   final Arg<StratumStateSectionAccent> accentArg;
@@ -233,6 +239,8 @@ class StateSectionKnobsArgs extends StoryArgs<StratumStateSection> {
   RequiredPreset<String> get description => descriptionArg.value;
 
   Preset<Widget> get illustration => illustrationArg.value;
+
+  Preset<Widget> get icon => iconArg.value;
 
   bool get center => centerArg.value;
 
@@ -264,6 +272,7 @@ class StateSectionKnobsArgs extends StoryArgs<StratumStateSection> {
     titleArg,
     descriptionArg,
     illustrationArg,
+    iconArg,
     centerArg,
     accentArg,
     stateKindArg,

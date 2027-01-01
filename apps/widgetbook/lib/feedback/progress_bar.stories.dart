@@ -1,8 +1,5 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/progress_bar.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -14,6 +11,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -23,6 +21,7 @@ import '../shell/catalog_section.dart';
 import 'loading_feedback_knob.dart';
 import 'loading_range_knob.dart';
 import 'progress_bar_knobs.dart';
+import 'loading_figma_examples.dart';
 
 part 'progress_bar.stories.g.dart';
 part 'progress_bar.stories.usage.g.dart';
@@ -215,86 +214,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _formScenario = 'Government form: uploading a document';
-const _cloudScenario = 'Cloud storage: backing up photos';
-const _gameScenario = 'Game: downloading an update';
-
-const _formTitle = SampleText(
-  th: 'ยื่นคำร้องออนไลน์',
-  en: 'Online application',
-);
-const _uploadLabel = SampleText(
-  th: 'อัปโหลดสำเนาบัตร',
-  en: 'Uploading ID copy',
-);
-const _uploadHelper = SampleText(
-  th: 'อัปโหลดแล้ว 1.2 จาก 2 MB',
-  en: '1.2 of 2 MB uploaded',
-);
-
-const _cloudTitle = SampleText(th: 'สำรองรูปภาพ', en: 'Photo backup');
-const _backupLabel = SampleText(th: 'กำลังสำรองข้อมูล', en: 'Backing up');
-const _backupHelper = SampleText(th: 'เหลืออีก 148 รูป', en: '148 photos left');
-
-const _gameTitle = SampleText(th: 'อัปเดตเกม', en: 'Game update');
-const _downloadLabel = SampleText(th: 'กำลังดาวน์โหลด', en: 'Downloading');
-const _downloadHelper = SampleText(
-  th: 'เหลือประมาณ 4 นาที',
-  en: 'About 4 minutes left',
-);
-
-Widget _screen(
-  BuildContext context, {
-  required SampleText title,
-  required SampleText label,
-  required SampleText helper,
-  required double value,
-}) => ColumnLayout(
-  mainAxisSize: MainAxisSize.min,
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.md,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(title.of(context)),
-    StratumProgressBar(
-      value: value,
-      label: label.of(context),
-      showLabel: true,
-      helperText: helper.of(context),
-    ),
-  ],
-);
-
-Widget _formScene(BuildContext context) => _screen(
-  context,
-  title: _formTitle,
-  label: _uploadLabel,
-  helper: _uploadHelper,
-  value: 0.6,
-);
-
-Widget _cloudScene(BuildContext context) => _screen(
-  context,
-  title: _cloudTitle,
-  label: _backupLabel,
-  helper: _backupHelper,
-  value: 0.35,
-);
-
-Widget _gameScene(BuildContext context) => _screen(
-  context,
-  title: _gameTitle,
-  label: _downloadLabel,
-  helper: _downloadHelper,
-  value: 0.8,
-);
-
 final $Example = _Story(
-  scenarios: exampleScenarios([
-    ExampleScenario(name: _formScenario, scene: _formScene),
-    ExampleScenario(name: _cloudScenario, scene: _cloudScene),
-    ExampleScenario(name: _gameScenario, scene: _gameScene),
-  ]),
+  scenarios: [ExampleGalleryScenario(examples: progressBarExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

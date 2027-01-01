@@ -12,9 +12,10 @@ abstract final class AlertLook {
   /// The look for [kind] and [accent] from the tokens of [theme].
   ///
   /// A warning on the strong accent is the one exception: its solid
-  /// background is light, so its icon and text keep the dark text color
-  /// and no shadow.
+  /// background is light in every mode, so its content takes the light
+  /// theme's colors, read from [context], and no shadow.
   static MessageLook of(
+    BuildContext context,
     StratumTheme theme,
     FeedbackState kind,
     StratumFeedbackAccent accent,
@@ -53,16 +54,25 @@ abstract final class AlertLook {
         ),
       ),
       StratumFeedbackAccent.strong => switch (kind) {
-        FeedbackState.warning => MessageLook(
-          background: c.background.color.warning,
-          icon: c.icon.defaults.primary,
-          text: softText,
+        FeedbackState.warning => _lightContentOn(
+          context,
+          c.background.color.warning,
         ),
         FeedbackState.info => _onColor(theme, c.background.color.blue),
         FeedbackState.negative => _onColor(theme, c.background.color.negative),
         FeedbackState.positive => _onColor(theme, c.background.color.positive),
       },
     };
+  }
+
+  static MessageLook _lightContentOn(BuildContext context, Color background) {
+    final light = StratumTheme.of(context, themeMode: ThemeMode.light).color;
+    return MessageLook(
+      background: background,
+      icon: light.icon.defaults.primary,
+      text: light.text.defaults.primary,
+      contentMode: ThemeMode.light,
+    );
   }
 
   static MessageLook _onColor(StratumTheme theme, Color background) {

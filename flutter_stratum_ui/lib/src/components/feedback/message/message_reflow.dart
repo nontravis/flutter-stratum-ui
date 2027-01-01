@@ -76,11 +76,12 @@ class MessageReflow extends StatelessWidget {
 /// How a [MessageReflow] moves its actions under the text, while the close
 /// button keeps the end of the first row.
 ///
-/// The actions stay beside the text while the text keeps [textLeastWidth]
-/// beside them; otherwise they move [runGap] under the text, from its start
-/// edge. The message's first [lineHeight] and the close button share one
-/// center line, at the top, and actions beside the text center on the whole
-/// message; a taller tap target lowers that line to keep them aligned.
+/// The actions stay beside the text while the text keeps [textLeastWidth], or
+/// its one line when that is narrower; otherwise they move [runGap] under the
+/// text, from its start edge. The message's first [lineHeight] and the close
+/// button share one center line, at the top, and actions beside the text center
+/// on the whole message; a taller tap target lowers that line to keep them
+/// aligned.
 @immutable
 class MessageActionsWrap {
   const new({
@@ -95,7 +96,8 @@ class MessageActionsWrap {
   /// start once they move under the text.
   final double inset;
 
-  /// The least width the text keeps beside the actions.
+  /// The least width the text keeps beside the actions; a text whose one line
+  /// is narrower keeps that line.
   final double textLeastWidth;
 
   /// The height of the message's first line box, which its icon box fills.
@@ -304,9 +306,14 @@ class _RenderReflow extends RenderBox
     var actionsConstraints = natural;
     var actionsSize = actions == null ? null : measure(actions, natural);
     final besideWidth = actionsSize == null ? 0.0 : _gap + actionsSize.width;
+    // A message shorter than the floor asks only for its one line.
+    final messageFloor = math.min(
+      wrap.inset + wrap.textLeastWidth,
+      message.getMaxIntrinsicWidth(constraints.maxHeight),
+    );
     final messageLeast = math.max(
       message.getMinIntrinsicWidth(constraints.maxHeight),
-      wrap.inset + wrap.textLeastWidth,
+      messageFloor,
     );
     final stacked =
         actions != null &&

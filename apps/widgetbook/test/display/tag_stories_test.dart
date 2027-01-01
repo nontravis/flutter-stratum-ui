@@ -1,3 +1,4 @@
+import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge_close_button/stratum_badge_close_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tag/stratum_tag_metrics.dart';
@@ -12,36 +13,51 @@ import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 
 import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
-import '../support/story_examples.dart';
 
 final _page = stories.StratumTagComponent;
 final _catalog = [_page];
 
+Future<void> _openGallery(WidgetTester tester) => openScenario<StratumTag>(
+  tester,
+  '${_page.fullPath}/${StoryNames.example}',
+  figmaExamplesScenarioName,
+  catalog: _catalog,
+);
+
 void main() {
-  testWidgets('pressing a tag close button in an Example scene removes that '
-      'tag', (tester) async {
-    final story = _page.stories.singleWhere(
-      (story) => story.name == StoryNames.example,
+  testWidgets('the Example story draws the Figma examples in order', (
+    tester,
+  ) async {
+    await _openGallery(tester);
+
+    expect(
+      tester
+          .widget<ExampleGallery>(find.byType(ExampleGallery))
+          .examples
+          .map((example) => example.caption),
+      [
+        'A person in a field',
+        'A skill on a profile',
+        'A recipient of an email',
+      ],
     );
-    for (final scenario in storyExamples(story)) {
-      await openScenario<StratumTag>(
-        tester,
-        '${_page.fullPath}/${StoryNames.example}',
-        scenario.name,
-        catalog: _catalog,
-      );
-      final before = tester.widgetList(find.byType(StratumTag)).length;
-      final tag = find.byType(StratumTag).first;
-      final end = tester.getRect(tag);
+    await tester.pumpWidget(const SizedBox());
+  });
 
-      await tester.tapAt(Offset(end.right - 12, end.center.dy));
+  testWidgets('each tag is removed by its button and comes back', (
+    tester,
+  ) async {
+    await _openGallery(tester);
+
+    for (final label in ['Jane Cooper', 'Photography', 'malee@example.com']) {
+      final tag = find.widgetWithText(StratumTag, label);
+      await tester.tap(find.bySemanticsLabel('Remove $label'));
       await tester.pumpAndSettle();
+      expect(tag, findsNothing, reason: label);
 
-      expect(
-        tester.widgetList(find.byType(StratumTag)).length,
-        before - 1,
-        reason: scenario.name,
-      );
+      await tester.tap(find.text('Show again'));
+      await tester.pumpAndSettle();
+      expect(tag, findsOneWidget, reason: label);
     }
     await tester.pumpWidget(const SizedBox());
   });

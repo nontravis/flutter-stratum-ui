@@ -1,3 +1,7 @@
+import 'package:flutter_stratum_ui/src/components/feedback/indeterminate_progress_bar/indeterminate_progress_bar.dart';
+import 'package:stratum_ui_widgetbook/feedback/indeterminate_progress_bar.stories.dart'
+    show StratumIndeterminateProgressBarComponent;
+import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
@@ -28,6 +32,7 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/catalog_theme.dart';
 import '../support/open_story.dart';
+import '../support/story_examples.dart';
 
 /// Story args of [_ProbeStory].
 class _NoArgs extends StoryArgs<_SizeProbe> {
@@ -147,8 +152,8 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the Variants, Example, and Accessibility stories follow the '
-      'toolbar size', (tester) async {
+  testWidgets('the Variants and Accessibility stories follow the toolbar '
+      'size', (tester) async {
     const toolbar = {
       'component-size': {'size': 'huge'},
     };
@@ -160,18 +165,6 @@ void main() {
       toolbar: toolbar,
     );
     _expectBadgesAt(tester, WidgetSize.huge, StoryNames.variants);
-
-    final example = _badge.stories.singleWhere(
-      (story) => story.name == StoryNames.example,
-    );
-    await openScenario<StratumBadge>(
-      tester,
-      '${_badge.fullPath}/${StoryNames.example}',
-      example.scenarios.first.name,
-      catalog: [_badge],
-      toolbar: toolbar,
-    );
-    _expectBadgesAt(tester, WidgetSize.huge, StoryNames.example);
 
     for (final name in [StoryNames.targetSize, StoryNames.everyTheme]) {
       await openAccessibilityScenario<StratumBadge>(
@@ -388,6 +381,34 @@ void main() {
     final followers = underExtraHuge.where((line) => !isSet(line));
     expect(followers, isNotEmpty);
     expect(followers, everyElement(endsWith('|extraHuge')));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('an Example story that pins no size draws at the toolbar '
+      'size', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final page = StratumIndeterminateProgressBarComponent;
+    final scenario = storyExamples(
+      page.stories.singleWhere((story) => story.name == StoryNames.example),
+    ).firstWhere((each) => each is! ExampleGalleryScenario);
+    await openScenario<StratumIndeterminateProgressBar>(
+      tester,
+      '${page.fullPath}/${StoryNames.example}',
+      scenario.name,
+      catalog: [page],
+      toolbar: const {
+        'component-size': {'size': 'huge'},
+      },
+    );
+
+    final sizes = _resolvedSizes<StratumIndeterminateProgressBar>(
+      tester,
+      (bar) => bar.size,
+    );
+    expect(sizes, isNotEmpty);
+    expect(sizes, everyElement(WidgetSize.huge));
     await tester.pumpWidget(const SizedBox());
   });
 

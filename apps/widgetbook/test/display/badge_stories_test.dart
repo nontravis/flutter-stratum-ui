@@ -1,3 +1,4 @@
+import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_metrics.dart';
@@ -18,7 +19,74 @@ import '../support/open_story.dart';
 final _page = stories.StratumBadgeComponent;
 final _catalog = [_page];
 
+Future<void> _openGallery(WidgetTester tester) => openScenario<StratumBadge>(
+  tester,
+  '${_page.fullPath}/${StoryNames.example}',
+  figmaExamplesScenarioName,
+  catalog: _catalog,
+);
+
 void main() {
+  testWidgets('the Example story draws the Figma examples in order', (
+    tester,
+  ) async {
+    await _openGallery(tester);
+
+    expect(
+      tester
+          .widget<ExampleGallery>(find.byType(ExampleGallery))
+          .examples
+          .map((example) => example.caption),
+      [
+        'A sale price',
+        'A finished task',
+        'A dish many people order',
+        'A feature in beta',
+        'Growth since last month',
+        'Work in progress',
+        'A country',
+        'A connected account',
+        'A sales lead',
+        'Views of a post',
+      ],
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('each badge says the words Figma writes', (tester) async {
+    await _openGallery(tester);
+
+    final badges = tester.widgetList<StratumBadge>(find.byType(StratumBadge));
+    expect(badges.map((b) => b.label), [
+      '25% off',
+      'Done',
+      'Hot',
+      'BETA',
+      '43%',
+      'In progress',
+      'Spain',
+      'Connected',
+      'Cold lead',
+      '8.4k',
+    ]);
+    expect(badges.every((b) => b.size == WidgetSize.large), isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the sales lead badge is removed and comes back', (tester) async {
+    await _openGallery(tester);
+
+    final lead = find.widgetWithText(StratumBadge, 'Cold lead');
+    await tester.tap(find.bySemanticsLabel('Remove Cold lead'));
+    await tester.pumpAndSettle();
+    expect(lead, findsNothing);
+
+    await tester.tap(find.text('Show again'));
+    await tester.pumpAndSettle();
+    expect(lead, findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the Badge High contrast scenario shows each state with its '
       'cue', (tester) async {
     await openAccessibilityScenario<StratumBadge>(
@@ -95,7 +163,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the Playground and the Example scene put a white light look '
+  testWidgets('the Playground puts a white light look '
       'on the brand surface', (tester) async {
     Finder onBrand(Finder of) => find.ancestor(
       of: of,
@@ -122,16 +190,6 @@ void main() {
     expect(whiteLight(), findsOneWidget);
     expect(onBrand(whiteLight()), findsOneWidget);
 
-    await openScenario<StratumBadge>(
-      tester,
-      '${_page.fullPath}/${StoryNames.example}',
-      'Food delivery - order progress',
-      catalog: _catalog,
-    );
-    expect(whiteLight(), findsWidgets);
-    for (var i = 0; i < whiteLight().evaluate().length; i++) {
-      expect(onBrand(whiteLight().at(i)), findsOneWidget);
-    }
     await tester.pumpWidget(const SizedBox());
   });
 

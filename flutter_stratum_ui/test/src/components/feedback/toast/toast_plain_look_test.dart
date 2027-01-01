@@ -1086,6 +1086,29 @@ void main() {
     expect(title.top, message.top);
   });
 
+  testWidgets('inline row keeps the buttons beside a message shorter than 120 '
+      'whose one line fits', (tester) async {
+    final notice = _notice(
+      layout: StratumToastLayout.inline,
+      message: 'All set',
+      primaryButton: const StratumButton(label: _primary, onPressed: _noop),
+      secondaryButton: const StratumButton(label: _secondary, onPressed: _noop),
+    );
+    await _pumpLook(tester, notice, width: 1600);
+    final oneLine = oneLineRowWidthOf(
+      tester,
+      find.byType(StratumToastPlainLook),
+    );
+
+    await _pumpLook(tester, notice, width: oneLine + 1);
+
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getTopLeft(find.text(_primary)).dy,
+      lessThan(tester.getBottomLeft(find.text('All set')).dy),
+    );
+  });
+
   for (final direction in TextDirection.values) {
     testWidgets('inline row that does not fit wraps the message and moves the '
         'buttons under the text: ${direction.name}', (tester) async {

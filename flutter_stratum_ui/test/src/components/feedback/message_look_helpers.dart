@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart' show RenderParagraph;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
@@ -10,8 +13,10 @@ import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_look.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_reflow.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -72,6 +77,65 @@ Widget highContrastHost(Widget child) => StratumThemeApplication(
     child: Center(child: child),
   ),
 );
+
+/// [child] on the dark page background of the package default set, in dark
+/// mode with the light theme still there to read, as an app has both.
+Widget darkModePageHost(Widget child) => pageHost(
+  StratumThemeApplication(
+    themes: defaultThemeSet,
+    themeMode: ThemeMode.dark,
+    child: child,
+  ),
+  theme: darkTheme,
+);
+
+/// Checks that the one strong warning message on screen draws the light
+/// theme's content colors on the dark theme's amber fill: title, description,
+/// icon, link, and the X, with the text at 4.5:1 or more.
+void expectLightContentOnDarkWarning(
+  WidgetTester tester,
+  Finder subject, {
+  required String title,
+  required String description,
+  required String link,
+}) {
+  final light = defaultThemeSet.light.color;
+  final fill = darkTheme.color.background.color.warning;
+  expect(fillColors(tester, subject).first, isSameColorAs(fill));
+  for (final text in [title, description]) {
+    final color = textStyleOf(tester, text).color!;
+    expect(color, isSameColorAs(light.text.defaults.primary));
+    final ratio = _contrastOf(Color.alphaBlend(color, fill), fill);
+    expect(ratio, greaterThanOrEqualTo(4.5), reason: text);
+  }
+  final kindIcon = find.byIcon(PhosphorIconsFill.warningDiamond);
+  expect(
+    tester.widget<Icon>(kindIcon).color ??
+        IconTheme.of(tester.element(kindIcon)).color,
+    isSameColorAs(light.icon.defaults.primary),
+  );
+  final linkText = tester.renderObject<RenderParagraph>(
+    find.textContaining(link, findRichText: true),
+  );
+  expect(
+    linkText.text.style!.color,
+    isSameColorAs(light.text.defaults.primary),
+  );
+  final x = find.descendant(
+    of: find.byType(StratumModalCloseButton),
+    matching: find.byIcon(PhosphorIconsRegular.x),
+  );
+  expect(
+    tester.widget<Icon>(x).color,
+    isSameColorAs(light.icon.defaults.secondary),
+  );
+}
+
+double _contrastOf(Color first, Color second) {
+  final a = first.computeLuminance();
+  final b = second.computeLuminance();
+  return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05);
+}
 
 /// The arguments of every [method] call the surface of [subject] paints.
 List<List<Object?>> paintCalls(
@@ -238,6 +302,9 @@ MessageColors expectedAlertColors(
 /// must pass it. A listed gap that names no bundled theme or no variant
 /// fails too.
 ///
+/// With [followsThemeModes] each theme is drawn as its mode of the package
+/// default set, so a widget that reads another mode's tokens finds them.
+///
 /// A widget that reads its text as one merged node gives the default
 /// guideline no text to match, so it passes with nothing checked: such a
 /// widget passes [texts], the finder of the text widgets to check: large or
@@ -249,12 +316,19 @@ Future<void> expectContrastInBundledThemes<T>(
   required Widget Function(T variant) build,
   required Map<String, Set<T>> figmaGaps,
   Finder? texts,
+  bool followsThemeModes = false,
 }) async {
   final handle = tester.ensureSemantics();
   var checkedGaps = 0;
   for (final theme in bundledThemes) {
     for (final variant in variants) {
-      await tester.pumpWidget(pageHost(build(variant), theme: theme.data));
+      final child = build(variant);
+      await tester.pumpWidget(
+        pageHost(
+          followsThemeModes ? _inModeOf(theme.name, child) : child,
+          theme: theme.data,
+        ),
+      );
       await tester.pumpAndSettle();
       final guideline = texts == null
           ? textContrastGuideline
@@ -275,6 +349,19 @@ Future<void> expectContrastInBundledThemes<T>(
     reason: 'every listed gap names a bundled theme and a variant',
   );
 }
+
+/// [child] under the package default set in the mode of the bundled theme
+/// [name].
+Widget _inModeOf(String name, Widget child) => StratumThemeApplication(
+  themes: defaultThemeSet,
+  themeMode: name.toLowerCase().endsWith('dark')
+      ? ThemeMode.dark
+      : ThemeMode.light,
+  highContrast: name.startsWith('highContrast')
+      ? StratumHighContrastMode.on
+      : StratumHighContrastMode.off,
+  child: child,
+);
 
 /// The contrast of the text widgets the finder finds, each judged at the bar
 /// of its own size and weight.
@@ -332,19 +419,13 @@ alertFigmaContrastGaps = {
     (FeedbackState.negative, StratumFeedbackAccent.strong),
     (FeedbackState.positive, StratumFeedbackAccent.strong),
   },
-  'dark': {
-    (FeedbackState.warning, StratumFeedbackAccent.strong),
-    (FeedbackState.positive, StratumFeedbackAccent.strong),
-  },
+  'dark': {(FeedbackState.positive, StratumFeedbackAccent.strong)},
   'highContrastLight': {
     (FeedbackState.info, StratumFeedbackAccent.strong),
     (FeedbackState.negative, StratumFeedbackAccent.strong),
     (FeedbackState.positive, StratumFeedbackAccent.strong),
   },
-  'highContrastDark': {
-    (FeedbackState.warning, StratumFeedbackAccent.strong),
-    (FeedbackState.positive, StratumFeedbackAccent.strong),
-  },
+  'highContrastDark': {(FeedbackState.positive, StratumFeedbackAccent.strong)},
 };
 
 /// The action labeled [label]; the link is found by its widget, since an
@@ -669,3 +750,14 @@ Future<List<String?>> tabStops(WidgetTester tester, int count) async {
 /// [child] under an app that binds Tab, so a test can walk the focus order.
 Widget keyboardHost(Widget child) =>
     MaterialApp(home: Material(child: themedHost(child)));
+
+/// The width of [surface] that holds its whole inline row with the message on
+/// one line, read from a pump on a parent wide enough for one row.
+double oneLineRowWidthOf(WidgetTester tester, Finder surface) {
+  final reflow = tester.renderObject<RenderBox>(find.byType(MessageReflow));
+  RenderBox? message;
+  reflow.visitChildren((child) => message ??= child as RenderBox);
+  return tester.getSize(surface).width -
+      message!.size.width +
+      message!.getMaxIntrinsicWidth(double.infinity);
+}

@@ -6,10 +6,14 @@ import 'package:flutter_stratum_ui/src/components/common/brand_artwork/generated
 import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/empty_state_section/stratum_empty_state_section_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/empty_state_section/stratum_empty_state_section_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/empty_state_section/stratum_empty_state_section_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_actions.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_type.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
@@ -50,6 +54,7 @@ enum _Accent { light, medium, strong }
 /// How one state widget is built from the parts both state widgets share.
 typedef _Build = Widget Function({
   _Accent accent,
+  Widget? icon,
   WidgetSize? size,
   StratumStateKind kind,
   Color? color,
@@ -61,6 +66,7 @@ typedef _Build = Widget Function({
 
 Widget _empty({
   _Accent accent = _Accent.strong,
+  Widget? icon,
   WidgetSize? size,
   StratumStateKind kind = StratumStateKind.positive,
   Color? color,
@@ -71,6 +77,7 @@ Widget _empty({
 }) => StratumEmptyStateSection(
   title: _title,
   description: _description,
+  icon: icon,
   accent: switch (accent) {
     _Accent.light => StratumEmptyStateSectionAccent.light,
     _Accent.medium => StratumEmptyStateSectionAccent.medium,
@@ -87,6 +94,7 @@ Widget _empty({
 
 Widget _state({
   _Accent accent = _Accent.strong,
+  Widget? icon,
   WidgetSize? size,
   StratumStateKind kind = StratumStateKind.positive,
   Color? color,
@@ -98,6 +106,7 @@ Widget _state({
   title: _title,
   description: _description,
   type: StratumStateSectionType.icon,
+  icon: icon,
   accent: switch (accent) {
     _Accent.light => StratumStateSectionAccent.light,
     _Accent.medium => StratumStateSectionAccent.medium,
@@ -324,8 +333,8 @@ StratumThemeSet _logoPairSet() => StratumThemeSet.fromConfig(
     ),
     StratumStateKind.search => (
       glyph: PhosphorIconsRegular.magnifyingGlass,
-      ring: surface,
-      fill: surface,
+      ring: c.transparent.p4Inverse,
+      fill: c.transparent.p4Inverse,
       glyphColor: c.icon.defaults.primary,
     ),
     StratumStateKind.brand => (
@@ -452,6 +461,17 @@ Rect _rectOf(WidgetTester tester, Key key) {
   final origin = tester.getTopLeft(find.byKey(_wrapKey));
   return tester.getRect(find.byKey(key)).shift(-origin);
 }
+
+/// The glyph [icon] paints: its color and size.
+({Color color, double size}) _paintedGlyph(WidgetTester tester, IconData icon) {
+  final text = tester.widget<RichText>(
+    find.descendant(of: find.byIcon(icon), matching: find.byType(RichText)),
+  );
+  final style = text.text.style!;
+  return (color: style.color!, size: style.fontSize!);
+}
+
+const _passed = Icon(PhosphorIconsRegular.bell, semanticLabel: 'Bell');
 
 void main() {
   testWidgets('draws the passed glyph color and shadows, else its own', (
@@ -1741,6 +1761,190 @@ void main() {
         expect(_svgAt('themes/brand/$shown'), findsOneWidget);
         expect(_svgAt('themes/brand/$hidden'), findsNothing);
       });
+    }
+  });
+
+  for (final MapEntry(key: name, value: build) in _sections.entries) {
+    group('$name with a passed icon', () {
+      for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+        final c = mode == ThemeMode.light
+            ? defaultThemeSet.light.color
+            : darkTheme.color;
+
+        testWidgets('draws it at 32 px on the neutral square, in the primary '
+            'icon color: ${mode.name}', (tester) async {
+          await tester.pumpWidget(
+            defaultSetHost(build(icon: _passed), themeMode: mode),
+          );
+
+          final colors = _squareColors(tester);
+          expect(colors.fill, isSameColorAs(c.transparent.p4Inverse));
+          expect(colors.ring, isSameColorAs(c.transparent.p4Inverse));
+          final glyph = _paintedGlyph(tester, PhosphorIconsRegular.bell);
+          expect(glyph.color, isSameColorAs(c.icon.defaults.primary));
+          expect(glyph.size, 32);
+        });
+
+        testWidgets('draws it in the inverse icon color on a custom state '
+            'icon color: ${mode.name}', (tester) async {
+          const fill = Color(0xFFE91E63);
+          await tester.pumpWidget(
+            defaultSetHost(
+              build(icon: _passed, color: fill),
+              themeMode: mode,
+            ),
+          );
+
+          expect(_squareColors(tester).fill, isSameColorAs(fill));
+          expect(
+            _paintedGlyph(tester, PhosphorIconsRegular.bell).color,
+            isSameColorAs(c.icon.defaults.primaryInverse),
+          );
+        });
+
+        testWidgets('draws the search square in the neutral fill and ring '
+            'without one: ${mode.name}', (tester) async {
+          await tester.pumpWidget(
+            defaultSetHost(
+              build(kind: StratumStateKind.search),
+              themeMode: mode,
+            ),
+          );
+
+          final colors = _squareColors(tester);
+          expect(colors.fill, isSameColorAs(c.transparent.p4Inverse));
+          expect(colors.ring, isSameColorAs(c.transparent.p4Inverse));
+        });
+      }
+
+      for (final kind in StratumStateKind.values) {
+        testWidgets('wins over the mark of the ${kind.name} kind and the '
+            'brand mark', (tester) async {
+          await tester.pumpWidget(
+            themedHost(build(icon: _passed, kind: kind, brandMark: _brandMark)),
+          );
+
+          expect(
+            find.descendant(of: _stateIcon, matching: find.byType(Icon)),
+            findsOneWidget,
+          );
+          expect(_glyphOf(PhosphorIconsRegular.bell), findsOneWidget);
+          expect(find.byKey(const ValueKey('brand-mark')), findsNothing);
+          expect(_logo, findsNothing);
+        });
+      }
+
+      testWidgets('keeps the color and size an icon sets itself', (
+        tester,
+      ) async {
+        const own = Color(0xFF00695C);
+        await tester.pumpWidget(
+          themedHost(
+            build(
+              icon: const Icon(PhosphorIconsRegular.bell, color: own, size: 20),
+            ),
+          ),
+        );
+
+        final glyph = _paintedGlyph(tester, PhosphorIconsRegular.bell);
+        expect(glyph.color, isSameColorAs(own));
+        expect(glyph.size, 20);
+      });
+
+      testWidgets('lays any other widget out in the 32 px glyph box', (
+        tester,
+      ) async {
+        const key = ValueKey('picture');
+        await tester.pumpWidget(
+          themedHost(
+            build(icon: const SizedBox.square(key: key, dimension: 48)),
+          ),
+        );
+
+        expect(tester.getSize(find.byKey(key)), const Size.square(32));
+      });
+
+      testWidgets('hides it from a screen reader', (tester) async {
+        final semantics = tester.ensureSemantics();
+        for (final accent in _Accent.values) {
+          await tester.pumpWidget(
+            themedHost(build(icon: _passed, accent: accent)),
+          );
+          expect(find.bySemanticsLabel('Bell'), findsNothing);
+        }
+        semantics.dispose();
+      });
+
+      // Where the section draws no state icon square.
+      final alone = [
+        (accent: _Accent.light, size: WidgetSize.large),
+        (accent: _Accent.medium, size: WidgetSize.large),
+        (accent: _Accent.strong, size: WidgetSize.small),
+      ];
+      for (final (:accent, :size) in alone) {
+        testWidgets('draws it alone at the plain icon size and color: '
+            '${accent.name} ${size.name}', (tester) async {
+          final c = fakeTheme.color.icon.defaults;
+          await tester.pumpWidget(
+            themedHost(build(icon: _passed, accent: accent, size: size)),
+          );
+
+          final side = name == 'StratumStateSection'
+              ? StratumStateSectionMetrics.of(
+                  size,
+                  type: StratumStateSectionType.icon,
+                  accent: StratumStateSectionAccent.values.byName(accent.name),
+                ).iconSide
+              : StratumEmptyStateSectionMetrics.of(
+                  size,
+                  accent: StratumEmptyStateSectionAccent.values.byName(
+                    accent.name,
+                  ),
+                ).iconSide;
+          final glyph = _paintedGlyph(tester, PhosphorIconsRegular.bell);
+          expect(_stateIcon, findsNothing);
+          expect(_logo, findsNothing);
+          expect(glyph.size, side);
+          expect(
+            glyph.color,
+            isSameColorAs(switch (accent) {
+              _Accent.light => c.tertiary,
+              _Accent.medium => c.secondary,
+              _Accent.strong => c.primary,
+            }),
+          );
+        });
+      }
+    });
+  }
+
+  testWidgets('a custom icon color colors a passed icon drawn alone', (
+    tester,
+  ) async {
+    const color = Color(0xFF6A1B9A);
+    for (final section in [
+      const StratumStateSection(
+        title: _title,
+        description: _description,
+        type: StratumStateSectionType.icon,
+        accent: StratumStateSectionAccent.medium,
+        icon: _passed,
+        customStyle: StratumStateSectionCustomStyle(iconColor: color),
+      ),
+      const StratumEmptyStateSection(
+        title: _title,
+        description: _description,
+        accent: StratumEmptyStateSectionAccent.medium,
+        icon: _passed,
+        customStyle: StratumEmptyStateSectionCustomStyle(iconColor: color),
+      ),
+    ]) {
+      await tester.pumpWidget(themedHost(section));
+
+      expect(
+        _paintedGlyph(tester, PhosphorIconsRegular.bell).color,
+        isSameColorAs(color),
+      );
     }
   });
 }

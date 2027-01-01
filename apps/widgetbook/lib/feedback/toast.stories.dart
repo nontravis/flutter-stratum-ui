@@ -19,6 +19,7 @@ import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
 import '../kit/docs/usage_stand_ins.dart' show MyHomePage, undoSave;
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -28,6 +29,7 @@ import '../shell/catalog_section.dart';
 import 'message_knobs.dart';
 import 'toast_knobs.dart';
 import 'toast_story_parts.dart';
+import 'toast_figma_examples.dart';
 
 part 'toast.stories.g.dart';
 part 'toast.stories.usage.g.dart';
@@ -225,12 +227,7 @@ final $Accessibility = _Story(
 );
 
 final $Example = _Story(
-  scenarios: exampleScenarios([
-    for (final MapEntry(:key, :value) in toastExampleScenes(
-      StratumToastLayout.card,
-    ).entries)
-      ExampleScenario(name: key, scene: value, needsWholeStage: true),
-  ]),
+  scenarios: [ExampleGalleryScenario(examples: toastExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

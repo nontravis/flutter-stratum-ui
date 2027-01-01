@@ -6,10 +6,18 @@
   `showAutoModal`, now opens as a floating modal. The package read the screen corner radius as 0 there, so it opened a
   bottom sheet. `showSheetModal` still opens a bottom sheet. The bottom corners of a sheet, a
   floating toast, and a page drawer now follow the screen corners there too.
+- A strong warning `StratumAlert` or `StratumInlineAlert` now draws its title, description, icon, link, and close button
+  in the light theme's colors in a dark theme too. The dark theme's near-white content was hard to read on its amber
+  surface.
+- An inline toast, `StratumInlineAlert`, or `StratumInlineCallout` whose whole message fits on one line beside its
+  buttons now keeps them in one row. A message shorter than 120 px moved the buttons under it although the row had room.
+- `StratumStateSection` and `StratumEmptyStateSection` take an `icon`, which replaces the kind's mark, the brand mark,
+  and the plain magnifier. The state icon of the `search` kind now draws a neutral square and ring instead of the
+  surface color.
 - Every component that takes a shortcut now answers its keys for 100 ms. A button shows its pressed look, and so does a
-  menu row that draws no key caps; a row or a tooltip that draws raised caps sinks them instead. The four dropdowns, the
-  text input, and the tag input show the look of focus and take no focus. A disabled or loading component, and a
-  shortcut that does not run, show nothing. An app sets nothing for it.
+  menu row that draws no key caps, or is too narrow to show them; a row or a tooltip that draws raised caps sinks them
+  instead. The four dropdowns, the text input, and the tag input show the look of focus and take no focus. A disabled
+  or loading component, and a shortcut that does not run, show nothing. An app sets nothing for it.
 - When the keys of a shortcut move the focus, the component that gets it now shows its focus ring, as after Tab, also
   when the last input was a mouse click or a touch. This covers a dialog or a menu the shortcut opens. The ring stayed
   hidden before. The next pointer press hides it, and a Command or Control shortcut that leaves the focus

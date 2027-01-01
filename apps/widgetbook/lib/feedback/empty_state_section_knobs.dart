@@ -14,6 +14,7 @@ class EmptyStateSectionKnobs {
   const EmptyStateSectionKnobs({
     required this.title,
     required this.description,
+    required this.icon,
     this.center = true,
     this.accent = StratumEmptyStateSectionAccent.strong,
     this.stateKind = StratumStateKind.brand,
@@ -29,6 +30,7 @@ class EmptyStateSectionKnobs {
 
   final RequiredPreset<String> title;
   final RequiredPreset<String> description;
+  final Preset<Widget> icon;
   final bool center;
   final StratumEmptyStateSectionAccent accent;
   final StratumStateKind stateKind;
