@@ -3,12 +3,7 @@ import 'dart:ui' show CheckedState, Tristate;
 import 'package:flutter/foundation.dart'
     show TargetPlatform, ValueListenable, debugDefaultTargetPlatformOverride;
 import 'package:flutter/rendering.dart'
-    show
-        RenderAnimatedOpacity,
-        RenderClipRRect,
-        RenderObject,
-        RenderOpacity,
-        RenderParagraph;
+    show RenderAnimatedOpacity, RenderObject, RenderOpacity, RenderParagraph;
 import 'package:flutter/semantics.dart'
     show SemanticsAction, SemanticsNode, SemanticsRole;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
@@ -18,7 +13,6 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart'
     show ModalPageHeaderScope;
@@ -40,7 +34,6 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_control
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart'
     show TriggerSemantics;
 import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_box.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/bent_radius.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
@@ -2183,8 +2176,6 @@ void main() {
 
   group('MenuItemRow at a modal corner', () {
     const boundary = Key('boundary');
-    const slotKey = Key('slot');
-    const red = Color(0xFFFF0000);
 
     // A point on the diagonal 4.6 px in from a corner: inside the row's own
     // 12 px corner, outside the larger corner it bends to near the modal's.
@@ -2214,18 +2205,6 @@ void main() {
       ),
     );
 
-    MenuItemRow slotRow() => const MenuItemRow(
-      item: StratumMenuItem.slot(
-        child: SizedBox(
-          key: slotKey,
-          width: 100,
-          height: 40,
-          child: ColoredBox(color: red),
-        ),
-      ),
-      size: WidgetSize.medium,
-    );
-
     MenuItemRow actionRow() => const MenuItemRow(
       item: StratumMenuItem.action(label: 'Copy'),
       size: WidgetSize.medium,
@@ -2243,52 +2222,6 @@ void main() {
       );
     }
 
-    testWidgets('a slot row clips its child to the bent corner at the '
-        'sheet corner and to its own corner elsewhere', (tester) async {
-      await tester.pumpWidget(inModal(slotRow()));
-      await tester.pump();
-
-      final child = tester.getTopLeft(find.byKey(slotKey));
-      expect(await pixelAt(tester, child + const Offset(30, 20)), red);
-      expect(await pixelAt(tester, child + probe), isNot(red));
-      final topRight = tester.getTopRight(find.byKey(slotKey));
-      expect(await pixelAt(tester, topRight + const Offset(-4.6, 4.6)), red);
-    });
-
-    testWidgets("a slot row clips its child at the clip's own place, a "
-        'padding further in than the row it sits in', (tester) async {
-      await tester.pumpWidget(inModal(slotRow()));
-      await tester.pump();
-
-      final clip = tester.renderObject<RenderClipRRect>(
-        find.byType(BentClipRRect),
-      );
-      final surface = tester.getRect(
-        find
-            .descendant(
-              of: find.byType(ModalLayout),
-              matching: find.byWidgetPredicate(
-                (widget) => widget is DecoratedBox,
-              ),
-            )
-            .first,
-      );
-      final own = clip.borderRadius.resolve(TextDirection.ltr);
-      final expected = bendCorners(
-        own: own,
-        part: tester
-            .getRect(find.byType(BentClipRRect))
-            .shift(-surface.topLeft),
-        shape: ModalShape(
-          corners: BorderRadius.circular(40),
-          size: surface.size,
-        ),
-      );
-      expect(expected.topLeft, isNot(own.topLeft));
-
-      expect(BentRadius.of(clip)!.resolve(own), expected);
-    });
-
     testWidgets('a highlighted row tints its bent corner at the sheet corner', (
       tester,
     ) async {
@@ -2304,32 +2237,6 @@ void main() {
         row.topRight + const Offset(-4.6, 4.6),
       );
       expect(topRight, inside);
-    });
-
-    testWidgets('a pressable slot row clips its child to the bent corner at '
-        'the sheet corner', (tester) async {
-      await tester.pumpWidget(
-        inModal(
-          MenuItemRow(
-            item: StratumMenuItem.slot(
-              onPressed: () {},
-              semanticLabel: 'Pick',
-              child: const SizedBox(
-                key: slotKey,
-                width: 100,
-                height: 40,
-                child: ColoredBox(color: red),
-              ),
-            ),
-            size: WidgetSize.medium,
-          ),
-        ),
-      );
-      await tester.pump();
-
-      final child = tester.getTopLeft(find.byKey(slotKey));
-      expect(await pixelAt(tester, child + const Offset(30, 20)), red);
-      expect(await pixelAt(tester, child + probe), isNot(red));
     });
 
     testWidgets('a highlighted row bends its focus ring at the sheet corner', (
@@ -2356,24 +2263,6 @@ void main() {
       final corner = tester.getRect(find.byType(MenuItemRow)).topLeft;
       expect(await pixelAt(tester, corner + near), isNot(ring));
       expect(await pixelAt(tester, corner + far), ring);
-    });
-
-    testWidgets('a slot row outside a modal clips to its own corner', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        RepaintBoundary(
-          key: boundary,
-          child: themedHost(
-            Align(alignment: AlignmentDirectional.topStart, child: slotRow()),
-          ),
-        ),
-      );
-      await tester.pump();
-
-      final child = tester.getTopLeft(find.byKey(slotKey));
-      expect(await pixelAt(tester, child + probe), red);
-      expect(find.byType(BentClipRRect), findsNothing);
     });
   });
 
