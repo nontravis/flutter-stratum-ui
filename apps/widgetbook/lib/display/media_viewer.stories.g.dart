@@ -23,6 +23,10 @@ final MediaViewerComponent = Component<MediaViewer, StoryArgs<MediaViewer>>(
   docComment: r'''The viewer's full-screen stage: a black ground, the item in view, and the
 controls inside the notch and system-bar insets.
 
+Outside the route `showMediaViewer` opens, it is part of the page around
+it: it names no route and leaves Tab, the wheel, and a vertical drag to
+that page.
+
 Reads every dark-theme token from [ThemeMode.dark], whatever the app's
 mode. Out of range, [initialIndex] falls to the nearest valid index.''',
   stories: [
