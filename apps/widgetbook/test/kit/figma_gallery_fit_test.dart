@@ -3,14 +3,17 @@ import 'package:flutter_stratum_ui/src/components/display/avatar/squared_avatar.
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:stratum_ui_widgetbook/control/popup_menu.stories.dart';
 import 'package:stratum_ui_widgetbook/display/avatar_group.stories.dart';
 import 'package:stratum_ui_widgetbook/display/badge.stories.dart';
 import 'package:stratum_ui_widgetbook/display/circle_avatar.stories.dart';
+import 'package:stratum_ui_widgetbook/display/image.stories.dart';
 import 'package:stratum_ui_widgetbook/display/large_shortcut_group.stories.dart';
 import 'package:stratum_ui_widgetbook/display/shortcut_group.stories.dart';
 import 'package:stratum_ui_widgetbook/display/squared_avatar.stories.dart';
 import 'package:stratum_ui_widgetbook/display/status_indicator.stories.dart';
 import 'package:stratum_ui_widgetbook/display/tag.stories.dart';
+import 'package:stratum_ui_widgetbook/display/video.stories.dart';
 import 'package:stratum_ui_widgetbook/feedback/alert.stories.dart';
 import 'package:stratum_ui_widgetbook/feedback/buffering_bar.stories.dart';
 import 'package:stratum_ui_widgetbook/feedback/callout.stories.dart';
@@ -53,6 +56,9 @@ final _galleries = <String, Component>{
   'Spinner': StratumSpinnerComponent,
   'State section': StratumStateSectionComponent,
   'Toast': toast.StratumToastHostComponent,
+  'Popup menu': StratumPopupMenuComponent,
+  'Image': StratumImageComponent,
+  'Video': StratumVideoComponent,
 };
 
 /// The room a mark drawn outside an avatar's box needs, in px.

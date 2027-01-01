@@ -1,13 +1,10 @@
 import 'package:flutter/foundation.dart' hide IterableFilter;
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_loading_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/video/video.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -17,6 +14,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -25,6 +23,7 @@ import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'image_knobs.dart';
 import 'sample_load.dart';
+import 'video_figma_examples.dart';
 import 'video_knobs.dart';
 
 part 'video.stories.g.dart';
@@ -224,97 +223,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _foodScenario = 'Food delivery: recipe clip on a menu card';
-const _travelScenario = 'Travel: destination tour in a trip list';
-const _shopScenario = 'E-commerce: product demo in a catalog';
-
-const _dishName = SampleText(th: 'ข้าวมันไก่ทอด', en: 'Fried chicken rice');
-const _dishDetail = SampleText(th: 'วิดีโอสูตร · 2 นาที', en: 'Recipe · 2 min');
-const _dishLabel = SampleText(
-  th: 'วิธีทำข้าวมันไก่ทอดทีละขั้น',
-  en: 'How to cook fried chicken rice, step by step',
-);
-const _tripName = SampleText(
-  th: 'เชียงใหม่ 3 วัน 2 คืน',
-  en: 'Chiang Mai, 3 days',
-);
-const _tripDetail = SampleText(th: 'ทัวร์ · 4 นาที', en: 'Tour · 4 min');
-const _tripLabel = SampleText(
-  th: 'ทัวร์วัดบนดอยยามเช้า',
-  en: 'A morning tour of a hilltop temple',
-);
-const _productName = SampleText(th: 'ผ้าไหมทอมือ', en: 'Handwoven silk scarf');
-const _productDetail = SampleText(th: 'รีวิว · 1 นาที', en: 'Review · 1 min');
-const _productLabel = SampleText(
-  th: 'รีวิวผ้าพันคอไหมสีฟ้า',
-  en: 'A review of the blue silk scarf',
-);
-
-/// A clip over its [name] and [detail], as a listing card draws them.
-Widget _card(
-  BuildContext context, {
-  required SampleText label,
-  required SampleText name,
-  required SampleText detail,
-  required StratumMediaRatio ratio,
-  bool portrait = false,
-  double width = _boxWidth,
-}) => Align(
-  alignment: Alignment.topCenter,
-  heightFactor: 1,
-  child: ColumnLayout(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: context.theme.space.xs,
-    style: WidgetStyle(
-      width: width,
-      padding: EdgeInsets.all(context.theme.space.md),
-    ),
-    children: [
-      StratumVideo(
-        poster: const AssetImage(samplePicturePath),
-        semanticLabel: label.of(context),
-        ratio: ratio,
-        portrait: portrait,
-      ),
-      Text(name.of(context)),
-      Text(detail.of(context)),
-    ],
-  ),
-);
-
-Widget _foodScene(BuildContext context) => _card(
-  context,
-  label: _dishLabel,
-  name: _dishName,
-  detail: _dishDetail,
-  ratio: StratumMediaRatio.r4x3,
-);
-
-Widget _travelScene(BuildContext context) => _card(
-  context,
-  label: _tripLabel,
-  name: _tripName,
-  detail: _tripDetail,
-  ratio: StratumMediaRatio.r16x9,
-);
-
-Widget _shopScene(BuildContext context) => _card(
-  context,
-  label: _productLabel,
-  name: _productName,
-  detail: _productDetail,
-  ratio: StratumMediaRatio.r3x2,
-  portrait: true,
-  width: 200,
-);
-
 final $Example = _Story(
-  scenarios: exampleScenarios([
-    ExampleScenario(name: _foodScenario, scene: _foodScene),
-    ExampleScenario(name: _travelScenario, scene: _travelScene),
-    ExampleScenario(name: _shopScenario, scene: _shopScene),
-  ]),
+  scenarios: [ExampleGalleryScenario(examples: videoExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
