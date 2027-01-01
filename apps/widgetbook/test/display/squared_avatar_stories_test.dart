@@ -33,11 +33,11 @@ void main() {
           .examples
           .map((example) => example.caption),
       [
-        'New messages from a person',
-        'A person who is online',
-        'A person with no picture',
-        'A guest with no picture',
-        'A person with a new story',
+        'New messages in a team',
+        'A bot that is online',
+        'A team with no logo',
+        'A workspace with no logo',
+        'A team in a call',
       ],
     );
     await tester.pumpWidget(const SizedBox());
@@ -76,7 +76,7 @@ void main() {
     expect(avatars.map((a) => a.initials), [null, null, 'BR', 'KY', null]);
     expect(avatars.every((a) => a.size == WidgetSize.large), isTrue);
     expect(avatars[1].statusLabel, 'online');
-    expect(avatars[4].statusLabel, 'new story');
+    expect(avatars[4].statusLabel, 'in a call');
     await tester.pumpWidget(const SizedBox());
   });
 }

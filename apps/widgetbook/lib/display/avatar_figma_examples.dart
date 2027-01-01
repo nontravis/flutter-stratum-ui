@@ -72,12 +72,12 @@ final List<GalleryExample> circleAvatarExamples = _roomy([
     ),
   ),
   (
-    caption: _newStoryCaption,
+    caption: _callCaption,
     build: (context) => StratumCircleAvatar(
       name: _mia.of(context),
       image: _picture,
       statusRingColor: StratumBadgeColor.violet,
-      statusLabel: _newStory.of(context),
+      statusLabel: _inCall.of(context),
       size: WidgetSize.large,
     ),
   ),
@@ -86,9 +86,9 @@ final List<GalleryExample> circleAvatarExamples = _roomy([
 /// The Figma examples of the squared avatar, in Figma order.
 final List<GalleryExample> squaredAvatarExamples = _roomy([
   (
-    caption: _newMessagesCaption,
+    caption: _teamMessagesCaption,
     build: (context) => StratumSquaredAvatar(
-      name: _jane.of(context),
+      name: _designTeam.of(context),
       image: _picture,
       badgeCount: 6,
       badgeLabel: avatarNewMessages.of(context),
@@ -96,9 +96,9 @@ final List<GalleryExample> squaredAvatarExamples = _roomy([
     ),
   ),
   (
-    caption: _onlineCaption,
+    caption: _botOnlineCaption,
     build: (context) => StratumSquaredAvatar(
-      name: _alex.of(context),
+      name: _supportBot.of(context),
       image: _picture,
       statusDotColor: ColorEnum.green,
       statusLabel: avatarOnline.of(context),
@@ -106,9 +106,9 @@ final List<GalleryExample> squaredAvatarExamples = _roomy([
     ),
   ),
   (
-    caption: _noPictureCaption,
+    caption: _teamNoLogoCaption,
     build: (context) => StratumSquaredAvatar(
-      name: _ben.of(context),
+      name: _brandTeam.of(context),
       initials: 'BR',
       style: StratumAvatarStyle.filled,
       color: StratumBadgeColor.blue,
@@ -116,9 +116,9 @@ final List<GalleryExample> squaredAvatarExamples = _roomy([
     ),
   ),
   (
-    caption: _guestCaption,
+    caption: _workspaceNoLogoCaption,
     build: (context) => StratumSquaredAvatar(
-      name: _kim.of(context),
+      name: _kyotoOffice.of(context),
       initials: 'KY',
       style: StratumAvatarStyle.subtle,
       color: StratumBadgeColor.gray,
@@ -126,12 +126,12 @@ final List<GalleryExample> squaredAvatarExamples = _roomy([
     ),
   ),
   (
-    caption: _newStoryCaption,
+    caption: _teamCallCaption,
     build: (context) => StratumSquaredAvatar(
-      name: _mia.of(context),
+      name: _salesTeam.of(context),
       image: _picture,
       statusRingColor: StratumBadgeColor.violet,
-      statusLabel: _newStory.of(context),
+      statusLabel: _inCall.of(context),
       size: WidgetSize.large,
     ),
   ),
@@ -143,13 +143,26 @@ const _newMessagesCaption = 'New messages from a person';
 const _onlineCaption = 'A person who is online';
 const _noPictureCaption = 'A person with no picture';
 const _guestCaption = 'A guest with no picture';
-const _newStoryCaption = 'A person with a new story';
+const _callCaption = 'A person in a call';
+
+const _teamMessagesCaption = 'New messages in a team';
+const _botOnlineCaption = 'A bot that is online';
+const _teamNoLogoCaption = 'A team with no logo';
+const _workspaceNoLogoCaption = 'A workspace with no logo';
+const _teamCallCaption = 'A team in a call';
 
 const _jane = SampleText(th: 'สมชาย ใจดี', en: 'Jane Cooper');
 const _alex = SampleText(th: 'อรุณ มีสุข', en: 'Alex Morgan');
 const _ben = SampleText(th: 'บุญเรือง รักดี', en: 'Ben Rogers');
 const _kim = SampleText(th: 'กิตติ ยอดเยี่ยม', en: 'Kim Young');
 const _mia = SampleText(th: 'มาลี ศรีสุข', en: 'Mia Clark');
-const _newStory = SampleText(th: 'มีสตอรีใหม่', en: 'new story');
+
+const _designTeam = SampleText(th: 'ทีมออกแบบ', en: 'Design team');
+const _supportBot = SampleText(th: 'บอตช่วยเหลือ', en: 'Support bot');
+const _brandTeam = SampleText(th: 'ทีมแบรนด์', en: 'Brand team');
+const _kyotoOffice = SampleText(th: 'สำนักงานเกียวโต', en: 'Kyoto office');
+const _salesTeam = SampleText(th: 'ทีมขาย', en: 'Sales team');
+
+const _inCall = SampleText(th: 'อยู่ในสาย', en: 'in a call');
 
 const _picture = AssetImage(samplePicturePath);

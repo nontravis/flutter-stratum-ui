@@ -37,7 +37,7 @@ void main() {
         'A person who is online',
         'A person with no picture',
         'A guest with no picture',
-        'A person with a new story',
+        'A person in a call',
       ],
     );
     await tester.pumpWidget(const SizedBox());
@@ -76,7 +76,7 @@ void main() {
     expect(avatars.map((a) => a.initials), [null, null, 'BR', 'KY', null]);
     expect(avatars.every((a) => a.size == WidgetSize.large), isTrue);
     expect(avatars[1].statusLabel, 'online');
-    expect(avatars[4].statusLabel, 'new story');
+    expect(avatars[4].statusLabel, 'in a call');
     await tester.pumpWidget(const SizedBox());
   });
 }
