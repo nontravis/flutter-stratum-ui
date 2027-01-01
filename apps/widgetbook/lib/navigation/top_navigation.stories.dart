@@ -657,43 +657,43 @@ final $Accessibility = _Story(
 final $Example = _Story(
   scenarios: exampleScenarios([
     ExampleScenario(
-      name: 'Marketplace: a centred desktop bar',
+      name: 'Marketplace - a centred desktop bar',
       scene: _centredScene,
     ),
     ExampleScenario(
-      name: 'Streaming: a desktop bar with the brand name',
+      name: 'Streaming - a desktop bar with the brand name',
       scene: _brandNameScene,
     ),
     ExampleScenario(
-      name: 'Documentation: a full-width bar with section links',
+      name: 'Documentation - a full-width bar with section links',
       scene: _sectionLinksScene,
     ),
     ExampleScenario(
-      name: 'Retail: a full-width bar with a catalog button',
+      name: 'Retail - a full-width bar with a catalog button',
       scene: _catalogButtonScene,
     ),
     ExampleScenario(
-      name: 'Design tool: an editor bar with a breadcrumb trail',
+      name: 'Design tool - an editor bar with a breadcrumb trail',
       scene: _editorScene,
     ),
     ExampleScenario(
-      name: 'Food delivery: a mobile bar with a search field',
+      name: 'Food delivery - a mobile bar with a search field',
       scene: _mobileSearchScene,
     ),
     ExampleScenario(
-      name: 'Banking: a mobile bar with no center',
+      name: 'Banking - a mobile bar with no center',
       scene: _mobileNoCenterScene,
     ),
     ExampleScenario(
-      name: 'Travel: a mobile bar with no left part',
+      name: 'Travel - a mobile bar with no left part',
       scene: _mobileNoLeftScene,
     ),
     ExampleScenario(
-      name: 'Real estate: a mobile bar with a filter chip in the search field',
+      name: 'Real estate - a mobile bar with a filter chip in the search field',
       scene: _mobileChipScene,
     ),
     ExampleScenario(
-      name: 'Social: a mobile bar with view links',
+      name: 'Social - a mobile bar with view links',
       scene: _mobileViewLinksScene,
     ),
   ]),

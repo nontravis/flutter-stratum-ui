@@ -476,15 +476,15 @@ final $Accessibility = _Story(
 final $Example = _Story(
   scenarios: exampleScenarios([
     ExampleScenario(
-      name: 'Retail: search products with sort and filter',
+      name: 'Retail - search products with sort and filter',
       scene: _productsScene,
     ),
     ExampleScenario(
-      name: 'Team chat: search members beside the page',
+      name: 'Team chat - search members beside the page',
       scene: _membersScene,
     ),
     ExampleScenario(
-      name: 'Banking: search inside a modal',
+      name: 'Banking - search inside a modal',
       scene: _payeesScene,
     ),
   ]),

@@ -676,15 +676,15 @@ final $Accessibility = _Story(
 final $Example = _Story(
   scenarios: exampleScenarios([
     ExampleScenario(
-      name: 'Gallery: a phone screen with a centered title',
+      name: 'Gallery - a phone screen with a centered title',
       scene: _centeredTitleScene,
     ),
     ExampleScenario(
-      name: 'Account: a modal page header',
+      name: 'Account - a modal page header',
       scene: _modalHeaderScene,
     ),
     ExampleScenario(
-      name: 'Food delivery: orders with sort, filter, and more',
+      name: 'Food delivery - orders with sort, filter, and more',
       scene: _ordersScene,
     ),
   ]),

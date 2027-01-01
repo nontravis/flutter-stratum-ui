@@ -379,15 +379,15 @@ Widget _travelScene(BuildContext context) {
 final $Example = _Story(
   scenarios: exampleScenarios([
     ExampleScenario(
-      name: 'Streaming: a phone brand bar',
+      name: 'Streaming - a phone brand bar',
       scene: _streamingScene,
     ),
     ExampleScenario(
-      name: 'Shop: a title bar on a desktop window',
+      name: 'Shop - a title bar on a desktop window',
       scene: _shopScene,
     ),
     ExampleScenario(
-      name: 'Travel: a search bar on a phone',
+      name: 'Travel - a search bar on a phone',
       scene: _travelScene,
     ),
   ]),
