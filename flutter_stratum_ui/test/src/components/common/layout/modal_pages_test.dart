@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -10,8 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/modal_page_header.dart';
-import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
-import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/title_top_navigation.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -231,8 +231,94 @@ void main() {
     expect(tester.getSize(find.byType(StratumBackButton)), const Size(40, 40));
   }, variant: _touchAndDesktop);
 
-  testWidgets('page header renders StratumTopNavigation title type at mobile '
-      'size on a desktop window', (tester) async {
+  for (final width in [380, 1600]) {
+    for (final direction in TextDirection.values) {
+      for (final scale in [1, 2]) {
+        testWidgets('the page header keeps its look on a $width px window '
+            'with ${direction.name} text at $scale text scale', (tester) async {
+          tester.view.physicalSize = Size(width.toDouble(), 1000);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          tester.platformDispatcher.textScaleFactorTestValue = scale.toDouble();
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          late ModalPages pages;
+          await tester.pumpWidget(
+            themedHost(
+              ModalPageHeaderScope(
+                builder: buildModalPageHeader,
+                child: _layout((p) => pages = p),
+              ),
+              textDirection: direction,
+            ),
+          );
+          await _push(tester, pages, _filters());
+
+          // The header is the sheet less 20 px each side. The title runs from
+          // 58 over the 138.3 px "Filters" measures per text scale, and the
+          // narrow sheet cuts it 18 px before the header's end.
+          final headerWidth = width == 380 ? 340.0 : 400.0;
+          final headerHeight = scale == 1 ? 64.0 : 72.0;
+          final backTop = scale == 1 ? 12.0 : 16.0;
+          final titleRight = scale == 1
+              ? 196.3
+              : width == 380
+              ? 322.0
+              : 334.6;
+          final ltrBack = Rect.fromLTWH(8, backTop, 40, 40);
+          final ltrTitle = scale == 1
+              ? Rect.fromLTRB(58, 18, titleRight, 46)
+              : Rect.fromLTRB(58, 12, titleRight, 60);
+          Matcher drawnAt(Rect ltr) => rectMoreOrLessEquals(
+            direction == TextDirection.ltr
+                ? ltr
+                : Rect.fromLTRB(
+                    headerWidth - ltr.right,
+                    ltr.top,
+                    headerWidth - ltr.left,
+                    ltr.bottom,
+                  ),
+            epsilon: 0.1,
+          );
+
+          final header = tester.getRect(find.byType(ModalPageHeader));
+          expect(header.size, Size(headerWidth, headerHeight));
+          final box = tester.renderObject<RenderBox>(
+            find.byType(StratumBackButton),
+          );
+          expect(
+            drawnRectOf(box)
+                .shift(box.localToGlobal(Offset.zero) - header.topLeft),
+            drawnAt(ltrBack),
+          );
+          expect(
+            tester.getRect(find.text('Filters')).shift(-header.topLeft),
+            drawnAt(ltrTitle),
+          );
+          final style = tester
+              .renderObject<RenderParagraph>(find.text('Filters'))
+              .text
+              .style!;
+          expect(style.fontSize, 20);
+          expect(style.fontWeight, FontWeight.w600);
+          expect(style.color, const Color(0xFF000001));
+          final bar = tester.widget<ContainerLayout>(
+            find.descendant(
+              of: find.byType(ModalPageHeader),
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is ContainerLayout && widget.style?.minHeight == 64,
+              ),
+            ),
+          );
+          expect(bar.style!.backgroundColor, const Color(0xFFFFFFFF));
+          expect(bar.style!.border, isNull);
+        });
+      }
+    }
+  }
+
+  testWidgets('page header renders the title bar at mobile size on a desktop '
+      'window', (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -240,13 +326,12 @@ void main() {
     await tester.pumpWidget(_harness(_layout((p) => pages = p)));
     await _push(tester, pages, _filters());
 
-    final bar = tester.widget<StratumTopNavigation>(
+    final bar = tester.widget<StratumTitleTopNavigation>(
       find.descendant(
         of: find.byType(ModalPageHeader),
-        matching: find.byType(StratumTopNavigation),
+        matching: find.byType(StratumTitleTopNavigation),
       ),
     );
-    expect(bar.type, StratumTopNavigationType.title);
     expect(bar.windowSize, WindowSize.mobile);
     final back = tester.getRect(find.byType(StratumBackButton));
     final title = tester.getRect(find.text('Filters'));

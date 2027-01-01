@@ -23,6 +23,7 @@ import 'package:flutter_stratum_ui/src/components/control/button/button_focus_no
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_sizing.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/own_text_lines.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:meta/meta.dart';
@@ -189,7 +190,7 @@ class MediaFailureLine extends StatelessWidget {
       sortKey: const OrdinalSortKey(0),
       child: ExcludeSemantics(
         excluding: !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
-        child: Text(message, style: messageStyle),
+        child: OwnTextLines(child: Text(message, style: messageStyle)),
       ),
     );
     if (retry == null) {

@@ -2,6 +2,62 @@
 
 ## Unreleased
 
+- Breaking: `StratumTopNavigation` is the brand and menu bar only, with a `.brand` constructor; the title and search
+  bars are their own widgets.
+
+  | Old public name | New public name |
+  |---|---|
+  | `StratumTopNavigationType.base` | `StratumTopNavigation(…)` |
+  | `StratumTopNavigationType.brand` | `StratumTopNavigation.brand(…)` |
+  | `StratumTopNavigationType.title` | `StratumTitleTopNavigation(…)` |
+  | `StratumTopNavigationType.search` | `StratumSearchTopNavigation(…)` |
+  | `StratumTopNavigation.type` | removed; the class or constructor says it |
+  | `StratumTopNavigation.position` | `StratumTitleTopNavigation.position`, `StratumSearchTopNavigation.position` |
+  | `.onBack`, `.backLabel` | the same names on the title and search bars |
+  | `.onForward`, `.forwardLabel`, `.breadcrumbs`, `.icon`, `.title`, `.badge`, `.infoButton` | the same names on `StratumTitleTopNavigation` |
+  | `.searchField` | `StratumSearchTopNavigation.searchField`, required |
+  | `.searchButton`, `.sortButton`, `.filterButton`, `.moreButton`, `.closeButton`, `.showSubMenu` | the same names on `StratumTopNavigationActions` |
+  | `.right` of a title or search bar | `StratumTopNavigationActions.right` |
+
+  `StratumTopNavigationPosition` and `StratumTopNavigationAlign` stay.
+- Look change: a `base` or `brand` bar with `position: StratumTopNavigationPosition.rightSide` has no replacement: pass
+  no `position`; it draws the desktop look, with its hairline and insets, and shows the `center` and minimize button it
+  left out before.
+- Look change: a phone brand bar draws no title, logo box, or buttons of its own; give its name in `brand` and its
+  buttons in `right`. It starts its brand 8 px from the edge, in place of 16 px, and now draws `center`.
+- Look change: a crowded `StratumTopNavigation` gives up room from the center, then `left` or `brand`, then `right`.
+- A part the window does not draw is left out of `StratumTopNavigation` with no debug error. A debug build still names
+  the actions the other bars hide: the `searchButton` on `StratumSearchTopNavigation`, and the `sortButton` and
+  `filterButton` on a centered phone `StratumTitleTopNavigation`.
+- Look change: plain text an app puts in `left`, `brand`, `center`, or `right` of a bar, the actions' `right` included,
+  draws on one line ending in an ellipsis; give the `Text` its own `maxLines` or `overflow` to change that. A tappable
+  Stratum part, a button, or a checkbox label in a slot takes one line too. Under a Flutter `Material`, as a
+  `TextButton`, set `maxLines: 1` yourself. Stratum menus, tooltips, popovers, modals, and form fields in a slot keep
+  their own lines, as do the helper, error, and outcome text of a Stratum control, a step's subtitle and description, and
+  the message of a media or code part that cannot show. A callout or an alert takes one line for its title and one for
+  its body.
+- Look change: a phone or right-side `StratumTitleTopNavigation` title with no icon starts 10 px after the way back,
+  in place of 14 px, and a modal page header's title moves with it.
+- Look change: a desktop `StratumTitleTopNavigation` with no title starts its breadcrumbs 12 px after Back and its
+  `icon` group 12 px after the breadcrumbs, as with a title, so the `icon` draws after the breadcrumbs, not before them.
+- Look change: a full-width desktop `StratumTopNavigation` or `StratumTitleTopNavigation` draws its minimize button
+  18 px from the bar's start edge and starts the next part `space.pageSpace` after it. On a desktop window that button
+  was 50 px from the edge and the next part now starts 98 px from it; on a tablet window, where `space.pageSpace` is
+  20 px, the button was 38 px from the edge and the next part starts at 86 px.
+- Look change: a desktop `StratumTitleTopNavigation` with no `icon` keeps 6 px before its title, or before its badge or
+  info control when it has no title.
+- Fix: a top navigation `center` squeezed to nothing takes no focus and no screen reader node.
+- Fix: the automatic status bar icons take their color from the fill a top navigation bar paints, not from the page
+  behind it.
+- New: `StratumSearchTopNavigation`, the header of a search page, with Back, `searchField`, and `actions`. It draws the
+  phone look at every window size at the normal position, with no desktop look, and it shows no search button from its
+  actions.
+- New: `StratumTitleTopNavigation`, the header of one page, with Back, the page's icon and title, and `actions`. A
+  desktop bar shows its actions, a bar with no title keeps its icon, badge, and info button at their size and gives its
+  breadcrumbs their own width, a part the window does not draw is left out with no debug report, and the desktop side
+  inset is the same whether or not the bar is full width.
+- Fix: in a crowded bar, each button of `StratumTopNavigationActions` that shows not at all now leaves the focus order
+  and the screen reader by itself, and one that shows in part keeps both. Its `right` widget stays one part.
 - On an iPhone with rounded screen corners and iOS 26 or later, a modal that names no type, such as one from
   `showAutoModal`, now opens as a floating modal. The package read the screen corner radius as 0 there, so it opened a
   bottom sheet. `showSheetModal` still opens a bottom sheet. The bottom corners of a sheet, a
@@ -77,8 +133,9 @@
   viewer, the media preview, and the chat follow the cleaned name too, and so does `previewKindOf`.
 - Fix: an app on `MaterialApp.router` keeps its router, and the pages it shows, when a rebuild of `StratumApplication`
   adds or removes `webZoom` or `updateGate`, or changes `notices`.
-- Fix: when the back control of a `StratumTopNavigation` holds focus and a change of window size or position swaps it
-  for another control, the new one takes the focus. On the desktop back and forward pair, the back half takes it.
+- Fix: when the back control of a `StratumTitleTopNavigation` or a `StratumSearchTopNavigation` holds focus and a
+  change of window size or position swaps it for another control, the new one takes the focus. On the desktop back and
+  forward pair of a title bar, the back half takes it.
 - Fix: a floated audio player with `tiny` or `extraTiny` buttons counts the room of its Retry button as the button
   draws it, 8 px less than before.
 - Look change: a `StratumButton` of size `extraTiny` draws the `tiny` step, 24 px high with its padding and corner
@@ -97,9 +154,12 @@
 - Fix: a `StratumBarcode` of type `itf14` drew a solid black box. It draws its bars inside a frame of one thickness.
 - New `StratumTabs.equalWidth`: every tab of a horizontal bar is as wide as its widest one, and the tabs share a
   `customWidth` with room to spare. Off by default.
-- New `StratumTopNavigation.align`: `StratumTopNavigationAlign.center` puts the center slot of a phone's base bar, or
-  the icon, title, badge, and info control of its title bar, in the middle of the bar. The default, `start`, keeps the
-  look.
+- New `StratumTopNavigationActions`: the icon actions at the end of a page or search header in one fixed order, search,
+  sort, filter, your `right` widget, more, close, and the sub menu caret. A part left out takes no space. Its caret draws
+  in the secondary icon color, `icon.default.secondary`.
+- New `align` on `StratumTopNavigation` and `StratumTitleTopNavigation`: `StratumTopNavigationAlign.center` puts the
+  center slot of a phone's brand and menu bar, or the icon, title, badge, and info control of its title bar, in the
+  middle of the bar. The default, `start`, keeps the look.
 - New `showFullLoading`: covers the whole app with the full loading layer while one task runs, then returns its value
   or throws its error.
 - Look change: a menu row hides its shortcut keys when they would cut its label to less than half the row's width, as in

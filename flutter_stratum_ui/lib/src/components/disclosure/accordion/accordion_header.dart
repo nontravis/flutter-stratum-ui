@@ -23,6 +23,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
+import 'package:flutter_stratum_ui/src/themes/own_text_lines.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -349,7 +350,9 @@ class _AccordionHeaderState extends State<AccordionHeader>
       children: [
         Text(widget.label, style: labelStyle.build(context)),
         if (widget.helperText != null)
-          Text(widget.helperText!, style: helperStyle.build(context)),
+          OwnTextLines(
+            child: Text(widget.helperText!, style: helperStyle.build(context)),
+          ),
       ],
     );
   }
@@ -359,6 +362,8 @@ class _AccordionHeaderState extends State<AccordionHeader>
         .copyWith(fontSize: widget.metrics.helperEndSize)
         .regular
         .color(widget.helperColor);
-    return Text(widget.helperEndText!, style: style.build(context));
+    return OwnTextLines(
+      child: Text(widget.helperEndText!, style: style.build(context)),
+    );
   }
 }

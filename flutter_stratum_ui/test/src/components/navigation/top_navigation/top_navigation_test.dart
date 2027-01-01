@@ -1,174 +1,96 @@
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
-import 'package:flutter/semantics.dart' show SemanticsNode;
+import 'dart:typed_data' show Uint8List;
+import 'dart:ui' show Tristate;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter_stratum_ui/src/animations/page_transition.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
-import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
-import 'package:flutter_stratum_ui/src/components/control/back_forward_button/back_forward_button.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
-import 'package:flutter_stratum_ui/src/components/control/close_button/close_button.dart';
-import 'package:flutter_stratum_ui/src/components/control/close_drawer_button/close_drawer_button.dart';
-import 'package:flutter_stratum_ui/src/components/control/filter_button/filter_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox_group.dart';
+import 'package:flutter_stratum_ui/src/components/control/checkbox/left_checkbox.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
-import 'package:flutter_stratum_ui/src/components/control/sort_button/sort_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_failure_line.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/horizontal_slider.dart';
+import 'package:flutter_stratum_ui/src/components/disclosure/accordion/accordion.dart';
+import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview_look.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview_surface.dart';
+import 'package:flutter_stratum_ui/src/components/display/qr_code_and_barcode/qr_code.dart';
+import 'package:flutter_stratum_ui/src/components/display/step/step.dart';
+import 'package:flutter_stratum_ui/src/components/display/step/steps.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/progress_bar.dart';
+import 'package:flutter_stratum_ui/src/components/form/file_uploader/drop_zone.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/pin_input.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
-import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
-import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_trailing_separator.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/title_top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_actions.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
-import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/popover/popover.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/popover/popover_container.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip_container.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
-import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import 'top_navigation_harness.dart';
 
 const _hairline = 0.5;
 
-Widget _bar({
+void _ignore(bool? _) {}
+
+bool _isBar(Widget widget) =>
+    widget is StratumTopNavigation || widget is StratumTitleTopNavigation;
+
+/// The bar, or its brand constructor when [isBrand].
+StratumTopNavigation _bar({
   WindowSize? windowSize,
-  StratumTopNavigationType type = StratumTopNavigationType.base,
-  StratumTopNavigationPosition position = StratumTopNavigationPosition.normal,
+  bool isBrand = false,
   bool fullWidth = false,
   bool primary = true,
+  StratumIconButton? minimizeButton,
   Widget? left,
+  Widget? brand,
   Widget? center,
   Widget? right,
-}) => StratumTopNavigation(
-  windowSize: windowSize,
-  type: type,
-  position: position,
-  fullWidth: fullWidth,
-  primary: primary,
-  left: left,
-  center: center,
-  right: right,
-);
-
-void _noop() {}
-
-/// How far outside a drawn 40 px control a tap still runs it: one px short of
-/// the platform's reach past the drawn box.
-double get _justOutside => _reach - 1;
-
-/// How far the platform's tap target reaches past each side of a drawn 40 px
-/// control.
-double get _reach => (TapTargetSize.currentMinimum.height - 40) / 2;
-
-/// [node]'s rect in logical pixels of the screen, [pixelRatio] undone.
-Rect _globalRect(SemanticsNode node, double pixelRatio) {
-  var rect = node.rect;
-  for (SemanticsNode? n = node; n != null; n = n.parent) {
-    final transform = n.transform;
-    if (transform != null) rect = MatrixUtils.transformRect(transform, rect);
-  }
-  return Rect.fromLTRB(
-    rect.left / pixelRatio,
-    rect.top / pixelRatio,
-    rect.right / pixelRatio,
-    rect.bottom / pixelRatio,
-  );
-}
+}) => isBrand
+    ? StratumTopNavigation.brand(
+        windowSize: windowSize,
+        fullWidth: fullWidth,
+        primary: primary,
+        minimizeButton: minimizeButton,
+        brand: brand,
+        center: center,
+        right: right,
+      )
+    : StratumTopNavigation(
+        windowSize: windowSize,
+        fullWidth: fullWidth,
+        primary: primary,
+        minimizeButton: minimizeButton,
+        left: left,
+        center: center,
+        right: right,
+      );
 
 const _touch = TargetPlatformVariant({
   TargetPlatform.android,
   TargetPlatform.iOS,
 });
-
-AccessibilityGuideline get _guideline =>
-    defaultTargetPlatform == TargetPlatform.iOS
-    ? iOSTapTargetGuideline
-    : androidTapTargetGuideline;
-
-/// A mobile title bar with none but [sort], [filter], and [close] given.
-Widget _actionsBar({
-  StratumSortButton? sort,
-  StratumFilterButton? filter,
-  StratumCloseButton? close,
-  VoidCallback? onBack,
-}) => StratumTopNavigation(
-  windowSize: WindowSize.mobile,
-  type: StratumTopNavigationType.title,
-  fullWidth: true,
-  onBack: onBack,
-  sortButton: sort,
-  filterButton: filter,
-  closeButton: close,
-);
-
-typedef _Lone = ({
-  String name,
-  Widget Function(VoidCallback tap) bar,
-  Finder finder,
-  Size size,
-});
-
-final List<_Lone> _loneControls = [
-  (
-    name: 'the mobile back control',
-    bar: (tap) => _actionsBar(onBack: tap),
-    finder: find.byType(StratumBackButton),
-    size: const Size(40, 40),
-  ),
-  (
-    name: 'the close drawer control',
-    bar: (tap) => StratumTopNavigation(
-      windowSize: WindowSize.desktop,
-      type: StratumTopNavigationType.title,
-      position: StratumTopNavigationPosition.rightSide,
-      fullWidth: true,
-      onBack: tap,
-    ),
-    finder: find.byType(StratumCloseDrawerButton),
-    size: const Size(40, 40),
-  ),
-  (
-    name: 'the sort button',
-    bar: (tap) => _actionsBar(
-      sort: StratumSortButton(semanticLabel: 'Sort', onPressed: tap),
-    ),
-    finder: find.byType(StratumSortButton),
-    size: const Size(40, 40),
-  ),
-  (
-    name: 'the filter button',
-    bar: (tap) => _actionsBar(
-      filter: StratumFilterButton(semanticLabel: 'Filter', onPressed: tap),
-    ),
-    finder: find.byType(StratumFilterButton),
-    size: const Size(40, 40),
-  ),
-  (
-    name: 'the close button',
-    bar: (tap) => _actionsBar(
-      close: StratumCloseButton(semanticLabel: 'Close', onPressed: tap),
-    ),
-    finder: find.byType(StratumCloseButton),
-    size: const Size(40, 40),
-  ),
-];
-
-Widget _pairBar({
-  required VoidCallback onBack,
-  required VoidCallback onForward,
-}) => StratumTopNavigation(
-  windowSize: WindowSize.desktop,
-  type: StratumTopNavigationType.title,
-  fullWidth: true,
-  backLabel: 'Previous',
-  forwardLabel: 'Following',
-  onBack: onBack,
-  onForward: onForward,
-);
 
 typedef _Slot = Widget Function(WindowSize window, Widget slot);
 
@@ -191,28 +113,15 @@ final List<_Path> _paths = [
         floor: floor,
         bar: (slot) => build(window, slot),
       ),
-  (
-    name: 'desktop title center',
-    floor: 64,
-    bar: (slot) => _bar(
-      windowSize: WindowSize.desktop,
-      type: StratumTopNavigationType.title,
-      center: slot,
+  for (final (window, floor) in <(WindowSize, double)>[
+    (WindowSize.desktop, 72),
+    (WindowSize.mobile, 72),
+  ])
+    (
+      name: 'brand slot on ${window.name}',
+      floor: floor,
+      bar: (slot) => _bar(windowSize: window, isBrand: true, brand: slot),
     ),
-  ),
-  (
-    name: 'mobile search right',
-    floor: 72,
-    bar: (slot) => StratumTopNavigation(
-      windowSize: WindowSize.mobile,
-      type: StratumTopNavigationType.search,
-      searchField: const StratumTextInput(
-        placeholder: 'Search',
-        size: WidgetSize.medium,
-      ),
-      right: slot,
-    ),
-  ),
   (
     name: 'capped base with minimizeButton left',
     floor: 64,
@@ -223,7 +132,7 @@ final List<_Path> _paths = [
         semanticLabel: 'Minimize',
         style: StratumButtonStyle.ghost,
         size: WidgetSize.large,
-        onPressed: _noop,
+        onPressed: noop,
       ),
       left: slot,
     ),
@@ -244,17 +153,18 @@ Widget _inColumn(Widget bar) =>
 
 final Finder _barFinder = find.byType(StratumTopNavigation);
 
+/// The bar's own semantics node.
+Finder get _barNode =>
+    find.descendant(of: _barFinder, matching: find.byType(Semantics)).first;
+
 Finder _boxes() =>
     find.descendant(of: _barFinder, matching: find.byType(ContainerLayout));
 
 WidgetStyle _barStyle(WidgetTester tester) =>
     tester.widget<ContainerLayout>(_boxes().first).style!;
 
-StratumTheme _tokens(WidgetTester tester) => StratumTheme.of(
-  tester.element(
-    find.descendant(of: _barFinder, matching: find.byType(RowLayout)).first,
-  ),
-);
+StratumTheme _tokens(WidgetTester tester) =>
+    StratumTheme.of(tester.element(_barFinder));
 
 Future<void> _pump(
   WidgetTester tester,
@@ -302,7 +212,7 @@ void main() {
         await _pump(tester, _bar(windowSize: entry.key));
         final space = _tokens(tester).space;
         final isMobile =
-            topNavigationPlatformOf(entry.key) == TopNavigationPlatform.mobile;
+            topNavigationLookOf(entry.key) == TopNavigationLook.phone;
         expect(tester.getSize(_barFinder).height, entry.value);
         expect(
           _barStyle(tester).padding,
@@ -348,15 +258,7 @@ void main() {
   testWidgets('theme look: the bar background follows the theme', (
     tester,
   ) async {
-    Color painted() => tester
-        .widgetList<DecoratedBox>(
-          find.descendant(of: _barFinder, matching: find.byType(DecoratedBox)),
-        )
-        .map((box) => box.decoration)
-        .whereType<StyleDecoration>()
-        .map((decoration) => decoration.color)
-        .whereType<Color>()
-        .first;
+    Color painted() => paintedFill(tester, _barFinder);
 
     await _pump(tester, _bar(), theme: defaultThemeSet.light);
     final light = painted();
@@ -379,23 +281,17 @@ void main() {
   ) async {
     final cases = <({Widget bar, bool drawn})>[
       (bar: _bar(windowSize: WindowSize.desktop), drawn: true),
-      (
-        bar: _bar(
-          windowSize: WindowSize.desktop,
-          type: StratumTopNavigationType.title,
-          position: StratumTopNavigationPosition.rightSide,
-        ),
-        drawn: false,
-      ),
+      (bar: _bar(windowSize: WindowSize.desktop, isBrand: true), drawn: true),
+      (bar: _bar(windowSize: WindowSize.mobile, fullWidth: true), drawn: true),
+      (bar: _bar(windowSize: WindowSize.mobile), drawn: false),
       (
         bar: _bar(
           windowSize: WindowSize.mobile,
-          type: StratumTopNavigationType.title,
+          isBrand: true,
+          fullWidth: true,
         ),
         drawn: false,
       ),
-      (bar: _bar(windowSize: WindowSize.mobile, fullWidth: true), drawn: true),
-      (bar: _bar(windowSize: WindowSize.mobile), drawn: false),
     ];
     for (final (index, entry) in cases.indexed) {
       await _pump(tester, entry.bar);
@@ -421,31 +317,10 @@ void main() {
     tester,
   ) async {
     final cases = <({Widget bar, double floor})>[
-      for (final type in StratumTopNavigationType.values) ...[
-        (
-          bar: _bar(
-            windowSize: WindowSize.desktop,
-            type: type,
-            position: type == StratumTopNavigationType.search
-                ? StratumTopNavigationPosition.rightSide
-                : StratumTopNavigationPosition.normal,
-          ),
-          floor:
-              type == StratumTopNavigationType.brand ||
-                  type == StratumTopNavigationType.search
-              ? 72
-              : 64,
-        ),
-        (bar: _bar(windowSize: WindowSize.mobile, type: type), floor: 72),
-      ],
-      (
-        bar: _bar(
-          windowSize: WindowSize.desktop,
-          type: StratumTopNavigationType.title,
-          position: StratumTopNavigationPosition.rightSide,
-        ),
-        floor: 72,
-      ),
+      (bar: _bar(windowSize: WindowSize.desktop), floor: 64),
+      (bar: _bar(windowSize: WindowSize.desktop, isBrand: true), floor: 72),
+      (bar: _bar(windowSize: WindowSize.mobile), floor: 72),
+      (bar: _bar(windowSize: WindowSize.mobile, isBrand: true), floor: 72),
     ];
     for (final (index, entry) in cases.indexed) {
       await _pump(tester, entry.bar);
@@ -457,151 +332,55 @@ void main() {
     }
   });
 
-  testWidgets('a bar that is not primary draws the mobile title bar 64 high '
-      'with its row 12 from the top, and primary stays 72 high', (
-    tester,
-  ) async {
-    Widget bar({required bool primary}) => StratumTopNavigation(
-      title: 'Filters',
-      windowSize: WindowSize.mobile,
-      type: StratumTopNavigationType.title,
-      fullWidth: true,
-      primary: primary,
-      onBack: () {},
-    );
-    final back = find.byType(StratumBackButton);
-
-    await _pump(tester, bar(primary: true));
-    expect(tester.getSize(_barFinder).height, 72);
-    expect(tester.getSize(back), const Size(40, 40));
-
-    await _pump(tester, bar(primary: false));
-    expect(tester.getSize(_barFinder).height, 64);
-    expect(tester.getTopLeft(back).dy - tester.getTopLeft(_barFinder).dy, 12);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
-
-  testWidgets(
-    'the bar keeps the insets Figma draws, so the drawn 40 px Back and pair '
-    'sit at the same place on every platform',
-    (tester) async {
-      Widget titleBar({required bool primary}) => StratumTopNavigation(
-        title: 'Filters',
-        windowSize: WindowSize.mobile,
-        type: StratumTopNavigationType.title,
-        fullWidth: true,
-        primary: primary,
-        onBack: () {},
-      );
-      final back = find.byType(StratumBackButton);
-
-      for (final primary in [true, false]) {
-        await _pump(tester, titleBar(primary: primary));
-        expect(tester.getSize(_barFinder).height, primary ? 72 : 64);
-        expect(
-          tester.getTopLeft(back).dy - tester.getTopLeft(_barFinder).dy,
-          primary ? 20 : 12,
-          reason: 'primary $primary',
-        );
-        expect(tester.getSize(back), const Size(40, 40));
-      }
-
-      await _pump(
-        tester,
-        StratumTopNavigation(
-          title: 'Filters',
-          type: StratumTopNavigationType.title,
-          windowSize: WindowSize.desktop,
-          onBack: () {},
-          onForward: () {},
-        ),
-      );
-      final pair = find.byType(StratumBackForwardButton);
-      expect(tester.getSize(_barFinder).height, 64);
-      expect(tester.getTopLeft(pair).dy - tester.getTopLeft(_barFinder).dy, 12);
-      expect(tester.getSize(pair), const Size(80, 40));
-    },
-    variant: const TargetPlatformVariant({
-      TargetPlatform.android,
-      TargetPlatform.iOS,
-      TargetPlatform.macOS,
-    }),
-  );
-
   testWidgets(
     'every look keeps the heights and paddings Figma draws, trimming no inset '
     'for a tap target',
     (tester) async {
-      const normal = StratumTopNavigationPosition.normal;
-      const rightSide = StratumTopNavigationPosition.rightSide;
-      final looks = [
-        for (final type in StratumTopNavigationType.values)
-          (type, WindowSize.mobile, normal),
-        (StratumTopNavigationType.base, WindowSize.desktop, normal),
-        (StratumTopNavigationType.brand, WindowSize.desktop, normal),
-        (StratumTopNavigationType.title, WindowSize.desktop, normal),
-        (StratumTopNavigationType.title, WindowSize.desktop, rightSide),
-        (StratumTopNavigationType.search, WindowSize.desktop, rightSide),
-      ];
-      for (final (type, window, position) in looks) {
-        for (final primary in [true, false]) {
-          final isMobile = window == WindowSize.mobile;
-          final isTall =
-              isMobile || position == StratumTopNavigationPosition.rightSide;
-          final reason =
-              '${type.name} ${window.name} ${position.name} '
-              'primary $primary';
-          await _pump(
-            tester,
-            _bar(
-              windowSize: window,
-              type: type,
-              position: position,
-              primary: primary,
-              fullWidth: true,
-            ),
-          );
-          final space = _tokens(tester).space;
-          final rowStyle = tester
-              .widget<ContainerLayout>(_boxes().at(1))
-              .style!;
+      for (final window in [WindowSize.mobile, WindowSize.desktop]) {
+        for (final isBrand in [false, true]) {
+          for (final primary in [true, false]) {
+            final isMobile = window == WindowSize.mobile;
+            final reason = '${window.name} brand $isBrand primary $primary';
+            await _pump(
+              tester,
+              _bar(
+                windowSize: window,
+                isBrand: isBrand,
+                primary: primary,
+                fullWidth: true,
+              ),
+            );
+            final space = _tokens(tester).space;
+            final rowStyle = tester
+                .widget<ContainerLayout>(_boxes().at(1))
+                .style!;
 
-          expect(rowStyle.minHeight, 40, reason: reason);
-          if (isTall) {
+            expect(rowStyle.minHeight, 40, reason: reason);
             expect(
               _barStyle(tester).padding,
-              EdgeInsetsDirectional.only(
-                top: primary ? space.lg : space.sm,
-                bottom: space.sm,
-                start: isMobile && type == StratumTopNavigationType.brand
-                    ? space.pageSpaceHalf
-                    : 0,
-              ),
+              isMobile
+                  ? EdgeInsetsDirectional.only(
+                      top: primary ? space.lg : space.sm,
+                      bottom: space.sm,
+                    )
+                  : EdgeInsetsDirectional.symmetric(horizontal: space.xs),
               reason: reason,
             );
             expect(
               rowStyle.padding,
-              EdgeInsetsDirectional.symmetric(
-                horizontal: position == rightSide ? 8 : space.pageSpaceHalf,
-              ),
+              isMobile
+                  ? EdgeInsetsDirectional.symmetric(
+                      horizontal: space.pageSpaceHalf,
+                    )
+                  : EdgeInsetsDirectional.symmetric(
+                      horizontal: space.pageSpace,
+                      vertical: 12,
+                    ),
               reason: reason,
             );
             expect(
               tester.getSize(_barFinder).height,
-              primary ? 72 : 64,
-              reason: reason,
-            );
-          } else {
-            expect(
-              rowStyle.padding,
-              EdgeInsetsDirectional.symmetric(
-                horizontal: space.pageSpace,
-                vertical: 12,
-              ),
-              reason: reason,
-            );
-            expect(
-              tester.getSize(_barFinder).height,
-              type == StratumTopNavigationType.brand ? 72 : 64,
+              isMobile ? (primary ? 72 : 64) : (isBrand ? 72 : 64),
               reason: reason,
             );
           }
@@ -637,7 +416,6 @@ void main() {
           tester,
           _bar(
             windowSize: WindowSize.desktop,
-            type: StratumTopNavigationType.base,
             fullWidth: true,
             left: combo.contains('left') ? slot('left') : null,
             center: combo.contains('center') ? slot('center') : null,
@@ -669,93 +447,6 @@ void main() {
       }
     }
   });
-
-  testWidgets(
-    'padding rows follow the variant: brand start, title width, '
-    'right side',
-    (tester) async {
-      final cases =
-          <
-            ({
-              Widget bar,
-              EdgeInsetsDirectional Function(StratumTheme) barPadding,
-              EdgeInsetsDirectional Function(StratumTheme) rowPadding,
-            })
-          >[
-            (
-              bar: _bar(
-                windowSize: WindowSize.mobile,
-                type: StratumTopNavigationType.brand,
-              ),
-              barPadding: (t) => EdgeInsetsDirectional.only(
-                top: t.space.lg,
-                bottom: t.space.sm,
-                start: t.space.pageSpaceHalf,
-              ),
-              rowPadding: (t) => EdgeInsetsDirectional.symmetric(
-                horizontal: t.space.pageSpaceHalf,
-              ),
-            ),
-            (
-              bar: _bar(
-                windowSize: WindowSize.desktop,
-                type: StratumTopNavigationType.title,
-              ),
-              barPadding: (t) =>
-                  EdgeInsetsDirectional.symmetric(horizontal: t.space.xs2),
-              rowPadding: (t) => EdgeInsetsDirectional.symmetric(
-                horizontal: t.space.pageSpace,
-                vertical: 12,
-              ),
-            ),
-            (
-              bar: _bar(
-                windowSize: WindowSize.desktop,
-                type: StratumTopNavigationType.title,
-                fullWidth: true,
-              ),
-              barPadding: (t) =>
-                  EdgeInsetsDirectional.symmetric(horizontal: t.space.xs),
-              rowPadding: (t) => EdgeInsetsDirectional.symmetric(
-                horizontal: t.space.pageSpace,
-                vertical: 12,
-              ),
-            ),
-            (
-              bar: _bar(
-                windowSize: WindowSize.desktop,
-                type: StratumTopNavigationType.title,
-                position: StratumTopNavigationPosition.rightSide,
-              ),
-              barPadding: (t) => EdgeInsetsDirectional.only(
-                top: t.space.lg,
-                bottom: t.space.sm,
-              ),
-              rowPadding: (t) =>
-                  const EdgeInsetsDirectional.symmetric(horizontal: 8),
-            ),
-          ];
-      for (final (index, entry) in cases.indexed) {
-        await _pump(tester, entry.bar);
-        final theme = _tokens(tester);
-        expect(
-          _barStyle(tester).padding,
-          entry.barPadding(theme),
-          reason: 'bar $index',
-        );
-        expect(
-          tester.widget<ContainerLayout>(_boxes().at(1)).style!.padding,
-          entry.rowPadding(theme),
-          reason: 'row $index',
-        );
-      }
-    },
-    variant: const TargetPlatformVariant({
-      TargetPlatform.android,
-      TargetPlatform.iOS,
-      TargetPlatform.macOS,
-    }),
-  );
 
   testWidgets('scrolling a sibling list leaves the bar decoration unchanged', (
     tester,
@@ -924,8 +615,8 @@ void main() {
   );
 
   testWidgets(
-    'the empty state of the UX states row holds alike in a Column and in a '
-    'bounded parent',
+    'a bar with no content holds its lowest height alike in a Column and in '
+    'a bounded parent',
     (tester) async {
       for (final window in [WindowSize.desktop, WindowSize.mobile]) {
         final floor = window == WindowSize.desktop ? 64.0 : 72.0;
@@ -939,37 +630,6 @@ void main() {
   );
 
   group('hit-only controls', () {
-    for (final control in _loneControls) {
-      testWidgets(
-        '${control.name} lays out at its drawn size and a tap just outside '
-        'each side runs it',
-        (tester) async {
-          var taps = 0;
-          await _pump(
-            tester,
-            control.bar(() => taps++),
-            view: const Size(1600, 800),
-          );
-          final rect = tester.getRect(control.finder);
-
-          expect(rect.size, control.size);
-          for (final point in [
-            rect.topCenter - Offset(0, _justOutside),
-            rect.bottomCenter + Offset(0, _justOutside),
-            rect.centerLeft - Offset(_justOutside, 0),
-            rect.centerRight + Offset(_justOutside, 0),
-          ]) {
-            await tester.tapAt(point);
-          }
-          expect(taps, 4);
-
-          await tester.tapAt(rect.topCenter - Offset(0, _reach + 2));
-          expect(taps, 4);
-        },
-        variant: _touch,
-      );
-    }
-
     testWidgets(
       'a ghost large minimize button keeps its drawn 48 px, needs no growth, '
       'and keeps the bar at 64',
@@ -1000,166 +660,6 @@ void main() {
       },
       variant: _touch,
     );
-
-    testWidgets(
-      'the pair lays out at its drawn 80 x 40 and a tap just outside its '
-      'outer edges runs the nearer half',
-      (tester) async {
-        var previous = 0;
-        var next = 0;
-        await _pump(
-          tester,
-          _pairBar(onBack: () => previous++, onForward: () => next++),
-          view: const Size(1600, 800),
-        );
-        final rect = tester.getRect(find.byType(StratumBackForwardButton));
-
-        expect(rect.size, const Size(80, 40));
-        await tester.tapAt(rect.centerLeft - Offset(_justOutside, 0));
-        expect((previous, next), (1, 0));
-        await tester.tapAt(rect.centerRight + Offset(_justOutside, 0));
-        expect((previous, next), (1, 1));
-        await tester.tapAt(Offset(rect.left + 20, rect.top - _justOutside));
-        expect((previous, next), (2, 1));
-        await tester.tapAt(Offset(rect.right - 20, rect.bottom + _justOutside));
-        expect((previous, next), (2, 2));
-      },
-      variant: _touch,
-    );
-
-    testWidgets('a tap on the seam of the pair runs the nearer half only', (
-      tester,
-    ) async {
-      var previous = 0;
-      var next = 0;
-      await _pump(
-        tester,
-        _pairBar(onBack: () => previous++, onForward: () => next++),
-        view: const Size(1600, 800),
-      );
-      final rect = tester.getRect(find.byType(StratumBackForwardButton));
-      final seam = rect.center.dx;
-
-      await tester.tapAt(Offset(seam - 1, rect.center.dy));
-      expect((previous, next), (1, 0));
-      await tester.tapAt(Offset(seam + 1, rect.center.dy));
-      expect((previous, next), (1, 1));
-      await tester.tapAt(Offset(seam - 1, rect.top - _justOutside));
-      expect((previous, next), (2, 1));
-      await tester.tapAt(Offset(seam + 1, rect.top - _justOutside));
-      expect((previous, next), (2, 2));
-    }, variant: _touch);
-
-    testWidgets(
-      'a tap on the strip between two abutting end buttons runs the nearer '
-      'one only',
-      (tester) async {
-        var sort = 0;
-        var filter = 0;
-        var close = 0;
-        await _pump(
-          tester,
-          _actionsBar(
-            sort: StratumSortButton(
-              semanticLabel: 'Sort',
-              onPressed: () => sort++,
-            ),
-            filter: StratumFilterButton(
-              semanticLabel: 'Filter',
-              onPressed: () => filter++,
-            ),
-            close: StratumCloseButton(
-              semanticLabel: 'Close',
-              onPressed: () => close++,
-            ),
-          ),
-          view: const Size(1600, 800),
-        );
-        final sortRect = tester.getRect(find.byType(StratumSortButton));
-        final filterRect = tester.getRect(find.byType(StratumFilterButton));
-        final closeRect = tester.getRect(find.byType(StratumCloseButton));
-        expect(sortRect.right, filterRect.left);
-        expect(filterRect.right, closeRect.left);
-
-        for (final (boundary, y) in [
-          (sortRect.right, sortRect.center.dy),
-          (filterRect.right, sortRect.center.dy),
-          (sortRect.right, sortRect.top - _justOutside),
-          (filterRect.right, sortRect.top - _justOutside),
-        ]) {
-          await tester.tapAt(Offset(boundary - 1, y));
-          await tester.tapAt(Offset(boundary + 1, y));
-        }
-
-        expect((sort, filter, close), (2, 4, 2));
-      },
-      variant: _touch,
-    );
-
-    testWidgets(
-      'target size: each control meets the platform guideline and the '
-      "pair's halves grow only away from the seam",
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        final reach = _reach;
-        await _pump(
-          tester,
-          _actionsBar(
-            onBack: _noop,
-            sort: const StratumSortButton(
-              semanticLabel: 'Sort',
-              onPressed: _noop,
-            ),
-            filter: const StratumFilterButton(
-              semanticLabel: 'Filter',
-              onPressed: _noop,
-            ),
-            close: const StratumCloseButton(
-              semanticLabel: 'Close',
-              onPressed: _noop,
-            ),
-          ),
-          view: const Size(400, 800),
-        );
-        await expectLater(tester, meetsGuideline(_guideline));
-
-        await _pump(
-          tester,
-          const StratumTopNavigation(
-            windowSize: WindowSize.desktop,
-            type: StratumTopNavigationType.title,
-            position: StratumTopNavigationPosition.rightSide,
-            fullWidth: true,
-            onBack: _noop,
-          ),
-          view: const Size(1600, 800),
-        );
-        await expectLater(tester, meetsGuideline(_guideline));
-
-        await _pump(
-          tester,
-          _pairBar(onBack: _noop, onForward: _noop),
-          view: const Size(1600, 800),
-        );
-        await expectLater(tester, meetsGuideline(_guideline));
-        final pair = tester.getRect(find.byType(StratumBackForwardButton));
-        final previous = _globalRect(
-          tester.getSemantics(find.bySemanticsLabel('Previous')),
-          tester.view.devicePixelRatio,
-        );
-        final next = _globalRect(
-          tester.getSemantics(find.bySemanticsLabel('Following')),
-          tester.view.devicePixelRatio,
-        );
-        expect(previous.left, pair.left - 2 * reach);
-        expect(previous.right, pair.center.dx);
-        expect(next.left, pair.center.dx);
-        expect(next.right, pair.right + 2 * reach);
-        expect(previous.height, 40 + 2 * reach);
-        handle.dispose();
-      },
-      variant: _touch,
-    );
   });
 
   group('controls outside the hit-only scope', () {
@@ -1167,31 +667,23 @@ void main() {
       icon: Icons.search,
       semanticLabel: 'Search',
       style: StratumButtonStyle.ghost,
-      onPressed: _noop,
+      onPressed: noop,
     );
 
     testWidgets(
       'a mobile look given a 48 px platform-target search control grows by its '
       'excess and clips nothing',
       (tester) async {
-        final cases = <String, StratumTopNavigation>{
-          'title': StratumTopNavigation(
-            windowSize: WindowSize.mobile,
-            type: StratumTopNavigationType.title,
-            fullWidth: true,
-            title: 'Filters',
-            searchButton: platformSearch(),
-          ),
-          'search': StratumTopNavigation(
-            windowSize: WindowSize.mobile,
-            type: StratumTopNavigationType.search,
-            fullWidth: true,
-            searchField: const StratumTextInput(
-              placeholder: 'Search',
-              size: WidgetSize.medium,
+        final cases = <String, Widget>{
+          for (final isBrand in [false, true])
+            'brand $isBrand': _bar(
+              windowSize: WindowSize.mobile,
+              isBrand: isBrand,
+              fullWidth: true,
+              right: StratumTopNavigationActions(
+                searchButton: platformSearch(),
+              ),
             ),
-            right: platformSearch(),
-          ),
         };
         for (final MapEntry(key: name, value: bar) in cases.entries) {
           await _pump(tester, bar, view: const Size(400, 800));
@@ -1207,241 +699,9 @@ void main() {
       },
       variant: TargetPlatformVariant.only(TargetPlatform.android),
     );
-
-    testWidgets('a button passed in right keeps its own platform target', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        const StratumTopNavigation(
-          windowSize: WindowSize.mobile,
-          type: StratumTopNavigationType.title,
-          fullWidth: true,
-          right: StratumButton(label: 'Save', onPressed: _noop),
-        ),
-        view: const Size(400, 800),
-      );
-
-      expect(
-        tester.getSize(find.byType(StratumButton)).height,
-        greaterThanOrEqualTo(48),
-      );
-    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
   });
 
   group('Figma sizes', () {
-    const iconKey = Key('icon');
-
-    Widget titleBar(
-      WindowSize windowSize, {
-      StratumTopNavigationPosition position =
-          StratumTopNavigationPosition.normal,
-      bool withBack = true,
-    }) => StratumTopNavigation(
-      windowSize: windowSize,
-      type: StratumTopNavigationType.title,
-      position: position,
-      fullWidth: true,
-      title: 'Title',
-      icon: const Icon(Icons.home, key: iconKey),
-      onBack: withBack ? _noop : null,
-    );
-
-    testWidgets('the right-side container keeps an 8 px inset on each side', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        titleBar(
-          WindowSize.desktop,
-          position: StratumTopNavigationPosition.rightSide,
-        ),
-        view: const Size(380, 800),
-      );
-
-      expect(tester.getTopLeft(find.byType(StratumCloseDrawerButton)).dx, 8);
-    });
-
-    testWidgets('the mobile title icon sits 54 px from the start edge', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        titleBar(WindowSize.mobile),
-        view: const Size(380, 800),
-      );
-
-      expect(tester.getTopLeft(find.byKey(iconKey)).dx, 54);
-      expect(tester.getSize(find.byKey(iconKey)), const Size(24, 24));
-      expect(tester.getTopLeft(find.text('Title')).dx, 90);
-    });
-
-    testWidgets('the right-side title icon sits 54 px from the start edge', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        titleBar(
-          WindowSize.desktop,
-          position: StratumTopNavigationPosition.rightSide,
-        ),
-        view: const Size(380, 800),
-      );
-
-      expect(tester.getTopLeft(find.byKey(iconKey)).dx, 54);
-      expect(tester.getSize(find.byKey(iconKey)), const Size(24, 24));
-      expect(tester.getTopLeft(find.text('Title')).dx, 90);
-    });
-
-    testWidgets('the right-side inset follows the mobile page-space-half', (
-      tester,
-    ) async {
-      final theme = fakeTheme.copyWith(
-        space: {
-          ...fakeTheme.space,
-          'page-space-half': StratumByWindowSize(const {
-            WindowSize.mobile: FixedDimension(12),
-            WindowSize.desktop: FixedDimension(24),
-          }),
-        },
-      );
-      await _pump(
-        tester,
-        titleBar(
-          WindowSize.desktop,
-          position: StratumTopNavigationPosition.rightSide,
-        ),
-        view: const Size(380, 800),
-        theme: theme,
-      );
-
-      expect(tester.getTopLeft(find.byType(StratumCloseDrawerButton)).dx, 12);
-    });
-
-    testWidgets('a mobile bar with an icon and no title keeps the icon 54 px '
-        'from the start edge', (tester) async {
-      await _pump(
-        tester,
-        const StratumTopNavigation(
-          windowSize: WindowSize.mobile,
-          type: StratumTopNavigationType.title,
-          fullWidth: true,
-          icon: Icon(Icons.home, key: iconKey),
-          onBack: _noop,
-        ),
-        view: const Size(380, 800),
-      );
-
-      expect(tester.getTopLeft(find.byKey(iconKey)).dx, 54);
-    });
-
-    testWidgets('the desktop title text sits 10 px after the icon box', (
-      tester,
-    ) async {
-      for (final direction in TextDirection.values) {
-        await _pump(
-          tester,
-          titleBar(WindowSize.desktop, withBack: false),
-          view: const Size(1200, 800),
-          textDirection: direction,
-        );
-
-        final icon = tester.getRect(find.byKey(iconKey));
-        final text = tester.getRect(find.text('Title'));
-        final gap = direction == TextDirection.ltr
-            ? text.left - icon.right
-            : icon.left - text.right;
-        expect(gap, 10, reason: direction.name);
-      }
-    });
-
-    testWidgets(
-      'the search field fills the room the fixed parts leave on a 380 px row',
-      (tester) async {
-        for (final window in [WindowSize.mobile, WindowSize.desktop]) {
-          await _pump(
-            tester,
-            StratumTopNavigation(
-              windowSize: window,
-              type: StratumTopNavigationType.search,
-              position: window == WindowSize.mobile
-                  ? StratumTopNavigationPosition.normal
-                  : StratumTopNavigationPosition.rightSide,
-              fullWidth: true,
-              onBack: _noop,
-              searchField: const StratumTextInput(),
-              sortButton: const StratumSortButton(
-                semanticLabel: 'Sort',
-                onPressed: _noop,
-              ),
-              filterButton: const StratumFilterButton(
-                semanticLabel: 'Filter',
-                onPressed: _noop,
-              ),
-              right: const SizedBox(key: Key('right'), width: 77, height: 40),
-            ),
-            view: const Size(380, 800),
-          );
-
-          final right = tester.getRect(find.byKey(const Key('right')));
-          expect(
-            tester.getSize(find.byType(StratumTextInput)).width,
-            149,
-            reason: window.name,
-          );
-          expect(right.left, 295, reason: window.name);
-          expect(right.right, 372, reason: window.name);
-        }
-      },
-    );
-
-    testWidgets(
-      'the desktop title keeps 12 px between the pair and the trail',
-      (tester) async {
-        await _pump(
-          tester,
-          const StratumTopNavigation(
-            windowSize: WindowSize.desktop,
-            type: StratumTopNavigationType.title,
-            fullWidth: true,
-            title: 'Title',
-            onBack: _noop,
-            onForward: _noop,
-            breadcrumbs: StratumBreadcrumb(
-              items: [
-                StratumBreadcrumbItem(label: 'One', onPressed: _noop),
-                StratumBreadcrumbItem(label: 'Two', onPressed: _noop),
-              ],
-            ),
-          ),
-          view: const Size(1200, 800),
-        );
-
-        final pair = tester.getRect(find.byType(StratumBackForwardButton));
-        final trail = tester.getRect(find.byType(StratumBreadcrumb));
-        expect(trail.left - pair.right, 12);
-      },
-    );
-
-    testWidgets('the mobile brand title sits 12 px after the logo', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        const StratumTopNavigation(
-          windowSize: WindowSize.mobile,
-          type: StratumTopNavigationType.brand,
-          fullWidth: true,
-          title: 'Title',
-          brand: SizedBox(key: Key('logo'), width: 40, height: 40),
-        ),
-        view: const Size(380, 800),
-      );
-
-      final logo = tester.getRect(find.byKey(const Key('logo')));
-      expect(tester.getRect(find.text('Title')).left - logo.right, 12);
-    });
-
     testWidgets('the minimize glyph draws at the theme tertiary icon color', (
       tester,
     ) async {
@@ -1455,7 +715,7 @@ void main() {
             semanticLabel: 'Minimize',
             style: StratumButtonStyle.ghost,
             size: WidgetSize.large,
-            onPressed: _noop,
+            onPressed: noop,
           ),
         ),
         view: const Size(1200, 800),
@@ -1472,145 +732,799 @@ void main() {
       );
       expect(icon.color, theme.color.icon.defaults.tertiary);
     });
-
-    testWidgets(
-      'the desktop trail keeps its separator flush and 12 px before the title',
-      (tester) async {
-        for (final direction in TextDirection.values) {
-          await _pump(
-            tester,
-            const StratumTopNavigation(
-              windowSize: WindowSize.desktop,
-              type: StratumTopNavigationType.title,
-              fullWidth: true,
-              title: 'Title',
-              breadcrumbs: StratumBreadcrumb(
-                items: [
-                  StratumBreadcrumbItem(label: 'One', onPressed: _noop),
-                  StratumBreadcrumbItem(label: 'Two', onPressed: _noop),
-                ],
-              ),
-            ),
-            view: const Size(1200, 800),
-            textDirection: direction,
-          );
-
-          final trail = tester.getRect(find.byType(StratumBreadcrumb));
-          final separator = tester.getRect(
-            find.byType(BreadcrumbTrailingSeparator),
-          );
-          final title = tester.getRect(find.text('Title'));
-          final isLtr = direction == TextDirection.ltr;
-          expect(
-            isLtr ? separator.left - trail.right : trail.left - separator.right,
-            0,
-            reason: direction.name,
-          );
-          expect(
-            isLtr ? title.left - separator.right : separator.left - title.right,
-            12,
-            reason: direction.name,
-          );
-        }
-      },
-    );
-
-    testWidgets('the desktop title icon box is 20 px square', (tester) async {
-      await _pump(
-        tester,
-        titleBar(WindowSize.desktop, withBack: false),
-        view: const Size(1200, 800),
-      );
-
-      expect(tester.getSize(find.byKey(iconKey)), const Size(20, 20));
-    });
   });
 
-  group('focus on the back control', () {
-    const phone = (WindowSize.mobile, StratumTopNavigationPosition.normal);
-    const desktop = (WindowSize.desktop, StratumTopNavigationPosition.normal);
-    const drawer = (WindowSize.desktop, StratumTopNavigationPosition.rightSide);
-
-    Widget bar(
-      (WindowSize, StratumTopNavigationPosition) look, {
-      Widget? right,
-    }) => StratumTopNavigation(
-      windowSize: look.$1,
-      position: look.$2,
-      type: StratumTopNavigationType.title,
-      title: 'Filters',
-      right: right,
-      onBack: _noop,
-      onForward: look == desktop ? _noop : null,
+  testWidgets('a phone brand bar draws the brand, the center, and the right '
+      'slot, with no hairline and no heading', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _pump(
+      tester,
+      _bar(
+        windowSize: WindowSize.mobile,
+        isBrand: true,
+        fullWidth: true,
+        brand: boxPart('brand'),
+        center: boxPart('center'),
+        right: boxPart('right'),
+      ),
+      view: phoneView,
     );
 
-    Finder glyphs((WindowSize, StratumTopNavigationPosition) look) =>
-        find.descendant(
-          of: find.byType(switch (look) {
-            phone => StratumBackButton,
-            desktop => StratumBackForwardButton,
-            _ => StratumCloseDrawerButton,
-          }),
-          matching: find.byType(Icon),
-        );
+    for (final name in ['brand', 'center', 'right']) {
+      expect(find.byKey(partKey(name)), findsOneWidget, reason: name);
+    }
+    expect(_barStyle(tester).border, isNull);
+    expect(
+      nodesUnder(tester.getSemantics(_barNode))
+          .where((node) => node.getSemanticsData().flagsCollection.isHeader),
+      isEmpty,
+    );
+    handle.dispose();
+  });
 
-    FocusNode nodeOf(WidgetTester tester, Finder glyph) {
-      final node = Focus.of(tester.element(glyph));
-      return [node, ...node.ancestors].firstWhere((n) => n.canRequestFocus);
+  testWidgets('a phone bar leaves out the minimize button, and a desktop bar '
+      'ignores the center align, with no report', (tester) async {
+    final reports = captureReports('StratumTopNavigation');
+    for (final isBrand in [false, true]) {
+      await _pump(
+        tester,
+        _bar(
+          windowSize: WindowSize.mobile,
+          isBrand: isBrand,
+          minimizeButton: barMinimizeButton,
+        ),
+        view: phoneView,
+      );
+      expect(find.byWidget(barMinimizeButton), findsNothing);
     }
 
-    for (final (from, to) in [
-      (phone, desktop),
-      (desktop, phone),
-      (phone, drawer),
-      (drawer, phone),
-      (desktop, drawer),
-      (drawer, desktop),
+    // A center that takes a share of the room it is given shows whether the
+    // bar holds the center at its desktop width or lets it hug.
+    const center = FractionallySizedBox(
+      widthFactor: 0.5,
+      child: SizedBox(key: Key('center'), height: 40),
+    );
+    final rects = <List<Rect>>[];
+    for (final align in StratumTopNavigationAlign.values) {
+      await _pump(
+        tester,
+        StratumTopNavigation(
+          windowSize: WindowSize.desktop,
+          align: align,
+          left: boxPart('left'),
+          center: center,
+          right: boxPart('right'),
+        ),
+        view: const Size(600, 800),
+      );
+      rects.add([
+        for (final name in ['left', 'center', 'right'])
+          tester.getRect(find.byKey(partKey(name))),
+      ]);
+    }
+    expect(rects.last, rects.first);
+    expect(reports, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('screen reader: the bar reads as one container with its controls '
+      'in row order', (tester) async {
+    final handle = tester.ensureSemantics();
+    Widget button(String name) => StratumIconButton(
+      icon: Icons.star,
+      semanticLabel: name,
+      style: StratumButtonStyle.ghost,
+      onPressed: noop,
+    );
+    await _pump(
+      tester,
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _bar(
+            windowSize: WindowSize.desktop,
+            fullWidth: true,
+            minimizeButton: barMinimizeButton,
+            left: button('Catalog'),
+            center: button('Search'),
+            right: button('Profile'),
+          ),
+          const Text('After the bar'),
+        ],
+      ),
+      view: wideView,
+    );
+
+    final bar = tester.getSemantics(_barNode);
+    final buttons = nodesUnder(bar).where(isButtonNode).toList();
+    expect(
+      [for (final node in buttons) node.label],
+      ['Minimize', 'Catalog', 'Search', 'Profile'],
+    );
+    expect([
+      for (final node in buttons)
+        node.getSemanticsData().flagsCollection.isEnabled,
+    ], everyElement(Tristate.isTrue));
+    expect(bar.label, isEmpty);
+    expect(
+      nodesUnder(bar).where((node) => node.label == 'After the bar'),
+      isEmpty,
+    );
+    handle.dispose();
+  });
+
+  testWidgets('keyboard and focus: Tab runs minimize, left, center, right', (
+    tester,
+  ) async {
+    final nodes = [
+      for (final name in ['left', 'center', 'right'])
+        FocusNode(debugLabel: name),
+    ];
+    addTearDown(() {
+      for (final node in nodes) {
+        node.dispose();
+      }
+    });
+    for (final direction in TextDirection.values) {
+      await tester.pumpWidget(const SizedBox());
+      await pumpHost(
+        tester,
+        keyboardHost(
+          _bar(
+            windowSize: WindowSize.desktop,
+            fullWidth: true,
+            minimizeButton: barMinimizeButton,
+            left: focusStop(nodes[0]),
+            center: focusStop(nodes[1]),
+            right: focusStop(nodes[2]),
+          ),
+          textDirection: direction,
+        ),
+        view: wideView,
+      );
+
+      await tabLabels(tester, 1);
+      expect(
+        isWithin(
+          FocusManager.instance.primaryFocus!.context! as Element,
+          tester.element(find.byWidget(barMinimizeButton)),
+        ),
+        isTrue,
+      );
+      expect(await tabLabels(tester, 3), ['left', 'center', 'right']);
+    }
+  });
+
+  testWidgets('contrast and labels: a brand bar with a menu text and actions '
+      'passes text contrast and names each control', (tester) async {
+    final handle = tester.ensureSemantics();
+    Widget text(String value) => Builder(
+      builder: (context) => Text(
+        value,
+        style: TextStyle(
+          color: StratumTheme.of(context).color.text.defaults.primary,
+        ),
+      ),
+    );
+    for (final window in [WindowSize.mobile, WindowSize.desktop]) {
+      await _pump(
+        tester,
+        _bar(
+          windowSize: window,
+          isBrand: true,
+          brand: text('Stratum'),
+          center: text('Menu'),
+          right: const StratumTopNavigationActions(
+            sortButton: barSortButton,
+            filterButton: barFilterButton,
+            closeButton: barCloseButton,
+          ),
+        ),
+        view: window == WindowSize.mobile ? phoneView : wideView,
+      );
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    }
+    handle.dispose();
+  });
+
+  testWidgets('text scale: at 200 percent a phone brand bar and a desktop bar '
+      'show no overflow', (tester) async {
+    const caption = Text('A long caption of the brand and the menu');
+    for (final (window, view) in [
+      (WindowSize.mobile, phoneView),
+      (WindowSize.desktop, wideView),
     ]) {
-      testWidgets('stays on it when the ${from.$1.name} ${from.$2.name} look '
-          'turns into the ${to.$1.name} ${to.$2.name} one', (tester) async {
-        await _pump(tester, bar(from));
-        nodeOf(tester, glyphs(from).first).requestFocus();
-        await tester.pump();
+      await pumpWide(
+        tester,
+        _bar(
+          windowSize: window,
+          isBrand: window == WindowSize.mobile,
+          brand: caption,
+          left: caption,
+          center: caption,
+          right: const StratumTopNavigationActions(
+            sortButton: barSortButton,
+            filterButton: barFilterButton,
+            closeButton: barCloseButton,
+          ),
+        ),
+        view: view,
+        textScale: 2,
+      );
+      expect(tester.takeException(), isNull, reason: window.name);
+    }
+  });
 
-        await _pump(tester, bar(to));
-        await tester.pump();
+  group('slot text', () {
+    const long = 'A long caption of the brand and the menu';
+    const narrowView = Size(240, 800);
+    const sentence =
+        'A long sentence an overlay wraps over several lines because it does '
+        'not fit on one line of a narrow window of the app';
 
-        expect(nodeOf(tester, glyphs(to).first).hasPrimaryFocus, isTrue);
+    void expectOneCutLine(WidgetTester tester, String data) {
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(data));
+      expect(paragraph.maxLines, 1);
+      expect(paragraph.overflow, TextOverflow.ellipsis);
+      expect(paragraph.didExceedMaxLines, isTrue);
+    }
+
+    /// The drawn lines of the text [finder] finds.
+    int drawnLines(WidgetTester tester, Finder finder) {
+      final paragraph = tester.renderObject<RenderParagraph>(finder);
+      final boxes = paragraph.getBoxesForSelection(
+        TextSelection(
+          baseOffset: 0,
+          extentOffset: paragraph.text.toPlainText().length,
+        ),
+      );
+      return {for (final box in boxes) box.top}.length;
+    }
+
+    /// The text around [finder] is back to the app's own lines and overflow.
+    void expectUncut(WidgetTester tester, Finder finder) {
+      final defaults = DefaultTextStyle.of(tester.element(finder));
+      expect(defaults.maxLines, isNull);
+      expect(defaults.overflow, isNot(TextOverflow.ellipsis));
+    }
+
+    /// [pumpWide] under a `MaterialApp`, for the surfaces that push a route.
+    Future<void> pumpApp(WidgetTester tester, Widget bar, Size view) {
+      tester.view.physicalSize = view;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      return tester.pumpWidget(
+        MaterialApp(
+          home: StratumThemeApplication(
+            themes: StratumThemeSet(light: fakeTheme),
+            themeMode: ThemeMode.light,
+            child: Center(child: bar),
+          ),
+        ),
+      );
+    }
+
+    for (final (slotName, build) in <(String, Widget Function(Widget))>[
+      ('left', (slot) => _bar(windowSize: WindowSize.mobile, left: slot)),
+      (
+        'brand',
+        (slot) =>
+            _bar(windowSize: WindowSize.mobile, isBrand: true, brand: slot),
+      ),
+      (
+        'center',
+        (slot) => _bar(
+          windowSize: WindowSize.mobile,
+          isBrand: true,
+          brand: const Text('Acme'),
+          center: slot,
+        ),
+      ),
+      ('right', (slot) => _bar(windowSize: WindowSize.mobile, right: slot)),
+      (
+        'a tappable brand',
+        (slot) => _bar(
+          windowSize: WindowSize.mobile,
+          isBrand: true,
+          brand: StratumInkWell(onTap: noop, child: slot),
+        ),
+      ),
+      (
+        'a tappable center',
+        (slot) => _bar(
+          windowSize: WindowSize.mobile,
+          isBrand: true,
+          brand: const Text('Acme'),
+          center: StratumInkWell(onTap: noop, child: slot),
+        ),
+      ),
+      (
+        'actions right',
+        (slot) => _bar(
+          windowSize: WindowSize.mobile,
+          right: StratumTopNavigationActions(right: slot),
+        ),
+      ),
+      (
+        'title center',
+        (slot) => StratumTitleTopNavigation(
+          windowSize: WindowSize.desktop,
+          center: slot,
+        ),
+      ),
+    ]) {
+      testWidgets('a long text in $slotName draws on one line with an ellipsis '
+          'and keeps the bar height', (tester) async {
+        for (final direction in TextDirection.values) {
+          for (final scale in [1.0, 2.0]) {
+            Future<double> heightWith(String data) async {
+              await pumpWide(
+                tester,
+                build(Text(data)),
+                view: narrowView,
+                textScale: scale,
+                textDirection: direction,
+              );
+              return tester.getSize(find.byWidgetPredicate(_isBar)).height;
+            }
+
+            final short = await heightWith('Ab');
+            final reason = '${direction.name} at $scale';
+            expect(await heightWith(long), short, reason: reason);
+            expectOneCutLine(tester, long);
+          }
+        }
       });
     }
 
-    testWidgets('takes it from the forward half the phone look does not draw', (
+    testWidgets('an app text with its own maxLines still wraps', (
       tester,
     ) async {
-      await _pump(tester, bar(desktop));
-      nodeOf(tester, glyphs(desktop).last).requestFocus();
-      await tester.pump();
-
-      await _pump(tester, bar(phone));
-      await tester.pump();
-
-      expect(nodeOf(tester, glyphs(phone)).hasPrimaryFocus, isTrue);
-    });
-
-    testWidgets('does not take focus the back control did not hold', (
-      tester,
-    ) async {
-      final focus = FocusNode();
-      addTearDown(focus.dispose);
-      final other = Focus(
-        focusNode: focus,
-        child: const SizedBox.square(dimension: 40),
+      await pumpWide(
+        tester,
+        _bar(
+          windowSize: WindowSize.mobile,
+          isBrand: true,
+          center: const Text(long, maxLines: 2),
+        ),
+        view: narrowView,
       );
-      await _pump(tester, bar(phone, right: other));
-      expect(nodeOf(tester, glyphs(phone)).hasFocus, isFalse);
-      focus.requestFocus();
-      await tester.pump();
-
-      await _pump(tester, bar(desktop, right: other));
-      await tester.pump();
-
-      expect(focus.hasPrimaryFocus, isTrue);
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(long));
+      final lines = paragraph.getBoxesForSelection(
+        const TextSelection(baseOffset: 0, extentOffset: long.length),
+      );
+      expect({for (final box in lines) box.top}, hasLength(2));
     });
+
+    testWidgets('a tooltip opened from a slot wraps its own text', (
+      tester,
+    ) async {
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await pumpWide(
+        tester,
+        _bar(
+          windowSize: WindowSize.mobile,
+          left: StratumSimpleTooltipContainer(
+            triggerLabel: 'Help',
+            text: sentence,
+            controller: controller,
+            child: const Text('Help'),
+          ),
+        ),
+        view: phoneView,
+      );
+      controller.open();
+      await tester.pumpAndSettle();
+      expectUncut(tester, find.text(sentence));
+    });
+
+    testWidgets('a popover opened from a slot wraps its own text', (
+      tester,
+    ) async {
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await pumpWide(
+        tester,
+        _bar(
+          windowSize: WindowSize.mobile,
+          left: StratumPopoverContainer(
+            triggerLabel: 'Open',
+            controller: controller,
+            popover: const StratumPopover(description: sentence),
+            child: const Text('Open'),
+          ),
+        ),
+        view: phoneView,
+      );
+      controller.open();
+      await tester.pumpAndSettle();
+      expect(drawnLines(tester, find.text(sentence)), greaterThan(1));
+    });
+
+    testWidgets("a pin input's error in a slot wraps", (tester) async {
+      await pumpWide(
+        tester,
+        _bar(
+          windowSize: WindowSize.mobile,
+          isBrand: true,
+          center: const StratumPinInput(
+            semanticLabel: 'Code',
+            errorText: sentence,
+          ),
+        ),
+        view: phoneView,
+      );
+      await tester.pumpAndSettle();
+      expect(drawnLines(tester, find.text(sentence)), greaterThan(1));
+    });
+
+    testWidgets("an app's own one-line default around a field outside a bar "
+        'still holds', (tester) async {
+      await pumpWide(
+        tester,
+        DefaultTextStyle.merge(
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          child: const SizedBox(
+            width: 300,
+            child: StratumTextInput(errorText: sentence),
+          ),
+        ),
+        view: phoneView,
+      );
+      await tester.pumpAndSettle();
+      expect(drawnLines(tester, find.text(sentence)), 1);
+    });
+
+    testWidgets('a page pushed from a slot with its themes wraps its text', (
+      tester,
+    ) async {
+      late BuildContext slotContext;
+      await pumpApp(
+        tester,
+        _bar(
+          windowSize: WindowSize.mobile,
+          left: Builder(
+            builder: (context) {
+              slotContext = context;
+              return const Text('Open');
+            },
+          ),
+        ),
+        phoneView,
+      );
+      // The push completes only when the page pops.
+      Navigator.of(slotContext)
+          .push(
+            PageTransition<void>(
+              type: ScreenTransitionType.fade,
+              inheritTheme: true,
+              ctx: slotContext,
+              child: const Align(child: Text(sentence)),
+            ),
+          )
+          .ignore();
+      await tester.pumpAndSettle();
+      expect(drawnLines(tester, find.text(sentence)), greaterThan(1));
+    });
+
+    for (final (name, control, message) in <(String, Widget, String)>[
+      (
+        'checkbox error',
+        const StratumLeftCheckbox(
+          value: false,
+          label: long,
+          errorText: sentence,
+          onChanged: _ignore,
+        ),
+        sentence,
+      ),
+      (
+        'checkbox helper',
+        const StratumLeftCheckbox(
+          value: false,
+          label: long,
+          helperText: sentence,
+          onChanged: _ignore,
+        ),
+        sentence,
+      ),
+      (
+        'drop zone error',
+        const StratumDropZone(errorText: sentence, onPressed: noop),
+        sentence,
+      ),
+      (
+        'drop zone helper',
+        const StratumDropZone(helperText: sentence, onPressed: noop),
+        sentence,
+      ),
+      (
+        'accordion helper',
+        const StratumAccordion.text(
+          label: 'Row',
+          content: 'Body',
+          helperText: sentence,
+        ),
+        sentence,
+      ),
+      (
+        'step description',
+        const StratumSteps(
+          axis: Axis.vertical,
+          steps: [
+            StratumStep(title: 'Step', description: sentence, onPressed: noop),
+          ],
+        ),
+        sentence,
+      ),
+      (
+        'checkbox group helper',
+        const StratumCheckboxGroup(
+          groupLabel: 'Group',
+          groupHelperText: sentence,
+          children: [],
+        ),
+        sentence,
+      ),
+      (
+        'slider helper',
+        const StratumHorizontalSlider(
+          value: 1,
+          helperText: sentence,
+          semanticLabel: 'Volume',
+        ),
+        sentence,
+      ),
+      (
+        'progress bar helper',
+        const StratumProgressBar(value: 0.5, helperText: sentence),
+        sentence,
+      ),
+      (
+        'progress bar outcome',
+        const StratumProgressBar(
+          feedbackState: FeedbackState.negative,
+          errorMessage: sentence,
+        ),
+        sentence,
+      ),
+      (
+        'media failure line',
+        const SizedBox(
+          width: 200,
+          child: MediaFailureLine(
+            message: sentence,
+            messageStyle: TextStyle(fontSize: 14),
+            retryLabel: 'Retry',
+            gap: 4,
+            size: WidgetSize.small,
+            onRetry: null,
+          ),
+        ),
+        sentence,
+      ),
+      (
+        'code state message',
+        const StratumQrCode(data: 'a', expired: true, expiredText: sentence),
+        sentence,
+      ),
+      (
+        'media placeholder label',
+        const SizedBox(
+          width: 200,
+          height: 200,
+          child: MediaPlaceholder(
+            icon: Icons.image,
+            showIcon: false,
+            label: sentence,
+          ),
+        ),
+        sentence,
+      ),
+      (
+        'cannot preview message',
+        SizedBox(
+          width: 320,
+          height: 320,
+          child: MediaPreviewSurface(
+            look: MediaPreviewLook.image,
+            item: MediaViewerItem.image(MemoryImage(Uint8List(0))),
+            tag: 'slot',
+            ground: MediaGroundPictureLink(),
+            isFailed: true,
+            cannotPreviewLabel: sentence,
+          ),
+        ),
+        sentence,
+      ),
+    ]) {
+      testWidgets('the $name of a control in a slot wraps', (tester) async {
+        await pumpWide(
+          tester,
+          _bar(windowSize: WindowSize.mobile, isBrand: true, center: control),
+          view: phoneView,
+        );
+        await tester.pumpAndSettle();
+        expect(drawnLines(tester, find.text(message)), greaterThan(1));
+        if (control is StratumLeftCheckbox) {
+          expect(drawnLines(tester, find.text(long)), 1);
+        }
+      });
+    }
+
+    testWidgets('a button label in a slot draws one line', (tester) async {
+      await pumpWide(
+        tester,
+        _bar(
+          windowSize: WindowSize.mobile,
+          isBrand: true,
+          center: const StratumButton(label: long, onPressed: noop),
+        ),
+        view: phoneView,
+      );
+      await tester.pumpAndSettle();
+      expect(drawnLines(tester, find.text(long)), 1);
+    });
+
+    testWidgets('the message of a text field in center stays whole', (
+      tester,
+    ) async {
+      await pumpWide(
+        tester,
+        _bar(
+          windowSize: WindowSize.mobile,
+          isBrand: true,
+          center: const StratumTextInput(errorText: sentence),
+        ),
+        view: phoneView,
+      );
+      await tester.pumpAndSettle();
+      expectUncut(tester, find.text(sentence));
+      await tester.enterText(find.byType(EditableText), 'abc');
+      expect(find.text('abc'), findsOneWidget);
+    });
+  });
+
+  testWidgets(
+    'target size: the minimize button of a desktop bar meets the platform '
+    'guideline',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        _bar(
+          windowSize: WindowSize.desktop,
+          fullWidth: true,
+          minimizeButton: barMinimizeButton,
+        ),
+        view: wideView,
+      );
+      await expectLater(
+        tester,
+        meetsGuideline(guidelineOf(defaultTargetPlatform)),
+      );
+      handle.dispose();
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+      TargetPlatform.macOS,
+    }),
+  );
+
+  testWidgets('mouse cursor: the minimize button shows the adaptive clickable '
+      'cursor and the bar itself none', (tester) async {
+    final tapSurface = await plainInkWellCursor(tester, themedHost);
+    await _pump(
+      tester,
+      withCursorSentinel(
+        _bar(
+          windowSize: WindowSize.desktop,
+          fullWidth: true,
+          minimizeButton: barMinimizeButton,
+        ),
+      ),
+      view: wideView,
+    );
+    expect(
+      await cursorAt(
+        tester,
+        tester.getCenter(find.byWidget(barMinimizeButton)),
+      ),
+      tapSurface,
+    );
+    expect(
+      await cursorAt(tester, tester.getCenter(_barFinder)),
+      sentinelCursor,
+    );
+  });
+
+  testWidgets(
+    'system bar icons: on a phone page the status bar icons hold 3:1 on the '
+    'bar in light and dark mode',
+    (tester) => expectStatusIconsHold(
+      tester,
+      const StratumTopNavigation.brand(windowSize: WindowSize.mobile),
+      _barFinder,
+    ),
+  );
+
+  testWidgets('typed text and focus in the center stay while a minimize button '
+      'bar crosses the phone breakpoint', (tester) async {
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    final bar = _bar(
+      minimizeButton: barMinimizeButton,
+      center: StratumTextInput(focusNode: focus),
+    );
+    await pumpHost(tester, keyboardHost(bar), view: wideView);
+    await tester.enterText(find.byType(EditableText), 'typed');
+    focus.requestFocus();
+    await tester.pump();
+
+    for (final view in [phoneView, wideView]) {
+      tester.view.physicalSize = view;
+      await tester.pumpAndSettle();
+
+      expect(find.text('typed'), findsOneWidget, reason: '$view');
+      expect(focus.hasFocus, isTrue, reason: '$view');
+    }
+  });
+
+  testWidgets('typed text and focus in every part stay while the minimize '
+      'button comes and goes', (tester) async {
+    for (final isBrand in [false, true]) {
+      for (final part in ['start', 'center', 'right']) {
+        final focus = FocusNode();
+        addTearDown(focus.dispose);
+        final field = SizedBox(
+          width: 160,
+          child: StratumTextInput(focusNode: focus),
+        );
+        Widget bar(StratumIconButton? minimizeButton) => keyboardHost(
+          _bar(
+            windowSize: WindowSize.desktop,
+            isBrand: isBrand,
+            minimizeButton: minimizeButton,
+            left: part == 'start' ? field : null,
+            brand: part == 'start' ? field : null,
+            center: part == 'center' ? field : null,
+            right: part == 'right' ? field : null,
+          ),
+        );
+        final reason = '${isBrand ? 'brand' : 'base'} $part';
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pumpHost(tester, bar(null), view: wideView);
+        await tester.enterText(find.byType(EditableText), 'typed');
+        focus.requestFocus();
+        await tester.pump();
+
+        for (final button in [barMinimizeButton, null]) {
+          await tester.pumpWidget(bar(button));
+          await tester.pumpAndSettle();
+
+          expect(find.text('typed'), findsOneWidget, reason: reason);
+          expect(focus.hasFocus, isTrue, reason: reason);
+        }
+      }
+    }
+  });
+
+  testWidgets('keyboard and focus: the focused minimize button paints its '
+      'whole ring, unlike idle, in a capped and a full bar', (tester) async {
+    for (final fullWidth in [false, true]) {
+      await expectPaintedFocusRing(
+        tester,
+        _bar(
+          windowSize: WindowSize.desktop,
+          fullWidth: fullWidth,
+          minimizeButton: barMinimizeButton,
+        ),
+        find.byWidget(barMinimizeButton),
+      );
+    }
   });
 }

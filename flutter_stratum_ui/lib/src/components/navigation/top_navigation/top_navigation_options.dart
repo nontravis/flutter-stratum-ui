@@ -1,20 +1,5 @@
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 
-/// What the top navigation bar holds besides its slots.
-enum StratumTopNavigationType {
-  /// The plain bar with only its slots.
-  base,
-
-  /// The bar that shows a brand mark.
-  brand,
-
-  /// The bar that holds a search field.
-  search,
-
-  /// The bar that shows the page title.
-  title,
-}
-
 /// Where the top navigation bar sits on the page.
 enum StratumTopNavigationPosition {
   /// Across the top of the page.
@@ -24,7 +9,7 @@ enum StratumTopNavigationPosition {
   rightSide,
 }
 
-/// Where the middle part of a phone's base or title bar sits.
+/// Where the middle part of a phone's brand and menu bar or title bar sits.
 enum StratumTopNavigationAlign {
   /// The center slot fills the room between the sides, and the title follows
   /// the back control.
@@ -35,20 +20,27 @@ enum StratumTopNavigationAlign {
   center,
 }
 
-/// The look a window gives the top navigation bar.
-enum TopNavigationPlatform {
+/// The look a top navigation bar draws.
+enum TopNavigationLook {
   /// The look of a watch or phone window.
-  mobile,
+  phone,
 
-  /// The look of a tablet, desktop, or big desktop window.
+  /// The look of a header above a side drawer on a wider window.
+  rightSide,
+
+  /// The look of a bar on a tablet or wider window.
   desktop,
 }
 
-/// Returns the bar look of a window of [size].
-TopNavigationPlatform topNavigationPlatformOf(WindowSize size) =>
-    switch (size) {
-      WindowSize.watch || WindowSize.mobile => TopNavigationPlatform.mobile,
-      WindowSize.tablet ||
-      WindowSize.desktop ||
-      WindowSize.bigDesktop => TopNavigationPlatform.desktop,
-    };
+/// Returns the bar look of a window of [size] at [position]; a watch or phone
+/// window ignores [position].
+TopNavigationLook topNavigationLookOf(
+  WindowSize size, {
+  StratumTopNavigationPosition position = StratumTopNavigationPosition.normal,
+}) => switch (size) {
+  WindowSize.watch || WindowSize.mobile => TopNavigationLook.phone,
+  WindowSize.tablet || WindowSize.desktop || WindowSize.bigDesktop =>
+    position == StratumTopNavigationPosition.rightSide
+        ? TopNavigationLook.rightSide
+        : TopNavigationLook.desktop,
+};
