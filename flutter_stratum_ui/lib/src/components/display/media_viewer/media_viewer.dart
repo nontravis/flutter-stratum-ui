@@ -1,6 +1,6 @@
 import 'dart:async' show unawaited;
 
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart' show ValueListenable, internal;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart'
@@ -108,6 +108,7 @@ class MediaViewer extends StratumStatefulWidget {
 
   /// Whether the bars show as the viewer opens; a running screen reader shows
   /// them whatever this says.
+  @internal
   final bool isChromeInitiallyShown;
 
   /// The items to show; at least one. The viewer copies the list once, so a
