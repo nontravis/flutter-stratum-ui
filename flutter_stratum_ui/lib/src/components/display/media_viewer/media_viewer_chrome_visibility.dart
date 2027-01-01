@@ -32,21 +32,20 @@ final class _Press {
 
 /// Whether the viewer's chrome shows, and what keeps it from hiding.
 ///
-/// The chrome shows at first and stays until a tap hides it; no timer hides
-/// it but the one of a playing video's controls, while it [follow]s them.
+/// The chrome shows at first, unless made hidden. A tap toggles it; no timer
+/// hides it but the one of a playing video's controls, while it [follow]s them.
 /// [tap] toggles it when the double-tap window, counted from the tap's
 /// press, ends, unless the zoom reads the tap as part of a double tap and
 /// calls [doubleTapped], so a double tap on the item leaves it as it was.
 class MediaViewerChromeVisibility extends ChangeNotifier
     implements ValueListenable<bool> {
-  /// Starts shown.
-  new();
+  new({bool isShown = true}) : _isShown = isShown;
 
   /// Runs when the chrome hides while focus sits on one of its controls, so
   /// the owner can move focus off the hidden control.
   VoidCallback? onHiddenWhileFocused;
 
-  bool _isShown = true;
+  bool _isShown;
   bool _isScreenReaderOn = false;
   final Set<Object> _focused = {};
 

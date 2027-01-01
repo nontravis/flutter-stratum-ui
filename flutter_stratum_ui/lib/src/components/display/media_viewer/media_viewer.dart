@@ -98,8 +98,13 @@ class MediaViewer extends StratumStatefulWidget {
     this.fileFailedLabel,
     this.loadFailedLabel,
     this.pdfPageLabelBuilder,
+    this.isChromeInitiallyShown = true,
   }) : assert(items.length > 0, 'A MediaViewer needs at least one item.'),
        super(themeMode: ThemeMode.dark);
+
+  /// Whether the bars show as the viewer opens; a running screen reader shows
+  /// them whatever this says.
+  final bool isChromeInitiallyShown;
 
   /// The items to show; at least one. The viewer copies the list once, so a
   /// later change to it shows nothing, and a delete removes from the copy.
@@ -231,7 +236,9 @@ class MediaViewerState extends State<MediaViewer>
     landOnAim: () => _jumpTo(_aimed.value),
     pageBy: _onWheelStep,
   );
-  final _chrome = MediaViewerChromeVisibility();
+  late final _chrome = MediaViewerChromeVisibility(
+    isShown: widget.isChromeInitiallyShown,
+  );
   final _sideButtons = MediaViewerSideButtonsVisibility();
   final _extents = MediaViewerChromeExtents();
 
@@ -304,7 +311,7 @@ class MediaViewerState extends State<MediaViewer>
   /// Whether the viewer, empty under another route, closes once its own route
   /// is the current one.
   bool _closesOnceCurrent = false;
-  double _topInset = 0;
+  double? _topInset;
 
   /// The position words after the last removal, and how many there were, so
   /// each is told once.
@@ -512,7 +519,8 @@ class MediaViewerState extends State<MediaViewer>
   /// the top inset it last had while the chrome hides, since hiding the status
   /// bar drops that inset to 0 and the chrome must not move meanwhile.
   MediaQueryData _held(MediaQueryData data) {
-    if (_chrome.isShown) {
+    // A viewer that starts hidden holds the inset of its first build.
+    if (_chrome.isShown || _topInset == null) {
       _topInset = data.viewPadding.top;
       return data;
     }
